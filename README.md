@@ -11,10 +11,12 @@ Put diamonds in, come back a minute later, find gold. Put the gold back — it t
   same model, opening animation, sounds, 27 slots, double chests, hoppers, comparators.
   The item uses the vanilla chest's own look everywhere (inventory, hand, dropped). It is
   named **P-Chest** (Russian: **P-сундук**) so *you* can tell it apart.
-- **Timed downgrade.** Each stack gets downgraded once, a configurable time after it was
-  put in (default 1000 ticks = 50 s = one in-game hour). Name, lore, compatible
-  enchantments and wear are kept — a *Sharpness V* netherite sword becomes a *Sharpness V*
-  diamond sword.
+- **Timed downgrade.** Whatever you put in is downgraded once, a configurable time later
+  (default 1000 ticks = 50 s = one in-game hour). Left lying there it stays that way; take it
+  out and put it back (into this or another prank chest) and it is downgraded again after the
+  same time. Rearranging inside the chest doesn't count; adding items to a stack only
+  downgrades the added ones. Name, lore, compatible enchantments and wear are kept — a
+  *Sharpness V* netherite sword becomes a *Sharpness V* diamond sword.
 - **Logical chains.** Every step is worse in both value and usefulness (so the chest can
   never be used to turn copper into gold), an item stays the same kind, and the bottom of
   each ladder is junk of that kind:

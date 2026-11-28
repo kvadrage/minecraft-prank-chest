@@ -35,15 +35,23 @@ Same as a regular chest, but with **Redstone Dust** in the center slot:
 - Default delay: **1 in-game hour** (= 50 real-world seconds at default daylight cycle speed)
 - Delay is **configurable** via addon settings (see Configuration section)
 
-### Timer Behavior
+### Timer Behavior (v0.3.3, decided by the user 2026-11-28)
 
-- Each item slot has its own independent timer
-- Timer starts when the item is **placed** into the chest
-- Timer **resets** if the item is removed before expiration
-- If the chest is broken before the timer expires, items drop in their **original** form
-- Stacked items are downgraded as a whole stack (e.g., 32 diamond ore → 32 gold ore)
+- The trigger is **putting items into** a prank chest: after they have lain there for the delay
+  they are downgraded **once** (e.g. 32 diamond ore → 32 gold ore).
+- Items that just lie there are never downgraded again, however long and however often the
+  chest is opened.
+- Taken out and put back — into the same prank chest or another one — they are a new
+  placement: downgraded again after the delay (iron sword → copper → … one step per placement).
+- Rearranging inside the chest (moving, splitting, merging stacks, mouse drags) is not a new
+  placement.
+- Items added to a stack get their own timer: only they are downgraded later (the downgraded
+  part moves to another slot, since one stack can't hold two items). Items added within a few
+  seconds of each other share one timer, which then runs the full delay from the last of them.
+- Taking an item out while its timer runs cancels it; putting it back starts a new one.
+- If the chest is broken before the timer expires, items drop in their **original** form.
 
-## Downgrade Chains (v0.3.2)
+## Downgrade Chains (v0.3.2+)
 
 The scheme lives in `src/behavior_pack/scripts/downgrades.js` and is unit-tested in
 `tests/unit/downgrades.test.mjs`. Rules:
@@ -166,6 +174,7 @@ Use an **entity-based approach**:
 | v0.2 | ❌ Did not work in game | Vanilla-chest rewrite with script placement (see v0.3.0-RN.md for why it failed) |
 | v0.3 | ✅ E2E-tested on BDS | Real vanilla chest placed by the engine (`block_placer`), vanilla break with swapped drop, copper tier enabled where it exists |
 | v0.3.2 | ✅ E2E-tested on BDS | New downgrade scheme: no upgrades into gold, same-kind junk endings, stone/chainmail/spears/horse armor/raw ores/blocks/nuggets/golden food |
+| v0.3.3 | ✅ E2E-tested on BDS | Re-placement: items put back are downgraded again; topped-up stacks only downgrade the added items |
 
 > **Implementation note (v0.3):** the "entity-based approach" and "custom block" sections above
 > are historical. The placed object is a vanilla `minecraft:chest`; see `CLAUDE.md` and

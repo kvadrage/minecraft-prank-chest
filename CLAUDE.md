@@ -6,7 +6,7 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.3.2** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
+**v0.3.3** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
 v0.1.1 is on `main`. v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
 Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few things only a real client can confirm).
 
@@ -29,7 +29,7 @@ Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few thi
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.3.2, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
+  manifest.json                 ← v0.3.3, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
@@ -37,7 +37,7 @@ src/behavior_pack/
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
 src/resource_pack/
-  manifest.json                 ← v0.3.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.3.3, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
 tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
@@ -67,26 +67,52 @@ The script marks the chest:
 
 ### Registry
 One world dynamic property per prank chest: id `prankchest:chest|<dimId>|x|y|z`
-(dimId is `minecraft:overworld` etc.), value `{"v":2,"s":[[slot,id,n,due,f?],…],"l":[[id,n,due,exp,f?],…],"z":size,"d":scheme,"t":seen,"h":half}`
-(v1 rows `[slot,id,n,due]` from earlier builds are still read).
+(dimId is `minecraft:overworld` etc.), value v3
+`{"v":3,"s":[[slot,id,[[n,due,c?],…],f?],…],"x":[[id,[[n,due,c?],…],exp,f|null,slot?],…],"z":size,"d":scheme,"t":seen,"h":half}`
+(`t` must stay last — `stripSeen`; slots serialized sorted). v1/v2 rows `[slot,id,n,due,f?]` (≤ v0.3.2) are still
+read as one part; their limbo `l` is dropped.
 Survives reloads. Settings in `prankchest:settings` (`{delay, debug}`).
 v0.2's single `prankchest:registry` JSON is migrated once on load and deleted.
 
-### Timer / downgrade (`reconcile()` in prank_logic.js)
-`tick()` runs every tick and processes the chests whose `phase` (hash of x/y/z mod 20) matches, so each
-chest is reconciled once per 20 ticks without a burst. Per chest state: `slots` (slot → `{id, n, due, f?}`),
-`limbo` (recently removed tracked items, 200-tick grace), `sz` (container size), `seen` (last reconcile tick).
-- same item in the same slot (same typeId, and same fingerprint `f` = damage|name|enchants for tools/armor)
-  → keeps its deadline (`due`, an absolute `system.currentTick`) or `SETTLED` (-1)
-- items that left a slot or a shrinking stack become a budget (this poll + limbo): a stack that appears
-  elsewhere (move, split, merge, cursor drag, put back within 10 s) reclaims its state → no re-prank, no timer reset.
-  Exact-size matches are handed out for all slots before partial "biggest piece" claims.
-- new downgradable item → `due = now + delay`; growth of a SETTLED stack by items from outside → new deadline
-- `now >= due` → replace the stack with the next tier, keep name/lore/compatible enchantments/wear ratio,
-  then SETTLED → **each placement is downgraded exactly once**
-- `due - now > delay` is clamped (delay lowered with the admin command)
+### Timer / downgrade (`reconcile()` in prank_logic.js) — rule decided by the user 2026-11-28
+**Putting items in is the trigger**: put in + lain `delay` ticks → downgraded once; lying there → never again;
+taken out and put back (same or another prank chest) → downgraded again after the delay; rearranging inside the
+chest → not a new placement; items added to a stack → only those are downgraded later.
+Per chest state: `slots` (slot → `{id, f?, parts:[{n, due, c?}]}` — the stack's items grouped by when they were
+put in; `due` absolute `system.currentTick` or `SETTLED` (-1); sum(parts.n) = stack amount), `transit`, `sz`,
+`seen`, `d`.
+- same item in the same slot (typeId + fingerprint `f`: tools `damage|name|ench` (+ `|#lorehash`); renamed
+  stackables `n:name` (+ `|#lorehash`); plain stackables undefined — lore is hashed so states stay small;
+  `sameKind` is strict; on the first reconcile after a scheme change `legacyFingerprint` (the v0.3.2 format)
+  also matches, so running timers survive the upgrade) → keeps its parts. Shrinks → the newest items
+  leave (pending with the latest due first, SETTLED last).
+- items that left a slot this poll are a free budget (moves, splits, merges within one poll keep their state;
+  exact-size claims first, then biggest pieces). Items that left the chest are **forgotten** — except `transit`:
+  as far as the cursors of the chest's watchers *gained* such items this poll (mouse drag in the UI); transit is
+  claimable only as far as those cursors *lost* items, trimmed to what they still hold (SETTLED dropped first),
+  forgotten 600 ticks after a cursor last held it. Cursor deltas are per player (`cursorDeltas()`); if two
+  watchers' cursors hold the same kind, that kind gets no transit (counts as left). No watchers → no transit.
+  (Touch controls have no cursor; their moves are slot→slot.)
+- new items (fresh stack, or the part of a grown stack not covered by the budget) → a pending part
+  `due = now + delay`; if a pending part of that stack was started < `gap` = min(200, delay/2) ticks ago they join
+  it and its due moves to now + delay (never early; a part is extended only while < delay old). ≤ 8 pending parts.
+- downgrade pass 1: whole stack due → replaced in place (name/lore/compatible enchants/wear ratio, never more uses
+  left), then SETTLED. Pass 2 (only on the chest's regular 20-tick poll and when no watcher's cursor holds
+  anything): some items due → `downgradePart` moves them, downgraded, onto stacks they fit on, then the empty
+  slots nearest to the source (not transit source slots) — all or nothing; no room → waits (with a full chest
+  partial attempts back off for 200 ticks).
+- `due - now > delay` is clamped (delay lowered with the admin command); scheme signature `d` → protection (below)
 - container size change 27↔54: slots shift by `sizeShift` (main.js: growing → 0; shrinking → −27 if this chest
   was the second half, else 0; unknown → inferred from contents)
+**Polling** (`tick()` in main.js): every chest once per 20 ticks by `phase` (hash of x/y/z mod 20); **every tick**
+while it is *watched*: a player opened it or its other half (`beforeEvents.playerInteractWithBlock` on a chest —
+fires for real clients, NOT for GameTest simulated players), stays within 12 blocks, ≤ 10 min — or any player is
+within 6 blocks (`watchedChests()`). Only watchers' cursors count (`cursorInfo()`, per chest `cursorPrev`). On
+watched non-regular ticks the double-chest partner is taken from the `partnerKey` cache (barrier probe only on
+regular polls / size changes). `touchNeighbours()` passes the current watchers too (else a drag in progress
+would be lost). Limits: an out-and-back processed by the server within one tick can't be seen; an *unwatched*
+chest with a hopper in and a hopper out can net out within a 20-tick poll (inserted items may inherit state).
+A state over 32000 UTF-8 bytes is `compact()`ed; if still too big it is not saved (warned once, no retry storm).
 `system.currentTick` persists across restarts (verified), so timers keep running in real game time;
 while a chunk is unloaded nothing is processed, and expired timers fire as soon as it loads.
 
@@ -141,6 +167,8 @@ target's `maxAmount` and keeps the wear ratio but never gives more uses left tha
 state. New chests start with the current one; when `st.d` differs (state from v0.3.1 or older, or a game update
 added a tier), the next `reconcile()` marks untracked items SETTLED instead of starting timers, then stores the
 current `d` — so updating never pranks what was already in a chest (incl. a protected joined normal chest).
+`TRACKING_VERSION` (downgrades.js) is part of the signature: bump it when the way items are tracked changes
+(v0.3.3: strict fingerprints for renamed stacks).
 `serialize()` writes `d` before `t` (`stripSeen` needs `t` last).
 
 ### Admin commands (cheats/operator)
@@ -168,7 +196,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
-- `tests/e2e/run.sh` (Docker) — 134 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
+- `tests/e2e/run.sh` (Docker) — 161 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 Things a headless server cannot check (icon look, crafting UI, sounds) are listed in `QUESTIONS.md`.

@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.3.2
+// Prank Chest — main.js  v0.3.3
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -17,15 +17,18 @@
 // Script API: @minecraft/server 1.16.0 (stable). Bedrock 1.21.50+.
 
 import { world, system, ItemStack, GameMode } from "@minecraft/server";
-import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState } from "./prank_logic.js";
+import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
 import { buildTable, schemeSignature } from "./downgrades.js";
 
-export const VERSION = "0.3.2";
+export const VERSION = "0.3.3";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
     defaultDelayTicks: 1000,        // 1000 ticks = 50 s = 1 in-game hour
-    pollIntervalTicks: 20,          // every prank chest is checked once per this many ticks
+    pollIntervalTicks: 20,          // every prank chest is checked once per this many ticks …
+    viewerRange: 12,                // … and every tick while a player who opened it stays this close
+    viewerMaxTicks: 12000,          //     (at most 10 min after opening it),
+    nearRange: 6,                   //     or while any player is this close (a chest can't be used from further)
     playSoundOnDowngrade: true,
     downgradeSound: "random.click", // subtle: once per chest, quiet, high-pitched
     downgradeSoundVolume: 0.35,
@@ -105,7 +108,9 @@ function debug(msg) {
 /**
  * @typedef {import("./prank_logic.js").SlotState & {
  *   key: string, dimId: string, x: number, y: number, z: number,
- *   phase: number, dirty: boolean, half?: 0 | 1 }} ChestState
+ *   phase: number, dirty: boolean, half?: 0 | 1,
+ *   partnerKey?: string | null, cursorPrev?: Map<string, Map<string, number>>,
+ *   noRoomUntil?: number, saveWarned?: boolean }} ChestState
  * half: which half of a double chest this block is — Bedrock gives the chest placed
  * first slots 0–26 and the one placed second 27–53 (0 = first/single, 1 = second).
  */
@@ -145,9 +150,36 @@ function newChestState(key, slotState = { ...emptyState(), d: SCHEME }) {
     return { key, ...p, ...slotState, phase, dirty: true };
 }
 
+const MAX_STATE_BYTES = 32000; // dynamic-property strings are limited to 32767 UTF-8 bytes
+
+function utf8Length(text) {
+    let n = 0;
+    for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        if (c < 0x80) n += 1;
+        else if (c < 0x800) n += 2;
+        else if (c >= 0xd800 && c < 0xdc00) {
+            n += 4;
+            i++;
+        } else n += 3;
+    }
+    return n;
+}
+
 function saveState(st) {
     try {
-        const data = JSON.parse(serialize(st));
+        let raw = serialize(st);
+        if (utf8Length(raw) > MAX_STATE_BYTES) {
+            compact(st); // merge each stack's pending parts into one
+            raw = serialize(st);
+            if (utf8Length(raw) > MAX_STATE_BYTES) {
+                if (!st.saveWarned) console.warn(`${LOG} State of ${st.key} is too big to save (${raw.length} chars)`);
+                st.saveWarned = true;
+                st.dirty = false; // don't retry every tick; saved again on the next change
+                return;
+            }
+        }
+        const data = JSON.parse(raw);
         if (st.half !== undefined) data.h = st.half;
         world.setDynamicProperty(PROP_CHEST_PREFIX + st.key, JSON.stringify(data));
         st.dirty = false;
@@ -259,7 +291,8 @@ function touchNeighbours(dimId, x, y, z) {
         system.runTimeout(() => {
             if (registry.get(nb.key) !== nb) return;
             try {
-                processChest(nb, system.currentTick);
+                const now = system.currentTick;
+                processChest(nb, now, { regular: true, watchers: watchedChests(now).get(nb.key) });
             } catch (e) {
                 console.warn(`${LOG} Error processing ${nb.key}: ${e}`);
             }
@@ -317,17 +350,52 @@ function snapshot(container) {
     return items;
 }
 
-/** Tools/armor: tell two items of the same type apart (wear, name, enchantments). */
-function fingerprint(item) {
+/** Short FNV-1a hash (lore can be long — it must not bloat the saved state). */
+function shortHash(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    return h.toString(36);
+}
+
+function fingerprintParts(item) {
+    const name = item.nameTag ?? "";
+    let lore = "";
     try {
-        if (item.maxAmount !== 1 || !isDowngradable(item.typeId)) return undefined;
-        const dmg = /** @type {any} */ (item.getComponent("minecraft:durability"))?.damage ?? 0;
-        let ench = "";
+        lore = item.getLore().join("\n");
+    } catch { /* no lore */ }
+    let dmg = 0, ench = "";
+    if (item.maxAmount === 1) {
+        dmg = /** @type {any} */ (item.getComponent("minecraft:durability"))?.damage ?? 0;
         try {
             const en = /** @type {any} */ (item.getComponent("minecraft:enchantable"));
             if (en) ench = en.getEnchantments().map((e) => `${e.type.id}:${e.level}`).sort().join(",");
         } catch { /* not enchantable */ }
-        return `${dmg}|${item.nameTag ?? ""}|${ench}`;
+    }
+    return { name, lore, dmg, ench };
+}
+
+/**
+ * Tell look-alike items of the same type apart: tools/armor by wear, name, enchantments (and a
+ * hash of the lore); renamed stackables by name and lore hash. Plain stackables: undefined.
+ */
+function fingerprint(item) {
+    try {
+        if (!isDowngradable(item.typeId)) return undefined;
+        const { name, lore, dmg, ench } = fingerprintParts(item);
+        const lh = lore ? `|#${shortHash(lore)}` : "";
+        if (item.maxAmount !== 1) return name || lore ? `n:${name}${lh}` : undefined;
+        return `${dmg}|${name}|${ench}${lh}`;
+    } catch {
+        return undefined;
+    }
+}
+
+/** What v0.3.2 recorded: tools without the lore part, stackables nothing. */
+function legacyFingerprint(item) {
+    try {
+        if (!isDowngradable(item.typeId) || item.maxAmount !== 1) return undefined;
+        const { name, dmg, ench } = fingerprintParts(item);
+        return `${dmg}|${name}|${ench}`;
     } catch {
         return undefined;
     }
@@ -392,7 +460,67 @@ world.beforeEvents.itemUseOn.subscribe((ev) => {
     notePrankUse(ev.source, ev.block, ev.blockFace);
 });
 
+// ── Viewers: players who opened a chest, or stand next to it ───────────────────
+// While a player who opened a prank chest (or the other half of it) stays next to it, or any
+// player is within reach of it, the chest is checked every tick — so "take it out and put it
+// back" can't hide between two polls — and only those players' cursors count for mouse drags
+// inside the chest UI. (There is no "container opened/closed" event: opening fires
+// beforeEvents.playerInteractWithBlock for real clients, not for GameTest simulated players,
+// and a player can only have one chest open, so the last one they opened wins.)
+/** @type {Map<string, { player: any, dimId: string, x: number, y: number, z: number, since: number }>} */
+const viewers = new Map();
+
+function noteViewer(player, block) {
+    const l = block.location;
+    viewers.set(player.id, { player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: system.currentTick });
+}
+
+/** chest key → players who have it (or its other half) open and are still close, or are near it. */
+function watchedChests(now) {
+    const out = new Map();
+    const add = (k, p) => {
+        let list = out.get(k);
+        if (!list) out.set(k, (list = []));
+        if (!list.includes(p)) list.push(p);
+    };
+    const near = CONFIG.nearRange;
+    for (const p of world.getAllPlayers()) {
+        let l, dimId;
+        try {
+            l = p.location;
+            dimId = p.dimension.id;
+        } catch {
+            continue;
+        }
+        for (const st of registry.values()) {
+            if (st.dimId === dimId && Math.abs(st.x + 0.5 - l.x) <= near && Math.abs(st.y + 0.5 - l.y) <= near &&
+                Math.abs(st.z + 0.5 - l.z) <= near) add(st.key, p);
+        }
+    }
+    const r = CONFIG.viewerRange;
+    for (const [id, v] of viewers) {
+        let ok = false;
+        try {
+            const p = v.player;
+            const l = p.location;
+            ok = p.isValid() && now - v.since <= CONFIG.viewerMaxTicks && p.dimension.id === v.dimId &&
+                Math.abs(l.x - v.x - 0.5) <= r && Math.abs(l.y - v.y - 0.5) <= r && Math.abs(l.z - v.z - 0.5) <= r;
+        } catch { /* player left */ }
+        if (!ok) {
+            viewers.delete(id);
+            continue;
+        }
+        for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const k = makeKey(v.dimId, v.x + dx, v.y, v.z + dz);
+            if (registry.has(k)) add(k, v.player);
+        }
+    }
+    return out;
+}
+
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+    if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
+    if (ready && ev.block.typeId === CHEST) noteViewer(ev.player, ev.block);
     if (ev.itemStack?.typeId !== PRANK_ITEM) return;
     stats.interact++;
     if (settings.debug) debug(`playerInteractWithBlock tick ${system.currentTick} block ${fmtLoc(ev.block.location)} face ${ev.blockFace}`);
@@ -683,13 +811,104 @@ function makeDowngraded(item, targetId) {
     return out;
 }
 
-function logicOptions(st, container, sizeShift) {
+/**
+ * What the cursors of the chest's watchers hold now (per player and item kind), and what they
+ * gained / lost since this chest's last reconcile (see cursorDeltas). Mouse/keyboard UI drags
+ * use the cursor; touch controls don't. info undefined = nobody watches the chest.
+ */
+function cursorInfo(st, watchers) {
+    if (!watchers?.length) {
+        st.cursorPrev = undefined;
+        return { info: undefined, busy: false };
+    }
+    const hold = new Map();
+    for (const p of watchers) {
+        const kinds = new Map();
+        try {
+            const it = /** @type {any} */ (p.getComponent("minecraft:cursor_inventory"))?.item;
+            if (it) kinds.set(kindKey(it.typeId, fingerprint(it)), it.amount);
+        } catch { /* no cursor component */ }
+        hold.set(p.id, kinds);
+    }
+    const r = cursorDeltas(hold, st.cursorPrev);
+    st.cursorPrev = hold;
+    return r;
+}
+
+/**
+ * Take `count` items off the stack in `slot` and put them, downgraded, onto stacks in the
+ * same container they can join, then into the empty slots nearest to `slot` (not in
+ * `avoid`) — all or nothing. undefined = no room (or failure).
+ */
+function downgradePart(st, container, slot, item, count, avoid = new Set()) {
+    const targetId = DOWNGRADES.get(item.typeId);
+    if (!targetId || count <= 0 || count >= item.amount) return undefined;
+    try {
+        const piece = item.clone();
+        piece.amount = count;
+        const out = makeDowngraded(piece, targetId);
+        if (out.amount !== count) return undefined;
+        const size = container.size;
+        /** @type {[number, number, any][]} */
+        const plan = [];
+        let need = count;
+        for (let i = 0; i < size && need > 0; i++) {
+            if (i === slot) continue;
+            const ex = container.getItem(i);
+            if (!ex || !ex.isStackableWith(out)) continue;
+            const n = Math.min(need, ex.maxAmount - ex.amount);
+            if (n > 0) {
+                plan.push([i, n, ex]);
+                need -= n;
+            }
+        }
+        for (let d = 1; d < size && need > 0; d++) {
+            for (const i of [slot + d, slot - d]) {
+                if (need <= 0 || i < 0 || i >= size || avoid.has(i) || container.getItem(i)) continue;
+                const n = Math.min(need, out.maxAmount);
+                plan.push([i, n, undefined]);
+                need -= n;
+            }
+        }
+        if (need > 0) {
+            // no room: don't rescan the whole chest on every poll while it stays full
+            if (container.emptySlotsCount === 0) st.noRoomUntil = system.currentTick + 200;
+            return undefined;
+        }
+        const src = item.clone();
+        src.amount = item.amount - count;
+        container.setItem(slot, src);
+        const writes = [];
+        for (const [i, n, ex] of plan) {
+            let it = ex;
+            if (it) it.amount += n;
+            else {
+                it = out.clone();
+                it.amount = n;
+            }
+            container.setItem(i, it);
+            writes.push({ slot: i, item: it, added: n });
+        }
+        stats.downgrades++;
+        debug(`Downgraded ${count} of ${item.typeId} x${item.amount} → ${targetId} (${st.key} slot ${slot} → ${writes.map((w) => w.slot).join(",")})`);
+        return { src, writes };
+    } catch (e) {
+        console.warn(`${LOG} Partial downgrade failed in ${st.key} slot ${slot}: ${e}`);
+        return undefined;
+    }
+}
+
+function logicOptions(st, container, sizeShift, cursor, partialOk) {
     return {
         delay: settings.delay,
         sizeShift,
         scheme: SCHEME,
+        cursor,
+        partialOk,
         isDowngradable,
         fingerprint,
+        legacyFingerprint,
+        downgradePart: (slot, item, count, avoid) => downgradePart(st, container, slot, item, count, avoid),
         downgrade: (slot, item) => {
             const targetId = DOWNGRADES.get(item.typeId);
             if (!targetId) return undefined;
@@ -790,7 +1009,7 @@ function findPrankPartner(st, block, container) {
 function adoptState(st, from) {
     const c = cloneState(from);
     st.slots = c.slots;
-    st.limbo = c.limbo;
+    st.transit = c.transit;
     st.sz = c.sz;
     st.seen = c.seen;
     st.d = c.d;
@@ -798,7 +1017,12 @@ function adoptState(st, from) {
 }
 
 // ── Poll ───────────────────────────────────────────────────────────────────────
-function processChest(st, now) {
+/**
+ * @param {{ regular?: boolean, watchers?: any[] }} [ctx] regular = this chest's normal
+ *   20-tick poll (or an event) rather than an extra tick while someone has it open;
+ *   watchers = players who have it open
+ */
+function processChest(st, now, ctx = { regular: true }) {
     const block = getBlockAt(st.dimId, st.x, st.y, st.z);
     if (!block) return; // chunk not loaded — try again later
     const type = block.typeId;
@@ -810,7 +1034,25 @@ function processChest(st, now) {
     const container = getContainer(block);
     if (!container) return;
 
-    const partner = container.size > 27 ? findPrankPartner(st, block, container) : undefined;
+    // The barrier probe writes into the container, so it runs on regular polls only; the
+    // extra ticks while someone has the chest open reuse the last answer (re-checked cheaply).
+    const sizeChanged = !!st.sz && st.sz !== container.size;
+    let partner;
+    if (container.size > 27) {
+        if (ctx.regular || sizeChanged || st.partnerKey === undefined) {
+            partner = findPrankPartner(st, block, container);
+            st.partnerKey = partner ? partner.key : null;
+        } else if (st.partnerKey) {
+            partner = registry.get(st.partnerKey);
+            const pb = partner && getBlockAt(partner.dimId, partner.x, partner.y, partner.z);
+            if (!pb || pb.typeId !== CHEST || getContainer(pb)?.size !== container.size) {
+                partner = findPrankPartner(st, block, container);
+                st.partnerKey = partner ? partner.key : null;
+            }
+        }
+    } else {
+        st.partnerKey = null;
+    }
 
     if (partner) {
         if (partner.key < st.key) return; // the partner runs this double chest
@@ -833,7 +1075,11 @@ function processChest(st, now) {
         st.dirty = true;
     }
     const items = snapshot(container);
-    const { changed, downgraded } = reconcile(st, items, now, logicOptions(st, container, sizeShift));
+    const { info, busy } = cursorInfo(st, ctx.watchers);
+    // Partial downgrades put items into other slots: only on regular polls, and not while a
+    // viewer is dragging something (it could land in the slot they are about to click).
+    const partialOk = !!ctx.regular && !busy && !(st.noRoomUntil > now && container.emptySlotsCount === 0);
+    const { changed, downgraded } = reconcile(st, items, now, logicOptions(st, container, sizeShift, info, partialOk));
     if (changed) st.dirty = true;
     if (downgraded) downgradeEffects(block);
     if (partner) mirror(st, partner);
@@ -848,10 +1094,13 @@ function tick() {
     if (!ready) init();
     const now = system.currentTick;
     const phase = now % CONFIG.pollIntervalTicks;
+    const watched = registry.size ? watchedChests(now) : undefined;
     for (const st of [...registry.values()]) {
-        if (st.phase !== phase || !registry.has(st.key)) continue;
+        const regular = st.phase === phase;
+        const watchers = watched?.get(st.key);
+        if ((!regular && !watchers) || !registry.has(st.key)) continue;
         try {
-            processChest(st, now);
+            processChest(st, now, { regular, watchers });
         } catch (e) {
             console.warn(`${LOG} Error processing ${st.key}: ${e}`);
         }
@@ -897,10 +1146,11 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         reply(ev, `debug ${settings.debug ? "on" : "off"}`);
     } else if (cmd === "status") {
         let timers = 0;
-        for (const st of registry.values()) for (const e of st.slots.values()) if (e.due !== SETTLED) timers++;
+        for (const st of registry.values()) for (const e of st.slots.values()) if (pendingCount(e)) timers++;
         reply(ev, `v${VERSION}: ${registry.size} prank chest(s), ${timers} active timer(s), delay ${settings.delay} ticks, ` +
             `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
-            `prank item uses ${stats.itemUseOn}/${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item)`);
+            `prank item uses ${stats.itemUseOn}/${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item); ` +
+            `watched now: ${watchedChests(system.currentTick).size}`);
     } else if (cmd === "scan") {
         const r = Math.min(16, Math.max(1, Number.parseInt(arg, 10) || 8));
         const src = ev.sourceEntity;
@@ -949,6 +1199,9 @@ export const __internals = {
     isReady: () => ready,
     downgrades: () => DOWNGRADES,
     downgradeSkipped: () => SKIPPED,
+    watched: () => watchedChests(system.currentTick),
+    viewers,
+    noteViewer,
     scheme: () => SCHEME,
     makeKey,
     PRANK_ITEM,

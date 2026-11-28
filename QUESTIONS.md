@@ -1,4 +1,4 @@
-# QUESTIONS — status for v0.3.2
+# QUESTIONS — status for v0.3.3
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
@@ -37,6 +37,11 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 Please check these once in game before merging to `main`:
 
+0. **Re-placement (v0.3.3)** — put an iron sword into a P-сундук, wait a minute → copper.
+   Leave it for 2+ minutes → still copper. Take it out, put it back → a minute later stone.
+   Move it between slots inside the chest (tap on iPad; drag with the mouse on Windows) → no
+   extra downgrade. Put 5 iron onto a downgraded iron stack → a minute later only 5 turn to
+   copper (in a free slot).
 1. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If you see
    `prankchest.item.prank_chest` instead, the resource pack wasn't applied.
    (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)

@@ -114,14 +114,18 @@ export function buildTable(exists) {
 }
 
 /**
- * Short signature of the set of downgradable items, stored with every chest's state. When it
- * changes (addon update, or a game update that adds a tier) items already in a chest that
- * just became downgradable are protected once instead of pranked (see prank_logic.js).
+ * Short signature of the set of downgradable items (and of TRACKING_VERSION), stored with every
+ * chest's state. When it changes (addon update, or a game update that adds a tier) items
+ * already in a chest that aren't tracked yet are protected once instead of pranked
+ * (see prank_logic.js).
  * @param {Map<string, string>} table
  */
+/** Bumped when the way items are tracked changes (v0.3.3: fingerprints for renamed stacks). */
+export const TRACKING_VERSION = 2;
+
 export function schemeSignature(table) {
     let h = 0x811c9dc5; // FNV-1a, 32 bit
-    for (const id of [...table.keys()].sort()) {
+    for (const id of [...table.keys(), `#tracking${TRACKING_VERSION}`].sort()) {
         for (let i = 0; i < id.length; i++) {
             h ^= id.charCodeAt(i);
             h = Math.imul(h, 0x01000193) >>> 0;

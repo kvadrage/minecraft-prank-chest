@@ -260,11 +260,13 @@ test("downgrade rules", async () => {
     const twice = Object.entries(once).filter(([s, id]) => slotInfo(c, Number(s))?.id !== "minecraft:" + id)
         .map(([s, id]) => ({ slot: s, want: id, got: slotInfo(c, Number(s)) }));
     check("downgraded gear and food not downgraded a second time", twice.length === 0, twice);
-    // adding more items to an already-downgraded stack restarts the prank for that slot
+    // adding more items to an already-downgraded stack: only the added ones are pranked
     c.setItem(0, new ItemStack("minecraft:gold_ore", 9));
     await sleep(TEST_DELAY + 45);
-    check("topped-up stack downgraded again (gold_ore x9 → iron_ore x9)",
-        JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:iron_ore", n: 9 }), slotInfo(c, 0));
+    const ironOre = findSlot(c, "minecraft:iron_ore");
+    check("topped-up stack: the 5 old gold ore stay, the 4 added → iron ore",
+        JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 5 }) && ironOre > 0 && slotInfo(c, ironOre)?.n === 4,
+        { s0: slotInfo(c, 0), ironOre: ironOre >= 0 ? slotInfo(c, ironOre) : null });
     const st = PC.registry.get(key(x, Y, z));
     info("recorded slot state", st ? [...st.slots] : null);
     const raw = world.getDynamicProperty("prankchest:chest|" + key(x, Y, z));
@@ -490,6 +492,9 @@ test("hopper feeding a prank chest", async () => {
     container(x, Y + 1, z).setItem(0, new ItemStack("minecraft:netherite_ingot", 1));
     const moved = await waitFor(() => slotInfo(container(x, Y, z), 0)?.id === "minecraft:netherite_ingot", 40);
     check("hopper moved the item into the chest", moved, slotInfo(container(x, Y, z), 0));
+    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - x) < 12) s.teleport({ x: x + 0.5, y: Y, z: z + 22 });
+    await sleep(3);
+    check("a hopper alone doesn't make the chest watched", !PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
     await sleep(TEST_DELAY + 45);
     check("hopper-inserted item downgraded", slotInfo(container(x, Y, z), 0)?.id === "minecraft:diamond", slotInfo(container(x, Y, z), 0));
     cmd(`setblock ${x} ${Y + 1} ${z} air`);
@@ -647,13 +652,162 @@ test("two separate double chests side by side", async () => {
     check("halves P1=1 P2=0", P1?.half === 1 && P2?.half === 0, { P1: P1?.half, P2: P2?.half });
     d1.setItem(0, new ItemStack("minecraft:diamond", 64));
     await waitFor(() => slotInfo(d1, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
-    d1.setItem(0, undefined); // take the downgraded gold out (stays in P1's limbo for 10 s)
+    d1.setItem(0, undefined); // take the downgraded gold out
     await sleep(25);
     d2.setItem(40, new ItemStack("minecraft:gold_ingot", 64)); // NEW gold in the other double chest
     await sleep(TEST_DELAY + 50);
     check("the other double chest pranks its new gold", slotInfo(d2, 40)?.id === "minecraft:iron_ingot", slotInfo(d2, 40));
     cmd(`fill ${x} ${Y} ${z} ${x + 3} ${Y} ${z} air`);
     clearItemsNear(x + 1, Y, z, 5);
+});
+
+// ── Re-placement: every time items are PUT INTO a prank chest and stay there for the delay,
+// they are downgraded once more; items that just lie there are downgraded only once.
+function prankAt(x, z) {
+    placePrankByScript(x, z);
+    return PC.registerChest(block(x, Y, z));
+}
+function playerInv(sim) {
+    return sim.getComponent("minecraft:inventory").container;
+}
+function findSlot(c, id) {
+    for (let s = 0; s < (c?.size ?? 0); s++) if (c.getItem(s)?.typeId === id) return s;
+    return -1;
+}
+function countOf(c, id) {
+    let n = 0;
+    for (let s = 0; s < (c?.size ?? 0); s++) { const it = c.getItem(s); if (it?.typeId === id) n += it.amount; }
+    return n;
+}
+
+/** The simulated player opens (interacts with) the chest, like a player tapping it. */
+async function openChest(sim, x, z) {
+    sim.lookAtBlock({ x, y: Y, z });
+    await sleep(2);
+    const ok = sim.interactWithBlock({ x, y: Y, z }, Direction.Up);
+    await sleep(2);
+    info("openChest", { ok, viewers: [...PC.viewers.values()].map((v) => `${v.x},${v.y},${v.z}`), sim: sim.location });
+    return ok;
+}
+
+test("re-placement: taken out to the inventory and put back → downgraded again", async () => {
+    const x = 80, z = 12;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const sim = spawnSim("pc_replace", x, z - 2, 0);
+    check("players have a cursor inventory (mouse drags)", !!sim.getComponent("minecraft:cursor_inventory"));
+    const inv = playerInv(sim);
+    inv.clearAll();
+    const c = container(x, Y, z);
+    await openChest(sim, x, z);
+    check("a player next to the chest makes it watched", PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
+    c.setItem(0, new ItemStack("minecraft:diamond", 5));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    check("first placement: diamond → gold", slotInfo(c, 0)?.id === "minecraft:gold_ingot", slotInfo(c, 0));
+    await sleep(TEST_DELAY + 45);
+    check("lying there: no second downgrade", slotInfo(c, 0)?.id === "minecraft:gold_ingot", slotInfo(c, 0));
+    // take it out into the player's inventory, put it back 2 s later (into another slot)
+    c.moveItem(0, 9, inv);
+    await sleep(40);
+    inv.moveItem(9, 5, c);
+    const t0 = system.currentTick;
+    await waitFor(() => slotInfo(c, 5)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
+    const el = system.currentTick - t0;
+    check("put back after 2 s: downgraded again after the delay (gold → iron)",
+        JSON.stringify(slotInfo(c, 5)) === JSON.stringify({ id: "minecraft:iron_ingot", n: 5 }) && el >= TEST_DELAY - 2, { got: slotInfo(c, 5), elapsed: el });
+    // out and straight back into the same slot within a couple of ticks
+    c.moveItem(5, 9, inv);
+    await sleep(3);
+    inv.moveItem(9, 5, c);
+    await sleep(TEST_DELAY + 45);
+    check("out and back within 3 ticks: downgraded again (iron → copper)", slotInfo(c, 5)?.id === "minecraft:copper_ingot", slotInfo(c, 5));
+    await sleep(TEST_DELAY + 45);
+    check("then lying there: no further downgrade", slotInfo(c, 5)?.id === "minecraft:copper_ingot", slotInfo(c, 5));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("re-placement: the chest stays watched while open — out and back after 35 s idle", async () => {
+    const x = 80, z = 20;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const sim = spawnSim("pc_idle", x, z - 2, 0);
+    const inv = playerInv(sim);
+    inv.clearAll();
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond", 3));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    await openChest(sim, x, z);
+    await sleep(700); // UI open, nothing happens for 35 s
+    check("still watched after 35 s", PC.watched().has(key(x, Y, z)));
+    c.moveItem(0, 9, inv);
+    await sleep(5);
+    inv.moveItem(9, 0, c);
+    await sleep(TEST_DELAY + 45);
+    check("out and back 5 ticks apart: downgraded again (gold → iron)", slotInfo(c, 0)?.id === "minecraft:iron_ingot", slotInfo(c, 0));
+    sim.teleport({ x: x + 0.5, y: Y, z: z + 25 });
+    await sleep(3);
+    check("walking away ends the watch", !PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
+    // a player who opened the chest (real clients fire playerInteractWithBlock; simulated
+    // players don't, so the event handler's effect is applied directly) keeps it watched from
+    // further away than the 6-block proximity
+    PC.noteViewer(sim, block(x, Y, z));
+    sim.teleport({ x: x + 0.5, y: Y, z: z - 9 });
+    await sleep(3);
+    check("a viewer 9 blocks away keeps it watched", PC.watched().has(key(x, Y, z)));
+    sim.teleport({ x: x + 0.5, y: Y, z: z - 20 });
+    await sleep(3);
+    check("… until they walk away", !PC.watched().has(key(x, Y, z)) && !PC.viewers.has(sim.id));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("re-placement: moved into another prank chest → downgraded again", async () => {
+    const xa = 84, xb = 87, z = 12;
+    if (!check("fixtures registered", prankAt(xa, z) && prankAt(xb, z))) return;
+    const sim = spawnSim("pc_replace2", xa + 1, z - 3, 0);
+    const inv = playerInv(sim);
+    inv.clearAll();
+    const a = container(xa, Y, z), b = container(xb, Y, z);
+    a.setItem(0, new ItemStack("minecraft:iron_sword", 1));
+    await waitFor(() => slotInfo(a, 0)?.id === "minecraft:copper_sword", TEST_DELAY + 60);
+    check("first placement: iron → copper sword", slotInfo(a, 0)?.id === "minecraft:copper_sword", slotInfo(a, 0));
+    a.moveItem(0, 9, inv);
+    await sleep(10);
+    inv.moveItem(9, 3, b);
+    await sleep(TEST_DELAY + 45);
+    check("in the other chest: copper → stone sword", slotInfo(b, 3)?.id === "minecraft:stone_sword", slotInfo(b, 3));
+    cmd(`fill ${xa} ${Y} ${z} ${xb} ${Y} ${z} air`);
+});
+
+test("re-placement: only the items added to a downgraded stack are downgraded", async () => {
+    const x = 90, z = 12;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:gold_ingot", 10));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
+    await sleep(25);
+    c.setItem(0, new ItemStack("minecraft:iron_ingot", 15)); // 5 more iron put on top
+    await sleep(TEST_DELAY + 45);
+    const where = findSlot(c, "minecraft:copper_ingot");
+    check("the 10 that lay there stay iron", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:iron_ingot", n: 10 }), slotInfo(c, 0));
+    check("the 5 added ones became copper (in a free slot)", where > 0 && slotInfo(c, where)?.n === 5, { where, got: where >= 0 ? slotInfo(c, where) : null });
+    check("nothing lost or created", countOf(c, "minecraft:iron_ingot") === 10 && countOf(c, "minecraft:copper_ingot") === 5);
+    await sleep(TEST_DELAY + 45);
+    check("lying there: no further downgrade", countOf(c, "minecraft:iron_ingot") === 10 && countOf(c, "minecraft:copper_ingot") === 5);
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("re-placement: rearranging inside the chest is not a new placement", async () => {
+    const x = 80, z = 16;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond", 8));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    c.moveItem(0, 7, c);                 // move the downgraded stack to another slot
+    await sleep(25);
+    c.setItem(7, new ItemStack("minecraft:gold_ingot", 4)); // split: 4 stay …
+    c.setItem(12, new ItemStack("minecraft:gold_ingot", 4)); // … 4 go to slot 12 (same tick)
+    await sleep(TEST_DELAY + 45);
+    check("moved and split inside the chest: still gold", slotInfo(c, 7)?.id === "minecraft:gold_ingot" && slotInfo(c, 12)?.id === "minecraft:gold_ingot",
+        { s7: slotInfo(c, 7), s12: slotInfo(c, 12) });
+    cmd(`setblock ${x} ${Y} ${z} air`);
 });
 
 test("probe: double chest slot ownership", async () => {
@@ -766,11 +920,14 @@ async function persistA() {
     PC.saveSettings();
     check("slot 0 downgraded before restart", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     c.setItem(1, new ItemStack("minecraft:gold_ingot", 4));
+    c.setItem(0, new ItemStack("minecraft:gold_ore", 10)); // 3 more put onto the downgraded stack
     await sleep(25);
     const st = PC.registry.get(key(x, Y, z));
+    check("slot 0 = 7 settled + 3 pending", JSON.stringify(st?.slots.get(0)?.parts?.map((p) => [p.n, p.due === PC.SETTLED])) === "[[7,true],[3,false]]", st?.slots.get(0));
     const e1 = st?.slots.get(1);
-    check("slot 1 has an active timer", e1 && e1.due > system.currentTick, e1);
-    world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1: e1?.due }));
+    const due1 = e1?.parts?.[0]?.due;
+    check("slot 1 has an active timer", e1 && e1.parts.length === 1 && due1 > system.currentTick, e1);
+    world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1 }));
     for (const s of sims) { try { s.remove(); } catch { /* */ } }
     sims.length = 0;
     out({ done: true, phase: "A", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
@@ -789,14 +946,15 @@ async function persistB() {
     check("prank chest still registered after restart", PC.registry.has(key(x, Y, z)));
     const st = PC.registry.get(key(x, Y, z));
     info("restored state", st ? [...st.slots] : null);
-    check("settled entry restored", st?.slots.get(0)?.due === PC.SETTLED, st?.slots.get(0));
-    check("active timer restored", st?.slots.get(1)?.due === saved.due1, { now: st?.slots.get(1), saved: saved.due1 });
+    check("settled + pending parts restored", JSON.stringify(st?.slots.get(0)?.parts?.map((p) => [p.n, p.due === PC.SETTLED])) === "[[7,true],[3,false]]", st?.slots.get(0));
+    check("active timer restored", st?.slots.get(1)?.parts?.[0]?.due === saved.due1, { now: st?.slots.get(1), saved: saved.due1 });
     PC.settings.delay = 40; // shorten: the clamp brings the remaining time down to 40 ticks
     PC.saveSettings();
     const c = container(x, Y, z);
     await sleep(40 + 45);
     check("pending timer fired after restart (gold → iron)", slotInfo(c, 1)?.id === "minecraft:iron_ingot", slotInfo(c, 1));
-    check("settled item not downgraded again", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
+    check("settled items not downgraded again", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 7 }), slotInfo(c, 0));
+    check("the 3 added before the restart were downgraded after it", countOf(c, "minecraft:iron_ore") === 3, countOf(c, "minecraft:iron_ore"));
     PC.settings.delay = 1000;
     PC.saveSettings();
     out({ done: true, phase: "B", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
