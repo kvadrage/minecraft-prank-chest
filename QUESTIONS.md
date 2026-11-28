@@ -56,6 +56,11 @@ Please check these once in game before merging to `main`:
 
 ## Design questions — answered
 
+- **v0.4 borderline cases** — kept as implemented (decided by you, 2026-11-28): bundles vanish
+  with their contents (only shulker boxes are exempt); stone/wood slabs, stairs, walls, fences,
+  doors → grass block (only full blocks count as "stone"/"wood"); kelp, bamboo, cactus → grass
+  (they are blocks), wheat, beetroot, nether wart vanish; mods' `*_bucket` items are untouched.
+
 - **Copper → gold was an upgrade** (a free copper→gold converter). Decided by you
   (2026-11-27): gold must be downgraded, with a logical scheme for everything. v0.3.2 ranks
   resources by rarity (diamond → gold → iron → copper → brick) and gear by quality (golden
