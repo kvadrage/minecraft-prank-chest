@@ -1,5 +1,5 @@
 {
-    "format_version": "1.17.41",
+    "format_version": "1.20.10",
     "minecraft:recipe_shaped": {
         "description": {
             "identifier": "prankchest:prank_chest"
@@ -15,6 +15,9 @@
             "T": { "item": "minecraft:tripwire_hook" },
             "R": { "item": "minecraft:redstone" }
         },
+        "unlock": [
+            { "item": "minecraft:tripwire_hook" }
+        ],
         "result": {
             "item": "prankchest:prank_chest",
             "count": 1

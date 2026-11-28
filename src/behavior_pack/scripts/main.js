@@ -1,34 +1,62 @@
-// Prank Chest — Main Script  v0.2.0
-// Architecture: vanilla minecraft:chest + Script API prank registry.
-// No custom entity, no custom block in the world — the placed object IS a real chest.
+// Prank Chest — main.js  v0.3.0
+//
+// The placed object is a REAL vanilla `minecraft:chest`.
+//
+//  * Placement: the custom item `prankchest:prank_chest` has `minecraft:block_placer`
+//    → `minecraft:chest`, so the ENGINE places the chest (facing, double-chest pairing,
+//    sound, item consumption, "right-click a chest opens it" all stay vanilla).
+//    The script remembers "this player is using the prank item on this spot" in the
+//    before-events and marks the chest that appears there in the same tick.
+//  * Downgrade: every loaded prank chest is reconciled once per POLL ticks against its
+//    recorded slot state (see prank_logic.js). Downgradable items get a deadline; when it
+//    passes the stack becomes the next-lower tier — once per placement.
+//  * Breaking / explosions: vanilla (contents, tool durability, creative all unchanged).
+//    The single `minecraft:chest` item vanilla drops is swapped for a prank chest item.
+//  * Persistence: one world dynamic property per prank chest.
+//
+// Script API: @minecraft/server 1.16.0 (stable). Bedrock 1.21.50+.
 
-import {
-    world,
-    system,
-    BlockPermutation,
-    ItemStack,
-    GameMode,
-} from "@minecraft/server";
+import { world, system, ItemStack, GameMode } from "@minecraft/server";
+import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState } from "./prank_logic.js";
+
+export const VERSION = "0.3.0";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
-    downgradeDelayTicks:    1000,   // 1 in-game hour ≈ 50 real seconds at default speed
-    playSoundOnDowngrade:   true,
+    defaultDelayTicks: 1000,        // 1000 ticks = 50 s = 1 in-game hour
+    pollIntervalTicks: 20,          // every prank chest is checked once per this many ticks
+    playSoundOnDowngrade: true,
+    downgradeSound: "random.click", // subtle: once per chest, quiet, high-pitched
+    downgradeSoundVolume: 0.35,
+    downgradeSoundPitch: 1.6,
     showParticlesOnDowngrade: false,
+    downgradeParticle: "minecraft:redstone_ore_dust_particle",
 };
 
-// ── Downgrade tables (reused from v0.1.1 — logic unchanged) ───────────────────
+const PRANK_ITEM = "prankchest:prank_chest";
+const CHEST = "minecraft:chest";
+const MOVING_BLOCK = "minecraft:moving_block";
+const ITEM_ENTITY = "minecraft:item";
+const DIRT = "minecraft:dirt";
+const LOG = "[PrankChest]";
+
+// Dynamic-property ids (the engine already scopes them to this behavior pack).
+const PROP_CHEST_PREFIX = "prankchest:chest|"; // + key → serialized slot state
+const PROP_SETTINGS = "prankchest:settings";   // JSON { delay, debug }
+const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
+
+// ── Downgrade tables ───────────────────────────────────────────────────────────
 const ORE_DOWNGRADES = {
-    "minecraft:ancient_debris":         "minecraft:diamond_ore",
-    "minecraft:diamond_ore":            "minecraft:iron_ore",
-    "minecraft:gold_ore":               "minecraft:dirt",
-    "minecraft:iron_ore":               "minecraft:copper_ore",
-    "minecraft:copper_ore":             "minecraft:gold_ore",
-    "minecraft:nether_gold_ore":        "minecraft:dirt",
-    "minecraft:deepslate_diamond_ore":  "minecraft:deepslate_iron_ore",
-    "minecraft:deepslate_gold_ore":     "minecraft:dirt",
-    "minecraft:deepslate_iron_ore":     "minecraft:deepslate_copper_ore",
-    "minecraft:deepslate_copper_ore":   "minecraft:deepslate_gold_ore",
+    "minecraft:ancient_debris":        "minecraft:diamond_ore",
+    "minecraft:diamond_ore":           "minecraft:iron_ore",
+    "minecraft:iron_ore":              "minecraft:copper_ore",
+    "minecraft:copper_ore":            "minecraft:gold_ore",
+    "minecraft:gold_ore":              DIRT,
+    "minecraft:nether_gold_ore":       DIRT,
+    "minecraft:deepslate_diamond_ore": "minecraft:deepslate_iron_ore",
+    "minecraft:deepslate_iron_ore":    "minecraft:deepslate_copper_ore",
+    "minecraft:deepslate_copper_ore":  "minecraft:deepslate_gold_ore",
+    "minecraft:deepslate_gold_ore":    DIRT,
 };
 
 const INGOT_DOWNGRADES = {
@@ -36,568 +64,869 @@ const INGOT_DOWNGRADES = {
     "minecraft:diamond":         "minecraft:iron_ingot",
     "minecraft:iron_ingot":      "minecraft:copper_ingot",
     "minecraft:copper_ingot":    "minecraft:gold_ingot",
-    "minecraft:gold_ingot":      "minecraft:dirt",
+    "minecraft:gold_ingot":      DIRT,
 };
 
-// Copper tools/armor don't exist in vanilla — skipped (Option A per design doc)
-const TOOL_TIER_CHAIN  = ["netherite", "diamond", "iron", "wooden", "golden"];
-const ARMOR_TIER_CHAIN = ["netherite", "diamond", "iron", "leather", "golden"];
-const TOOL_TYPES       = ["sword", "pickaxe", "hoe", "shovel", "axe"];
-const ARMOR_TYPES      = ["helmet", "chestplate", "leggings", "boots"];
+// Tier chains from DESIGN.md. Copper tools/armor exist since Bedrock 1.21.11x; tiers
+// whose items don't exist in the running game are skipped (iron → wooden / leather).
+const TOOL_TYPES  = ["sword", "pickaxe", "axe", "shovel", "hoe"];
+const ARMOR_TYPES = ["helmet", "chestplate", "leggings", "boots"];
+const TOOL_TIERS  = ["netherite", "diamond", "iron", "copper", "wooden", "golden"];
+const ARMOR_TIERS = ["netherite", "diamond", "iron", "copper", "leather", "golden"];
 
-function buildToolDowngrades() {
-    const map = {};
-    for (const tool of TOOL_TYPES) {
-        for (let i = 0; i < TOOL_TIER_CHAIN.length - 1; i++) {
-            map[`minecraft:${TOOL_TIER_CHAIN[i]}_${tool}`] =
-                `minecraft:${TOOL_TIER_CHAIN[i + 1]}_${tool}`;
-        }
-        map[`minecraft:golden_${tool}`] = "minecraft:dirt";
+/** @type {Map<string, string>} typeId → downgraded typeId */
+let DOWNGRADES = new Map();
+
+function itemExists(typeId) {
+    try {
+        new ItemStack(typeId, 1);
+        return true;
+    } catch {
+        return false;
     }
-    return map;
 }
 
-function buildArmorDowngrades() {
-    const map = {};
-    for (const piece of ARMOR_TYPES) {
-        for (let i = 0; i < ARMOR_TIER_CHAIN.length - 1; i++) {
-            map[`minecraft:${ARMOR_TIER_CHAIN[i]}_${piece}`] =
-                `minecraft:${ARMOR_TIER_CHAIN[i + 1]}_${piece}`;
+function buildDowngrades() {
+    const table = new Map();
+    const skipped = [];
+    const add = (from, to) => {
+        if (itemExists(from) && itemExists(to)) table.set(from, to);
+        else skipped.push(`${from}→${to}`);
+    };
+    for (const [from, to] of Object.entries(ORE_DOWNGRADES)) add(from, to);
+    for (const [from, to] of Object.entries(INGOT_DOWNGRADES)) add(from, to);
+    const addChain = (tiers, types) => {
+        for (const type of types) {
+            const ids = tiers.map((t) => `minecraft:${t}_${type}`).filter(itemExists);
+            for (let i = 0; i < ids.length; i++) add(ids[i], ids[i + 1] ?? DIRT);
         }
-        map[`minecraft:golden_${piece}`] = "minecraft:dirt";
-    }
-    return map;
+    };
+    addChain(TOOL_TIERS, TOOL_TYPES);
+    addChain(ARMOR_TIERS, ARMOR_TYPES);
+    DOWNGRADES = table;
+    if (skipped.length) console.warn(`${LOG} Skipped unknown downgrade entries: ${skipped.join(", ")}`);
+    debug(`Downgrade table: ${table.size} entries (copper tier: ${table.get("minecraft:iron_sword") === "minecraft:copper_sword"})`);
 }
 
-const ALL_DOWNGRADES = {
-    ...ORE_DOWNGRADES,
-    ...INGOT_DOWNGRADES,
-    ...buildToolDowngrades(),
-    ...buildArmorDowngrades(),
-};
+const isDowngradable = (typeId) => DOWNGRADES.has(typeId);
+
+// ── Settings (persisted, changeable with /scriptevent) ────────────────────────
+const settings = { delay: CONFIG.defaultDelayTicks, debug: false };
+
+function loadSettings() {
+    try {
+        const raw = world.getDynamicProperty(PROP_SETTINGS);
+        if (typeof raw === "string") {
+            const s = JSON.parse(raw);
+            if (Number.isInteger(s.delay) && s.delay > 0) settings.delay = s.delay;
+            settings.debug = s.debug === true;
+        }
+    } catch (e) {
+        console.warn(`${LOG} Could not read settings, using defaults: ${e}`);
+    }
+}
+
+function saveSettings() {
+    try {
+        world.setDynamicProperty(PROP_SETTINGS, JSON.stringify(settings));
+    } catch (e) {
+        console.warn(`${LOG} Could not save settings: ${e}`);
+    }
+}
+
+function debug(msg) {
+    if (settings.debug) console.warn(`${LOG} ${msg}`);
+}
 
 // ── Registry ───────────────────────────────────────────────────────────────────
-// Registry format stored in world dynamic property "prankchest:registry":
-//   { [key]: { [slot]: { typeId: string, rem: number } } }
-//
-//   key  = "${x},${y},${z},${dim.id}"  (integer coords + actual Dimension.id)
-//   rem  = ticks remaining at time of last save (abbreviated to keep JSON small)
-//
-// Only slots with active timers are stored per chest entry. A chest with no active
-// timers is stored as an empty object {}  — this marks it as a prank chest even
-// when no timer is running.
-//
-// Size estimate: ~200 chars per active chest (pessimistic). The world dynamic
-// property string limit is 32767 chars in @minecraft/server 1.16.0 stable.
-// That's ~160 simultaneous prank chests. Exceeding this logs a warning.
-// TODO: verify in-game — confirm actual dynamic property size limit on 1.26.1301.0
+// key = "<dimension id>|x|y|z", e.g. "minecraft:overworld|12|-60|5".
+/**
+ * @typedef {import("./prank_logic.js").SlotState & {
+ *   key: string, dimId: string, x: number, y: number, z: number,
+ *   phase: number, dirty: boolean, half?: 0 | 1 }} ChestState
+ * half: which half of a double chest this block is — Bedrock gives the chest placed
+ * first slots 0–26 and the one placed second 27–53 (0 = first/single, 1 = second).
+ */
 
-const REGISTRY_PROP          = "prankchest:registry";
-const REGISTRY_PROP_MAX_CHARS = 32000; // leave 767 chars headroom under the 32767 limit
+/** @type {Map<string, ChestState>} */
+const registry = new Map();
+let ready = false;
 
-// Canonical registry (mirrors what's on disk). Loaded once at worldInitialize.
-// Plain object so JSON.stringify/parse roundtrips cleanly.
-let registry       = {};
-let registryLoaded = false;
-
-// In-memory timer state — rebuilt from registry on first access per chest.
-// Map<key, { lastSlotTypes: Map<slot, string|null>, timers: Map<slot, {typeId, startTick}> }>
-const chestState = new Map();
-
-// Tracks keys with a pending break in the current/next tick so we don't double-process
-// if the player somehow triggers two break events before system.run fires.
-const pendingBreak = new Set();
-
-let currentTick  = 0;
-const POLL_INTERVAL    = 20;   // ticks between downgrade scans ≈ 1 second
-const CLEANUP_INTERVAL = 6000; // ticks between stale-registry sweeps ≈ 5 minutes
-
-// getDimension accepts these short names in stable API; dim.id may return the
-// "minecraft:" prefixed form — we always use dim.id when building/matching keys.
-const DIM_NAMES = ["overworld", "nether", "the_end"];
-
-// ── Key helpers ────────────────────────────────────────────────────────────────
-function blockKey(block) {
-    const l = block.location;
-    // Use block.dimension.id (runtime value) rather than the short lookup name
-    // so keys are consistent regardless of what Dimension.id returns.
-    // TODO: verify in-game — confirm Dimension.id format on 1.26.1301.0
-    // (expected: "minecraft:overworld" / "overworld" — either is fine as long as consistent)
-    return `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)},${block.dimension.id}`;
+function makeKey(dimId, x, y, z) {
+    return `${dimId}|${Math.floor(x)}|${Math.floor(y)}|${Math.floor(z)}`;
 }
 
-function coordKey(x, y, z, dimId) {
-    return `${Math.floor(x)},${Math.floor(y)},${Math.floor(z)},${dimId}`;
+function blockKey(block) {
+    const l = block.location;
+    return makeKey(block.dimension.id, l.x, l.y, l.z);
 }
 
 function parseKey(key) {
-    // key = "x,y,z,dimId" where dimId may itself contain colons (e.g. "minecraft:overworld")
-    // Split on comma — coords are integers so no ambiguity with negative signs.
-    const firstComma  = key.indexOf(",");
-    const secondComma = key.indexOf(",", firstComma + 1);
-    const thirdComma  = key.indexOf(",", secondComma + 1);
+    const parts = key.split("|");
+    if (parts.length !== 4) return undefined;
+    const [dimId, xs, ys, zs] = parts;
+    const x = Number(xs), y = Number(ys), z = Number(zs);
+    if (!dimId || !Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) return undefined;
+    return { dimId, x, y, z };
+}
+
+/** @returns {ChestState | undefined} */
+function newChestState(key, slotState = emptyState()) {
+    const p = parseKey(key);
+    if (!p) return undefined;
+    // Spread the chests over the poll interval so they are not all scanned in one tick.
+    const phase = (((p.x * 7 + p.y * 13 + p.z * 31) % CONFIG.pollIntervalTicks) + CONFIG.pollIntervalTicks) % CONFIG.pollIntervalTicks;
+    return { key, ...p, ...slotState, phase, dirty: true };
+}
+
+function saveState(st) {
+    try {
+        const data = JSON.parse(serialize(st));
+        if (st.half !== undefined) data.h = st.half;
+        world.setDynamicProperty(PROP_CHEST_PREFIX + st.key, JSON.stringify(data));
+        st.dirty = false;
+    } catch (e) {
+        console.warn(`${LOG} Could not save ${st.key}: ${e}`);
+    }
+}
+
+function loadRegistry() {
+    registry.clear();
+    let ids = [];
+    try {
+        ids = world.getDynamicPropertyIds();
+    } catch (e) {
+        console.warn(`${LOG} getDynamicPropertyIds failed: ${e}`);
+    }
+    for (const id of ids) {
+        if (!id.startsWith(PROP_CHEST_PREFIX)) continue;
+        const key = id.slice(PROP_CHEST_PREFIX.length);
+        let slotState = emptyState();
+        let half;
+        try {
+            const raw = world.getDynamicProperty(id);
+            if (typeof raw === "string" && raw.length) {
+                slotState = deserialize(raw);
+                const extra = JSON.parse(raw);
+                if (extra.h === 0 || extra.h === 1) half = extra.h;
+            }
+        } catch (e) {
+            console.warn(`${LOG} Corrupt state for ${key}, resetting: ${e}`);
+        }
+        const st = newChestState(key, slotState);
+        if (!st) continue;
+        st.dirty = false;
+        st.half = half;
+        registry.set(key, st);
+    }
+    migrateLegacyRegistry();
+}
+
+/** v0.2.0 stored all chests in one JSON map keyed "x,y,z,dimId". Convert once. */
+function migrateLegacyRegistry() {
+    let raw;
+    try {
+        raw = world.getDynamicProperty(PROP_LEGACY_REGISTRY);
+    } catch {
+        return;
+    }
+    if (typeof raw !== "string") return;
+    let migrated = 0;
+    try {
+        const legacy = JSON.parse(raw);
+        for (const oldKey of Object.keys(legacy)) {
+            const m = /^(-?\d+),(-?\d+),(-?\d+),(.+)$/.exec(oldKey);
+            if (!m) continue;
+            const key = makeKey(m[4], Number(m[1]), Number(m[2]), Number(m[3]));
+            if (registry.has(key)) continue;
+            const st = newChestState(key);
+            if (!st) continue;
+            registry.set(key, st);
+            saveState(st);
+            migrated++;
+        }
+    } catch (e) {
+        console.warn(`${LOG} Could not migrate v0.2 registry: ${e}`);
+    }
+    try {
+        world.setDynamicProperty(PROP_LEGACY_REGISTRY, undefined);
+    } catch { /* ignore */ }
+    console.log(`${LOG} Migrated ${migrated} prank chest(s) from v0.2 registry`);
+}
+
+function flushDirty() {
+    for (const st of registry.values()) if (st.dirty) saveState(st);
+}
+
+/**
+ * Mark the chest at `block` (just placed) as a prank chest. The engine pairs a new chest
+ * synchronously (verified: the container is already 54 slots in playerPlaceBlock), so
+ * we know right away whether it joined an existing chest — which then owns slots 0–26.
+ */
+function registerChest(block) {
+    const key = blockKey(block);
+    const st = newChestState(key);
+    if (!st) return undefined;
+    const now = system.currentTick;
+    const container = getContainer(block);
+    registry.set(key, st);
+    if (container && container.size > 27) {
+        st.half = 1;
+        const partner = findPrankPartner(st, block, container);
+        if (partner) adoptState(st, partner); // joined a prank chest: continue its state
+        else baseline(st, snapshot(container), now, { isDowngradable, fingerprint }, 27); // joined a normal chest: leave its items alone
+    } else {
+        st.half = 0;
+        st.sz = container?.size ?? 27;
+    }
+    st.seen = now;
+    saveState(st);
+    debug(`Registered ${key} (half ${st.half})`);
+    return st;
+}
+
+/** A chest next to these cells disappeared: let registered neighbours notice right away. */
+function touchNeighbours(dimId, x, y, z) {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nb = registry.get(makeKey(dimId, x + dx, y, z + dz));
+        if (!nb) continue;
+        system.runTimeout(() => {
+            if (registry.get(nb.key) !== nb) return;
+            try {
+                processChest(nb, system.currentTick);
+            } catch (e) {
+                console.warn(`${LOG} Error processing ${nb.key}: ${e}`);
+            }
+        }, 1);
+    }
+}
+
+function unregisterChest(key, reason) {
+    if (!registry.delete(key)) return;
+    try {
+        world.setDynamicProperty(PROP_CHEST_PREFIX + key, undefined);
+    } catch (e) {
+        console.warn(`${LOG} Could not delete state for ${key}: ${e}`);
+    }
+    debug(`Unregistered ${key} (${reason})`);
+}
+
+// ── Small helpers ──────────────────────────────────────────────────────────────
+const dimCache = new Map();
+function getDim(dimId) {
+    let d = dimCache.get(dimId);
+    if (!d) {
+        try {
+            d = world.getDimension(dimId);
+            dimCache.set(dimId, d);
+        } catch {
+            return undefined;
+        }
+    }
+    return d;
+}
+
+/** @returns Block | undefined (unloaded / out of bounds) */
+function getBlockAt(dimId, x, y, z) {
+    const dim = getDim(dimId);
+    if (!dim) return undefined;
+    try {
+        return dim.getBlock({ x, y, z });
+    } catch {
+        return undefined;
+    }
+}
+
+function getContainer(block) {
+    try {
+        return block.getComponent("minecraft:inventory")?.container;
+    } catch {
+        return undefined;
+    }
+}
+
+function snapshot(container) {
+    const items = new Array(container.size);
+    for (let s = 0; s < container.size; s++) items[s] = container.getItem(s);
+    return items;
+}
+
+/** Tools/armor: tell two items of the same type apart (wear, name, enchantments). */
+function fingerprint(item) {
+    try {
+        if (item.maxAmount !== 1 || !isDowngradable(item.typeId)) return undefined;
+        const dmg = /** @type {any} */ (item.getComponent("minecraft:durability"))?.damage ?? 0;
+        let ench = "";
+        try {
+            const en = /** @type {any} */ (item.getComponent("minecraft:enchantable"));
+            if (en) ench = en.getEnchantments().map((e) => `${e.type.id}:${e.level}`).sort().join(",");
+        } catch { /* not enchantable */ }
+        return `${dmg}|${item.nameTag ?? ""}|${ench}`;
+    } catch {
+        return undefined;
+    }
+}
+
+const FACE_OFFSETS = {
+    Up: [0, 1, 0], Down: [0, -1, 0], North: [0, 0, -1], South: [0, 0, 1], East: [1, 0, 0], West: [-1, 0, 0],
+};
+
+// Event counters — shown by /scriptevent prankchest:status and used by the tests.
+export const stats = {
+    itemUseOn: 0, interact: 0, placed: 0, broken: 0, exploded: 0,
+    dropsConverted: 0, downgrades: 0, pistonMoves: 0,
+};
+
+// ── Placement ──────────────────────────────────────────────────────────────────
+// playerId → recent uses of the prank item: [{ tick, cells: [key, key] }]
+/** @type {Map<string, { tick: number, cells: string[] }[]>} */
+const prankUse = new Map();
+
+function notePrankUse(player, block, face) {
+    if (!ready || !player || !block) return;
+    const l = block.location;
+    const off = FACE_OFFSETS[face] ?? [0, 1, 0];
+    const dimId = block.dimension.id;
+    // The chest lands next to the clicked face, or on the clicked block itself when that
+    // block is replaceable (tall grass, snow layer…).
+    const cells = [makeKey(dimId, l.x + off[0], l.y + off[1], l.z + off[2]), makeKey(dimId, l.x, l.y, l.z)];
+    const list = (prankUse.get(player.id) ?? []).filter((u) => system.currentTick - u.tick <= 1);
+    list.push({ tick: system.currentTick, cells });
+    prankUse.set(player.id, list);
+}
+
+function prunePrankUse() {
+    const now = system.currentTick;
+    for (const [id, list] of prankUse) {
+        const keep = list.filter((u) => now - u.tick <= 1);
+        if (keep.length) prankUse.set(id, keep);
+        else prankUse.delete(id);
+    }
+}
+
+// Both before-events run synchronously before the engine places the block, so the
+// marker exists before afterEvents.playerPlaceBlock is dispatched (verified in E2E).
+world.beforeEvents.itemUseOn.subscribe((ev) => {
+    if (ev.itemStack?.typeId !== PRANK_ITEM) return;
+    stats.itemUseOn++;
+    notePrankUse(ev.source, ev.block, ev.blockFace);
+});
+
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+    if (ev.itemStack?.typeId !== PRANK_ITEM) return;
+    stats.interact++;
+    notePrankUse(ev.player, ev.block, ev.blockFace);
+});
+
+world.afterEvents.playerPlaceBlock.subscribe(
+    (ev) => {
+        if (!ready) return;
+        const block = ev.block;
+        if (block.typeId !== CHEST) return;
+        const key = blockKey(block);
+        const playerId = ev.player?.id;
+        const list = playerId === undefined ? undefined : prankUse.get(playerId);
+        const i = list ? list.findIndex((u) => system.currentTick - u.tick <= 1 && u.cells.includes(key)) : -1;
+        if (i >= 0) {
+            list.splice(i, 1); // one use → one chest
+            stats.placed++;
+            registerChest(block);
+            return;
+        }
+        // A normal chest placed where a (stale) prank entry still exists → normal chest.
+        if (registry.has(key)) unregisterChest(key, "replaced by normal chest");
+    },
+    { blockTypes: [CHEST] },
+);
+
+// ── Break / explosion: swap the dropped chest item ─────────────────────────────
+// A pending drop = "a prank chest just disappeared here; one minecraft:chest item that
+// spawns right there is its drop".
+/** @type {{ dimId: string, x: number, y: number, z: number, radius: number, expires: number, left: number }[]} */
+const pendingDrops = [];
+
+function tileDropsEnabled() {
+    try {
+        return world.gameRules.doTileDrops !== false;
+    } catch {
+        return true;
+    }
+}
+
+function addPendingDrop(block, radius) {
+    if (!tileDropsEnabled()) return; // no block drops at all
+    const l = block.location;
+    pendingDrops.push({
+        dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, radius,
+        expires: system.currentTick + 8,
+        left: 1,
+    });
+}
+
+function prunePendingDrops() {
+    const now = system.currentTick;
+    for (let i = pendingDrops.length - 1; i >= 0; i--) {
+        if (pendingDrops[i].left <= 0 || pendingDrops[i].expires < now) pendingDrops.splice(i, 1);
+    }
+}
+
+function findPendingDropFor(dimId, loc) {
+    const now = system.currentTick;
+    let best, bestD = Infinity;
+    for (const pd of pendingDrops) {
+        if (pd.left <= 0 || pd.expires < now || pd.dimId !== dimId) continue;
+        const dx = loc.x - (pd.x + 0.5), dy = loc.y - (pd.y + 0.5), dz = loc.z - (pd.z + 0.5);
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d > pd.radius * pd.radius || d >= bestD) continue;
+        // Only once the chest is really gone (the break/explosion was not cancelled).
+        const b = getBlockAt(pd.dimId, pd.x, pd.y, pd.z);
+        if (b && b.typeId === CHEST) continue;
+        best = pd;
+        bestD = d;
+    }
+    return best;
+}
+
+/** Read a dropped item entity: { stack, loc, dim } if it is a minecraft:chest drop. */
+function chestDropInfo(entity) {
+    try {
+        if (entity.typeId !== ITEM_ENTITY) return undefined;
+        const stack = /** @type {any} */ (entity.getComponent("minecraft:item"))?.itemStack;
+        if (!stack || stack.typeId !== CHEST) return undefined;
+        return { stack, loc: entity.location, dim: entity.dimension };
+    } catch {
+        return undefined;
+    }
+}
+
+/** Swap one minecraft:chest from `entity` for a prank chest item. */
+function convertDrop(entity, info, pd) {
+    const { stack, loc, dim } = info;
+    pd.left--; // before spawning, so our own spawns are never matched again
+    try {
+        const replacement = new ItemStack(PRANK_ITEM, 1);
+        if (stack.nameTag) replacement.nameTag = stack.nameTag;
+        entity.remove();
+        dim.spawnItem(replacement, loc);
+        if (stack.amount > 1) {
+            const rest = stack.clone();
+            rest.amount = stack.amount - 1;
+            dim.spawnItem(rest, loc);
+        }
+        stats.dropsConverted++;
+        debug(`Converted dropped chest at ${Math.floor(loc.x)} ${Math.floor(loc.y)} ${Math.floor(loc.z)}`);
+        return true;
+    } catch (e) {
+        console.warn(`${LOG} Could not convert dropped chest: ${e}`);
+        return false;
+    }
+}
+
+// The chest's own drop is a single chest item; stacks of chests that were stored in
+// the chest are left for the fallback scan (which only uses them if nothing else fits).
+world.afterEvents.entitySpawn.subscribe((ev) => {
+    if (!pendingDrops.length) return;
+    const info = chestDropInfo(ev.entity);
+    if (!info || info.stack.amount !== 1) return;
+    const pd = findPendingDropFor(info.dim.id, info.loc);
+    if (pd) convertDrop(ev.entity, info, pd);
+});
+
+/** Fallback, 2 ticks after a break: pick the best chest item lying around each pending drop. */
+function scanPendingDrops() {
+    prunePendingDrops();
+    for (const pd of [...pendingDrops]) {
+        if (pd.left <= 0) continue;
+        const dim = getDim(pd.dimId);
+        if (!dim) continue;
+        let candidates = [];
+        try {
+            candidates = dim
+                .getEntities({ type: ITEM_ENTITY, location: { x: pd.x + 0.5, y: pd.y + 0.5, z: pd.z + 0.5 }, maxDistance: pd.radius })
+                .map((e) => ({ e, info: chestDropInfo(e) }))
+                .filter((c) => c.info);
+        } catch {
+            continue;
+        }
+        candidates.sort((a, b) => (a.info.stack.amount === 1 ? 0 : 1) - (b.info.stack.amount === 1 ? 0 : 1));
+        const c = candidates[0];
+        if (c && findPendingDropFor(pd.dimId, c.info.loc) === pd) convertDrop(c.e, c.info, pd);
+    }
+    prunePendingDrops();
+}
+
+world.beforeEvents.playerBreakBlock.subscribe((ev) => {
+    if (!ready || !registry.size) return;
+    const block = ev.block;
+    if (!registry.has(blockKey(block))) return;
+    let creative = false;
+    try {
+        creative = ev.player.getGameMode() === GameMode.creative;
+    } catch { /* ignore */ }
+    // Creative breaks drop the contents but not the chest itself — nothing to swap.
+    if (!creative) addPendingDrop(block, 1.5);
+});
+
+world.afterEvents.playerBreakBlock.subscribe((ev) => {
+    if (!ready) return;
+    const l = ev.block.location;
+    try {
+        if (registry.size && ev.brokenBlockPermutation.type.id === CHEST) touchNeighbours(ev.dimension.id, l.x, l.y, l.z);
+    } catch { /* ignore */ }
+    const key = blockKey(ev.block);
+    if (!registry.has(key)) return;
+    stats.broken++;
+    unregisterChest(key, "broken by player");
+    system.runTimeout(scanPendingDrops, 2);
+});
+
+world.beforeEvents.explosion.subscribe((ev) => {
+    if (!ready || !registry.size) return;
+    try {
+        for (const block of ev.getImpactedBlocks()) {
+            if (registry.has(blockKey(block))) addPendingDrop(block, 2.5);
+        }
+    } catch (e) {
+        console.warn(`${LOG} explosion handler: ${e}`);
+    }
+});
+
+world.afterEvents.blockExplode.subscribe((ev) => {
+    if (!ready || !registry.size) return;
+    const l = ev.block.location;
+    try {
+        if (ev.explodedBlockPermutation.type.id === CHEST) touchNeighbours(ev.dimension.id, l.x, l.y, l.z);
+    } catch { /* ignore */ }
+    const key = blockKey(ev.block);
+    if (!registry.has(key)) return;
+    stats.exploded++;
+    unregisterChest(key, "exploded");
+    system.runTimeout(scanPendingDrops, 2);
+});
+
+// ── Pistons (Bedrock pistons can push chests) ──────────────────────────────────
+// The entry is moved to the destination immediately (and saved), so restarts or a
+// quick push-and-pull never lose it; the poll ignores the chest while it is a moving block.
+// Piston facing_direction → head direction (verified for 2..5 on BDS 1.26.13).
+const PISTON_DIRS = { 2: [0, 0, 1], 3: [0, 0, -1], 4: [1, 0, 0], 5: [-1, 0, 0] };
+const ALL_DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+world.afterEvents.pistonActivate.subscribe((ev) => {
+    if (!ready || !registry.size) return;
+    let locs;
+    try {
+        locs = ev.piston.getAttachedBlocksLocations();
+    } catch {
+        return;
+    }
+    if (!locs?.length) return;
+    const dimId = ev.dimension.id;
+    const moved = locs.filter((l) => registry.has(makeKey(dimId, l.x, l.y, l.z)));
+    if (!moved.length) return;
+
+    const p = ev.block.location;
+    let dir;
+    try {
+        dir = PISTON_DIRS[ev.block.permutation.getState("facing_direction")];
+    } catch { /* ignore */ }
+    if (!dir) {
+        // vertical pistons: the attached block touching the head tells the direction
+        const set = new Set(locs.map((l) => `${l.x},${l.y},${l.z}`));
+        const k = ev.isExpanding ? 1 : 2;
+        dir = ALL_DIRS.find((d) => set.has(`${p.x + d[0] * k},${p.y + d[1] * k},${p.z + d[2] * k}`));
+    }
+    if (!dir) {
+        debug(`Piston at ${p.x} ${p.y} ${p.z}: could not work out the push direction`);
+        return;
+    }
+    const v = ev.isExpanding ? dir : dir.map((c) => -c);
+    // Collect first, then delete every old key, then write every new key — a chest may
+    // land on the cell another moved chest just left.
+    const states = moved.map((l) => registry.get(makeKey(dimId, l.x, l.y, l.z)));
+    for (const st of states) unregisterChest(st.key, "moved by piston");
+    for (const st of states) {
+        const nst = newChestState(makeKey(dimId, st.x + v[0], st.y + v[1], st.z + v[2]), cloneState(st));
+        if (!nst) continue;
+        nst.half = st.half;
+        registry.set(nst.key, nst);
+        saveState(nst);
+        stats.pistonMoves++;
+    }
+    for (const st of states) touchNeighbours(dimId, st.x, st.y, st.z);
+    debug(`Piston moved ${states.length} prank chest(s) by ${v.join(",")}`);
+});
+
+// ── Downgrade ──────────────────────────────────────────────────────────────────
+function makeDowngraded(item, targetId) {
+    const out = new ItemStack(targetId, item.amount);
+    try {
+        if (item.nameTag) out.nameTag = item.nameTag;
+    } catch { /* ignore */ }
+    try {
+        const lore = item.getLore();
+        if (lore?.length) out.setLore(lore);
+    } catch { /* ignore */ }
+    // Keep enchantments valid on the new item (Sharpness V netherite → Sharpness V diamond).
+    try {
+        const src = /** @type {any} */ (item.getComponent("minecraft:enchantable"));
+        const dst = /** @type {any} */ (out.getComponent("minecraft:enchantable"));
+        if (src && dst) {
+            for (const ench of src.getEnchantments()) {
+                try {
+                    if (dst.canAddEnchantment(ench)) dst.addEnchantment(ench);
+                } catch { /* incompatible — drop it */ }
+            }
+        }
+    } catch { /* ignore */ }
+    // Keep the same wear ratio.
+    try {
+        const src = /** @type {any} */ (item.getComponent("minecraft:durability"));
+        const dst = /** @type {any} */ (out.getComponent("minecraft:durability"));
+        if (src && dst && src.maxDurability > 0 && src.damage > 0) {
+            const ratio = src.damage / src.maxDurability;
+            dst.damage = Math.min(dst.maxDurability - 1, Math.round(ratio * dst.maxDurability));
+        }
+    } catch { /* ignore */ }
+    return out;
+}
+
+function logicOptions(st, container, sizeShift) {
     return {
-        x:     parseInt(key.slice(0, firstComma)),
-        y:     parseInt(key.slice(firstComma + 1, secondComma)),
-        z:     parseInt(key.slice(secondComma + 1, thirdComma)),
-        dimId: key.slice(thirdComma + 1),
+        delay: settings.delay,
+        sizeShift,
+        isDowngradable,
+        fingerprint,
+        downgrade: (slot, item) => {
+            const targetId = DOWNGRADES.get(item.typeId);
+            if (!targetId) return undefined;
+            try {
+                const out = makeDowngraded(item, targetId);
+                container.setItem(slot, out);
+                stats.downgrades++;
+                debug(`Downgraded ${item.typeId} x${item.amount} → ${targetId} (${st.key} slot ${slot})`);
+                return out;
+            } catch (e) {
+                console.warn(`${LOG} Downgrade failed in ${st.key} slot ${slot}: ${e}`);
+                return undefined;
+            }
+        },
     };
 }
 
-// ── Registry persistence ───────────────────────────────────────────────────────
-function loadRegistry() {
+function downgradeEffects(block) {
     try {
-        const raw = world.getDynamicProperty(REGISTRY_PROP);
-        if (typeof raw === "string" && raw.length > 0) {
-            registry = JSON.parse(raw);
-            console.log(`[PrankChest] Registry loaded — ${Object.keys(registry).length} chest(s)`);
-        } else {
-            registry = {};
-            console.log("[PrankChest] Registry empty (fresh world or first install)");
-        }
-    } catch (e) {
-        console.warn("[PrankChest] Failed to load registry, starting empty:", e);
-        registry = {};
-    }
-}
-
-function saveRegistry() {
-    try {
-        const str = JSON.stringify(registry);
-        if (str.length > REGISTRY_PROP_MAX_CHARS) {
-            console.warn(
-                `[PrankChest] Registry is ${str.length} chars — approaching the 32767-char ` +
-                `limit. Remove old prank chests to free space.`
-            );
-        }
-        world.setDynamicProperty(REGISTRY_PROP, str);
-    } catch (e) {
-        console.warn("[PrankChest] Failed to save registry:", e);
-    }
-}
-
-function registerChest(key) {
-    if (!(key in registry)) {
-        registry[key] = {};
-        saveRegistry();
-    }
-}
-
-function unregisterChest(key) {
-    if (key in registry) {
-        delete registry[key];
-        chestState.delete(key);
-        saveRegistry();
-        console.log(`[PrankChest] Unregistered ${key}`);
-    }
-}
-
-function isPrankChest(key) {
-    return key in registry;
-}
-
-// ── Placement ──────────────────────────────────────────────────────────────────
-// MUST: The placed object is a real minecraft:chest — not a custom block or entity.
-// We intercept beforeEvents.itemUseOn, cancel the default item-use, then in the
-// next tick place a vanilla chest via block.setPermutation().
-
-const FACE_OFFSETS = {
-    Up:    { x: 0, y: 1,  z: 0  },
-    Down:  { x: 0, y: -1, z: 0  },
-    North: { x: 0, y: 0,  z: -1 },
-    South: { x: 0, y: 0,  z: 1  },
-    East:  { x: 1, y: 0,  z: 0  },
-    West:  { x: -1, y: 0, z: 0  },
-};
-
-/**
- * Convert player yaw to minecraft:cardinal_direction for a vanilla chest.
- * Bedrock yaw convention: 0 = south, 90 = west, 180 = north, 270 = east.
- * We set cardinal_direction = the direction the player is facing so the chest
- * front faces toward the player (matching vanilla placement behavior).
- * // TODO: verify in-game — if the chest faces backward, flip to the opposite direction
- */
-function yawToCardinal(yaw) {
-    const n = ((yaw % 360) + 360) % 360;
-    if (n >= 315 || n < 45)  return "south";
-    if (n >= 45  && n < 135) return "west";
-    if (n >= 135 && n < 225) return "north";
-    return "east"; // 225–315
-}
-
-/** Remove one prankchest:prank_chest item from the player's selected slot. */
-function consumeItem(player) {
-    if (player.getGameMode() === GameMode.creative) return;
-    try {
-        const inv  = player.getComponent("minecraft:inventory")?.container;
-        const slot = player.selectedSlotIndex;
-        if (!inv) return;
-        const item = inv.getItem(slot);
-        if (!item || item.typeId !== "prankchest:prank_chest") return;
-        if (item.amount > 1) {
-            item.amount--;
-            inv.setItem(slot, item);
-        } else {
-            inv.setItem(slot, undefined); // clear slot
-        }
-    } catch (e) {
-        console.warn("[PrankChest] consumeItem failed:", e);
-    }
-}
-
-world.beforeEvents.itemUseOn.subscribe((event) => {
-    if (event.itemStack?.typeId !== "prankchest:prank_chest") return;
-
-    // Cancel default item behavior (prevents any block placer component from firing).
-    event.cancel = true;
-
-    // Capture everything we need now — block/player refs can become stale after system.run.
-    const targetLoc = { ...event.block.location };
-    const face      = event.blockFace;
-    const dim       = event.block.dimension;
-    const player    = event.source;
-    const yaw       = player.getRotation().y;
-
-    system.run(() => {
-        if (!registryLoaded) return;
-
-        const off      = FACE_OFFSETS[face] ?? FACE_OFFSETS.Up;
-        const chestLoc = {
-            x: targetLoc.x + off.x,
-            y: targetLoc.y + off.y,
-            z: targetLoc.z + off.z,
-        };
-
-        const block = dim.getBlock(chestLoc);
-        if (!block) return; // chunk unloaded — bail
-
-        // Only place into air (never overwrite another block)
-        if (block.typeId !== "minecraft:air") return;
-
-        const facing = yawToCardinal(yaw);
-
-        try {
-            // Place a real vanilla chest with the correct facing permutation.
-            // BlockPermutation.resolve is stable API and the correct way to set
-            // block state without going through a slash command.
-            block.setPermutation(
-                BlockPermutation.resolve("minecraft:chest", {
-                    "minecraft:cardinal_direction": facing,
-                })
-            );
-        } catch (e) {
-            console.warn("[PrankChest] Failed to place vanilla chest:", e);
-            return;
-        }
-
-        const key = coordKey(chestLoc.x, chestLoc.y, chestLoc.z, dim.id);
-        registerChest(key);
-        consumeItem(player);
-        console.log(`[PrankChest] Placed prank chest at ${key} facing ${facing}`);
-    });
-});
-
-// ── Break interception ─────────────────────────────────────────────────────────
-// CHOICE: Option A — beforeEvents.playerBreakBlock (cancel + manual drop).
-//
-// Why not Option B: vanilla break + extra drop means the player receives both a
-// normal chest item AND a prankchest item — exploitable, confusing, messy.
-//
-// Why not Option C: finding the dropped chest entity by proximity is fragile:
-// timing varies by TPS, multiple nearby chests confuse entity matching, and item
-// entities can be picked up by hoppers/players in the same tick.
-//
-// Option A is clean: cancel prevents all vanilla break behavior (no chest item
-// drop, no inventory scatter). We then manually drop contents + prank item and
-// remove the block. One downside: the player's tool does NOT take durability
-// damage for this break (the cancel fires before vanilla durability processing).
-// This is a minor cosmetic inconsistency, acceptable for v0.2.
-
-world.beforeEvents.playerBreakBlock.subscribe((event) => {
-    const key = blockKey(event.block);
-    if (!isPrankChest(key)) return;
-    if (pendingBreak.has(key)) return; // already queued this tick — don't double-process
-
-    event.cancel = true;
-    pendingBreak.add(key);
-
-    // Capture block location + dimension before the async gap.
-    // The block still exists next tick because we cancelled the break.
-    const blockLoc = { ...event.block.location };
-    const dim      = event.block.dimension;
-
-    system.run(() => {
-        pendingBreak.delete(key);
-
-        const b = dim.getBlock(blockLoc);
-        if (!b || b.typeId !== "minecraft:chest") {
-            // Block already gone (lost to a race with explosion or /fill).
-            // Still clean up the registry.
-            unregisterChest(key);
-            return;
-        }
-
-        // Drop all stored items in their CURRENT (possibly partially downgraded) form.
-        // MUST: contents drop in original (non-downgraded) form per spec, meaning items
-        // that haven't hit their timer yet. The timer data reflects this — items that
-        // have already been downgraded are stored under their downgraded typeId, which
-        // is the current state of the slot (correct). Items mid-timer haven't changed
-        // yet, so they drop as-is (also correct).
-        const inv = b.getComponent("minecraft:inventory");
-        // TODO: verify in-game — block inventory component name:
-        //   "minecraft:inventory" matches the entity convention; if undefined, try "inventory"
-        const container = inv?.container;
-        if (container) {
-            for (let slot = 0; slot < container.size; slot++) {
-                const item = container.getItem(slot);
-                if (item) dim.spawnItem(item, blockLoc);
-            }
-        }
-
-        // Drop the prank_chest item (MUST: NOT a normal minecraft:chest item).
-        dim.spawnItem(new ItemStack("prankchest:prank_chest", 1), blockLoc);
-
-        // Remove the vanilla chest block (no vanilla drops — we handled everything above).
-        // setPermutation to air is the stable, scriptable way to clear a block.
-        // TODO: verify in-game — if setPermutation("minecraft:air") throws, use
-        //   player.runCommand("setblock x y z air") as fallback
-        try {
-            b.setPermutation(BlockPermutation.resolve("minecraft:air"));
-        } catch (e) {
-            console.warn("[PrankChest] setPermutation(air) failed on break:", e);
-        }
-
-        unregisterChest(key);
-    });
-});
-
-// ── Explosion handling ─────────────────────────────────────────────────────────
-// CHOICE: beforeEvents.explosion to identify prank chests about to be destroyed,
-// then system.run() to do registry cleanup after the explosion completes.
-//
-// Why before and not after: in the before event the blocks still exist, so we can
-// confirm they are minecraft:chest and in our registry. After the explosion the
-// blocks are already replaced with air/debris and harder to identify.
-//
-// We do NOT attempt to intercept the explosion or spawn a prankchest item drop —
-// the spec only requires registry cleanup for TNT (testing checklist item 10),
-// not a special item drop. Vanilla loot (normal chest item) will scatter with the
-// explosion, which is acceptable for this case.
-//
-// Periodic cleanup (below) is belt-and-suspenders for pistons, /fill, and other
-// block-removal paths that don't fire a playerBreakBlock event.
-// TODO: verify in-game — confirm beforeEvents.explosion.getImpactedBlocks() is
-//   available in @minecraft/server 1.16.0 stable on Bedrock 1.26.1301.0
-
-world.beforeEvents.explosion.subscribe((event) => {
-    try {
-        const impacted = event.getImpactedBlocks();
-        const toRemove = [];
-        for (const block of impacted) {
-            const key = blockKey(block);
-            if (isPrankChest(key)) toRemove.push(key);
-        }
-        if (toRemove.length > 0) {
-            // Defer registry mutation to outside the before-event (can't write
-            // dynamic properties synchronously in a beforeEvent handler).
-            system.run(() => {
-                for (const key of toRemove) unregisterChest(key);
+        const c = { x: block.location.x + 0.5, y: block.location.y + 0.5, z: block.location.z + 0.5 };
+        if (CONFIG.playSoundOnDowngrade) {
+            block.dimension.playSound(CONFIG.downgradeSound, c, {
+                volume: CONFIG.downgradeSoundVolume,
+                pitch: CONFIG.downgradeSoundPitch,
             });
         }
-    } catch (e) {
-        console.warn("[PrankChest] explosion handler error:", e);
+        if (CONFIG.showParticlesOnDowngrade) block.dimension.spawnParticle(CONFIG.downgradeParticle, c);
+    } catch { /* cosmetic only */ }
+}
+
+// ── Double chests ──────────────────────────────────────────────────────────────
+// Both halves expose the same 54-slot container (same slot order, verified). The whole
+// double chest is pranked if either half is a prank chest. If both halves are prank
+// chests, the one with the smaller key runs the timers, starting from whichever state is
+// newer, and mirrors the result to the other half.
+function lateralNeighbours(block) {
+    let facing;
+    try {
+        facing = block.permutation.getState("minecraft:cardinal_direction");
+    } catch { /* ignore */ }
+    if (facing === "north" || facing === "south") return [[1, 0], [-1, 0]];
+    if (facing === "east" || facing === "west") return [[0, 1], [0, -1]];
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]];
+}
+
+function sameContents(a, b) {
+    if (a.size !== b.size) return false;
+    for (let s = 0; s < a.size; s++) {
+        const x = a.getItem(s), y = b.getItem(s);
+        if (!x !== !y) return false;
+        if (x && (x.typeId !== y.typeId || x.amount !== y.amount)) return false;
+    }
+    return true;
+}
+
+const PROBE_ITEM = "minecraft:barrier";
+
+/**
+ * Do `a` and `b` (both 54 slots) belong to the same double chest? Put a marker in an
+ * empty slot of `a`, look for it in `b`, take it out again — all in the same tick, so
+ * nobody can see it. Two different double chests may well have identical (e.g. empty)
+ * contents, so comparing contents is only the fallback for a completely full chest.
+ */
+function sharesContainer(a, b) {
+    if (a.size !== b.size) return false;
+    let free = -1;
+    for (let s = 0; s < a.size; s++) {
+        if (!a.getItem(s)) {
+            free = s;
+            break;
+        }
+    }
+    if (free < 0) return sameContents(a, b);
+    try {
+        a.setItem(free, new ItemStack(PROBE_ITEM, 1));
+        return b.getItem(free)?.typeId === PROBE_ITEM;
+    } catch {
+        return false;
+    } finally {
+        try {
+            a.setItem(free, undefined);
+        } catch { /* ignore */ }
+    }
+}
+
+function findPrankPartner(st, block, container) {
+    for (const [dx, dz] of lateralNeighbours(block)) {
+        const other = registry.get(makeKey(st.dimId, st.x + dx, st.y, st.z + dz));
+        if (!other || other === st) continue;
+        const ob = getBlockAt(other.dimId, other.x, other.y, other.z);
+        if (!ob || ob.typeId !== CHEST) continue;
+        const oc = getContainer(ob);
+        if (oc && sharesContainer(container, oc)) return other;
+    }
+    return undefined;
+}
+
+function adoptState(st, from) {
+    const c = cloneState(from);
+    st.slots = c.slots;
+    st.limbo = c.limbo;
+    st.sz = c.sz;
+    st.seen = c.seen;
+    st.dirty = true;
+}
+
+// ── Poll ───────────────────────────────────────────────────────────────────────
+function processChest(st, now) {
+    const block = getBlockAt(st.dimId, st.x, st.y, st.z);
+    if (!block) return; // chunk not loaded — try again later
+    const type = block.typeId;
+    if (type === MOVING_BLOCK) return; // being pushed by a piston
+    if (type !== CHEST) {
+        unregisterChest(st.key, `block is now ${type}`);
+        return;
+    }
+    const container = getContainer(block);
+    if (!container) return;
+
+    const partner = container.size > 27 ? findPrankPartner(st, block, container) : undefined;
+
+    if (partner) {
+        if (partner.key < st.key) return; // the partner runs this double chest
+        if (partner.seen > st.seen) adoptState(st, partner); // its state is newer (e.g. our chunk was unloaded)
+    }
+
+    // Size change: 27 → 54 means a neighbour joined us, so we are the first half (our
+    // slots stay 0–26). 54 → 27 means the other half is gone; if we were the second half
+    // our items moved from 27–53 down to 0–26.
+    // (A recorded size of 27 always comes from a single chest, which is the first half
+    // once something pairs with it, so growing never shifts.)
+    let sizeShift;
+    if (st.sz && st.sz !== container.size) {
+        if (container.size > st.sz) {
+            sizeShift = 0;
+        } else {
+            if (st.half !== undefined) sizeShift = st.half === 1 ? container.size - st.sz : 0;
+            st.half = 0; // single again
+        }
+        st.dirty = true;
+    }
+    const items = snapshot(container);
+    const { changed, downgraded } = reconcile(st, items, now, logicOptions(st, container, sizeShift));
+    if (changed) st.dirty = true;
+    if (downgraded) downgradeEffects(block);
+    if (partner) mirror(st, partner);
+}
+
+function mirror(st, partner) {
+    if (sameState(st, partner)) partner.seen = st.seen; // nothing to write
+    else adoptState(partner, st);
+}
+
+function tick() {
+    if (!ready) init();
+    const now = system.currentTick;
+    const phase = now % CONFIG.pollIntervalTicks;
+    for (const st of [...registry.values()]) {
+        if (st.phase !== phase || !registry.has(st.key)) continue;
+        try {
+            processChest(st, now);
+        } catch (e) {
+            console.warn(`${LOG} Error processing ${st.key}: ${e}`);
+        }
+    }
+    flushDirty();
+    if (pendingDrops.length) prunePendingDrops();
+    if (prankUse.size) prunePrankUse();
+}
+
+// ── Admin commands: /scriptevent prankchest:<cmd> [args] ───────────────────────
+//   prankchest:delay <ticks>   set downgrade delay (default 1000)
+//   prankchest:status          show counts
+//   prankchest:debug on|off    verbose content-log output
+function reply(ev, msg) {
+    const src = ev.sourceEntity;
+    try {
+        if (src && src.typeId === "minecraft:player") {
+            src.sendMessage(`§7${LOG} ${msg}`);
+            return;
+        }
+    } catch { /* fall through */ }
+    console.warn(`${LOG} ${msg}`);
+}
+
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+    if (!ev.id.startsWith("prankchest:")) return;
+    if (!ready) init();
+    const cmd = ev.id.slice("prankchest:".length);
+    const arg = (ev.message ?? "").trim();
+    if (cmd === "delay") {
+        const n = Number(arg);
+        if (!Number.isInteger(n) || n < 1) {
+            reply(ev, `delay = ${settings.delay} ticks. Usage: /scriptevent prankchest:delay <ticks>`);
+            return;
+        }
+        settings.delay = n;
+        saveSettings();
+        reply(ev, `delay set to ${n} ticks (${(n / 20).toFixed(1)} s)`);
+    } else if (cmd === "debug") {
+        settings.debug = arg === "on" || arg === "true" || arg === "1";
+        saveSettings();
+        reply(ev, `debug ${settings.debug ? "on" : "off"}`);
+    } else if (cmd === "status") {
+        let timers = 0;
+        for (const st of registry.values()) for (const e of st.slots.values()) if (e.due !== SETTLED) timers++;
+        reply(ev, `v${VERSION}: ${registry.size} prank chest(s), ${timers} active timer(s), delay ${settings.delay} ticks, ` +
+            `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}`);
     }
 });
 
-// ── Timer state helpers ────────────────────────────────────────────────────────
-
-/** Build in-memory state for a key, restoring persisted timers from registry. */
-function initChestState(key) {
-    const state = { lastSlotTypes: new Map(), timers: new Map() };
-    const saved = registry[key];
-    if (saved) {
-        for (const [slotStr, entry] of Object.entries(saved)) {
-            const slot      = parseInt(slotStr, 10);
-            // Reconstruct startTick so that elapsed = currentTick - startTick
-            // gives the correct remaining time after reload.
-            const startTick = currentTick - (CONFIG.downgradeDelayTicks - entry.rem);
-            state.timers.set(slot, { typeId: entry.typeId, startTick });
-        }
-    }
-    chestState.set(key, state);
-    return state;
-}
-
-/**
- * Flush in-memory timer state back into the registry object for this key.
- * Does NOT call saveRegistry() — caller batches disk writes to avoid per-slot saves.
- */
-function flushTimers(key, state) {
-    const out = {};
-    for (const [slot, timer] of state.timers) {
-        const elapsed   = currentTick - timer.startTick;
-        const remaining = Math.max(0, CONFIG.downgradeDelayTicks - elapsed);
-        out[slot] = { typeId: timer.typeId, rem: remaining };
-    }
-    registry[key] = out;
-}
-
-// ── Per-chest downgrade processing ────────────────────────────────────────────
-
-/**
- * Process one prank chest for timer advancement and downgrade application.
- * Returns true if the registry changed (caller should call saveRegistry).
- * Returns false if the chunk is unloaded or nothing changed.
- */
-function processPrankChest(key, dim) {
-    const { x, y, z } = parseKey(key);
-    const block = dim.getBlock({ x, y, z });
-
-    if (!block) {
-        // Chunk is unloaded — skip this cycle, timers pause (intentional: same
-        // behavior as vanilla mob timers, items, etc. in unloaded chunks).
-        return false;
-    }
-
-    if (block.typeId !== "minecraft:chest") {
-        // Block is no longer a chest — must have been removed by piston, /fill,
-        // or some other non-player path that bypassed our break handler.
-        unregisterChest(key); // this calls saveRegistry internally
-        return false;
-    }
-
-    if (!chestState.has(key)) {
-        initChestState(key);
-    }
-
-    const state   = chestState.get(key);
-    const inv     = block.getComponent("minecraft:inventory");
-    // TODO: verify in-game — same inventory component name concern as in break handler
-    const container = inv?.container;
-    if (!container) return false;
-
-    let dirty = false;
-
-    for (let slot = 0; slot < container.size; slot++) {
-        const item          = container.getItem(slot);
-        const currentTypeId = item?.typeId ?? null;
-        const prevTypeId    = state.lastSlotTypes.get(slot) ?? null;
-
-        if (currentTypeId !== prevTypeId) {
-            // Contents changed — reset the timer for this slot.
-            state.lastSlotTypes.set(slot, currentTypeId);
-
-            if (currentTypeId === null || !ALL_DOWNGRADES[currentTypeId]) {
-                // Slot empty or item not in any downgrade chain — no timer needed.
-                state.timers.delete(slot);
-            } else {
-                state.timers.set(slot, { typeId: currentTypeId, startTick: currentTick });
-            }
-
-            dirty = true;
-            continue; // don't evaluate the timer we just (re)set this tick
-        }
-
-        const timer = state.timers.get(slot);
-        if (!timer) continue;
-
-        const elapsed = currentTick - timer.startTick;
-        if (elapsed < CONFIG.downgradeDelayTicks) continue;
-
-        // ── Timer expired: apply downgrade ──
-        const targetId = ALL_DOWNGRADES[timer.typeId];
-        if (targetId && item) {
-            container.setItem(slot, new ItemStack(targetId, item.amount));
-            state.timers.delete(slot);
-            state.lastSlotTypes.set(slot, targetId);
-            dirty = true;
-
-            if (CONFIG.playSoundOnDowngrade) {
-                dim.playSound("random.click", block.location, { volume: 0.5, pitch: 1.5 });
-            }
-            if (CONFIG.showParticlesOnDowngrade) {
-                dim.spawnParticle(
-                    "minecraft:redstone_ore_dust_particle",
-                    { x: block.location.x, y: block.location.y + 0.5, z: block.location.z }
-                );
-            }
-        }
-    }
-
-    if (dirty) {
-        flushTimers(key, state);
-        return true;
-    }
-    return false;
-}
-
-// ── Main polling loop ──────────────────────────────────────────────────────────
-system.runInterval(() => {
-    if (!registryLoaded) return;
-
-    currentTick += POLL_INTERVAL;
-    let needsSave = false;
-
-    for (const dimName of DIM_NAMES) {
-        let dim;
-        try { dim = world.getDimension(dimName); } catch { continue; }
-
-        // Use dim.id (the runtime dimension identifier) for key matching, not dimName.
-        // These may differ (e.g. "overworld" vs "minecraft:overworld").
-        const dimId = dim.id;
-
-        for (const key of Object.keys(registry)) {
-            if (!key.endsWith(`,${dimId}`)) continue;
-            try {
-                if (processPrankChest(key, dim)) needsSave = true;
-            } catch (e) {
-                console.warn(`[PrankChest] Error processing ${key}:`, e);
-            }
-        }
-    }
-
-    if (needsSave) saveRegistry();
-}, POLL_INTERVAL);
-
-// ── Periodic stale-registry cleanup ───────────────────────────────────────────
-// Belt-and-suspenders for block-removal paths that bypass playerBreakBlock:
-// pistons, /fill, /setblock, or any other world modification. Runs every ~5 minutes.
-// Only checks blocks in loaded chunks (undefined from getBlock = skip, not remove).
-system.runInterval(() => {
-    if (!registryLoaded) return;
-
-    let removed = 0;
-
-    for (const dimName of DIM_NAMES) {
-        let dim;
-        try { dim = world.getDimension(dimName); } catch { continue; }
-        const dimId = dim.id;
-
-        for (const key of Object.keys(registry)) {
-            if (!key.endsWith(`,${dimId}`)) continue;
-            try {
-                const { x, y, z } = parseKey(key);
-                const block = dim.getBlock({ x, y, z });
-                if (block && block.typeId !== "minecraft:chest") {
-                    // Block is loaded and is NOT a chest → stale entry.
-                    unregisterChest(key);
-                    removed++;
-                }
-                // If block is undefined (chunk unloaded), leave entry intact.
-            } catch {
-                // Skip any inaccessible position this cycle.
-            }
-        }
-    }
-
-    if (removed > 0) {
-        console.log(`[PrankChest] Periodic cleanup removed ${removed} stale registry entry(s)`);
-    }
-}, CLEANUP_INTERVAL);
-
-// ── World init ─────────────────────────────────────────────────────────────────
-world.afterEvents.worldInitialize.subscribe(() => {
+// ── Init ───────────────────────────────────────────────────────────────────────
+function init() {
+    if (ready) return;
+    loadSettings();
+    buildDowngrades();
     loadRegistry();
-    registryLoaded = true;
-    console.log("[PrankChest] Loaded v0.2.0");
-});
+    ready = true;
+    // console.log = info level: not shown as a warning in the player's content log.
+    console.log(`${LOG} v${VERSION} loaded — ${registry.size} prank chest(s), delay ${settings.delay} ticks`);
+}
+
+world.afterEvents.worldInitialize.subscribe(() => init());
+system.runInterval(tick, 1);
+
+// Exposed for the end-to-end test build (tests/e2e). Not used by the game itself.
+export const __internals = {
+    registry, settings, stats, pendingDrops, init, saveSettings, migrateLegacyRegistry, registerChest,
+    isReady: () => ready,
+    downgrades: () => DOWNGRADES,
+    makeKey,
+    PRANK_ITEM,
+    SETTLED,
+};
