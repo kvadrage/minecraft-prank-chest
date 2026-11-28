@@ -1,9 +1,0 @@
-{
-    "resource_pack_name": "prankchest",
-    "texture_name": "atlas.items",
-    "texture_data": {
-        "prank_chest": {
-            "textures": "textures/blocks/chest_front"
-        }
-    }
-}

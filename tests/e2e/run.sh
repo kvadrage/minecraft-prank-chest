@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# End-to-end test of the Prank Chest addon on a headless Bedrock Dedicated Server.
+#
+#   tests/e2e/run.sh                 # BDS 1.26.13.1 (default), full suite + restart test
+#   BDS_VERSION=1.26.66.1 tests/e2e/run.sh
+#   tests/e2e/run.sh --keep          # leave the server running afterwards
+#   BDS_VERSION=1.21.50.10 tests/e2e/run.sh --smoke   # oldest supported game: load + script-only checks
+#
+# Requires Docker. First run downloads the itzg/minecraft-bedrock-server image and the
+# BDS build (accepts the Minecraft EULA via EULA=TRUE in docker-compose.yml).
+# Exit code 0 = every check passed.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+export BDS_VERSION="${BDS_VERSION:-1.26.13.1}"
+KEEP=0
+SMOKE=0
+for a in "$@"; do
+  [[ "$a" == "--keep" ]] && KEEP=1
+  [[ "$a" == "--smoke" ]] && SMOKE=1   # script-only checks, for BDS builds without world-level simulated players (< 1.21.120)
+done
+C=prankchest-bds
+DATA=".data-$BDS_VERSION"
+WORLD="$DATA/worlds/prank-e2e"
+LOG_OUT="$(pwd)/.build/e2e-$BDS_VERSION.log"
+
+log_lines() { docker logs "$C" 2>&1 | wc -l | tr -d ' '; }
+since() { docker logs "$C" 2>&1 | tail -n +"$1"; }
+wait_for() { # <start-line> <regex> <timeout-seconds>
+  local start=$1 re=$2 t=$3
+  for ((i = 0; i < t; i += 2)); do
+    since "$start" | grep -qE "$re" && return 0
+    docker ps --format '{{.Names}}' | grep -qx "$C" || { echo "container stopped" >&2; return 1; }
+    sleep 2
+  done
+  echo "timeout waiting for: $re" >&2
+  return 1
+}
+
+python3 build_test_pack.py
+
+# ── first boot: create the world, enable Beta APIs (simulated players), attach pack ──
+if [[ ! -f "$WORLD/level.dat" ]]; then
+  echo "== first boot of BDS $BDS_VERSION (downloads the server)"
+  docker compose up -d >/dev/null
+  wait_for 1 "Server started" 900
+  docker compose stop >/dev/null
+fi
+if ! python3 -I - "$WORLD/level.dat" <<'EOF'
+import sys
+data = open(sys.argv[1], 'rb').read()
+sys.exit(0 if b'gametest' in data else 1)
+EOF
+then
+  docker compose stop >/dev/null 2>&1 || true
+  python3 -I enable_beta_apis.py "$WORLD/level.dat"
+fi
+python3 - "$WORLD" <<'EOF'
+import json, sys, pathlib
+m = json.loads(pathlib.Path(".build/prank_chest_bp/manifest.json").read_text())
+pathlib.Path(sys.argv[1], "world_behavior_packs.json").write_text(
+    json.dumps([{"pack_id": m["header"]["uuid"], "version": m["header"]["version"]}]))
+EOF
+
+echo "== starting BDS $BDS_VERSION"
+docker compose up -d >/dev/null
+S=$(( $(log_lines) + 1 ))
+docker compose restart >/dev/null   # always pick up the freshly built pack
+wait_for "$S" "PrankChest\] v[0-9.]+ loaded" 600
+LOAD_ERRORS=$(since "$S" | grep -E "\[(ERROR)\]|\]\[error\]|-error|Error" | grep -v "PRANK_E2E" || true)
+
+run_event() { # <scriptevent id> <done-regex> <timeout>
+  local s
+  s=$(( $(log_lines) + 1 ))
+  # console input is occasionally dropped right after a (re)start — resend until acknowledged
+  local sent=0
+  for attempt in 1 2 3 4 5 6; do
+    ./bds-cmd.sh "scriptevent $1"
+    if wait_for "$s" "Script event $1 has been sent" 10 2>/dev/null; then sent=1; break; fi
+  done
+  [[ $sent == 1 ]] || { echo "server never acknowledged scriptevent $1" >&2; return 1; }
+  wait_for "$s" "$2" "$3"
+  since "$s" >> "$LOG_OUT"
+}
+
+: > "$LOG_OUT"
+if [[ $SMOKE == 1 ]]; then
+  echo "== smoke test"
+  run_event prankchest_test:smoke '"phase":"smoke"' 300
+else
+echo "== running suite"
+run_event prankchest_test:run 'PRANK_E2E \{"done"' 1500
+echo "== persistence: phase A"
+run_event prankchest_test:persist_a '"phase":"A"' 300
+echo "== restarting server"
+S=$(( $(log_lines) + 1 ))
+docker compose restart >/dev/null
+wait_for "$S" "PrankChest\] v[0-9.]+ loaded" 600
+sleep 2
+echo "== persistence: phase B"
+run_event prankchest_test:persist_b '"phase":"B"' 300
+fi
+
+[[ $KEEP == 1 ]] || docker compose stop >/dev/null
+
+# ── report ──
+python3 - "$LOG_OUT" "$BDS_VERSION" "$LOAD_ERRORS" <<'EOF'
+import json, re, sys
+path, version, load_errors = sys.argv[1], sys.argv[2], sys.argv[3]
+checks = []
+for line in open(path, encoding="utf-8", errors="replace"):
+    m = re.search(r"PRANK_E2E (\{.*\})\s*$", line)
+    if not m:
+        continue
+    try:
+        o = json.loads(m.group(1))
+    except ValueError:
+        continue
+    if "check" in o:
+        checks.append(o)
+failed = [c for c in checks if not c["pass"]]
+for c in checks:
+    print(("  PASS " if c["pass"] else "  FAIL ") + f'{c["test"]} :: {c["check"]}' +
+          ("" if c["pass"] else f'   detail={json.dumps(c.get("detail"))[:300]}'))
+print()
+if load_errors.strip():
+    print("Content-log errors while loading:\n" + load_errors)
+print(f"BDS {version}: {len(checks) - len(failed)}/{len(checks)} checks passed")
+sys.exit(1 if failed or load_errors.strip() or not checks else 0)
+EOF

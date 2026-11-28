@@ -1,0 +1,31 @@
+# A Bedrock Dedicated Server on your LAN for trying the addon from a phone/tablet/PC.
+# Started by tools/playtest/start.sh — see that file.
+services:
+  play:
+    image: itzg/minecraft-bedrock-server:latest
+    platform: linux/amd64          # Apple Silicon: runs under Rosetta (the arm64 image crashes)
+    container_name: prankchest-play
+    ports:
+      - "19132:19132/tcp"   # NetherNet signaling (HTTP)
+      - "19132:19132/udp"   # NetherNet gameplay traffic
+    environment:
+      EULA: "TRUE"
+      VERSION: "${BDS_VERSION:-1.26.66.1}"   # must match the client's Minecraft version
+      SERVER_NAME: "Prank Chest test"
+      LEVEL_NAME: "prank-play"
+      LEVEL_TYPE: "flat"
+      GAMEMODE: "creative"
+      DIFFICULTY: "peaceful"
+      ALLOW_CHEATS: "true"
+      ONLINE_MODE: "true"            # players sign in with their Microsoft account
+      ALLOW_LIST: "false"
+      DEFAULT_PLAYER_PERMISSION_LEVEL: "operator"   # everyone may /give, /gamemode, /scriptevent
+      TEXTUREPACK_REQUIRED: "true"   # clients download the addon's resource pack
+      ENABLE_LAN_VISIBILITY: "false"
+      CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
+    volumes:
+      - ./.data-${BDS_VERSION:-1.26.66.1}:/data
+      - ../../src/behavior_pack:/data/development_behavior_packs/prank_chest_bp:ro
+      - ../../src/resource_pack:/data/resource_packs/prank_chest_rp:ro
+    stdin_open: true
+    tty: true

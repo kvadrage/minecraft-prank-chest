@@ -1,53 +1,237 @@
 # Prank Chest — Claude Context
 
 ## What this project is
-A Minecraft Bedrock Edition 1.21.50+ addon. A chest that looks identical to a vanilla chest but secretly downgrades items placed inside after a configurable delay (default 1000 ticks = 50 seconds).
+A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a vanilla chest
+(because it IS a vanilla `minecraft:chest`) but quietly downgrades items stored in it after a
+configurable delay (default 1000 ticks = 50 seconds), once per item placement.
+
+## Current version
+**v0.4.0 beta** — the first working version: merged into `main` and released as tag `v0.4.0-beta`
+(GitHub pre-release with `PrankChest-v0.4.0.mcaddon`) on 2026-11-28, at the user's request before the remaining
+in-game checks (`QUESTIONS.md`). v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
+Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
+New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
+
+## Git workflow
+- **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
+- **Never commit directly to `main`**
+- Merge to `main` only after in-game testing passes
+- Keep commits atomic with clear messages
+- Sign off every commit (`git commit -s`); releases are GitHub releases with the built `.mcaddon` attached
 
 ## Tech stack
-- `@minecraft/server` **stable 1.16.0** (not beta)
-- Target: Bedrock 1.21.50+
-- All source files under `src/behavior_pack/` and `src/resource_pack/`
-- Development: junction links on Windows so changes go live on game restart
+- `@minecraft/server` **stable 1.16.0** (not beta). Do NOT move to 2.x casually:
+  2.x removes `world.beforeEvents.itemUseOn` and `worldInitialize`, renames `GameMode` members,
+  and the user's game (1.26.13) only supports stable up to 2.6.0.
+- Target: Bedrock 1.21.50+ (`min_engine_version` 1.21.50, item `format_version` 1.21.50).
+  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1 and 1.26.66.1; load + smoke test on 1.21.50.10.
+- Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
+  the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
+  so importing v0.3.x replaces the old texture-overriding pack.
 
-## Architecture: entity-based chest
-The prank chest is a **custom entity** (`prankchest:prank_chest`), not a custom block, because custom blocks can't natively open a 27-slot chest UI in Bedrock.
-
-- The **craftable item** is a custom block (`prankchest:prank_chest`), format_version `"1.21.40"`
-- When placed, `world.beforeEvents.itemUseOn` cancels the block placement and spawns the entity directly — no block-flash
-- The entity has `minecraft:inventory` (27 slots, container_type chest) + `minecraft:interact` (both required for the chest UI to open on right-click)
-- The entity has no gravity (`minecraft:physics: {has_gravity: false}`) and is not pushable
-
-## Timer system (scripts/main.js)
-- Polls all `prankchest:prank_chest` entities every 20 ticks across all dimensions
-- Per-slot timers stored in `Map<entityId, {lastSlotTypes, timers}>`
-- Timers persisted across restarts via `entity.setDynamicProperty("prank_chest_timers", JSON.stringify(...))`  stored as `{slot: {typeId, ticksRemaining}}`
-- On expiry: `container.setItem(slot, new ItemStack(downgradeId, amount))`
-- `entityDie` event drops inventory contents (handles both player breaking and TNT/explosions)
-
-## Animation
-- Entity property `prankchest:is_open` (bool, client_sync) drives lid animation
-- 4-state controller: closed → opening → open → closing
-- `playerInteractWithEntity` sets property true + plays `mob.chest.open`
-- Poll loop closes chest (sets false + plays `mob.chest.close`) when no player within 5 blocks
-
-## Geometry
-- Primary: `geometry.chest` (vanilla built-in, referenced in `resource_pack/entity/prank_chest.entity.json`)
-- Fallback: `geometry.prank_chest` (custom geo in `resource_pack/models/entity/prank_chest.geo.json`) — switch to this in the entity JSON if vanilla geo doesn't resolve
-- Material: `entity_alphatest`
-- Texture: `textures/entity/chest/normal` (vanilla chest texture)
-
-## Recipe
+## File structure
 ```
-[ Plank ] [ Tripwire Hook ] [ Plank ]
-[ Plank ] [ Redstone Dust ] [ Plank ]
-[ Plank ] [    Plank      ] [ Plank ]
+src/behavior_pack/
+  manifest.json                 ← v0.4.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
+  pack_icon.png
+  items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
+  recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
+  scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands
+  scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
+  scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
+src/resource_pack/
+  manifest.json                 ← v0.4.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
+tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
+tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
+tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build)
+tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh
+package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 1.16.0 typings
 ```
-Any plank variant (uses `tag: minecraft:planks`). Tripwire hook is intentional — thematically a trap.
 
-## Downgrade chains
-See `scripts/main.js` — `ALL_DOWNGRADES` map. Covers ores (incl. deepslate), ingots/gems, tools, armor. Copper tier skipped (Option A) — iron goes directly to wooden (tools) / leather (armor).
+## Architecture (v0.3)
+### Placement — engine does it
+`items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
+(so it gets the vanilla chest's 3D icon). The engine places a real chest: correct facing, double-chest
+pairing, sound, item consumption, and right-clicking an existing chest with the item opens it.
+The script marks the chest:
+1. `beforeEvents.itemUseOn` and `beforeEvents.playerInteractWithBlock` (both fire) record, per player,
+   `{tick, cells}` — the clicked block and the cell next to the clicked face — when the held item is the prank item.
+2. `afterEvents.playerPlaceBlock` (filtered to `minecraft:chest`): if the chest landed in one of those cells
+   within 1 tick → consume that marker and `registerChest()`. Fallback: the player still holds a prank item
+   (creative / stack left) → register too (`stats.placedByHeldItem`). A normal chest placed on a stale prank entry
+   unregisters it. Verified with a real client (iPad 1.26.66, 2026-11-28): both before-events fire in the same tick
+   as `playerPlaceBlock` (marker found; the fallback was not needed). Real clients repeat `itemUseOn` while the
+   button is held, also when nothing gets placed.
+3. `registerChest()` decides everything immediately — the engine pairs a new chest synchronously (verified:
+   the container is already 54 slots inside `playerPlaceBlock`). 54 slots → we were placed second (`half` = 1):
+   joined a registered prank chest → adopt its state; joined a normal chest → `baseline(…, 27)` marks the items in
+   slots 0–26 (the existing chest's) SETTLED, i.e. protected. 27 slots → `half` = 0, empty state.
 
-## Known TODOs
-- **Pack icons**: need 256×256+ `pack_icon.png` in both `src/behavior_pack/` and `src/resource_pack/`
-- **Inventory item icon**: block item shows as a chest-textured cube (via `terrain_texture.json`), but a proper 2D sprite would require `textures/items/prank_chest.png` + `minecraft:icon` wired in block JSON
-- **Lid close detection**: proximity-based (5 blocks), not exact "player closed inventory" — no stable API for that yet
+### Registry
+One world dynamic property per prank chest: id `prankchest:chest|<dimId>|x|y|z`
+(dimId is `minecraft:overworld` etc.), value v3
+`{"v":3,"s":[[slot,id,[[n,due,c?],…],f?],…],"x":[[id,[[n,due,c?],…],exp,f|null,slot?],…],"z":size,"d":scheme,"t":seen,"h":half}`
+(`t` must stay last — `stripSeen`; slots serialized sorted). v1/v2 rows `[slot,id,n,due,f?]` (≤ v0.3.2) are still
+read as one part; their limbo `l` is dropped.
+Survives reloads. Settings in `prankchest:settings` (`{delay, debug}`).
+v0.2's single `prankchest:registry` JSON is migrated once on load and deleted.
+
+### Timer / downgrade (`reconcile()` in prank_logic.js) — rule decided by the user 2026-11-28
+**Putting items in is the trigger**: put in + lain `delay` ticks → downgraded once; lying there → never again;
+taken out and put back (same or another prank chest) → downgraded again after the delay; rearranging inside the
+chest → not a new placement; items added to a stack → only those are downgraded later.
+Per chest state: `slots` (slot → `{id, f?, parts:[{n, due, c?}]}` — the stack's items grouped by when they were
+put in; `due` absolute `system.currentTick` or `SETTLED` (-1); sum(parts.n) = stack amount), `transit`, `sz`,
+`seen`, `d`.
+- same item in the same slot (typeId + fingerprint `f`: tools `damage|name|ench` (+ `|#lorehash`); renamed
+  stackables `n:name` (+ `|#lorehash`); plain stackables undefined — lore is hashed so states stay small;
+  `sameKind` is strict; on the first reconcile after a scheme change `legacyFingerprint` (the v0.3.2 format)
+  also matches, so running timers survive the upgrade) → keeps its parts. Shrinks → the newest items
+  leave (pending with the latest due first, SETTLED last).
+- items that left a slot this poll are a free budget (moves, splits, merges within one poll keep their state;
+  exact-size claims first, then biggest pieces). Items that left the chest are **forgotten** — except `transit`:
+  as far as the cursors of the chest's watchers *gained* such items this poll (mouse drag in the UI); transit is
+  claimable only as far as those cursors *lost* items, trimmed to what they still hold (SETTLED dropped first),
+  forgotten 600 ticks after a cursor last held it. Cursor deltas are per player (`cursorDeltas()`); if two
+  watchers' cursors hold the same kind, that kind gets no transit (counts as left). No watchers → no transit.
+  (Touch controls have no cursor; their moves are slot→slot.)
+- new items (fresh stack, or the part of a grown stack not covered by the budget) → a pending part
+  `due = now + delay`; if a pending part of that stack was started < `gap` = min(200, delay/2) ticks ago they join
+  it and its due moves to now + delay (never early; a part is extended only while < delay old). ≤ 8 pending parts.
+- downgrade pass 1: whole stack due → replaced in place (name/lore/compatible enchants/wear ratio, never more uses
+  left), then SETTLED. Pass 2 (only on the chest's regular 20-tick poll and when no watcher's cursor holds
+  anything): some items due → `downgradePart` moves them, downgraded, onto stacks they fit on, then the empty
+  slots nearest to the source (not transit source slots) — all or nothing; no room → waits (with a full chest
+  partial attempts back off for 200 ticks).
+- `due - now > delay` is clamped (delay lowered with the admin command); scheme signature `d` → protection (below)
+- container size change 27↔54: slots shift by `sizeShift` (main.js: growing → 0; shrinking → −27 if this chest
+  was the second half, else 0; unknown → inferred from contents)
+**Polling** (`tick()` in main.js): every chest once per 20 ticks by `phase` (hash of x/y/z mod 20); **every tick**
+while it is *watched*: a player opened it or its other half (`beforeEvents.playerInteractWithBlock` on a chest —
+fires for real clients, NOT for GameTest simulated players), stays within 12 blocks, ≤ 10 min — or any player is
+within 6 blocks (`watchedChests()`). Only watchers' cursors count (`cursorInfo()`, per chest `cursorPrev`). On
+watched non-regular ticks the double-chest partner is taken from the `partnerKey` cache (barrier probe only on
+regular polls / size changes). `touchNeighbours()` passes the current watchers too (else a drag in progress
+would be lost). Limits: an out-and-back processed by the server within one tick can't be seen; an *unwatched*
+chest with a hopper in and a hopper out can net out within a 20-tick poll (inserted items may inherit state).
+A state over 32000 UTF-8 bytes is `compact()`ed; if still too big it is not saved (warned once, no retry storm).
+`system.currentTick` persists across restarts (verified), so timers keep running in real game time;
+while a chunk is unloaded nothing is processed, and expired timers fire as soon as it loads.
+
+### Double chests
+Both halves expose the same 54-slot container with identical slot order, and **the half placed first owns
+slots 0–26** (verified for all directions). The whole double chest is pranked if either half is a prank chest
+(pre-existing items of a joined normal chest are protected by the baseline). If both halves are prank chests,
+the smaller key runs the timers, first adopting the partner's state if the partner's `seen` is newer, then
+mirrors the result to the partner (only when it differs). `findPrankPartner()` = registered lateral neighbour
+whose container really is the same one: `sharesContainer()` puts a `minecraft:barrier` into a free slot, looks for
+it through the neighbour, and removes it in the same tick (two different empty double chests look identical by
+contents). When any chest is broken/exploded/pushed away, registered lateral neighbours are processed 1 tick later
+(`touchNeighbours()`), so a quick break-and-rebuild can't hide the 54→27 change.
+
+### Break / explosion — vanilla break, swap the drop
+Breaking is NOT cancelled (tool durability, contents, creative behaviour all vanilla).
+`beforeEvents.playerBreakBlock` (survival/adventure only) and `beforeEvents.explosion` add a *pending drop*
+for the prank chest's position (not when `doTileDrops` is off); `afterEvents.entitySpawn` replaces the nearest
+single `minecraft:chest` item entity spawned within 1.5 (break) / 2.5 (explosion) blocks — only once the block
+is really gone — with one `prankchest:prank_chest` (name tag kept). A fallback scan runs 2 ticks later. `afterEvents.playerBreakBlock` / `afterEvents.blockExplode`
+unregister. Any other removal (/setblock, /fill, …) is caught by the poll (block no longer a chest).
+
+### Pistons
+Bedrock pistons push chests. `afterEvents.pistonActivate` moves the registry entries (and their saved state)
+to the destination immediately: push vector from the piston's `facing_direction` (2→+z, 3→−z, 4→+x, 5→−x;
+vertical pistons inferred from the attached block next to the head), negated when retracting.
+While the chest is a `minecraft:moving_block` (or its cell is the piston arm) the poll skips it — with a watcher
+nearby the chest is checked every tick, and the arm replaces it *before* the after-event re-keys it (race seen on
+1.26.66). A chest block found gone is unregistered only if it is still gone ≥ 3 ticks later (`goneSince`).
+
+### v0.4 transform rules (decided by the user 2026-11-28) — supplement the ladders below
+`targetsFor(id, table, isBlock)` → possible next ids (one picked at random in main.js `pick()`), `[]` = the stack
+vanishes (`downgrade` returns null; partial: `writes: []`), `undefined` = never touched (not even tracked):
+1. explicit table (`buildTable`, values are arrays): netherite ingot/scrap/block/tools/armor/horse+nautilus armor →
+   [diamond X, golden X] at random; the ladders below; empty/water/lava/milk/powder-snow bucket → stick;
+   `STONE_BLOCKS` → random log (`LOGS`); `WOOD_BLOCKS` (logs, wood, stems, hyphae, stripped, planks, bamboo block)
+   → random dirt (`DIRTS`: dirt, coarse dirt, rooted dirt, podzol, mud, mycelium)
+2. `isExempt`: spawn eggs, shulker boxes (contents kept), creature buckets (also mods' `*_bucket`), grass block,
+   air, `prankchest:*`
+3. any other block (`BlockTypes.get(id)`, mods too; `isBlockItem`: signs, banner, repeater, comparator; minus
+   `NOT_BLOCKS` wheat/beetroot/nether wart) → grass block
+4. anything else → vanishes (incl. elytra, totems, books, food, potions, bundles with their contents)
+Ladder ends continue on the next placement: stone/deepslate/netherrack → log → dirt → grass; stick, brick,
+leather, apple … vanish. `TRACKING_VERSION` 3 (every non-exempt item is tracked now) → after updating, untracked
+items in existing chests are protected once (chests migrated from the v0.2 registry start with no `d` for the same
+reason). On BDS 1.26.13: 228 explicit, 834 blocks → grass, 314 vanish, 113 exempt.
+Perf: on extra (watched, non-regular) ticks `processChest` skips the reconcile when `quickSignature` (type+amount per
+slot + watchers' cursors) is unchanged; transit `exp` is refreshed only every 300 ticks (no per-tick saves).
+
+### Downgrade scheme (`downgrades.js`, decided by the user 2026-11-27)
+Rules: every step is worse in value AND usefulness (never a converter — nothing turns into gold
+from below); the item keeps its kind; each ladder ends in same-kind junk (no dirt); resources by
+rarity, gear by quality (golden gear is never a target: "the gilding peels off"); no step may make an item worth
+more in villager trades (emerald converter; e.g. raw copper is not turned into clay, which masons buy); gear never
+gains remaining uses.
+- ingots: netherite → diamond → gold → iron → copper → brick; netherite_scrap → diamond
+- ores: ancient_debris → diamond → gold → iron → copper → coal ore → stone; deepslate the same → deepslate;
+  nether_gold_ore → quartz_ore → netherrack
+- raw: raw_gold → raw_iron → raw_copper; raw blocks the same (NOT → clay: masons buy clay balls for emeralds);
+  blocks: netherite → diamond → gold → iron → copper → brick_block; nuggets gold → iron → copper
+- emerald (+ore, deepslate ore, block) → lapis; golden food: enchanted_golden_apple → golden_apple → apple,
+  golden_carrot → carrot, glistering_melon_slice → melon_slice
+- tools (sword/pickaxe/axe/shovel/hoe/spear): netherite → diamond → iron → copper → stone → wooden → stick;
+  golden pickaxe/axe/shovel/hoe → wooden, golden sword/spear → stick (a wooden one hits as hard and lasts longer)
+- armor: netherite → diamond → iron → chainmail → copper → leather → leather (item); helmets skip chainmail
+  (iron = chainmail helmet: 2 armor, 165 uses), chainmail_helmet → copper_helmet; golden → leather
+- horse armor: netherite → diamond → golden → iron → copper → leather → leather (golden really is better than iron there)
+- untouched: coal, redstone, quartz, amethyst, lapis, unique items (elytra, totem, trident, mace, bows, shield, books), other food
+`buildTable(itemExists)` skips ladder items missing in the running game (copper gear < 1.21.11x, spears < 1.21.130);
+`main.js` exposes the skipped list (`__internals.downgradeSkipped()`). `makeDowngraded` clamps the amount to the
+target's `maxAmount` and keeps the wear ratio but never gives more uses left than the source had.
+**Scheme signature** `d` (`schemeSignature(table)` = FNV hash of the downgradable ids) is saved with every chest
+state. New chests start with the current one; when `st.d` differs (state from v0.3.1 or older, or a game update
+added a tier), the next `reconcile()` marks untracked items SETTLED instead of starting timers, then stores the
+current `d` — so updating never pranks what was already in a chest (incl. a protected joined normal chest).
+`TRACKING_VERSION` (downgrades.js) is part of the signature: bump it when the way items are tracked changes
+(v0.3.3: strict fingerprints for renamed stacks).
+`serialize()` writes `d` before `t` (`stripSeen` needs `t` last).
+
+### Admin commands (cheats/operator)
+`/scriptevent prankchest:delay <ticks>`, `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
+(debug logs every placement event: tick, cells, held item, marker), `/scriptevent prankchest:scan [radius]` (chests
+around the player, `PRANK` = registered; from the server console it scans around every player).
+Play-server console: `BDS_CONTAINER=prankchest-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0`
+counts a player's items without removing them.
+
+## Verified facts (BDS 1.26.13.1 E2E, do not re-litigate)
+- Block inventory: `block.getComponent("minecraft:inventory").container` (27 or 54 slots).
+- Chest facing state: `minecraft:cardinal_direction`, value = direction the latch faces (vanilla placement faces the player).
+- `Dimension.id` = `"minecraft:overworld"`.
+- `beforeEvents.explosion.getImpactedBlocks()` works in 1.16.0.
+- Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x.
+- Simulated players only work in a pack that imports `@minecraft/server-gametest` (hence the test build).
+
+## Playtest from another device
+`tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
+(mounted live from `src/`), creative flat world, cheats, everyone operator, online-mode on, `texturepack-required`.
+BDS ≥ 1.26.5x only accepts the **NetherNet** transport (HTTP signaling on TCP 19132 + UDP); behind Docker's NAT
+`server-udp-ports=<host LAN IP>:19132:19132` is required, and both 19132/tcp and 19132/udp are published.
+RakNet is rejected by current clients. Clients: Play → Servers → Add Server → host IP, port 19132.
+
+## Testing
+- `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
+  and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
+- `tests/e2e/run.sh` (Docker) — 177 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
+  `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
+- `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
+Things a headless server cannot check (icon look, crafting UI, sounds) are listed in `QUESTIONS.md`.
+
+## Deleted (do not re-add)
+- v0.1 entity/custom-block files (`blocks/`, `entities/`, `loot_tables/`, RP entity/animation/model/render files)
+- RP textures/`item_texture.json` (v0.2): they overrode the vanilla chest textures for every chest. The RP is back in
+  v0.3.1 for names only — never put textures or a `minecraft:icon` in it
+- BP `texts/` (item names live in the RP)
+
+## Migration (v0.2 → v0.3)
+Same BP uuid, version bumped → re-import replaces it; the v0.2 registry is migrated automatically.
+The RP keeps the old "Prank Chest Resources" uuid, so re-importing replaces it (now names only).
+v0.1.x → v0.3: `/kill @e[type=prankchest:prank_chest]` first (old entity chests).

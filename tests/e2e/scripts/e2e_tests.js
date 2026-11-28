@@ -1,0 +1,1063 @@
+// End-to-end tests for Prank Chest, run inside a headless Bedrock Dedicated Server.
+// Triggered from the console:  scriptevent prankchest_test:run
+//                              scriptevent prankchest_test:persist_a   (then restart)
+//                              scriptevent prankchest_test:persist_b
+// Every result is printed as one line:  PRANK_E2E {...json...}
+import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType } from "@minecraft/server";
+import * as gt from "@minecraft/server-gametest";
+import { __internals as PC, stats } from "./main.js";
+
+const PRANK = PC.PRANK_ITEM;
+const CHEST = "minecraft:chest";
+const FLOOR_Y = -61; // stone floor we lay down; things are placed at y = -60
+const Y = FLOOR_Y + 1;
+const TEST_DELAY = 100; // ticks; poll interval is 20
+
+const out = (obj) => console.warn("PRANK_E2E " + JSON.stringify(obj));
+const sleep = (t) => new Promise((r) => system.runTimeout(r, Math.max(1, t)));
+
+let dim;
+const results = [];
+let currentTest = "?";
+
+function check(name, cond, detail) {
+    const r = { test: currentTest, check: name, pass: !!cond, detail };
+    results.push(r);
+    out(r);
+    return !!cond;
+}
+
+function info(name, detail) {
+    out({ test: currentTest, info: name, detail });
+}
+
+async function waitFor(fn, timeout, step = 2) {
+    for (let t = 0; t <= timeout; t += step) {
+        try {
+            const v = fn();
+            if (v) return v;
+        } catch { /* keep waiting */ }
+        await sleep(step);
+    }
+    return undefined;
+}
+
+function cmd(c) {
+    try {
+        return dim.runCommand(c);
+    } catch (e) {
+        info("command failed", `${c}: ${e}`);
+        return undefined;
+    }
+}
+
+const block = (x, y, z) => dim.getBlock({ x, y, z });
+const container = (x, y, z) => block(x, y, z)?.getComponent("minecraft:inventory")?.container;
+const key = (x, y, z) => PC.makeKey(dim.id, x, y, z);
+const facing = (x, y, z) => block(x, y, z)?.permutation.getState("minecraft:cardinal_direction");
+
+function slotInfo(c, s) {
+    const it = c?.getItem(s);
+    if (!it) return null;
+    const r = { id: it.typeId, n: it.amount };
+    if (it.nameTag) r.name = it.nameTag;
+    try {
+        const d = it.getComponent("minecraft:durability");
+        if (d) r.dmg = d.damage, r.max = d.maxDurability;
+    } catch { /* */ }
+    try {
+        const en = it.getComponent("minecraft:enchantable");
+        if (en) r.ench = en.getEnchantments().map((e) => `${e.type.id}:${e.level}`);
+    } catch { /* */ }
+    return r;
+}
+
+function itemsNear(x, y, z, r = 2.5) {
+    const list = dim.getEntities({ type: "minecraft:item", location: { x: x + 0.5, y: y + 0.5, z: z + 0.5 }, maxDistance: r });
+    const counts = {};
+    for (const e of list) {
+        const s = e.getComponent("minecraft:item")?.itemStack;
+        if (s) counts[s.typeId] = (counts[s.typeId] ?? 0) + s.amount;
+    }
+    return { entities: list, counts };
+}
+
+function clearItemsNear(x, y, z, r = 4) {
+    for (const e of dim.getEntities({ type: "minecraft:item", location: { x: x + 0.5, y: y + 0.5, z: z + 0.5 }, maxDistance: r })) {
+        try { e.remove(); } catch { /* */ }
+    }
+}
+
+const sims = [];
+function spawnSim(name, x, z, yaw, mode = GameMode.survival) {
+    const sim = gt.spawnSimulatedPlayer({ x: x + 0.5, y: Y, z: z + 0.5, dimension: dim }, name, mode);
+    sim.teleport({ x: x + 0.5, y: Y, z: z + 0.5 }, { dimension: dim, rotation: { x: 0, y: yaw } });
+    sims.push(sim);
+    return sim;
+}
+
+/** Simulated player puts the item in `slot` onto the top face of floor block (x, FLOOR_Y, z). */
+async function useOnFloor(sim, slot, x, z) {
+    sim.lookAtBlock({ x, y: FLOOR_Y, z });
+    await sleep(2);
+    const ok = sim.useItemInSlotOnBlock(slot, { x, y: FLOOR_Y, z }, Direction.Up, { x: 0.5, y: 1, z: 0.5 });
+    await sleep(3);
+    try { sim.stopInteracting(); } catch { /* */ }
+    await sleep(6);
+    return ok;
+}
+
+function placePrankByScript(x, z, dir = "north") {
+    // Used only to build fixtures quickly; the real placement path is tested separately.
+    block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": dir }));
+    return PC.registry.has(key(x, Y, z));
+}
+
+async function placePrank(name, x, z) {
+    // player stands 2 blocks north of the target, looking south
+    const sim = spawnSim(name, x, z - 2, 0);
+    sim.setItem(new ItemStack(PRANK, 8), 0, true);
+    await useOnFloor(sim, 0, x, z);
+    const ok = await waitFor(() => block(x, Y, z)?.typeId === CHEST && PC.registry.has(key(x, Y, z)), 20);
+    return { sim, ok: !!ok };
+}
+
+// ── Tests ──────────────────────────────────────────────────────────────────────
+const TESTS = [];
+const test = (name, fn) => TESTS.push({ name, fn });
+
+test("startup", async () => {
+    check("addon initialised", PC.isReady());
+    const t = PC.downgrades();
+    check("downgrade table populated", t.size >= 100, `${t.size} entries`);
+    check("every item of the scheme exists in this game version", PC.downgradeSkipped().length === 0, PC.downgradeSkipped());
+    const expect = {
+        diamond: "gold_ingot", gold_ingot: "iron_ingot", copper_ingot: "brick", diamond_ore: "gold_ore",
+        golden_sword: "stick", golden_pickaxe: "wooden_pickaxe", golden_helmet: "leather_helmet",
+        iron_chestplate: "chainmail_chestplate", iron_helmet: "copper_helmet", chainmail_helmet: "copper_helmet",
+        copper_spear: "stone_spear", wooden_pickaxe: "stick", diamond_horse_armor: "golden_horse_armor",
+        enchanted_golden_apple: "golden_apple", emerald: "lapis_lazuli",
+    };
+    const one = (f) => { const x = t.get("minecraft:" + f); return x?.length === 1 ? x[0] : x; };
+    const wrong = Object.entries(expect).filter(([f, to]) => one(f) !== "minecraft:" + to)
+        .map(([f, to]) => `${f}: ${one(f)} (want ${to})`);
+    check("chains as designed", wrong.length === 0, wrong);
+    check("netherite → diamond or gold", JSON.stringify(t.get("minecraft:netherite_sword")) === JSON.stringify(["minecraft:diamond_sword", "minecraft:golden_sword"]) &&
+        JSON.stringify(t.get("minecraft:netherite_nautilus_armor")) === JSON.stringify(["minecraft:diamond_nautilus_armor", "minecraft:golden_nautilus_armor"]),
+        { sword: t.get("minecraft:netherite_sword"), nautilus: t.get("minecraft:netherite_nautilus_armor") });
+    // v0.4 rules for everything else, resolved with the real block registry
+    const tg = (id) => PC.targets("minecraft:" + id);
+    const rules = {
+        water_bucket: ["minecraft:stick"], cod_bucket: undefined, pig_spawn_egg: undefined, red_shulker_box: undefined,
+        grass_block: undefined, chest: ["minecraft:grass_block"], glass: ["minecraft:grass_block"], dirt: ["minecraft:grass_block"],
+        bread: [], elytra: [], totem_of_undying: [], raw_copper: [], wheat: [], stick: [],
+        oak_sign: ["minecraft:grass_block"], repeater: ["minecraft:grass_block"],
+    };
+    const badRules = Object.entries(rules).filter(([id, want]) => JSON.stringify(tg(id)) !== JSON.stringify(want))
+        .map(([id, want]) => `${id}: ${JSON.stringify(tg(id))} (want ${JSON.stringify(want)})`);
+    check("v0.4 rules (buckets, eggs, shulkers, blocks → grass, items vanish)", badRules.length === 0, badRules);
+    check("stone → a log, oak log → a dirt", tg("stone")?.includes("minecraft:oak_log") && tg("oak_log")?.includes("minecraft:coarse_dirt"),
+        { stone: tg("stone"), oak_log: tg("oak_log") });
+    check("block detection", PC.isBlock("minecraft:stone") && !PC.isBlock("minecraft:bread"));
+    check("scheme signature set", typeof PC.scheme() === "string" && PC.scheme().length > 0, PC.scheme());
+    // the downgraded stack must fit: target stack size >= source stack size
+    const tooSmall = [];
+    for (const [from, tos] of t) {
+        for (const to of tos) {
+            const a = new ItemStack(from, 1).maxAmount, b = new ItemStack(to, 1).maxAmount;
+            if (b < a) tooSmall.push(`${from}(${a})→${to}(${b})`);
+        }
+    }
+    check("every target stacks at least as high as its source", tooSmall.length === 0, tooSmall);
+    // what the default rules do to every item of this game version
+    const counts = { exempt: 0, table: 0, grass: 0, vanish: 0 };
+    const exempt = [];
+    for (const it of ItemTypes.getAll()) {
+        const r = PC.targets(it.id);
+        if (r === undefined) { counts.exempt++; exempt.push(it.id.replace("minecraft:", "")); }
+        else if (t.has(it.id)) counts.table++;
+        else if (r.length) counts.grass++;
+        else counts.vanish++;
+    }
+    info("all items by rule", { ...counts, exempt: exempt.join(" ") });
+    check("most items are covered by a rule", counts.exempt < counts.grass && counts.vanish > 0, counts);
+    info("dimension id", dim.id);
+});
+
+test("place via item (block_placer)", async () => {
+    const before = { ...stats };
+    const x = 4, z = 4;
+    const sim = spawnSim("pc_place", x, z - 2, 0);
+    sim.setItem(new ItemStack(PRANK, 5), 0, true);
+    const used = await useOnFloor(sim, 0, x, z);
+    info("useItemInSlotOnBlock returned", used);
+    const placed = await waitFor(() => block(x, Y, z)?.typeId === CHEST, 20);
+    check("a vanilla minecraft:chest was placed", placed, block(x, Y, z)?.typeId);
+    check("chest is registered as prank chest", PC.registry.has(key(x, Y, z)));
+    check("chest faces the player (north)", facing(x, Y, z) === "north", facing(x, Y, z));
+    const left = sim.getComponent("minecraft:inventory").container.getItem(0)?.amount;
+    check("one item consumed in survival", left === 4, `left=${left}`);
+    info("event counters delta", {
+        itemUseOn: stats.itemUseOn - before.itemUseOn,
+        interact: stats.interact - before.interact,
+        placed: stats.placed - before.placed,
+    });
+    check("container has 27 slots", container(x, Y, z)?.size === 27, container(x, Y, z)?.size);
+});
+
+test("normal chest is not a prank chest", async () => {
+    const x = 8, z = 4;
+    const sim = spawnSim("pc_normal", x, z - 2, 0);
+    sim.setItem(new ItemStack(CHEST, 2), 0, true);
+    await useOnFloor(sim, 0, x, z);
+    await waitFor(() => block(x, Y, z)?.typeId === CHEST, 20);
+    check("vanilla chest placed", block(x, Y, z)?.typeId === CHEST);
+    check("vanilla chest NOT registered", !PC.registry.has(key(x, Y, z)));
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond_ore", 3));
+    await sleep(TEST_DELAY + 45);
+    check("items in a normal chest are untouched", slotInfo(container(x, Y, z), 0)?.id === "minecraft:diamond_ore");
+    sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 1, true);
+    clearItemsNear(x, Y, z);
+    sim.breakBlock({ x, y: Y, z }, Direction.North);
+    await waitFor(() => block(x, Y, z)?.typeId === "minecraft:air", 200);
+    await sleep(6);
+    const { counts } = itemsNear(x, Y, z);
+    check("normal chest drops minecraft:chest", counts[CHEST] === 1, counts);
+    check("normal chest does not drop prank item", !counts[PRANK], counts);
+    clearItemsNear(x, Y, z);
+});
+
+test("downgrade rules", async () => {
+    const x = 4, z = 4; // chest from the placement test
+    const c = container(x, Y, z);
+    if (!check("fixture chest exists", c)) return;
+    const sword = new ItemStack("minecraft:netherite_sword", 1);
+    sword.nameTag = "Excalibur";
+    sword.getComponent("minecraft:enchantable").addEnchantment({ type: new EnchantmentType("sharpness"), level: 5 });
+    sword.getComponent("minecraft:durability").damage = 1000; // of 2031
+    c.setItem(0, new ItemStack("minecraft:diamond_ore", 5));
+    c.setItem(1, sword);
+    c.setItem(2, new ItemStack("minecraft:dirt", 10));
+    c.setItem(3, new ItemStack("minecraft:iron_ingot", 3));
+    c.setItem(4, new ItemStack("minecraft:bread", 7));
+    c.setItem(5, new ItemStack("minecraft:gold_ingot", 2));
+    c.setItem(6, new ItemStack("minecraft:golden_sword", 1));
+    c.setItem(14, new ItemStack("minecraft:golden_pickaxe", 1)); // fresh: 32 uses
+    c.setItem(15, new ItemStack("minecraft:iron_helmet", 1));
+    c.setItem(7, new ItemStack("minecraft:copper_ingot", 4));
+    c.setItem(8, new ItemStack("minecraft:iron_chestplate", 1));
+    c.setItem(10, new ItemStack("minecraft:leather_horse_armor", 1));
+    c.setItem(11, new ItemStack("minecraft:enchanted_golden_apple", 3));
+    c.setItem(12, new ItemStack("minecraft:wooden_pickaxe", 1));
+    c.setItem(13, new ItemStack("minecraft:coal", 5));
+    const t0 = system.currentTick;
+    await sleep(TEST_DELAY / 2);
+    // move the gold to another slot half way through: its timer must NOT restart
+    c.setItem(5, undefined);
+    c.setItem(9, new ItemStack("minecraft:gold_ingot", 2));
+    await sleep(TEST_DELAY / 2 - 10);
+    check("nothing downgraded before the delay", slotInfo(c, 0)?.id === "minecraft:diamond_ore", slotInfo(c, 0));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ore", 60);
+    const elapsed = system.currentTick - t0;
+    check("diamond_ore x5 → gold_ore x5", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 5 }), slotInfo(c, 0));
+    check("downgrade happened about `delay` ticks later", elapsed >= TEST_DELAY && elapsed <= TEST_DELAY + 30, `elapsed=${elapsed}`);
+    await sleep(5);
+    const s1 = slotInfo(c, 1);
+    check("netherite_sword → diamond or golden sword", s1?.id === "minecraft:diamond_sword" || s1?.id === "minecraft:golden_sword", s1);
+    check("name tag kept", s1?.name === "Excalibur", s1);
+    check("enchantment kept", (s1?.ench ?? []).some((e) => e.startsWith("minecraft:sharpness:5") || e.startsWith("sharpness:5")), s1);
+    check("wear ratio kept", s1 && Math.abs(s1.dmg / s1.max - 1000 / 2031) < 0.04, s1);
+    check("dirt → grass block", JSON.stringify(slotInfo(c, 2)) === JSON.stringify({ id: "minecraft:grass_block", n: 10 }), slotInfo(c, 2));
+    check("iron_ingot → copper_ingot", slotInfo(c, 3)?.id === "minecraft:copper_ingot", slotInfo(c, 3));
+    check("bread vanished", slotInfo(c, 4) === null, slotInfo(c, 4));
+    check("moved gold kept its timer (→ iron_ingot on time)", slotInfo(c, 9)?.id === "minecraft:iron_ingot", slotInfo(c, 9));
+    check("golden_sword → stick", slotInfo(c, 6)?.id === "minecraft:stick", slotInfo(c, 6));
+    const gp = slotInfo(c, 14);
+    check("golden_pickaxe → wooden_pickaxe with no more uses left than before (≤ 32)",
+        gp?.id === "minecraft:wooden_pickaxe" && gp.max - gp.dmg <= 32 && gp.max - gp.dmg >= 31, gp);
+    check("iron_helmet → copper_helmet (chainmail helmet is no worse than iron)", slotInfo(c, 15)?.id === "minecraft:copper_helmet", slotInfo(c, 15));
+    check("copper_ingot x4 → brick x4", JSON.stringify(slotInfo(c, 7)) === JSON.stringify({ id: "minecraft:brick", n: 4 }), slotInfo(c, 7));
+    check("iron_chestplate → chainmail_chestplate", slotInfo(c, 8)?.id === "minecraft:chainmail_chestplate", slotInfo(c, 8));
+    check("leather_horse_armor → leather", slotInfo(c, 10)?.id === "minecraft:leather", slotInfo(c, 10));
+    check("enchanted_golden_apple x3 → golden_apple x3", JSON.stringify(slotInfo(c, 11)) === JSON.stringify({ id: "minecraft:golden_apple", n: 3 }), slotInfo(c, 11));
+    check("wooden_pickaxe → stick", slotInfo(c, 12)?.id === "minecraft:stick", slotInfo(c, 12));
+    check("coal vanished", slotInfo(c, 13) === null, slotInfo(c, 13));
+    // wait another full delay: things are downgraded only once per placement
+    await sleep(TEST_DELAY + 45);
+    check("no second downgrade (still gold_ore)", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
+    check("no second downgrade (still copper_ingot)", slotInfo(c, 3)?.id === "minecraft:copper_ingot", slotInfo(c, 3));
+    check("no second downgrade (still iron_ingot)", slotInfo(c, 9)?.id === "minecraft:iron_ingot", slotInfo(c, 9));
+    const once = { 1: s1?.id?.replace("minecraft:", ""), 2: "grass_block", 8: "chainmail_chestplate", 11: "golden_apple", 14: "wooden_pickaxe", 15: "copper_helmet" };
+    const twice = Object.entries(once).filter(([s, id]) => slotInfo(c, Number(s))?.id !== "minecraft:" + id)
+        .map(([s, id]) => ({ slot: s, want: id, got: slotInfo(c, Number(s)) }));
+    check("downgraded gear and food not downgraded a second time", twice.length === 0, twice);
+    // adding more items to an already-downgraded stack: only the added ones are pranked
+    c.setItem(0, new ItemStack("minecraft:gold_ore", 9));
+    await sleep(TEST_DELAY + 45);
+    const ironOre = findSlot(c, "minecraft:iron_ore");
+    check("topped-up stack: the 5 old gold ore stay, the 4 added → iron ore",
+        JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 5 }) && ironOre > 0 && slotInfo(c, ironOre)?.n === 4,
+        { s0: slotInfo(c, 0), ironOre: ironOre >= 0 ? slotInfo(c, ironOre) : null });
+    const st = PC.registry.get(key(x, Y, z));
+    info("recorded slot state", st ? [...st.slots] : null);
+    const raw = world.getDynamicProperty("prankchest:chest|" + key(x, Y, z));
+    check("state persisted in a dynamic property", typeof raw === "string" && raw.includes("iron_ore"), raw);
+});
+
+test("break prank chest (survival)", async () => {
+    const x = 12, z = 4;
+    const { sim, ok } = await placePrank("pc_break", x, z);
+    if (!check("fixture placed", ok)) return;
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond", 2));
+    container(x, Y, z).setItem(13, new ItemStack(CHEST, 1)); // a stored chest item must survive as-is
+    await sleep(22);
+    const axe = new ItemStack("minecraft:diamond_axe", 1);
+    sim.setItem(axe, 1, true);
+    clearItemsNear(x, Y, z);
+    const conv0 = stats.dropsConverted;
+    sim.breakBlock({ x, y: Y, z }, Direction.North);
+    const gone = await waitFor(() => block(x, Y, z)?.typeId === "minecraft:air", 200);
+    check("chest broken", gone);
+    await sleep(8);
+    const { counts } = itemsNear(x, Y, z);
+    // the breaking player may already have picked the prank item up
+    const inv = sim.getComponent("minecraft:inventory").container;
+    let picked = 0;
+    for (let s = 0; s < inv.size; s++) if (inv.getItem(s)?.typeId === PRANK) picked += inv.getItem(s).amount;
+    info("drops", { counts, prankInBreakerInventory: picked - 7 });
+    check("drops exactly one prank chest item", (counts[PRANK] ?? 0) + (picked - 7) === 1, { counts, picked });
+    check("the stored chest item is still a normal chest", counts[CHEST] === 1, counts);
+    check("contents dropped un-downgraded", counts["minecraft:diamond"] === 2, counts);
+    check("registry entry removed", !PC.registry.has(key(x, Y, z)));
+    check("dynamic property removed", world.getDynamicProperty("prankchest:chest|" + key(x, Y, z)) === undefined);
+    check("drop swapped once", stats.dropsConverted - conv0 === 1, stats.dropsConverted - conv0);
+    const used = sim.getComponent("minecraft:inventory").container.getItem(1);
+    const dmg = used?.getComponent("minecraft:durability")?.damage;
+    check("tool durability consumed like vanilla", dmg >= 1, `damage=${dmg}`);
+    clearItemsNear(x, Y, z);
+});
+
+test("break prank chest (creative)", async () => {
+    const x = 16, z = 4;
+    const { ok } = await placePrank("pc_break_c", x, z);
+    if (!check("fixture placed", ok)) return;
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:emerald", 4));
+    const sim = spawnSim("pc_creative", x, z - 2, 0, GameMode.creative);
+    clearItemsNear(x, Y, z);
+    sim.breakBlock({ x, y: Y, z }, Direction.North);
+    await waitFor(() => block(x, Y, z)?.typeId === "minecraft:air", 60);
+    await sleep(8);
+    const { counts } = itemsNear(x, Y, z);
+    info("creative drops", counts);
+    check("no chest/prank item in creative", !counts[PRANK] && !counts[CHEST], counts);
+    check("registry entry removed", !PC.registry.has(key(x, Y, z)));
+    clearItemsNear(x, Y, z);
+});
+
+test("right-click a chest while holding the prank item opens it", async () => {
+    const x = 20, z = 4;
+    // existing normal chest at (x, Y, z); player holds prank chest and clicks its side
+    block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    const sim = spawnSim("pc_click", x, z - 2, 0);
+    sim.setItem(new ItemStack(PRANK, 3), 0, true);
+    sim.lookAtBlock({ x, y: Y, z });
+    await sleep(2);
+    sim.useItemInSlotOnBlock(0, { x, y: Y, z }, Direction.North, { x: 0.5, y: 0.5, z: 0 });
+    await sleep(6);
+    check("no prank chest placed against the chest", block(x, Y, z - 1)?.typeId === "minecraft:air", block(x, Y, z - 1)?.typeId);
+    check("item not consumed", sim.getComponent("minecraft:inventory").container.getItem(0)?.amount === 3);
+});
+
+test("admin commands", async () => {
+    cmd("scriptevent prankchest:delay 250");
+    await sleep(3);
+    check("/scriptevent prankchest:delay changes the delay", PC.settings.delay === 250, PC.settings.delay);
+    const raw = world.getDynamicProperty("prankchest:settings");
+    check("delay persisted", typeof raw === "string" && raw.includes("250"), raw);
+    cmd("scriptevent prankchest:delay nonsense");
+    await sleep(3);
+    check("invalid delay ignored", PC.settings.delay === 250, PC.settings.delay);
+    cmd(`scriptevent prankchest:delay ${TEST_DELAY}`);
+    await sleep(3);
+    check("delay restored", PC.settings.delay === TEST_DELAY, PC.settings.delay);
+});
+
+test("v0.2 registry migration", async () => {
+    const x = 60, z = 20;
+    placePrankByScript(x, z);
+    container(x, Y, z).setItem(5, new ItemStack("minecraft:bread", 3)); // already in the chest before the update
+    const legacyKey = `${x},${Y},${z},${dim.id}`;
+    world.setDynamicProperty("prankchest:registry", JSON.stringify({ [legacyKey]: { 0: { typeId: "minecraft:diamond", rem: 300 } } }));
+    PC.migrateLegacyRegistry();
+    check("legacy chest imported", PC.registry.has(key(x, Y, z)));
+    check("imported chest has no scheme yet (protects its contents once)", PC.registry.get(key(x, Y, z))?.d === undefined);
+    check("legacy property removed", world.getDynamicProperty("prankchest:registry") === undefined);
+    await sleep(25);
+    check("after the first poll it has the current scheme", PC.registry.get(key(x, Y, z))?.d === PC.scheme());
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond", 1));
+    await sleep(TEST_DELAY + 45);
+    check("imported chest pranks new items", slotInfo(container(x, Y, z), 0)?.id === "minecraft:gold_ingot", slotInfo(container(x, Y, z), 0));
+    check("what was already there is protected", slotInfo(container(x, Y, z), 5)?.id === "minecraft:bread", slotInfo(container(x, Y, z), 5));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("scheme change protects what is already in the chest", async () => {
+    const x = 64, z = 24;
+    placePrankByScript(x, z);
+    const st = PC.registerChest(block(x, Y, z));
+    if (!check("fixture registered with the current scheme", st && st.d === PC.scheme(), st?.d)) return;
+    await sleep(25);
+    // a state saved by v0.3.1 has no scheme signature; emeralds only became downgradable in v0.3.2
+    st.d = undefined;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:emerald", 8));
+    await sleep(TEST_DELAY + 45);
+    check("emeralds that were already there are protected", slotInfo(c, 0)?.id === "minecraft:emerald", slotInfo(c, 0));
+    check("state now carries the current scheme", st.d === PC.scheme(), { d: st.d, scheme: PC.scheme() });
+    const raw = world.getDynamicProperty("prankchest:chest|" + key(x, Y, z));
+    check("scheme signature persisted", typeof raw === "string" && raw.includes(`"d":"${PC.scheme()}"`), raw);
+    c.setItem(1, new ItemStack("minecraft:emerald", 3));
+    await sleep(TEST_DELAY + 45);
+    check("emeralds stored afterwards are pranked", slotInfo(c, 1)?.id === "minecraft:lapis_lazuli", slotInfo(c, 1));
+    check("protected stack still untouched", slotInfo(c, 0)?.id === "minecraft:emerald", slotInfo(c, 0));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("double chest: prank + normal", async () => {
+    const x = 24, z = 4;
+    const { sim, ok } = await placePrank("pc_dbl", x, z);
+    if (!check("fixture placed", ok)) return;
+    sim.setItem(new ItemStack(CHEST, 1), 1, true);
+    const used2 = await useOnFloor(sim, 1, x + 1, z);
+    info("second use returned", { used2, rot: sim.getRotation(), loc: sim.location });
+    await waitFor(() => block(x + 1, Y, z)?.typeId === CHEST, 20);
+    await sleep(4);
+    const a = container(x, Y, z), b = container(x + 1, Y, z);
+    info("sizes", { prank: a?.size, normal: b?.size, facingA: facing(x, Y, z), facingB: facing(x + 1, Y, z) });
+    check("normal chest not registered", !PC.registry.has(key(x + 1, Y, z)));
+    if (a?.size === 54 && b?.size === 54) {
+        a.setItem(0, new ItemStack("minecraft:stick", 1));
+        let idx = -1;
+        for (let s = 0; s < 54; s++) if (b.getItem(s)?.typeId === "minecraft:stick") idx = s;
+        info("slot mapping: prank slot 0 seen from normal half at", idx);
+        a.setItem(0, undefined);
+        b.setItem(40, new ItemStack("minecraft:diamond_ore", 2));
+        await sleep(TEST_DELAY + 45);
+        check("items in the other half are pranked too", slotInfo(b, 40)?.id === "minecraft:gold_ore", slotInfo(b, 40));
+    } else {
+        info("chests did not pair", null);
+    }
+    // break the NORMAL half: it must drop a normal chest, prank half stays registered
+    sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 2, true);
+    clearItemsNear(x + 1, Y, z);
+    sim.breakBlock({ x: x + 1, y: Y, z }, Direction.North);
+    await waitFor(() => block(x + 1, Y, z)?.typeId === "minecraft:air", 200);
+    await sleep(8);
+    const drops = itemsNear(x + 1, Y, z, 1.6).counts;
+    info("drops of the normal half", drops);
+    check("normal half drops a normal chest", drops[CHEST] >= 1 && !drops[PRANK], drops);
+    check("prank half still registered", PC.registry.has(key(x, Y, z)));
+    check("prank half is single again", container(x, Y, z)?.size === 27, container(x, Y, z)?.size);
+    clearItemsNear(x, Y, z, 5);
+});
+
+test("double chest: prank + prank downgrades once", async () => {
+    const x = 30, z = 4;
+    const { sim, ok } = await placePrank("pc_dbl2", x, z);
+    if (!check("fixture placed", ok)) return;
+    await useOnFloor(sim, 0, x + 1, z);
+    await waitFor(() => PC.registry.has(key(x + 1, Y, z)), 20);
+    await sleep(4);
+    const a = container(x, Y, z);
+    info("size", a?.size);
+    check("both halves registered", PC.registry.has(key(x, Y, z)) && PC.registry.has(key(x + 1, Y, z)));
+    a.setItem(0, new ItemStack("minecraft:diamond_ore", 3));
+    a.setItem(a.size - 1, new ItemStack("minecraft:diamond", 3));
+    await sleep(2 * TEST_DELAY + 60);
+    check("slot 0 downgraded exactly once", slotInfo(a, 0)?.id === "minecraft:gold_ore", slotInfo(a, 0));
+    check("last slot downgraded exactly once", slotInfo(a, a.size - 1)?.id === "minecraft:gold_ingot", slotInfo(a, a.size - 1));
+    // break one half; the other half must not re-downgrade the settled items
+    sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 2, true);
+    sim.breakBlock({ x, y: Y, z }, Direction.North);
+    await waitFor(() => block(x, Y, z)?.typeId === "minecraft:air", 200);
+    await sleep(TEST_DELAY + 45);
+    const b = container(x + 1, Y, z);
+    const left = [];
+    for (let s = 0; s < (b?.size ?? 0); s++) if (b.getItem(s)) left.push(slotInfo(b, s));
+    info("remaining half contents", left);
+    check("remaining half did not downgrade again", left.every((i) => i.id !== "minecraft:iron_ore" && i.id !== "minecraft:iron_ingot"), left);
+    clearItemsNear(x, Y, z, 5);
+});
+
+test("explosion", async () => {
+    const x = 36, z = 4;
+    const { ok } = await placePrank("pc_boom", x, z);
+    if (!check("fixture placed", ok)) return;
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:gold_ingot", 3));
+    clearItemsNear(x, Y, z, 6);
+    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - x) < 6) s.teleport({ x: x + 0.5, y: Y, z: z + 20 });
+    await sleep(2);
+    const conv0 = stats.dropsConverted;
+    dim.createExplosion({ x: x + 0.5, y: Y + 0.5, z: z - 1.5 }, 3, { breaksBlocks: true });
+    await sleep(10);
+    const { counts } = itemsNear(x, Y, z, 6);
+    info("explosion drops", counts);
+    check("chest destroyed", block(x, Y, z)?.typeId !== CHEST, block(x, Y, z)?.typeId);
+    check("registry cleaned", !PC.registry.has(key(x, Y, z)));
+    check("no normal chest item dropped", !counts[CHEST], counts);
+    info("prank items dropped / converted", { prank: counts[PRANK] ?? 0, converted: stats.dropsConverted - conv0 });
+    clearItemsNear(x, Y, z, 8);
+});
+
+test("removed by /setblock", async () => {
+    const x = 42, z = 4;
+    const { ok } = await placePrank("pc_cmd", x, z);
+    if (!check("fixture placed", ok)) return;
+    cmd(`setblock ${x} ${Y} ${z} air`);
+    const cleaned = await waitFor(() => !PC.registry.has(key(x, Y, z)), 45);
+    check("registry cleaned within ~1-2 s", cleaned);
+});
+
+test("hopper feeding a prank chest", async () => {
+    const x = 46, z = 4;
+    const { ok } = await placePrank("pc_hopper", x, z);
+    if (!check("fixture placed", ok)) return;
+    // hopper on top of the chest, pointing down (facing_direction 0)
+    block(x, Y + 1, z).setPermutation(BlockPermutation.resolve("minecraft:hopper", { facing_direction: 0 }));
+    container(x, Y + 1, z).setItem(0, new ItemStack("minecraft:netherite_ingot", 1));
+    const moved = await waitFor(() => slotInfo(container(x, Y, z), 0)?.id === "minecraft:netherite_ingot", 40);
+    check("hopper moved the item into the chest", moved, slotInfo(container(x, Y, z), 0));
+    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - x) < 12) s.teleport({ x: x + 0.5, y: Y, z: z + 22 });
+    await sleep(3);
+    check("a hopper alone doesn't make the chest watched", !PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
+    await sleep(TEST_DELAY + 45);
+    check("hopper-inserted item downgraded (netherite → diamond or gold)", ["minecraft:diamond", "minecraft:gold_ingot"].includes(slotInfo(container(x, Y, z), 0)?.id), slotInfo(container(x, Y, z), 0));
+    cmd(`setblock ${x} ${Y + 1} ${z} air`);
+});
+
+test("piston pushes a prank chest", async () => {
+    const x0 = 52, z = 8;
+    // find which facing_direction pushes east (+x)
+    let pushEast;
+    for (let k = 2; k <= 5; k++) {
+        const px = x0 + (k - 2) * 4;
+        block(px, Y, z).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: k }));
+        block(px, FLOOR_Y, z).setType("minecraft:redstone_block");
+        await sleep(6);
+        const arm = DIRS4.find(([dx, dz]) => block(px + dx, Y, z + dz)?.typeId === "minecraft:piston_arm_collision");
+        if (arm && arm[0] === 1 && arm[1] === 0) pushEast = k;
+        info(`piston facing_direction=${k} extends towards`, arm ?? null);
+        block(px, FLOOR_Y, z).setType("minecraft:stone");
+        await sleep(4);
+        cmd(`fill ${px - 1} ${Y} ${z - 1} ${px + 1} ${Y} ${z + 1} air`);
+    }
+    if (!check("found piston facing for east", pushEast !== undefined)) return;
+    const px = x0, cx = x0 + 1;
+    const { ok } = await placePrank("pc_piston", cx, z);
+    if (!check("fixture placed", ok)) return;
+    // the placer stays 5 blocks away: the chest is watched (checked every tick) during the push
+    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - cx) < 6 && Math.abs(s.location.z - z) < 6) s.teleport({ x: cx + 0.5, y: Y, z: z + 5 });
+    check("chest is watched during the push", PC.watched().has(key(cx, Y, z)));
+    container(cx, Y, z).setItem(0, new ItemStack("minecraft:diamond_ore", 4));
+    await sleep(22);
+    block(px, Y, z).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: pushEast }));
+    block(px, FLOOR_Y, z).setType("minecraft:redstone_block");
+    const arrived = await waitFor(() => block(cx + 1, Y, z)?.typeId === CHEST, 30);
+    await sleep(8);
+    check("chest was pushed", arrived);
+    check("registry follows the chest", PC.registry.has(key(cx + 1, Y, z)) && !PC.registry.has(key(cx, Y, z)),
+        { old: PC.registry.has(key(cx, Y, z)), new: PC.registry.has(key(cx + 1, Y, z)) });
+    await sleep(TEST_DELAY + 45);
+    check("pushed chest still pranks", slotInfo(container(cx + 1, Y, z), 0)?.id === "minecraft:gold_ore", slotInfo(container(cx + 1, Y, z), 0));
+    block(px, FLOOR_Y, z).setType("minecraft:stone");
+});
+const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+
+test("prank chest joins a normal chest that already holds items", async () => {
+    const x = 4, z = 26;
+    const sim = spawnSim("pc_join_n", x, z - 2, 0);
+    sim.setItem(new ItemStack(CHEST, 1), 1, true);
+    await useOnFloor(sim, 1, x, z);                       // normal chest first (lead: slots 0-26)
+    if (!check("normal chest placed", await waitFor(() => block(x, Y, z)?.typeId === CHEST, 20))) return;
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond", 4)); // the victim's existing items
+    sim.setItem(new ItemStack(PRANK, 2), 0, true);
+    await useOnFloor(sim, 0, x + 1, z);                   // prank chest joins it (second half: 27-53)
+    await waitFor(() => PC.registry.has(key(x + 1, Y, z)), 20);
+    const c = container(x + 1, Y, z);
+    check("paired into a double chest", c?.size === 54, c?.size);
+    await sleep(25); // baseline happens on the first poll after placement
+    const st = PC.registry.get(key(x + 1, Y, z));
+    check("prank chest knows it is the second half", st?.half === 1, st?.half);
+    c.setItem(30, new ItemStack("minecraft:diamond", 2)); // stored into the prank half
+    c.setItem(5, new ItemStack("minecraft:gold_ingot", 1)); // stored into the normal half
+    await sleep(TEST_DELAY + 45);
+    check("items that were already there are protected", slotInfo(c, 0)?.id === "minecraft:diamond", slotInfo(c, 0));
+    check("new items in the prank half are pranked", slotInfo(c, 30)?.id === "minecraft:gold_ingot", slotInfo(c, 30));
+    check("new items in the normal half are pranked", slotInfo(c, 5)?.id === "minecraft:iron_ingot", slotInfo(c, 5));
+    // break the normal (first) half: the prank half's items move from 27-53 to 0-26
+    sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 2, true);
+    clearItemsNear(x, Y, z, 3);
+    sim.breakBlock({ x, y: Y, z }, Direction.North);
+    await waitFor(() => block(x, Y, z)?.typeId === "minecraft:air", 200);
+    await sleep(8);
+    const drops = itemsNear(x, Y, z, 1.6).counts;
+    check("normal half drops a normal chest and its own items", drops[CHEST] === 1 && drops["minecraft:diamond"] === 4 && !drops[PRANK], drops);
+    const single = container(x + 1, Y, z);
+    check("prank half is single", single?.size === 27, single?.size);
+    check("its item moved from slot 30 to 3", slotInfo(single, 3)?.id === "minecraft:gold_ingot", slotInfo(single, 3));
+    await sleep(TEST_DELAY + 45);
+    check("moved, already-downgraded item is not downgraded again", slotInfo(single, 3)?.id === "minecraft:gold_ingot", slotInfo(single, 3));
+    check("half reset to first/single", PC.registry.get(key(x + 1, Y, z))?.half === 0);
+    cmd(`setblock ${x + 1} ${Y} ${z} air`);
+    clearItemsNear(x, Y, z, 5);
+});
+
+test("second prank chest joins a used prank chest (new half placed west)", async () => {
+    const x = 14, z = 26;
+    const { sim, ok } = await placePrank("pc_join_p", x, z);
+    if (!check("first prank chest placed", ok)) return;
+    const c1 = container(x, Y, z);
+    c1.setItem(0, new ItemStack("minecraft:diamond", 3));
+    await waitFor(() => slotInfo(c1, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    check("first item downgraded", slotInfo(c1, 0)?.id === "minecraft:gold_ingot", slotInfo(c1, 0));
+    c1.setItem(1, new ItemStack("minecraft:gold_ingot", 2));
+    const t0 = system.currentTick;
+    await sleep(TEST_DELAY / 2);
+    // the new half goes WEST so its key sorts first and it becomes the timer owner
+    await useOnFloor(sim, 0, x - 1, z);
+    await waitFor(() => PC.registry.has(key(x - 1, Y, z)), 20);
+    const c = container(x - 1, Y, z);
+    check("paired", c?.size === 54, c?.size);
+    check("new half runs the timers (smaller key)", key(x - 1, Y, z) < key(x, Y, z));
+    await waitFor(() => slotInfo(c, 1)?.id === "minecraft:iron_ingot", TEST_DELAY);
+    const elapsed = system.currentTick - t0;
+    check("running timer kept its schedule (not restarted)", slotInfo(c, 1)?.id === "minecraft:iron_ingot" && elapsed < TEST_DELAY * 1.5 + 5, { elapsed, slot1: slotInfo(c, 1), restartWouldBeAtLeast: TEST_DELAY * 1.5 + 10 });
+    await sleep(TEST_DELAY + 45);
+    check("already-downgraded item not downgraded again", slotInfo(c, 0)?.id === "minecraft:gold_ingot", slotInfo(c, 0));
+    const a = PC.registry.get(key(x - 1, Y, z)), b = PC.registry.get(key(x, Y, z));
+    check("halves recorded correctly", a?.half === 1 && b?.half === 0, { west: a?.half, east: b?.half });
+    cmd(`fill ${x - 1} ${Y} ${z} ${x} ${Y} ${z} air`);
+    clearItemsNear(x, Y, z, 5);
+});
+
+test("quick double chest, broken and rebuilt quickly", async () => {
+    const x = 40, z = 30;
+    const sim = spawnSim("pc_quick", x, z - 2, 0);
+    sim.setItem(new ItemStack(PRANK, 4), 0, true);
+    await useOnFloor(sim, 0, x, z);          // A, then B ~11 ticks later (inside one poll interval)
+    await useOnFloor(sim, 0, x + 1, z);
+    const A = PC.registry.get(key(x, Y, z)), B = PC.registry.get(key(x + 1, Y, z));
+    check("both registered", A && B);
+    check("halves: first 0, second 1", A?.half === 0 && B?.half === 1, { A: A?.half, B: B?.half });
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond", 64));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    c.setItem(27, new ItemStack("minecraft:gold_ingot", 10)); // B's half, timer running (same type as slot 0: a wrong 54→27 shift would re-prank slot 0)
+    await sleep(25);
+    sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 1, true);
+    clearItemsNear(x + 1, Y, z, 3);
+    sim.breakBlock({ x: x + 1, y: Y, z }, Direction.North);
+    await waitFor(() => block(x + 1, Y, z)?.typeId === "minecraft:air", 200);
+    await sleep(3);
+    // rebuild immediately with a normal chest (A is the first half again)
+    sim.setItem(new ItemStack(CHEST, 1), 2, true);
+    await useOnFloor(sim, 2, x + 1, z);
+    const c2 = container(x, Y, z);
+    check("rebuilt into a double chest", c2?.size === 54, c2?.size);
+    check("A still the first half", PC.registry.get(key(x, Y, z))?.half === 0);
+    c2.setItem(30, new ItemStack("minecraft:diamond", 1)); // new item in the new half
+    await sleep(TEST_DELAY + 50);
+    check("A's settled gold not downgraded again", slotInfo(c2, 0)?.id === "minecraft:gold_ingot", slotInfo(c2, 0));
+    check("new item in the rebuilt half pranked", slotInfo(c2, 30)?.id === "minecraft:gold_ingot", slotInfo(c2, 30));
+    cmd(`fill ${x} ${Y} ${z} ${x + 1} ${Y} ${z} air`);
+    clearItemsNear(x, Y, z, 5);
+});
+
+test("two separate double chests side by side", async () => {
+    const x = 50, z = 30;
+    const sim = spawnSim("pc_wall", x + 1, z - 2, 0);
+    sim.setItem(new ItemStack(CHEST, 2), 1, false);
+    sim.setItem(new ItemStack(PRANK, 2), 0, false);
+    sim.selectedSlotIndex = 1; await useOnFloor(sim, 1, x, z);       // N0
+    sim.selectedSlotIndex = 0; await useOnFloor(sim, 0, x + 1, z);   // P1 joins N0
+    sim.selectedSlotIndex = 0; await useOnFloor(sim, 0, x + 2, z);   // P2 (single: P1 is taken)
+    sim.selectedSlotIndex = 1; await useOnFloor(sim, 1, x + 3, z);   // N3 joins P2
+    const P1 = PC.registry.get(key(x + 1, Y, z)), P2 = PC.registry.get(key(x + 2, Y, z));
+    const d1 = container(x, Y, z), d2 = container(x + 3, Y, z);
+    check("two double chests", d1?.size === 54 && d2?.size === 54, { d1: d1?.size, d2: d2?.size });
+    check("halves P1=1 P2=0", P1?.half === 1 && P2?.half === 0, { P1: P1?.half, P2: P2?.half });
+    d1.setItem(0, new ItemStack("minecraft:diamond", 64));
+    await waitFor(() => slotInfo(d1, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    d1.setItem(0, undefined); // take the downgraded gold out
+    await sleep(25);
+    d2.setItem(40, new ItemStack("minecraft:gold_ingot", 64)); // NEW gold in the other double chest
+    await sleep(TEST_DELAY + 50);
+    check("the other double chest pranks its new gold", slotInfo(d2, 40)?.id === "minecraft:iron_ingot", slotInfo(d2, 40));
+    cmd(`fill ${x} ${Y} ${z} ${x + 3} ${Y} ${z} air`);
+    clearItemsNear(x + 1, Y, z, 5);
+});
+
+test("v0.4 rules: netherite, stone, wood, buckets, eggs, shulkers, other blocks, other items", async () => {
+    const x = 86, z = 20;
+    placePrankByScript(x, z);
+    if (!check("fixture registered", PC.registerChest(block(x, Y, z)))) return;
+    const c = container(x, Y, z);
+    const put = [
+        ["netherite_ingot", 4], ["stone", 10], ["cobblestone", 10], ["deepslate", 10], ["oak_log", 5], ["birch_planks", 5],
+        ["water_bucket", 1], ["bucket", 3], ["cod_bucket", 1], ["pig_spawn_egg", 2], ["red_shulker_box", 1],
+        ["bread", 3], ["elytra", 1], ["chest", 2], ["dirt", 6], ["grass_block", 7], ["glass", 4],
+    ];
+    put.forEach(([id, n], s) => c.setItem(s, new ItemStack("minecraft:" + id, n)));
+    await sleep(TEST_DELAY + 45);
+    const got = put.map(([id], s) => [id, slotInfo(c, s)]);
+    const is = (s, ids) => ids.map((i) => "minecraft:" + i).includes(slotInfo(c, s)?.id);
+    info("v0.4 results", Object.fromEntries(got.map(([id, r]) => [id, r ? `${r.id.replace("minecraft:", "")} x${r.n}` : "—"])));
+    check("netherite ingot → diamond or gold ingot", is(0, ["diamond", "gold_ingot"]) && slotInfo(c, 0).n === 4);
+    const logs = ["oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log"];
+    check("stone / cobblestone / deepslate → a random log", is(1, logs) && is(2, logs) && is(3, logs) && slotInfo(c, 1).n === 10);
+    const dirts = ["dirt", "coarse_dirt", "dirt_with_roots", "podzol", "mud", "mycelium"];
+    check("oak log / birch planks → a random dirt", is(4, dirts) && is(5, dirts));
+    check("water bucket → stick, empty buckets → sticks", is(6, ["stick"]) && JSON.stringify(slotInfo(c, 7)) === JSON.stringify({ id: "minecraft:stick", n: 3 }));
+    check("bucket of cod, spawn egg, shulker box untouched", is(8, ["cod_bucket"]) && is(9, ["pig_spawn_egg"]) && is(10, ["red_shulker_box"]));
+    check("bread and elytra vanished", slotInfo(c, 11) === null && slotInfo(c, 12) === null);
+    check("chest, dirt, glass → grass block; grass stays grass", is(13, ["grass_block"]) && is(14, ["grass_block"]) && is(16, ["grass_block"]) &&
+        JSON.stringify(slotInfo(c, 15)) === JSON.stringify({ id: "minecraft:grass_block", n: 7 }));
+    await sleep(TEST_DELAY + 45);
+    check("lying there: nothing changes further", JSON.stringify(put.map(([, ], s) => slotInfo(c, s)?.id ?? null)) ===
+        JSON.stringify(got.map(([, r]) => r?.id ?? null)));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+// ── Re-placement: every time items are PUT INTO a prank chest and stay there for the delay,
+// they are downgraded once more; items that just lie there are downgraded only once.
+function prankAt(x, z) {
+    placePrankByScript(x, z);
+    return PC.registerChest(block(x, Y, z));
+}
+function playerInv(sim) {
+    return sim.getComponent("minecraft:inventory").container;
+}
+function findSlot(c, id) {
+    for (let s = 0; s < (c?.size ?? 0); s++) if (c.getItem(s)?.typeId === id) return s;
+    return -1;
+}
+function countOf(c, id) {
+    let n = 0;
+    for (let s = 0; s < (c?.size ?? 0); s++) { const it = c.getItem(s); if (it?.typeId === id) n += it.amount; }
+    return n;
+}
+
+/** The simulated player opens (interacts with) the chest, like a player tapping it. */
+async function openChest(sim, x, z) {
+    sim.lookAtBlock({ x, y: Y, z });
+    await sleep(2);
+    const ok = sim.interactWithBlock({ x, y: Y, z }, Direction.Up);
+    await sleep(2);
+    info("openChest", { ok, viewers: [...PC.viewers.values()].map((v) => `${v.x},${v.y},${v.z}`), sim: sim.location });
+    return ok;
+}
+
+test("re-placement: taken out to the inventory and put back → downgraded again", async () => {
+    const x = 80, z = 12;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const sim = spawnSim("pc_replace", x, z - 2, 0);
+    check("players have a cursor inventory (mouse drags)", !!sim.getComponent("minecraft:cursor_inventory"));
+    const inv = playerInv(sim);
+    inv.clearAll();
+    const c = container(x, Y, z);
+    await openChest(sim, x, z);
+    check("a player next to the chest makes it watched", PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
+    c.setItem(0, new ItemStack("minecraft:diamond", 5));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    check("first placement: diamond → gold", slotInfo(c, 0)?.id === "minecraft:gold_ingot", slotInfo(c, 0));
+    await sleep(TEST_DELAY + 45);
+    check("lying there: no second downgrade", slotInfo(c, 0)?.id === "minecraft:gold_ingot", slotInfo(c, 0));
+    // take it out into the player's inventory, put it back 2 s later (into another slot)
+    c.moveItem(0, 9, inv);
+    await sleep(40);
+    inv.moveItem(9, 5, c);
+    const t0 = system.currentTick;
+    await waitFor(() => slotInfo(c, 5)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
+    const el = system.currentTick - t0;
+    check("put back after 2 s: downgraded again after the delay (gold → iron)",
+        JSON.stringify(slotInfo(c, 5)) === JSON.stringify({ id: "minecraft:iron_ingot", n: 5 }) && el >= TEST_DELAY - 2, { got: slotInfo(c, 5), elapsed: el });
+    // out and straight back into the same slot within a couple of ticks
+    c.moveItem(5, 9, inv);
+    await sleep(3);
+    inv.moveItem(9, 5, c);
+    await sleep(TEST_DELAY + 45);
+    check("out and back within 3 ticks: downgraded again (iron → copper)", slotInfo(c, 5)?.id === "minecraft:copper_ingot", slotInfo(c, 5));
+    await sleep(TEST_DELAY + 45);
+    check("then lying there: no further downgrade", slotInfo(c, 5)?.id === "minecraft:copper_ingot", slotInfo(c, 5));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("re-placement: the chest stays watched while open — out and back after 35 s idle", async () => {
+    const x = 80, z = 20;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const sim = spawnSim("pc_idle", x, z - 2, 0);
+    const inv = playerInv(sim);
+    inv.clearAll();
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond", 3));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    await openChest(sim, x, z);
+    await sleep(700); // UI open, nothing happens for 35 s
+    check("still watched after 35 s", PC.watched().has(key(x, Y, z)));
+    c.moveItem(0, 9, inv);
+    await sleep(5);
+    inv.moveItem(9, 0, c);
+    await sleep(TEST_DELAY + 45);
+    check("out and back 5 ticks apart: downgraded again (gold → iron)", slotInfo(c, 0)?.id === "minecraft:iron_ingot", slotInfo(c, 0));
+    sim.teleport({ x: x + 0.5, y: Y, z: z + 25 });
+    await sleep(3);
+    check("walking away ends the watch", !PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
+    // a player who opened the chest (real clients fire playerInteractWithBlock; simulated
+    // players don't, so the event handler's effect is applied directly) keeps it watched from
+    // further away than the 6-block proximity
+    PC.noteViewer(sim, block(x, Y, z));
+    sim.teleport({ x: x + 0.5, y: Y, z: z - 9 });
+    await sleep(3);
+    check("a viewer 9 blocks away keeps it watched", PC.watched().has(key(x, Y, z)));
+    sim.teleport({ x: x + 0.5, y: Y, z: z - 20 });
+    await sleep(3);
+    check("… until they walk away", !PC.watched().has(key(x, Y, z)) && !PC.viewers.has(sim.id));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("re-placement: moved into another prank chest → downgraded again", async () => {
+    const xa = 84, xb = 87, z = 12;
+    if (!check("fixtures registered", prankAt(xa, z) && prankAt(xb, z))) return;
+    const sim = spawnSim("pc_replace2", xa + 1, z - 3, 0);
+    const inv = playerInv(sim);
+    inv.clearAll();
+    const a = container(xa, Y, z), b = container(xb, Y, z);
+    a.setItem(0, new ItemStack("minecraft:iron_sword", 1));
+    await waitFor(() => slotInfo(a, 0)?.id === "minecraft:copper_sword", TEST_DELAY + 60);
+    check("first placement: iron → copper sword", slotInfo(a, 0)?.id === "minecraft:copper_sword", slotInfo(a, 0));
+    a.moveItem(0, 9, inv);
+    await sleep(10);
+    inv.moveItem(9, 3, b);
+    await sleep(TEST_DELAY + 45);
+    check("in the other chest: copper → stone sword", slotInfo(b, 3)?.id === "minecraft:stone_sword", slotInfo(b, 3));
+    cmd(`fill ${xa} ${Y} ${z} ${xb} ${Y} ${z} air`);
+});
+
+test("re-placement: only the items added to a downgraded stack are downgraded", async () => {
+    const x = 90, z = 12;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:gold_ingot", 10));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
+    await sleep(25);
+    c.setItem(0, new ItemStack("minecraft:iron_ingot", 15)); // 5 more iron put on top
+    await sleep(TEST_DELAY + 45);
+    const where = findSlot(c, "minecraft:copper_ingot");
+    check("the 10 that lay there stay iron", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:iron_ingot", n: 10 }), slotInfo(c, 0));
+    check("the 5 added ones became copper (in a free slot)", where > 0 && slotInfo(c, where)?.n === 5, { where, got: where >= 0 ? slotInfo(c, where) : null });
+    check("nothing lost or created", countOf(c, "minecraft:iron_ingot") === 10 && countOf(c, "minecraft:copper_ingot") === 5);
+    await sleep(TEST_DELAY + 45);
+    check("lying there: no further downgrade", countOf(c, "minecraft:iron_ingot") === 10 && countOf(c, "minecraft:copper_ingot") === 5);
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("re-placement: rearranging inside the chest is not a new placement", async () => {
+    const x = 80, z = 16;
+    if (!check("fixture registered", prankAt(x, z))) return;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond", 8));
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    c.moveItem(0, 7, c);                 // move the downgraded stack to another slot
+    await sleep(25);
+    c.setItem(7, new ItemStack("minecraft:gold_ingot", 4)); // split: 4 stay …
+    c.setItem(12, new ItemStack("minecraft:gold_ingot", 4)); // … 4 go to slot 12 (same tick)
+    await sleep(TEST_DELAY + 45);
+    check("moved and split inside the chest: still gold", slotInfo(c, 7)?.id === "minecraft:gold_ingot" && slotInfo(c, 12)?.id === "minecraft:gold_ingot",
+        { s7: slotInfo(c, 7), s12: slotInfo(c, 12) });
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("probe: double chest slot ownership", async () => {
+    // For several layouts: place chest A, then chest B next to it (same facing), put a
+    // marker in combined slot 0 and in slot 27, break B, and see which marker B dropped.
+    const layouts = [
+        { name: "facing north, B east of A", ax: 4, az: 14, bdx: 1, bdz: 0, yaw: 0 },
+        { name: "facing north, B west of A", ax: 10, az: 14, bdx: -1, bdz: 0, yaw: 0 },
+        { name: "facing south, B east of A", ax: 16, az: 14, bdx: 1, bdz: 0, yaw: 180 },
+        { name: "facing west, B south of A", ax: 22, az: 14, bdx: 0, bdz: 1, yaw: 90 },
+        { name: "facing west, B north of A", ax: 28, az: 18, bdx: 0, bdz: -1, yaw: 90 },
+    ];
+    for (const L of layouts) {
+        const bx = L.ax + L.bdx, bz = L.az + L.bdz;
+        // stand 2 blocks away from A, opposite to the direction we look at
+        const yawRad = (L.yaw * Math.PI) / 180;
+        const sx = Math.round(L.ax + 2 * Math.sin(yawRad)), sz = Math.round(L.az - 2 * Math.cos(yawRad));
+        const sim = spawnSim("pc_own_" + L.ax, sx, sz, L.yaw);
+        sim.setItem(new ItemStack(CHEST, 2), 0, true);
+        await useOnFloor(sim, 0, L.ax, L.az);
+        await useOnFloor(sim, 0, bx, bz);
+        await sleep(4);
+        const ca = container(L.ax, Y, L.az), cb = container(bx, Y, bz);
+        if (!ca || !cb || ca.size !== 54) {
+            info(L.name, { paired: false, a: ca?.size, b: cb?.size, fa: facing(L.ax, Y, L.az), fb: facing(bx, Y, bz) });
+            continue;
+        }
+        ca.setItem(0, new ItemStack("minecraft:stick", 1));
+        ca.setItem(27, new ItemStack("minecraft:bone", 1));
+        sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 1, true);
+        clearItemsNear(bx, Y, bz, 3);
+        sim.breakBlock({ x: bx, y: Y, z: bz }, Direction.North);
+        await waitFor(() => block(bx, Y, bz)?.typeId === "minecraft:air", 200);
+        await sleep(6);
+        const d = itemsNear(bx, Y, bz, 1.6).counts;
+        const owner = d["minecraft:stick"] ? "B (second) owns 0-26" : d["minecraft:bone"] ? "B (second) owns 27-53" : "?";
+        info(L.name, { facing: facing(L.ax, Y, L.az), owner, drops: d, aLeft: [slotInfo(ca, 0)] });
+        clearItemsNear(L.ax, Y, L.az, 4);
+        cmd(`setblock ${L.ax} ${Y} ${L.az} air`);
+        try { sim.remove(); } catch { /* */ }
+    }
+});
+
+// ── Runner ─────────────────────────────────────────────────────────────────────
+async function setupWorld() {
+    dim = world.getDimension("overworld");
+    cmd("tickingarea add 0 -64 0 95 -40 31 pc_e2e true"); // fails harmlessly if it already exists
+    const allLoaded = () => {
+        for (let x = 0; x <= 95; x += 8) for (let z = 0; z <= 31; z += 8) if (!block(x, FLOOR_Y, z)) return false;
+        return true;
+    };
+    const loaded = await waitFor(allLoaded, 600, 10);
+    if (!loaded) throw new Error("test area did not load");
+    cmd("gamerule dotiledrops true");
+    cmd("gamerule domobspawning false");
+    cmd("gamerule doDaylightCycle false");
+    cmd(`fill 0 ${FLOOR_Y} 0 95 ${FLOOR_Y} 31 stone`);
+    cmd(`fill 0 ${Y} 0 95 ${Y + 4} 31 air`);
+    cmd("kill @e[type=item]");
+    await waitFor(() => PC.isReady(), 100);
+    PC.settings.delay = TEST_DELAY;
+    PC.settings.debug = true;
+    PC.saveSettings();
+}
+
+async function runAll(filter) {
+    results.length = 0;
+    try {
+        await setupWorld();
+    } catch (e) {
+        out({ test: "setup", check: "setup", pass: false, detail: String(e) });
+        out({ done: true, passed: 0, failed: 1 });
+        return;
+    }
+    for (const t of TESTS) {
+        if (filter && !filter.split(",").some((f) => t.name.includes(f.trim()))) continue;
+        currentTest = t.name;
+        out({ test: t.name, start: true, tick: system.currentTick });
+        try {
+            await t.fn();
+        } catch (e) {
+            check("no exception", false, `${e}\n${e?.stack ?? ""}`);
+        }
+    }
+    for (const s of sims) {
+        try { s.remove(); } catch { /* */ }
+    }
+    sims.length = 0;
+    const failed = results.filter((r) => !r.pass);
+    out({ done: true, passed: results.length - failed.length, failed: failed.length, failures: failed.map((f) => `${f.test} :: ${f.check}`) });
+}
+
+// Persistence across a server restart.
+const PERSIST_PROP = "prankchest_test:persist";
+async function persistA() {
+    results.length = 0;
+    currentTest = "persist (before restart)";
+    await setupWorld();
+    PC.settings.delay = 12000; // long enough to survive the restart
+    PC.saveSettings();
+    const x = 70, z = 20;
+    const { ok } = await placePrank("pc_persist", x, z);
+    if (!check("fixture placed", ok)) return;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond_ore", 7));
+    // make slot 0 downgrade quickly: temporarily short delay
+    PC.settings.delay = 20;
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ore", 80);
+    PC.settings.delay = 12000;
+    PC.saveSettings();
+    check("slot 0 downgraded before restart", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
+    c.setItem(1, new ItemStack("minecraft:gold_ingot", 4));
+    c.setItem(0, new ItemStack("minecraft:gold_ore", 10)); // 3 more put onto the downgraded stack
+    await sleep(25);
+    const st = PC.registry.get(key(x, Y, z));
+    check("slot 0 = 7 settled + 3 pending", JSON.stringify(st?.slots.get(0)?.parts?.map((p) => [p.n, p.due === PC.SETTLED])) === "[[7,true],[3,false]]", st?.slots.get(0));
+    const e1 = st?.slots.get(1);
+    const due1 = e1?.parts?.[0]?.due;
+    check("slot 1 has an active timer", e1 && e1.parts.length === 1 && due1 > system.currentTick, e1);
+    world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1 }));
+    for (const s of sims) { try { s.remove(); } catch { /* */ } }
+    sims.length = 0;
+    out({ done: true, phase: "A", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
+}
+
+async function persistB() {
+    results.length = 0;
+    currentTest = "persist (after restart)";
+    dim = world.getDimension("overworld");
+    const saved = JSON.parse(world.getDynamicProperty(PERSIST_PROP) ?? "null");
+    if (!check("phase A data present", saved)) return;
+    const { x, z } = saved;
+    await waitFor(() => PC.isReady() && block(x, Y, z), 400, 10);
+    info("ticks", { before: saved.tick, now: system.currentTick });
+    check("system.currentTick continued after restart", system.currentTick > saved.tick, { before: saved.tick, now: system.currentTick });
+    check("prank chest still registered after restart", PC.registry.has(key(x, Y, z)));
+    const st = PC.registry.get(key(x, Y, z));
+    info("restored state", st ? [...st.slots] : null);
+    check("settled + pending parts restored", JSON.stringify(st?.slots.get(0)?.parts?.map((p) => [p.n, p.due === PC.SETTLED])) === "[[7,true],[3,false]]", st?.slots.get(0));
+    check("active timer restored", st?.slots.get(1)?.parts?.[0]?.due === saved.due1, { now: st?.slots.get(1), saved: saved.due1 });
+    PC.settings.delay = 40; // shorten: the clamp brings the remaining time down to 40 ticks
+    PC.saveSettings();
+    const c = container(x, Y, z);
+    await sleep(40 + 45);
+    check("pending timer fired after restart (gold → iron)", slotInfo(c, 1)?.id === "minecraft:iron_ingot", slotInfo(c, 1));
+    check("settled items not downgraded again", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 7 }), slotInfo(c, 0));
+    check("the 3 added before the restart were downgraded after it", countOf(c, "minecraft:iron_ore") === 3, countOf(c, "minecraft:iron_ore"));
+    PC.settings.delay = 1000;
+    PC.saveSettings();
+    out({ done: true, phase: "B", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
+}
+
+// Script-only smoke test (no simulated players) — for old BDS builds such as 1.21.50.
+async function smoke() {
+    results.length = 0;
+    currentTest = "smoke";
+    await setupWorld();
+    const t = PC.downgrades();
+    info("downgrade table", { size: t.size, iron_sword: t.get("minecraft:iron_sword"), iron_helmet: t.get("minecraft:iron_helmet"), skipped: PC.downgradeSkipped() });
+    check("table populated", t.size >= 40, t.size);
+    const x = 8, z = 28;
+    block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    PC.registerChest(block(x, Y, z));
+    await sleep(25);
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond_ore", 2));
+    c.setItem(1, new ItemStack("minecraft:iron_sword", 1));
+    await sleep(TEST_DELAY + 45);
+    check("diamond_ore → gold_ore", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
+    info("iron_sword became", slotInfo(c, 1));
+    check("iron_sword downgraded to the next existing tier", slotInfo(c, 1)?.id === t.get("minecraft:iron_sword")?.[0], slotInfo(c, 1));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+    const cleaned = await waitFor(() => !PC.registry.has(key(x, Y, z)), 45);
+    check("registry cleaned after /setblock", cleaned);
+    out({ done: true, phase: "smoke", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
+}
+
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+    if (ev.id === "prankchest_test:run") runAll(ev.message?.trim() || undefined);
+    else if (ev.id === "prankchest_test:persist_a") persistA().catch((e) => out({ error: String(e), stack: e?.stack }));
+    else if (ev.id === "prankchest_test:smoke") smoke().catch((e) => out({ error: String(e), stack: e?.stack }));
+    else if (ev.id === "prankchest_test:persist_b") persistB().catch((e) => out({ error: String(e), stack: e?.stack }));
+});
+
+console.warn("PRANK_E2E_LOADED");
