@@ -1,113 +1,44 @@
-# QUESTIONS — v0.2 In-Game Verification Needed
+# QUESTIONS — status for v0.3.0
 
-These are implementation decisions or API assumptions that cannot be verified without
-running on Bedrock 1.26.1301.0. Each one has a corresponding `// TODO: verify in-game`
-comment in `scripts/main.js`. Please test and report back so we can fix any that are wrong.
+## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
----
+The eight v0.2 open questions, with what the end-to-end tests showed:
 
-## Q1 — Block inventory component name for vanilla chests
+| # | Question | Answer |
+|---|---|---|
+| Q1 | Block inventory component name | `block.getComponent("minecraft:inventory").container` works (`"inventory"` too). 27 slots, 54 for a double chest. |
+| Q2 | Does `setPermutation(air)` clear a chest? | Not needed any more — v0.3 lets vanilla break the chest. (`/setblock … air` removal is detected by the poll.) |
+| Q3 | Chest facing state key | `minecraft:cardinal_direction` (`north/south/east/west`). Placement is done by the engine now, so the script never sets it. |
+| Q4 | Facing convention | The value is the direction the latch faces; a chest placed by a player faces the player. v0.2 had it backwards — irrelevant now. |
+| Q5 | `beforeEvents.explosion.getImpactedBlocks()` in 1.16.0 | Works. Explosions clean up the registry and the dropped chest item is swapped for a prank chest item. |
+| Q6 | `Dimension.id` format | `"minecraft:overworld"` (namespaced). |
+| Q7 | Dynamic property size limit | ~32 KB per string property. v0.3 stores one small property per chest, so the limit no longer matters. |
+| Q8 | `beforeEvents.itemUseOn` for an item without `block_placer` | Moot: the item now HAS `minecraft:block_placer` → `minecraft:chest`, and both `itemUseOn` and `playerInteractWithBlock` fire. |
 
-**Code:** `block.getComponent("minecraft:inventory")`  
-**File:** `scripts/main.js` — break handler and `processPrankChest()`  
-**Question:** Does a vanilla `minecraft:chest` block expose its inventory via
-`block.getComponent("minecraft:inventory")`? Or is the correct name just `"inventory"`?  
-**Why it matters:** If this returns `undefined`, we cannot read the chest contents on
-break (items won't drop) or run downgrade timers.  
-**Fallback to try:** Replace `"minecraft:inventory"` with `"inventory"` in both call sites.
+Other facts the tests established: both halves of a double chest see the same 54-slot
+container in the same order, and the half placed **first** owns slots 0–26;
+`system.currentTick` continues across server restarts; pistons can push chests
+(piston `facing_direction` 2→+z, 3→−z, 4→+x, 5→−x).
 
----
+## Still needs a real game client (a headless server can't show these)
 
-## Q2 — `block.setPermutation(BlockPermutation.resolve("minecraft:air"))` to clear a block
+Please check these once in game before merging to `main`:
 
-**Code:** `b.setPermutation(BlockPermutation.resolve("minecraft:air"))`  
-**File:** `scripts/main.js` — break handler  
-**Question:** Does setting a block's permutation to `minecraft:air` actually remove the
-block from the world? This is the intended way to destroy the chest after we've manually
-dropped its contents.  
-**Why it matters:** If this silently fails, the chest stays in the world as a ghost
-(impossible to break, still registered as prank chest).  
-**Fallback to try:** `player.runCommand("setblock " + x + " " + y + " " + z + " air")`
+1. **Item icon** — the prank chest item in the hotbar/inventory should look exactly like a
+   vanilla chest (3D). It has no `minecraft:icon` on purpose, so `block_placer` gives it the
+   chest's own look. If it shows up blank or as a purple/black square, tell me — fallback
+   is a custom icon texture.
+2. **Item name** — should read "Chest" (or "Сундук" in Russian), same as the vanilla chest.
+3. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
+4. **Sound** — the quiet click when something gets downgraded is subtle enough
+   (`random.click`, volume 0.35, pitch 1.6; set `playSoundOnDowngrade: false` in
+   `scripts/main.js` to turn it off).
 
----
+## Design questions for you
 
-## Q3 — `BlockPermutation.resolve("minecraft:chest", {"minecraft:cardinal_direction": dir})`
-
-**Code:** `block.setPermutation(BlockPermutation.resolve("minecraft:chest", { "minecraft:cardinal_direction": facing }))`  
-**File:** `scripts/main.js` — placement handler  
-**Question:** Is `"minecraft:cardinal_direction"` the correct block state key for chest
-facing on Bedrock 1.26.1301.0? Valid values should be `"north"`, `"south"`, `"east"`,
-`"west"`.  
-**Why it matters:** Wrong key → chest placed facing the wrong direction or not placed at all.  
-**Fallback to try:** Check `block.permutation.getAllStates()` on a real chest to see the
-exact key name.
-
----
-
-## Q4 — Chest facing direction convention
-
-**Code:** `yawToCardinal()` — maps player yaw to `minecraft:cardinal_direction`  
-**File:** `scripts/main.js`  
-**Question:** When a player faces south (yaw ≈ 0) and places a chest, should
-`cardinal_direction` be `"south"` (chest front faces toward player) or `"north"` (chest
-front faces away)?  
-**Current implementation:** `cardinal_direction = player's facing direction` (e.g. player
-faces south → cardinal = south).  
-**Fix if wrong:** In `yawToCardinal()`, return the opposite direction:
-`"south"→"north"`, `"north"→"south"`, `"east"→"west"`, `"west"→"east"`.  
-This is a one-line change.
-
----
-
-## Q5 — `world.beforeEvents.explosion.getImpactedBlocks()` availability
-
-**Code:** `event.getImpactedBlocks()` in the `beforeEvents.explosion` handler  
-**File:** `scripts/main.js`  
-**Question:** Is `getImpactedBlocks()` available on the explosion before-event in
-`@minecraft/server` 1.16.0 stable? The function is wrapped in a try/catch so failure
-will only produce a console warning rather than a crash, but if it's missing, explosions
-won't clean up the registry.  
-**Fallback:** The 5-minute periodic cleanup will still catch stale entries eventually.
-If confirmed unavailable, remove the explosion handler and document this limitation.
-
----
-
-## Q6 — `Dimension.id` format
-
-**Code:** `block.dimension.id` used as the dimension suffix in registry keys  
-**File:** `scripts/main.js` — `blockKey()`, `coordKey()`, poll loop  
-**Question:** Does `Dimension.id` return `"overworld"` or `"minecraft:overworld"` in
-stable 1.16.0 on Bedrock 1.26.1301.0?  
-**Why it matters:** The format is used as the suffix in registry keys AND to filter keys
-in the poll loop. As long as it's consistent (we always use `dim.id` both when writing
-and reading keys), any format works.  
-**Easy diagnostic:** On world load, the registry loads 0 chests (fresh world). Place one
-prank chest and check the content log for `[PrankChest] Placed prank chest at ...` — the
-key it logs tells you exactly what format is being used.
-
----
-
-## Q7 — `world.setDynamicProperty` string size limit
-
-**Code:** `world.setDynamicProperty(REGISTRY_PROP, str)` in `saveRegistry()`  
-**File:** `scripts/main.js`  
-**Question:** What is the actual string size limit for `world.setDynamicProperty` in
-stable 1.16.0 on Bedrock 1.26.1301.0?  
-**Current assumption:** 32767 chars (standard for dynamic properties). We warn at 32000.  
-**Why it matters:** If the limit is lower, large registries will fail to save silently.
-If higher, the warning threshold can be relaxed.  
-**Easy diagnostic:** Place 50+ prank chests with active timers and check for the
-`Registry is ... chars` warning in the content log.
-
----
-
-## Q8 — `beforeEvents.itemUseOn` fires without a `minecraft:block_placer` component
-
-**Code:** `world.beforeEvents.itemUseOn.subscribe(...)` filtered on `prankchest:prank_chest`  
-**File:** `scripts/main.js`  
-**Question:** Does `beforeEvents.itemUseOn` fire when right-clicking a block while
-holding a custom item that has NO `minecraft:block_placer` component?  
-**Current assumption:** Yes — `itemUseOn` fires for any item used on a block.  
-**Why it matters:** If it doesn't fire, placement silently does nothing.  
-**Fallback:** Add a dummy `minecraft:block_placer` targeting a harmless block, then
-cancel that placement too, as a workaround to trigger the event.
+- **Copper → gold is an upgrade.** The chains from DESIGN.md turn copper ingots/ore into
+  gold, and wooden tools / leather armor into golden ones. Gold is worth more than copper,
+  so once players know, a prank chest is a free copper→gold converter. Keep it as designed,
+  or end those chains in dirt / skip gold?
+- **Creative inventory & recipe book** show a second "Chest". Hide the prank chest from
+  the creative inventory (it would then only be available by crafting or `/give`)?

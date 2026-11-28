@@ -41,6 +41,7 @@ all manifest.json files, and QUESTIONS.md.
 #### MUST compliance
 - [ ] Every MUST in the spec is implemented exactly as stated
 - [ ] No beta APIs used — only @minecraft/server stable (current: 1.16.0)
+- [ ] `npm test` (unit) and `tests/e2e/run.sh` (BDS end-to-end) pass
 - [ ] Recipe does not conflict with any vanilla recipe
 
 #### Script logic
@@ -117,4 +118,5 @@ any Option A/B/C tradeoff, API calls that have multiple valid forms, etc.
 |---------|------|---------------|---------------------------|
 | v0.1.0  | —    | —             | Entity-based chest (initial) |
 | v0.1.1  | [v0.1.1-SPEC.md](v0.1.1-SPEC.md) | [v0.1.1-RN.md](v0.1.1-RN.md) | Bug fixes, visual parity |
-| v0.2.0  | [v0.2-SPEC.md](v0.2-SPEC.md) | [v0.2.0-RN.md](v0.2.0-RN.md) | Vanilla chest rewrite |
+| v0.2.0  | [v0.2-SPEC.md](v0.2-SPEC.md) | [v0.2.0-RN.md](v0.2.0-RN.md) | Vanilla chest rewrite (did not work in game) |
+| v0.3.0  | [v0.2-SPEC.md](v0.2-SPEC.md) | [v0.3.0-RN.md](v0.3.0-RN.md) | Engine places the chest (`block_placer`); vanilla break + drop swap; E2E tests on BDS |

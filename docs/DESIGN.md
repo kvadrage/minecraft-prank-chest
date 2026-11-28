@@ -167,4 +167,10 @@ Use an **entity-based approach**:
 | Version | Status | Notes |
 |---------|--------|-------|
 | v0.1 | ✅ Done | Entity-based chest, all downgrade chains, per-slot timers, crafting recipe, persistence |
-| v0.2 | 🚧 Planned | Lid animation, proper block icon, container interaction fix |
+| v0.2 | ❌ Did not work in game | Vanilla-chest rewrite with script placement (see v0.3.0-RN.md for why it failed) |
+| v0.3 | ✅ E2E-tested on BDS | Real vanilla chest placed by the engine (`block_placer`), vanilla break with swapped drop, copper tier enabled where it exists |
+
+> **Implementation note (v0.3):** the "entity-based approach" and "custom block" sections above
+> are historical. The placed object is a vanilla `minecraft:chest`; see `CLAUDE.md` and
+> `docs/v0.3.0-RN.md` for the current architecture. Copper tools/armor now exist in
+> Bedrock, so the copper tier from the chains above is active on game versions that have it.
