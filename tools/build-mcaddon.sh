@@ -11,6 +11,7 @@ TMP=$(mktemp -d)
 cp -R src/behavior_pack "$TMP/PrankChest_BP"
 cp -R src/resource_pack "$TMP/PrankChest_RP"
 find "$TMP" -name '.DS_Store' -delete
+chmod -R u=rwX,go=rX "$TMP" # readable by everyone (BDS on Linux often runs as another user)
 (cd "$TMP" && zip -qr -X "$OLDPWD/$OUT" PrankChest_BP PrankChest_RP)
 rm -rf "$TMP"
 echo "$OUT"

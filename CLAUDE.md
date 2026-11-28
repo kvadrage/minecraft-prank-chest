@@ -6,9 +6,13 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.4.0 beta** — the first working version: merged into `main` and released as tag `v0.4.0-beta`
-(GitHub pre-release with `PrankChest-v0.4.0.mcaddon`) on 2026-11-28, at the user's request before the remaining
-in-game checks (`QUESTIONS.md`). v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
+**v0.4.0** — the first working version, on `main`: tag `v0.4.0-beta` (GitHub pre-release) and then tag `v0.4.0`
+(GitHub release marked **Latest**, with publish fixes: README warning/install guide, Mojang disclaimer, contact
+email, icon watermark removed, manifest `metadata`, zip permissions) on 2026-11-28, at the user's request before
+the remaining in-game checks (`QUESTIONS.md`). v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
+Publishing: README must keep the disclaimer "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH
+MOJANG OR MICROSOFT." and the public contact kvadrage@gmail.com (given by the user for that). License Apache-2.0
+(user kept the recommendation). Planned channels: CurseForge (→ MCPEDL); Marketplace is partners-only.
 Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
 New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
 
@@ -33,7 +37,7 @@ New work: a feature branch off `main`; commits with `git commit -s` (the user wa
 ```
 src/behavior_pack/
   manifest.json                 ← v0.4.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
-  pack_icon.png
+  pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way)
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
   scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands

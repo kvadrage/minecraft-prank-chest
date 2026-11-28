@@ -5,6 +5,27 @@ normal chest — because it **is** a normal chest — but quietly downgrades wha
 
 Put diamonds in, come back a minute later, find gold. Put the gold back — it turns into iron. 😈
 
+> **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+> Free add-on. Contact: kvadrage@gmail.com · [Issues](https://github.com/kvadrage/minecraft-prank-chest/issues)
+
+## ⚠️ Read this first
+
+This is a prank, and it **destroys things on purpose**. Use it in worlds where everyone is
+in on the joke — or keep a backup.
+
+- Whatever is put into a prank chest changes after about a minute. **Most items simply
+  vanish** — elytra, totems, tridents, enchanted and written books, maps, music discs,
+  potions, food, bundles *with everything inside them*. Most blocks become grass blocks
+  (a dragon egg or a beacon too). Nothing comes back.
+- Hoppers or farms that unload into a prank chest lose everything they deliver.
+- A placed prank chest can't be told apart from a normal chest — not even by you. Mark
+  yours (a sign, a hidden note) if it stands next to real chests.
+- Placing a prank chest next to a normal chest makes the whole double chest a prank chest
+  (what was already in it is safe; what goes in afterwards is not).
+- **Achievements are switched off for good in any world that has this add-on** (true for
+  every add-on that isn't from the Marketplace).
+- Never touched: shulker boxes (and their contents), spawn eggs, buckets with a creature.
+
 ## Features
 
 - **Indistinguishable from a chest.** The placed block is a real vanilla `minecraft:chest`:
@@ -66,15 +87,33 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-1. Download `PrankChest-v0.4.0.mcaddon` from the
-   [v0.4.0-beta release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0-beta),
-   or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon`.
-2. Open the `.mcaddon` file — Minecraft imports it.
-3. In the world settings, enable the **Prank Chest** behavior pack (its resource pack comes
-   with it). No experiments needed.
+Download `PrankChest-v0.4.0.mcaddon` from the
+[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
+(or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon`). Requires Bedrock
+**1.21.50** or newer. No experiments, no cheats.
 
-Requires Bedrock **1.21.50** or newer. Upgrading from v0.2/v0.3.x: both packs replace
-themselves (same ids, newer version).
+- **Windows, Android, iPhone/iPad, ChromeOS:** open the `.mcaddon` file — Minecraft imports
+  it. Then *World settings → Behavior packs → Prank Chest → Activate* (its resource pack
+  comes with it). Best in a new world or a copy: achievements get switched off.
+- **Xbox, PlayStation, Switch:** consoles can't import add-on files. Join a world hosted on a
+  PC/phone/tablet that has the add-on, or a Realm (below) — the packs download automatically.
+- **Realms:** activate the add-on in a local world, back up the Realm, then
+  *Realm settings → Replace World* with that local world.
+- **Dedicated server (BDS):** copy `PrankChest_BP` to `development_behavior_packs/` (or
+  `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
+  `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, version `[0, 4, 0]`) and
+  `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 4, 0]`), and set
+  `texturepack-required=true` so players get the item names.
+- **Get the chest:** craft it (below) or take **P-Chest / P-сундук** from the creative
+  inventory — it sits next to the normal chests and looks exactly like one (it is *not* the
+  trapped chest).
+
+Upgrading: newer versions replace older ones (same pack ids). From v0.1.x, run
+`/kill @e[type=prankchest:prank_chest]` first (old entity chests).
+
+**Uninstall:** deactivate the behavior pack in the world settings. Placed prank chests become
+normal chests and items keep whatever they had turned into; P-Chest items still in inventories
+disappear (the game no longer knows them).
 
 ### Try it from a phone or tablet
 
@@ -113,6 +152,25 @@ tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run
 Script API: `@minecraft/server` 1.16.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
 release notes: [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 
-## License
+## License, disclaimer, contact
 
-Apache License 2.0 — see [LICENSE](LICENSE)
+Apache License 2.0 — see [LICENSE](LICENSE).
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+Minecraft is a trademark of Mojang Synergies AB.
+
+Contact: kvadrage@gmail.com — bugs and ideas welcome in
+[Issues](https://github.com/kvadrage/minecraft-prank-chest/issues).
+
+---
+
+### По-русски
+
+**Prank Chest (P-сундук)** — сундук, который выглядит и работает как обычный, но всё, что в
+него кладут, примерно через минуту портится: алмазы → золото, железный меч → медный, камень →
+бревно, прочие блоки → трава, а **большинство предметов исчезает навсегда** (элитры, тотемы,
+книги, еда, мешочки вместе с содержимым). Шалкеры, яйца призыва и вёдра с живностью не
+трогаются. В мире с аддоном **достижения отключаются навсегда**. Ставьте его там, где все в
+курсе шутки, или сделайте копию мира. Установка: откройте `.mcaddon`, включите пак в
+настройках мира; на консолях — через Realm или мир друга. Не является официальным продуктом
+Minecraft и не связан с Mojang или Microsoft. Связь: kvadrage@gmail.com
