@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.3.3
+// Prank Chest — main.js  v0.4.0
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -16,11 +16,11 @@
 //
 // Script API: @minecraft/server 1.16.0 (stable). Bedrock 1.21.50+.
 
-import { world, system, ItemStack, GameMode } from "@minecraft/server";
+import { world, system, ItemStack, GameMode, BlockTypes } from "@minecraft/server";
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
-import { buildTable, schemeSignature } from "./downgrades.js";
+import { buildTable, schemeSignature, targetsFor } from "./downgrades.js";
 
-export const VERSION = "0.3.3";
+export const VERSION = "0.4.0";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
@@ -49,8 +49,10 @@ const PROP_SETTINGS = "prankchest:settings";   // JSON { delay, debug }
 const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
 
 // ── Downgrade table (scheme in downgrades.js) ──────────────────────────────────
-/** @type {Map<string, string>} typeId → downgraded typeId */
+/** @type {Map<string, string[]>} explicit part: typeId → possible downgraded typeIds */
 let DOWNGRADES = new Map();
+/** @type {Map<string, string[] | undefined>} targetsFor() results ([] = vanishes, undefined = never touched) */
+const targetsCache = new Map();
 /** @type {string[]} item ids of the scheme that don't exist in this game version */
 let SKIPPED = [];
 /** Signature of the downgradable set, stored with each chest (see prank_logic.js `d`). */
@@ -65,15 +67,32 @@ function itemExists(typeId) {
     }
 }
 
+function isBlock(typeId) {
+    try {
+        return !!BlockTypes.get(typeId);
+    } catch {
+        return false;
+    }
+}
+
+/** What an item becomes (see targetsFor in downgrades.js), cached per typeId. */
+function targets(typeId) {
+    if (!targetsCache.has(typeId)) targetsCache.set(typeId, targetsFor(typeId, DOWNGRADES, isBlock));
+    return targetsCache.get(typeId);
+}
+
+const pick = (list) => list[Math.floor(Math.random() * list.length) % list.length];
+
 function buildDowngrades() {
     const { table, skipped } = buildTable(itemExists);
     DOWNGRADES = table;
+    targetsCache.clear();
     SKIPPED = skipped;
     SCHEME = schemeSignature(table);
     debug(`Downgrade table: ${table.size} entries; not in this game version: ${skipped.join(", ") || "none"}`);
 }
 
-const isDowngradable = (typeId) => DOWNGRADES.has(typeId);
+const isDowngradable = (typeId) => targets(typeId) !== undefined;
 
 // ── Settings (persisted, changeable with /scriptevent) ────────────────────────
 const settings = { delay: CONFIG.defaultDelayTicks, debug: false };
@@ -110,7 +129,7 @@ function debug(msg) {
  *   key: string, dimId: string, x: number, y: number, z: number,
  *   phase: number, dirty: boolean, half?: 0 | 1,
  *   partnerKey?: string | null, cursorPrev?: Map<string, Map<string, number>>,
- *   noRoomUntil?: number, saveWarned?: boolean }} ChestState
+ *   noRoomUntil?: number, saveWarned?: boolean, lastSig?: string, goneSince?: number }} ChestState
  * half: which half of a double chest this block is — Bedrock gives the chest placed
  * first slots 0–26 and the one placed second 27–53 (0 = first/single, 1 = second).
  */
@@ -150,7 +169,9 @@ function newChestState(key, slotState = { ...emptyState(), d: SCHEME }) {
     return { key, ...p, ...slotState, phase, dirty: true };
 }
 
-const MAX_STATE_BYTES = 32000; // dynamic-property strings are limited to 32767 UTF-8 bytes
+const MAX_STATE_BYTES = 32000;
+/** A chest block that is gone is unregistered only when it is still gone this many ticks later. */
+const GONE_TICKS = 3; // dynamic-property strings are limited to 32767 UTF-8 bytes
 
 function utf8Length(text) {
     let n = 0;
@@ -237,7 +258,8 @@ function migrateLegacyRegistry() {
             if (!m) continue;
             const key = makeKey(m[4], Number(m[1]), Number(m[2]), Number(m[3]));
             if (registry.has(key)) continue;
-            const st = newChestState(key);
+            // no scheme signature: the first reconcile protects what is already in the chest
+            const st = newChestState(key, emptyState());
             if (!st) continue;
             registry.set(key, st);
             saveState(st);
@@ -408,7 +430,7 @@ const FACE_OFFSETS = {
 // Event counters — shown by /scriptevent prankchest:status and used by the tests.
 export const stats = {
     itemUseOn: 0, interact: 0, placed: 0, placedByHeldItem: 0, broken: 0, exploded: 0,
-    dropsConverted: 0, downgrades: 0, pistonMoves: 0,
+    dropsConverted: 0, downgrades: 0, vanished: 0, pistonMoves: 0,
 };
 
 // ── Placement ──────────────────────────────────────────────────────────────────
@@ -816,11 +838,9 @@ function makeDowngraded(item, targetId) {
  * gained / lost since this chest's last reconcile (see cursorDeltas). Mouse/keyboard UI drags
  * use the cursor; touch controls don't. info undefined = nobody watches the chest.
  */
-function cursorInfo(st, watchers) {
-    if (!watchers?.length) {
-        st.cursorPrev = undefined;
-        return { info: undefined, busy: false };
-    }
+/** player id → (item kind → amount) on the cursor of each watcher; undefined = no watchers. */
+function cursorHolds(watchers) {
+    if (!watchers?.length) return undefined;
     const hold = new Map();
     for (const p of watchers) {
         const kinds = new Map();
@@ -830,9 +850,25 @@ function cursorInfo(st, watchers) {
         } catch { /* no cursor component */ }
         hold.set(p.id, kinds);
     }
+    return hold;
+}
+
+function cursorInfo(st, hold) {
+    if (!hold) {
+        st.cursorPrev = undefined;
+        return { info: undefined, busy: false };
+    }
     const r = cursorDeltas(hold, st.cursorPrev);
     st.cursorPrev = hold;
     return r;
+}
+
+/** Cheap fingerprint of what the chest and the watchers' cursors hold (type + amount only). */
+function quickSignature(items, hold) {
+    let sig = "";
+    for (const it of items) sig += it ? `${it.typeId}*${it.amount},` : ",";
+    if (hold) for (const [pid, kinds] of hold) for (const [k, n] of kinds) sig += `|${pid}:${k}*${n}`;
+    return sig;
 }
 
 /**
@@ -841,8 +877,23 @@ function cursorInfo(st, watchers) {
  * `avoid`) — all or nothing. undefined = no room (or failure).
  */
 function downgradePart(st, container, slot, item, count, avoid = new Set()) {
-    const targetId = DOWNGRADES.get(item.typeId);
-    if (!targetId || count <= 0 || count >= item.amount) return undefined;
+    const tg = targets(item.typeId);
+    if (!tg || count <= 0 || count >= item.amount) return undefined;
+    if (!tg.length) { // these items vanish
+        try {
+            const src = item.clone();
+            src.amount = item.amount - count;
+            container.setItem(slot, src);
+            stats.downgrades++;
+            stats.vanished += count;
+            debug(`${count} of ${item.typeId} x${item.amount} vanished (${st.key} slot ${slot})`);
+            return { src, writes: [] };
+        } catch (e) {
+            console.warn(`${LOG} Partial vanish failed in ${st.key} slot ${slot}: ${e}`);
+            return undefined;
+        }
+    }
+    const targetId = pick(tg);
     try {
         const piece = item.clone();
         piece.amount = count;
@@ -910,8 +961,21 @@ function logicOptions(st, container, sizeShift, cursor, partialOk) {
         legacyFingerprint,
         downgradePart: (slot, item, count, avoid) => downgradePart(st, container, slot, item, count, avoid),
         downgrade: (slot, item) => {
-            const targetId = DOWNGRADES.get(item.typeId);
-            if (!targetId) return undefined;
+            const tg = targets(item.typeId);
+            if (!tg) return undefined;
+            if (!tg.length) { // the stack vanishes
+                try {
+                    container.setItem(slot, undefined);
+                    stats.downgrades++;
+                    stats.vanished += item.amount;
+                    debug(`${item.typeId} x${item.amount} vanished (${st.key} slot ${slot})`);
+                    return null;
+                } catch (e) {
+                    console.warn(`${LOG} Vanish failed in ${st.key} slot ${slot}: ${e}`);
+                    return undefined;
+                }
+            }
+            const targetId = pick(tg);
             try {
                 const out = makeDowngraded(item, targetId);
                 container.setItem(slot, out);
@@ -1026,11 +1090,21 @@ function processChest(st, now, ctx = { regular: true }) {
     const block = getBlockAt(st.dimId, st.x, st.y, st.z);
     if (!block) return; // chunk not loaded — try again later
     const type = block.typeId;
-    if (type === MOVING_BLOCK) return; // being pushed by a piston
+    // being pushed by a piston: the arm or a moving block takes its place before
+    // afterEvents.pistonActivate (which moves the registry entry) is dispatched
+    if (type === MOVING_BLOCK || type.endsWith("piston_arm_collision")) return;
     if (type !== CHEST) {
+        // gone (/setblock, /fill, …) — unless a piston event is about to re-key it: confirm
+        // on a later check, at least GONE_TICKS later
+        if (st.goneSince === undefined || now < st.goneSince) {
+            st.goneSince = now;
+            return;
+        }
+        if (now - st.goneSince < GONE_TICKS) return;
         unregisterChest(st.key, `block is now ${type}`);
         return;
     }
+    st.goneSince = undefined;
     const container = getContainer(block);
     if (!container) return;
 
@@ -1075,12 +1149,18 @@ function processChest(st, now, ctx = { regular: true }) {
         st.dirty = true;
     }
     const items = snapshot(container);
-    const { info, busy } = cursorInfo(st, ctx.watchers);
+    const hold = cursorHolds(ctx.watchers);
+    // Extra ticks while someone watches: skip the full reconcile when nothing visibly changed
+    // (a same-slot change of name/lore/wear is picked up by the next regular poll).
+    const sig = quickSignature(items, hold);
+    if (!ctx.regular && !sizeChanged && sig === st.lastSig) return;
+    const { info, busy } = cursorInfo(st, hold);
     // Partial downgrades put items into other slots: only on regular polls, and not while a
     // viewer is dragging something (it could land in the slot they are about to click).
     const partialOk = !!ctx.regular && !busy && !(st.noRoomUntil > now && container.emptySlotsCount === 0);
     const { changed, downgraded } = reconcile(st, items, now, logicOptions(st, container, sizeShift, info, partialOk));
     if (changed) st.dirty = true;
+    st.lastSig = quickSignature(items, hold); // items[] now reflects this reconcile's downgrades
     if (downgraded) downgradeEffects(block);
     if (partner) mirror(st, partner);
 }
@@ -1198,6 +1278,8 @@ export const __internals = {
     registry, settings, stats, pendingDrops, init, saveSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
     downgrades: () => DOWNGRADES,
+    targets,
+    isBlock,
     downgradeSkipped: () => SKIPPED,
     watched: () => watchedChests(system.currentTick),
     viewers,

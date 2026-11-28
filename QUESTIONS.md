@@ -1,4 +1,4 @@
-# QUESTIONS — status for v0.3.3
+# QUESTIONS — status for v0.4.0
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
@@ -37,6 +37,10 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 Please check these once in game before merging to `main`:
 
+00. **v0.4 rules** — put netherite, stone, logs, a water bucket, a bucket of fish, a spawn egg,
+    a shulker box with something in it, bread and a chest into a P-сундук; a minute later:
+    netherite → diamond or gold, stone → some log, logs → some dirt, water bucket → stick,
+    fish bucket / egg / shulker (and its contents) unchanged, bread gone, chest → grass block.
 0. **Re-placement (v0.3.3)** — put an iron sword into a P-сундук, wait a minute → copper.
    Leave it for 2+ minutes → still copper. Take it out, put it back → a minute later stone.
    Move it between slots inside the chest (tap on iPad; drag with the mouse on Windows) → no

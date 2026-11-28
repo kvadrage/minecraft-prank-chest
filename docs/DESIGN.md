@@ -105,7 +105,19 @@ The scheme lives in `src/behavior_pack/scripts/downgrades.js` and is unit-tested
 
 Durabilities measured on BDS 1.26.66.1; defense values from minecraft.wiki (Armor, Horse Armor, Tiers).
 
-### Items Not in Any Chain
+### Everything else (v0.4, decided by the user 2026-11-28)
+
+These supplement the ladders above:
+
+- netherite (ingot, scrap, block, tools, weapons, armor, horse/nautilus armor) → the diamond **or**
+  gold equivalent, at random (this replaces the netherite → diamond steps above);
+- stone blocks → a random log; wood blocks → a random dirt; buckets without a creature → stick;
+- never touched: buckets with a creature, spawn eggs, shulker boxes (with contents), grass block;
+- any other block (mods too) → grass block; any other item (mods too) → vanishes.
+
+See `docs/v0.4.0-RN.md` for the full lists.
+
+### Items Not in Any Chain (v0.3 — superseded by the v0.4 rules above)
 
 - coal, redstone, quartz, amethyst, lapis — no cheaper twin of the same kind
 - unique items without tiers: elytra, totem, trident, mace, bows, shield, enchanted books
@@ -175,6 +187,7 @@ Use an **entity-based approach**:
 | v0.3 | ✅ E2E-tested on BDS | Real vanilla chest placed by the engine (`block_placer`), vanilla break with swapped drop, copper tier enabled where it exists |
 | v0.3.2 | ✅ E2E-tested on BDS | New downgrade scheme: no upgrades into gold, same-kind junk endings, stone/chainmail/spears/horse armor/raw ores/blocks/nuggets/golden food |
 | v0.3.3 | ✅ E2E-tested on BDS | Re-placement: items put back are downgraded again; topped-up stacks only downgrade the added items |
+| v0.4.0 | ✅ E2E-tested on BDS | Everything gets pranked: netherite → diamond/gold at random, stone → log, wood → dirt, buckets → stick, other blocks → grass, other items vanish |
 
 > **Implementation note (v0.3):** the "entity-based approach" and "custom block" sections above
 > are historical. The placed object is a vanilla `minecraft:chest`; see `CLAUDE.md` and

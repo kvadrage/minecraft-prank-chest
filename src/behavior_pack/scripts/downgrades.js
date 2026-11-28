@@ -19,9 +19,17 @@
 // Gear also never gains remaining durability (main.js makeDowngraded), so "golden → wooden"
 // can't turn 32 uses into 59.
 //
-// Untouched on purpose: coal, redstone, quartz, amethyst, lapis (no cheaper twin of the same
-// kind), unique items without tiers (elytra, totem, trident, mace, bows, shield, books),
-// other food, potions and ordinary blocks.
+// v0.4 (decided by the user, 2026-11-28) adds rules for everything the ladders don't cover:
+//  • netherite (ingot, scrap, block, tools, weapons, armor, horse armor) → diamond OR gold,
+//    picked at random (the equivalent item);
+//  • buckets without a creature (empty, water, lava, milk, powder snow) → stick;
+//  • stone blocks → a random log; wood blocks (logs, wood, stems, planks…) → a random dirt;
+//  • any other block (mods included) → grass block;
+//  • any other item (mods included) → vanishes;
+//  • never touched: buckets with a creature, spawn eggs, shulker boxes (with their contents),
+//    the grass block itself and the prank chest item.
+// Ladder ends keep going under these rules on the next placement (stone → log → dirt → grass;
+// stick, brick, leather, apple … vanish).
 
 /** Resources, ranked by rarity. Each ladder lists one kind of item, best first. */
 export const RESOURCE_LADDERS = [
@@ -68,6 +76,68 @@ export const SKIP_CHAINMAIL = ["helmet"];
 /** Horse armor, ranked by protection (19 → 11 → 7 → 5 → 4 → 3). */
 export const HORSE_ARMOR_TIERS = ["netherite", "diamond", "golden", "iron", "copper", "leather"];
 
+/** Netherite: the equivalent diamond OR gold item, at random. */
+export const NETHERITE_CHOICES = [
+    ["netherite_ingot", "diamond", "gold_ingot"],
+    ["netherite_scrap", "diamond", "gold_ingot"],
+    ["netherite_block", "diamond_block", "gold_block"],
+    ["netherite_horse_armor", "diamond_horse_armor", "golden_horse_armor"],
+    ["netherite_nautilus_armor", "diamond_nautilus_armor", "golden_nautilus_armor"],
+];
+
+/** Buckets without a creature → stick. (Buckets with fish, axolotls, tadpoles stay.) */
+export const EMPTY_BUCKETS = ["bucket", "water_bucket", "lava_bucket", "milk_bucket", "powder_snow_bucket"];
+
+/** Stone blocks → a random log. */
+export const STONE_BLOCKS = [
+    "stone", "cobblestone", "mossy_cobblestone", "smooth_stone", "stone_bricks", "mossy_stone_bricks",
+    "cracked_stone_bricks", "chiseled_stone_bricks", "granite", "polished_granite", "diorite", "polished_diorite",
+    "andesite", "polished_andesite", "deepslate", "cobbled_deepslate", "polished_deepslate", "deepslate_bricks",
+    "cracked_deepslate_bricks", "deepslate_tiles", "cracked_deepslate_tiles", "chiseled_deepslate", "tuff",
+    "polished_tuff", "tuff_bricks", "chiseled_tuff", "chiseled_tuff_bricks", "calcite", "dripstone_block",
+    "blackstone", "polished_blackstone", "polished_blackstone_bricks", "cracked_polished_blackstone_bricks",
+    "chiseled_polished_blackstone", "gilded_blackstone", "basalt", "polished_basalt", "smooth_basalt", "sandstone",
+    "cut_sandstone", "chiseled_sandstone", "smooth_sandstone", "red_sandstone", "cut_red_sandstone",
+    "chiseled_red_sandstone", "smooth_red_sandstone", "end_stone", "end_bricks", "netherrack", "obsidian",
+    "crying_obsidian",
+];
+export const LOGS = ["oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log",
+    "cherry_log", "pale_oak_log"];
+
+/** Wood blocks → a random dirt. */
+const WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak"];
+export const WOOD_BLOCKS = [
+    ...WOODS.flatMap((w) => [`${w}_log`, `${w}_wood`, `stripped_${w}_log`, `stripped_${w}_wood`, `${w}_planks`]),
+    ...["crimson", "warped"].flatMap((w) => [`${w}_stem`, `${w}_hyphae`, `stripped_${w}_stem`, `stripped_${w}_hyphae`, `${w}_planks`]),
+    "bamboo_block", "stripped_bamboo_block", "bamboo_planks",
+];
+export const DIRTS = ["dirt", "coarse_dirt", "dirt_with_roots", "podzol", "mud", "mycelium"];
+
+/** Any other block becomes this; it is itself never touched. */
+export const GRASS = "minecraft:grass_block";
+
+/**
+ * Items whose id is also a block id but which players see as items (a crop's harvest):
+ * they vanish like other items instead of becoming grass.
+ */
+export const NOT_BLOCKS = ["wheat", "beetroot", "nether_wart"].map((n) => `minecraft:${n}`);
+
+/**
+ * Items that place a block under another id (the sign item places a standing/wall sign, …):
+ * players see them as blocks, so they become grass too.
+ */
+export function isBlockItem(id) {
+    return id.startsWith("minecraft:") && (id.endsWith("_sign") || ["minecraft:banner", "minecraft:repeater", "minecraft:comparator"].includes(id));
+}
+
+/** Never touched (not even tracked). */
+export function isExempt(id) {
+    if (id === GRASS || id === "minecraft:air" || id.startsWith("prankchest:")) return true;
+    if (id.endsWith("spawn_egg") || id.endsWith("shulker_box")) return true;
+    // a bucket that holds a creature (fish, axolotl, tadpole, or a mod's) stays as it is
+    return id.endsWith("_bucket") && !EMPTY_BUCKETS.includes(id.replace(/^minecraft:/, ""));
+}
+
 /** Every ladder of the scheme as full item ids, best first, before skipping missing items. */
 export function allLadders() {
     const ladders = RESOURCE_LADDERS.map((l) => [...l]);
@@ -90,10 +160,12 @@ export function allLadders() {
 }
 
 /**
- * Builds the downgrade table for the running game.
+ * Builds the explicit part of the downgrade table for the running game: the ladders, with
+ * netherite going to diamond or gold at random, empty buckets, stone and wood blocks.
  * @param {(typeId: string) => boolean} exists whether an item exists in this game version
- * @returns {{ table: Map<string, string>, skipped: string[] }} typeId → next typeId, and the
- *   item ids of the scheme that don't exist here (their steps are skipped)
+ * @returns {{ table: Map<string, string[]>, skipped: string[] }} typeId → the possible next
+ *   typeIds (one is picked at random), and the item ids of the scheme that don't exist here
+ *   (their steps are skipped)
  */
 export function buildTable(exists) {
     const known = new Map();
@@ -103,14 +175,50 @@ export function buildTable(exists) {
     };
     const table = new Map();
     const skipped = new Set();
+    const mc = (n) => `minecraft:${n}`;
+    const present = (ids) => {
+        for (const id of ids) if (!has(id)) skipped.add(id);
+        return ids.filter(has);
+    };
+    // netherite first: diamond or gold (the ladders below would say diamond only)
+    const choices = [...NETHERITE_CHOICES];
+    for (const type of TOOL_TYPES) choices.push([`netherite_${type}`, `diamond_${type}`, `golden_${type}`]);
+    for (const type of ARMOR_TYPES) choices.push([`netherite_${type}`, `diamond_${type}`, `golden_${type}`]);
+    for (const [from, ...to] of choices) {
+        const tos = present(to.map(mc));
+        if (has(mc(from)) && tos.length) table.set(mc(from), tos);
+        else skipped.add(mc(from));
+    }
     for (const ladder of allLadders()) {
-        for (const id of ladder) if (!has(id)) skipped.add(id);
-        const present = ladder.filter(has);
-        for (let i = 0; i + 1 < present.length; i++) {
-            if (!table.has(present[i])) table.set(present[i], present[i + 1]);
+        const ids = present(ladder);
+        for (let i = 0; i + 1 < ids.length; i++) {
+            if (!table.has(ids[i])) table.set(ids[i], [ids[i + 1]]);
         }
     }
+    const many = (froms, tos) => {
+        const t = present(tos.map(mc));
+        if (!t.length) return;
+        for (const id of present(froms.map(mc))) if (!table.has(id)) table.set(id, t);
+    };
+    many(EMPTY_BUCKETS, ["stick"]);
+    many(STONE_BLOCKS, LOGS);
+    many(WOOD_BLOCKS, DIRTS);
     return { table, skipped: [...skipped] };
+}
+
+/**
+ * What an item becomes: the possible next typeIds ([] = it vanishes), or undefined if it is
+ * never touched. Explicit table first, then "any other block → grass", "anything else vanishes".
+ * @param {string} id
+ * @param {Map<string, string[]>} table
+ * @param {(typeId: string) => boolean} isBlock whether there is a block with this id
+ * @returns {string[] | undefined}
+ */
+export function targetsFor(id, table, isBlock) {
+    if (isExempt(id)) return undefined;
+    const t = table.get(id);
+    if (t) return t;
+    return (isBlock(id) && !NOT_BLOCKS.includes(id)) || isBlockItem(id) ? [GRASS] : [];
 }
 
 /**
@@ -118,10 +226,13 @@ export function buildTable(exists) {
  * chest's state. When it changes (addon update, or a game update that adds a tier) items
  * already in a chest that aren't tracked yet are protected once instead of pranked
  * (see prank_logic.js).
- * @param {Map<string, string>} table
+ * @param {Map<string, string[]>} table
  */
-/** Bumped when the way items are tracked changes (v0.3.3: fingerprints for renamed stacks). */
-export const TRACKING_VERSION = 2;
+/**
+ * Bumped when the way items are tracked changes (v0.3.3: fingerprints for renamed stacks;
+ * v0.4: every item that isn't exempt is downgradable, by the default rules).
+ */
+export const TRACKING_VERSION = 3;
 
 export function schemeSignature(table) {
     let h = 0x811c9dc5; // FNV-1a, 32 bit

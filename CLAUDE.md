@@ -6,8 +6,8 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.3.3** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
-v0.1.1 is on `main`. v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
+**v0.4.0** on branch `feat/v0.4-transform-rules` (branched from `feat/v0.2-vanilla-chest` = v0.3.3; neither merged).
+v0.1.1 is on `main`. v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why). v0.4 notes: `docs/v0.4.0-RN.md`.
 Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few things only a real client can confirm).
 
 ## Git workflow
@@ -29,7 +29,7 @@ Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few thi
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.3.3, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
+  manifest.json                 ← v0.4.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
@@ -37,7 +37,7 @@ src/behavior_pack/
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
 src/resource_pack/
-  manifest.json                 ← v0.3.3, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.4.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
 tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
@@ -139,7 +139,28 @@ unregister. Any other removal (/setblock, /fill, …) is caught by the poll (blo
 Bedrock pistons push chests. `afterEvents.pistonActivate` moves the registry entries (and their saved state)
 to the destination immediately: push vector from the piston's `facing_direction` (2→+z, 3→−z, 4→+x, 5→−x;
 vertical pistons inferred from the attached block next to the head), negated when retracting.
-While the chest is a `minecraft:moving_block` the poll skips it.
+While the chest is a `minecraft:moving_block` (or its cell is the piston arm) the poll skips it — with a watcher
+nearby the chest is checked every tick, and the arm replaces it *before* the after-event re-keys it (race seen on
+1.26.66). A chest block found gone is unregistered only if it is still gone ≥ 3 ticks later (`goneSince`).
+
+### v0.4 transform rules (decided by the user 2026-11-28) — supplement the ladders below
+`targetsFor(id, table, isBlock)` → possible next ids (one picked at random in main.js `pick()`), `[]` = the stack
+vanishes (`downgrade` returns null; partial: `writes: []`), `undefined` = never touched (not even tracked):
+1. explicit table (`buildTable`, values are arrays): netherite ingot/scrap/block/tools/armor/horse+nautilus armor →
+   [diamond X, golden X] at random; the ladders below; empty/water/lava/milk/powder-snow bucket → stick;
+   `STONE_BLOCKS` → random log (`LOGS`); `WOOD_BLOCKS` (logs, wood, stems, hyphae, stripped, planks, bamboo block)
+   → random dirt (`DIRTS`: dirt, coarse dirt, rooted dirt, podzol, mud, mycelium)
+2. `isExempt`: spawn eggs, shulker boxes (contents kept), creature buckets (also mods' `*_bucket`), grass block,
+   air, `prankchest:*`
+3. any other block (`BlockTypes.get(id)`, mods too; `isBlockItem`: signs, banner, repeater, comparator; minus
+   `NOT_BLOCKS` wheat/beetroot/nether wart) → grass block
+4. anything else → vanishes (incl. elytra, totems, books, food, potions, bundles with their contents)
+Ladder ends continue on the next placement: stone/deepslate/netherrack → log → dirt → grass; stick, brick,
+leather, apple … vanish. `TRACKING_VERSION` 3 (every non-exempt item is tracked now) → after updating, untracked
+items in existing chests are protected once (chests migrated from the v0.2 registry start with no `d` for the same
+reason). On BDS 1.26.13: 228 explicit, 834 blocks → grass, 314 vanish, 113 exempt.
+Perf: on extra (watched, non-regular) ticks `processChest` skips the reconcile when `quickSignature` (type+amount per
+slot + watchers' cursors) is unchanged; transit `exp` is refreshed only every 300 ticks (no per-tick saves).
 
 ### Downgrade scheme (`downgrades.js`, decided by the user 2026-11-27)
 Rules: every step is worse in value AND usefulness (never a converter — nothing turns into gold
@@ -196,7 +217,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
-- `tests/e2e/run.sh` (Docker) — 161 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
+- `tests/e2e/run.sh` (Docker) — 177 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 Things a headless server cannot check (icon look, crafting UI, sounds) are listed in `QUESTIONS.md`.

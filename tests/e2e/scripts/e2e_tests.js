@@ -3,7 +3,7 @@
 //                              scriptevent prankchest_test:persist_a   (then restart)
 //                              scriptevent prankchest_test:persist_b
 // Every result is printed as one line:  PRANK_E2E {...json...}
-import { world, system, ItemStack, GameMode, Direction, BlockPermutation, EnchantmentType } from "@minecraft/server";
+import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType } from "@minecraft/server";
 import * as gt from "@minecraft/server-gametest";
 import { __internals as PC, stats } from "./main.js";
 
@@ -138,18 +138,49 @@ test("startup", async () => {
         copper_spear: "stone_spear", wooden_pickaxe: "stick", diamond_horse_armor: "golden_horse_armor",
         enchanted_golden_apple: "golden_apple", emerald: "lapis_lazuli",
     };
-    const wrong = Object.entries(expect).filter(([f, to]) => t.get("minecraft:" + f) !== "minecraft:" + to)
-        .map(([f, to]) => `${f}: ${t.get("minecraft:" + f)} (want ${to})`);
+    const one = (f) => { const x = t.get("minecraft:" + f); return x?.length === 1 ? x[0] : x; };
+    const wrong = Object.entries(expect).filter(([f, to]) => one(f) !== "minecraft:" + to)
+        .map(([f, to]) => `${f}: ${one(f)} (want ${to})`);
     check("chains as designed", wrong.length === 0, wrong);
-    check("raw copper / clay are not downgraded", !t.has("minecraft:raw_copper") && !t.has("minecraft:clay_ball"));
+    check("netherite → diamond or gold", JSON.stringify(t.get("minecraft:netherite_sword")) === JSON.stringify(["minecraft:diamond_sword", "minecraft:golden_sword"]) &&
+        JSON.stringify(t.get("minecraft:netherite_nautilus_armor")) === JSON.stringify(["minecraft:diamond_nautilus_armor", "minecraft:golden_nautilus_armor"]),
+        { sword: t.get("minecraft:netherite_sword"), nautilus: t.get("minecraft:netherite_nautilus_armor") });
+    // v0.4 rules for everything else, resolved with the real block registry
+    const tg = (id) => PC.targets("minecraft:" + id);
+    const rules = {
+        water_bucket: ["minecraft:stick"], cod_bucket: undefined, pig_spawn_egg: undefined, red_shulker_box: undefined,
+        grass_block: undefined, chest: ["minecraft:grass_block"], glass: ["minecraft:grass_block"], dirt: ["minecraft:grass_block"],
+        bread: [], elytra: [], totem_of_undying: [], raw_copper: [], wheat: [], stick: [],
+        oak_sign: ["minecraft:grass_block"], repeater: ["minecraft:grass_block"],
+    };
+    const badRules = Object.entries(rules).filter(([id, want]) => JSON.stringify(tg(id)) !== JSON.stringify(want))
+        .map(([id, want]) => `${id}: ${JSON.stringify(tg(id))} (want ${JSON.stringify(want)})`);
+    check("v0.4 rules (buckets, eggs, shulkers, blocks → grass, items vanish)", badRules.length === 0, badRules);
+    check("stone → a log, oak log → a dirt", tg("stone")?.includes("minecraft:oak_log") && tg("oak_log")?.includes("minecraft:coarse_dirt"),
+        { stone: tg("stone"), oak_log: tg("oak_log") });
+    check("block detection", PC.isBlock("minecraft:stone") && !PC.isBlock("minecraft:bread"));
     check("scheme signature set", typeof PC.scheme() === "string" && PC.scheme().length > 0, PC.scheme());
     // the downgraded stack must fit: target stack size >= source stack size
     const tooSmall = [];
-    for (const [from, to] of t) {
-        const a = new ItemStack(from, 1).maxAmount, b = new ItemStack(to, 1).maxAmount;
-        if (b < a) tooSmall.push(`${from}(${a})→${to}(${b})`);
+    for (const [from, tos] of t) {
+        for (const to of tos) {
+            const a = new ItemStack(from, 1).maxAmount, b = new ItemStack(to, 1).maxAmount;
+            if (b < a) tooSmall.push(`${from}(${a})→${to}(${b})`);
+        }
     }
     check("every target stacks at least as high as its source", tooSmall.length === 0, tooSmall);
+    // what the default rules do to every item of this game version
+    const counts = { exempt: 0, table: 0, grass: 0, vanish: 0 };
+    const exempt = [];
+    for (const it of ItemTypes.getAll()) {
+        const r = PC.targets(it.id);
+        if (r === undefined) { counts.exempt++; exempt.push(it.id.replace("minecraft:", "")); }
+        else if (t.has(it.id)) counts.table++;
+        else if (r.length) counts.grass++;
+        else counts.vanish++;
+    }
+    info("all items by rule", { ...counts, exempt: exempt.join(" ") });
+    check("most items are covered by a rule", counts.exempt < counts.grass && counts.vanish > 0, counts);
     info("dimension id", dim.id);
 });
 
@@ -232,13 +263,13 @@ test("downgrade rules", async () => {
     check("downgrade happened about `delay` ticks later", elapsed >= TEST_DELAY && elapsed <= TEST_DELAY + 30, `elapsed=${elapsed}`);
     await sleep(5);
     const s1 = slotInfo(c, 1);
-    check("netherite_sword → diamond_sword", s1?.id === "minecraft:diamond_sword", s1);
+    check("netherite_sword → diamond or golden sword", s1?.id === "minecraft:diamond_sword" || s1?.id === "minecraft:golden_sword", s1);
     check("name tag kept", s1?.name === "Excalibur", s1);
     check("enchantment kept", (s1?.ench ?? []).some((e) => e.startsWith("minecraft:sharpness:5") || e.startsWith("sharpness:5")), s1);
-    check("wear ratio kept", s1 && Math.abs(s1.dmg / s1.max - 1000 / 2031) < 0.02, s1);
-    check("dirt untouched", JSON.stringify(slotInfo(c, 2)) === JSON.stringify({ id: "minecraft:dirt", n: 10 }), slotInfo(c, 2));
+    check("wear ratio kept", s1 && Math.abs(s1.dmg / s1.max - 1000 / 2031) < 0.04, s1);
+    check("dirt → grass block", JSON.stringify(slotInfo(c, 2)) === JSON.stringify({ id: "minecraft:grass_block", n: 10 }), slotInfo(c, 2));
     check("iron_ingot → copper_ingot", slotInfo(c, 3)?.id === "minecraft:copper_ingot", slotInfo(c, 3));
-    check("bread untouched", slotInfo(c, 4)?.id === "minecraft:bread", slotInfo(c, 4));
+    check("bread vanished", slotInfo(c, 4) === null, slotInfo(c, 4));
     check("moved gold kept its timer (→ iron_ingot on time)", slotInfo(c, 9)?.id === "minecraft:iron_ingot", slotInfo(c, 9));
     check("golden_sword → stick", slotInfo(c, 6)?.id === "minecraft:stick", slotInfo(c, 6));
     const gp = slotInfo(c, 14);
@@ -250,13 +281,13 @@ test("downgrade rules", async () => {
     check("leather_horse_armor → leather", slotInfo(c, 10)?.id === "minecraft:leather", slotInfo(c, 10));
     check("enchanted_golden_apple x3 → golden_apple x3", JSON.stringify(slotInfo(c, 11)) === JSON.stringify({ id: "minecraft:golden_apple", n: 3 }), slotInfo(c, 11));
     check("wooden_pickaxe → stick", slotInfo(c, 12)?.id === "minecraft:stick", slotInfo(c, 12));
-    check("coal untouched", JSON.stringify(slotInfo(c, 13)) === JSON.stringify({ id: "minecraft:coal", n: 5 }), slotInfo(c, 13));
+    check("coal vanished", slotInfo(c, 13) === null, slotInfo(c, 13));
     // wait another full delay: things are downgraded only once per placement
     await sleep(TEST_DELAY + 45);
     check("no second downgrade (still gold_ore)", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     check("no second downgrade (still copper_ingot)", slotInfo(c, 3)?.id === "minecraft:copper_ingot", slotInfo(c, 3));
     check("no second downgrade (still iron_ingot)", slotInfo(c, 9)?.id === "minecraft:iron_ingot", slotInfo(c, 9));
-    const once = { 1: "diamond_sword", 8: "chainmail_chestplate", 11: "golden_apple", 14: "wooden_pickaxe", 15: "copper_helmet" };
+    const once = { 1: s1?.id?.replace("minecraft:", ""), 2: "grass_block", 8: "chainmail_chestplate", 11: "golden_apple", 14: "wooden_pickaxe", 15: "copper_helmet" };
     const twice = Object.entries(once).filter(([s, id]) => slotInfo(c, Number(s))?.id !== "minecraft:" + id)
         .map(([s, id]) => ({ slot: s, want: id, got: slotInfo(c, Number(s)) }));
     check("downgraded gear and food not downgraded a second time", twice.length === 0, twice);
@@ -354,15 +385,19 @@ test("admin commands", async () => {
 test("v0.2 registry migration", async () => {
     const x = 60, z = 20;
     placePrankByScript(x, z);
+    container(x, Y, z).setItem(5, new ItemStack("minecraft:bread", 3)); // already in the chest before the update
     const legacyKey = `${x},${Y},${z},${dim.id}`;
     world.setDynamicProperty("prankchest:registry", JSON.stringify({ [legacyKey]: { 0: { typeId: "minecraft:diamond", rem: 300 } } }));
     PC.migrateLegacyRegistry();
     check("legacy chest imported", PC.registry.has(key(x, Y, z)));
-    check("imported chest starts with the current scheme", PC.registry.get(key(x, Y, z))?.d === PC.scheme());
+    check("imported chest has no scheme yet (protects its contents once)", PC.registry.get(key(x, Y, z))?.d === undefined);
     check("legacy property removed", world.getDynamicProperty("prankchest:registry") === undefined);
+    await sleep(25);
+    check("after the first poll it has the current scheme", PC.registry.get(key(x, Y, z))?.d === PC.scheme());
     container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond", 1));
     await sleep(TEST_DELAY + 45);
-    check("imported chest pranks", slotInfo(container(x, Y, z), 0)?.id === "minecraft:gold_ingot", slotInfo(container(x, Y, z), 0));
+    check("imported chest pranks new items", slotInfo(container(x, Y, z), 0)?.id === "minecraft:gold_ingot", slotInfo(container(x, Y, z), 0));
+    check("what was already there is protected", slotInfo(container(x, Y, z), 5)?.id === "minecraft:bread", slotInfo(container(x, Y, z), 5));
     cmd(`setblock ${x} ${Y} ${z} air`);
 });
 
@@ -496,7 +531,7 @@ test("hopper feeding a prank chest", async () => {
     await sleep(3);
     check("a hopper alone doesn't make the chest watched", !PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
     await sleep(TEST_DELAY + 45);
-    check("hopper-inserted item downgraded", slotInfo(container(x, Y, z), 0)?.id === "minecraft:diamond", slotInfo(container(x, Y, z), 0));
+    check("hopper-inserted item downgraded (netherite → diamond or gold)", ["minecraft:diamond", "minecraft:gold_ingot"].includes(slotInfo(container(x, Y, z), 0)?.id), slotInfo(container(x, Y, z), 0));
     cmd(`setblock ${x} ${Y + 1} ${z} air`);
 });
 
@@ -520,7 +555,9 @@ test("piston pushes a prank chest", async () => {
     const px = x0, cx = x0 + 1;
     const { ok } = await placePrank("pc_piston", cx, z);
     if (!check("fixture placed", ok)) return;
-    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - cx) < 4 && Math.abs(s.location.z - z) < 4) s.teleport({ x: cx + 0.5, y: Y, z: z + 10 });
+    // the placer stays 5 blocks away: the chest is watched (checked every tick) during the push
+    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - cx) < 6 && Math.abs(s.location.z - z) < 6) s.teleport({ x: cx + 0.5, y: Y, z: z + 5 });
+    check("chest is watched during the push", PC.watched().has(key(cx, Y, z)));
     container(cx, Y, z).setItem(0, new ItemStack("minecraft:diamond_ore", 4));
     await sleep(22);
     block(px, Y, z).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: pushEast }));
@@ -659,6 +696,37 @@ test("two separate double chests side by side", async () => {
     check("the other double chest pranks its new gold", slotInfo(d2, 40)?.id === "minecraft:iron_ingot", slotInfo(d2, 40));
     cmd(`fill ${x} ${Y} ${z} ${x + 3} ${Y} ${z} air`);
     clearItemsNear(x + 1, Y, z, 5);
+});
+
+test("v0.4 rules: netherite, stone, wood, buckets, eggs, shulkers, other blocks, other items", async () => {
+    const x = 86, z = 20;
+    placePrankByScript(x, z);
+    if (!check("fixture registered", PC.registerChest(block(x, Y, z)))) return;
+    const c = container(x, Y, z);
+    const put = [
+        ["netherite_ingot", 4], ["stone", 10], ["cobblestone", 10], ["deepslate", 10], ["oak_log", 5], ["birch_planks", 5],
+        ["water_bucket", 1], ["bucket", 3], ["cod_bucket", 1], ["pig_spawn_egg", 2], ["red_shulker_box", 1],
+        ["bread", 3], ["elytra", 1], ["chest", 2], ["dirt", 6], ["grass_block", 7], ["glass", 4],
+    ];
+    put.forEach(([id, n], s) => c.setItem(s, new ItemStack("minecraft:" + id, n)));
+    await sleep(TEST_DELAY + 45);
+    const got = put.map(([id], s) => [id, slotInfo(c, s)]);
+    const is = (s, ids) => ids.map((i) => "minecraft:" + i).includes(slotInfo(c, s)?.id);
+    info("v0.4 results", Object.fromEntries(got.map(([id, r]) => [id, r ? `${r.id.replace("minecraft:", "")} x${r.n}` : "—"])));
+    check("netherite ingot → diamond or gold ingot", is(0, ["diamond", "gold_ingot"]) && slotInfo(c, 0).n === 4);
+    const logs = ["oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log"];
+    check("stone / cobblestone / deepslate → a random log", is(1, logs) && is(2, logs) && is(3, logs) && slotInfo(c, 1).n === 10);
+    const dirts = ["dirt", "coarse_dirt", "dirt_with_roots", "podzol", "mud", "mycelium"];
+    check("oak log / birch planks → a random dirt", is(4, dirts) && is(5, dirts));
+    check("water bucket → stick, empty buckets → sticks", is(6, ["stick"]) && JSON.stringify(slotInfo(c, 7)) === JSON.stringify({ id: "minecraft:stick", n: 3 }));
+    check("bucket of cod, spawn egg, shulker box untouched", is(8, ["cod_bucket"]) && is(9, ["pig_spawn_egg"]) && is(10, ["red_shulker_box"]));
+    check("bread and elytra vanished", slotInfo(c, 11) === null && slotInfo(c, 12) === null);
+    check("chest, dirt, glass → grass block; grass stays grass", is(13, ["grass_block"]) && is(14, ["grass_block"]) && is(16, ["grass_block"]) &&
+        JSON.stringify(slotInfo(c, 15)) === JSON.stringify({ id: "minecraft:grass_block", n: 7 }));
+    await sleep(TEST_DELAY + 45);
+    check("lying there: nothing changes further", JSON.stringify(put.map(([, ], s) => slotInfo(c, s)?.id ?? null)) ===
+        JSON.stringify(got.map(([, r]) => r?.id ?? null)));
+    cmd(`setblock ${x} ${Y} ${z} air`);
 });
 
 // ── Re-placement: every time items are PUT INTO a prank chest and stay there for the delay,
@@ -978,7 +1046,7 @@ async function smoke() {
     await sleep(TEST_DELAY + 45);
     check("diamond_ore → gold_ore", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     info("iron_sword became", slotInfo(c, 1));
-    check("iron_sword downgraded to the next existing tier", slotInfo(c, 1)?.id === t.get("minecraft:iron_sword"), slotInfo(c, 1));
+    check("iron_sword downgraded to the next existing tier", slotInfo(c, 1)?.id === t.get("minecraft:iron_sword")?.[0], slotInfo(c, 1));
     cmd(`setblock ${x} ${Y} ${z} air`);
     const cleaned = await waitFor(() => !PC.registry.has(key(x, Y, z)), 45);
     check("registry cleaned after /setblock", cleaned);

@@ -14,6 +14,8 @@ const DOWN = new Map([
     ["diamond_ore", "iron_ore"], ["iron_ore", "copper_ore"],
     ["netherite_sword", "diamond_sword"], ["diamond_sword", "iron_sword"], ["iron_sword", "copper_sword"],
 ]);
+/** Items that vanish when their time comes (v0.4: anything that isn't a block or in a ladder). */
+const VANISH = new Set(["bread", "stick"]);
 const DELAY = 1000;
 const POLL = 20;
 
@@ -32,6 +34,11 @@ const fingerprint = (it) => (it.maxAmount === 1 ? `tag=${it.tag ?? ""}` : it.tag
 
 /** Same contract as main.js downgradePart: stacks with room first, then empty slots; all or nothing. */
 function fakeDowngradePart(c, slot, it, k, avoid) {
+    if (VANISH.has(it.typeId)) {
+        const src = { ...it, amount: it.amount - k };
+        c.set(slot, src);
+        return { src, writes: [] };
+    }
     const t = DOWN.get(it.typeId);
     const writes = [];
     let need = k;
@@ -62,9 +69,14 @@ function harness(size = 27) {
     let prevHold;
     const opts = () => ({
         delay: DELAY,
-        isDowngradable: (t) => DOWN.has(t),
+        isDowngradable: (t) => DOWN.has(t) || VANISH.has(t),
         fingerprint,
         downgrade: (slot, it) => {
+            if (VANISH.has(it.typeId)) {
+                h.c.set(slot, undefined);
+                downgrades++;
+                return null;
+            }
             const out = { ...it, typeId: DOWN.get(it.typeId) };
             h.c.set(slot, out);
             downgrades++;
@@ -114,10 +126,10 @@ test("new item is downgraded once after the delay", () => {
 
 test("items outside the chains are ignored and end of chain is dropped from state", () => {
     const h = harness();
-    h.c.set(0, item("bread", 3));
+    h.c.set(0, item("torch", 3));
     h.c.set(1, item("gold_ingot", 2));
     h.run(DELAY + 2 * POLL);
-    assert.equal(h.c.get(0).typeId, "bread");
+    assert.equal(h.c.get(0).typeId, "torch");
     assert.equal(h.c.get(1).typeId, "dirt");
     assert.equal(h.st.slots.size, 0);
 });
@@ -551,7 +563,7 @@ test("partial downgrade spreads over several slots (all or nothing)", () => {
     h.c.set(1, item("copper_ingot", 62)); // room for 2 (not tracked: copper → gold is in the fake chain, but it's new)
     h.st.slots.delete(1);
     h.c.set(0, item("iron_ingot", 9)); // 4 added
-    h.c.set(3, item("bread", 1));
+    h.c.set(3, item("torch", 1));
     h.poll();
     h.st.slots.set(1, { id: "copper_ingot", parts: [{ n: 62, due: SETTLED }] });
     h.run(DELAY + 2 * POLL);
@@ -590,8 +602,8 @@ test("partial downgrade waits for room when the chest is full", () => {
     const h = harness(3);
     h.c.set(0, item("diamond", 5));
     h.run(DELAY + 2 * POLL);
-    h.c.set(1, item("bread", 1));
-    h.c.set(2, item("bread", 1));
+    h.c.set(1, item("torch", 1));
+    h.c.set(2, item("torch", 1));
     h.c.set(0, item("iron_ingot", 8)); // 3 added, no free slot
     h.run(DELAY + 2 * POLL);
     assert.deepEqual([h.c.get(0).typeId, h.c.get(0).amount], ["iron_ingot", 8], "untouched while full");
@@ -847,4 +859,22 @@ test("TRACKING_VERSION is part of the scheme signature (v0.3.2 states get the on
         h = Math.imul(h ^ 0x7c, 0x01000193) >>> 0;
     }
     assert.notEqual(schemeSignature(table), h.toString(36));
+});
+
+test("vanishing: a stack put in disappears after the delay; added items vanish, the rest stays", () => {
+    const h = harness();
+    h.c.set(0, item("bread", 5));
+    h.run(DELAY - 2 * POLL);
+    assert.equal(h.c.get(0)?.typeId, "bread", "not before the delay");
+    h.run(3 * POLL);
+    assert.equal(h.c.get(0), undefined, "vanished");
+    assert.equal(h.st.slots.size, 0);
+    // a stick that lay there since … (protected stack), then 3 more put on top
+    h.c.set(1, item("stick", 4));
+    baseline(h.st, h.c.snapshot(), h.now, h.opts());
+    h.c.set(1, item("stick", 7));
+    h.run(DELAY + 2 * POLL);
+    assert.deepEqual([h.c.get(1)?.typeId, h.c.get(1)?.amount], ["stick", 4], "only the 3 added ones vanished");
+    h.run(2 * DELAY);
+    assert.equal(h.c.get(1)?.amount, 4);
 });

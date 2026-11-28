@@ -38,8 +38,15 @@ Put diamonds in, come back a minute later, find gold. Put the gold back — it t
   (tiers whose items don't exist in your game version are skipped; gear never comes out
   with more uses left than it had; no step makes an item worth more in villager trades —
   e.g. raw copper is not turned into clay, which stone masons buy)
-- Everything else is left alone — coal, redstone, lapis, quartz, unique items (elytra,
-  totem, trident, mace, bows, shield, books), other food, potions, blocks.
+- **v0.4 — everything else gets pranked too:**
+  - netherite (ingot, scrap, block, tools, weapons, armor, horse and nautilus armor) → diamond **or** gold,
+    at random (the same kind of item);
+  - stone blocks → a random log; wood blocks (logs, planks …) → a random kind of dirt;
+  - buckets without a creature (empty, water, lava, milk, powder snow) → stick;
+  - every other block (mods too) → grass block;
+  - every other item (mods too) → **vanishes** — elytra, totems, books, food, potions included;
+  - never touched: buckets with a creature, spawn eggs, shulker boxes (with their contents),
+    the grass block.
 - Updating the addon (or the game) never pranks what is already in a chest: items that
   only become downgradable with the new version are left alone; things stored afterwards
   are pranked.
@@ -59,7 +66,7 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-1. Build: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.3.2.mcaddon` (or grab it from a release).
+1. Build: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon` (or grab it from a release).
 2. Open the `.mcaddon` file — Minecraft imports it.
 3. In the world settings, enable the **Prank Chest** behavior pack (its resource pack comes
    with it). No experiments needed.
@@ -102,7 +109,7 @@ tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run
 
 `npm install` once for the type definitions, then `npm run typecheck`.
 Script API: `@minecraft/server` 1.16.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
-release notes: [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
+release notes: [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 
 ## License
 

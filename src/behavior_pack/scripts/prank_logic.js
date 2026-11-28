@@ -401,7 +401,7 @@ function claimPieces(pools, id, f, want) {
  *   delay: number,
  *   isDowngradable: (typeId: string) => boolean,
  *   fingerprint?: (item: ItemLike) => string | undefined,
- *   downgrade: (slot: number, item: ItemLike) => (ItemLike | undefined),
+ *   downgrade: (slot: number, item: ItemLike) => (ItemLike | null | undefined),
  *   downgradePart?: (slot: number, item: ItemLike, count: number, avoid: Set<number>) =>
  *       ({ src: ItemLike, writes: { slot: number, item: ItemLike, added: number }[] } | undefined),
  *   partialOk?: boolean,
@@ -410,12 +410,14 @@ function claimPieces(pools, id, f, want) {
  *   scheme?: string,
  *   legacyFingerprint?: (item: ItemLike) => string | undefined,
  * }} o
- *   downgrade()     replaces the whole stack in the container and returns the new item;
+ *   downgrade()     replaces the whole stack in the container and returns the new item
+ *                   (null = the stack vanished, undefined = it could not be replaced);
  *   downgradePart() takes `count` items off the stack in `slot` and puts them, downgraded,
  *                   into other slots (stacks they fit on, else empty slots not in `avoid`),
  *                   all or nothing; returns the remaining source stack and what each written
- *                   slot holds now (+ how many downgraded items it got) — undefined if there
- *                   is no room (the timer stays due and is retried later);
+ *                   slot holds now (+ how many downgraded items it got; no writes = they
+ *                   vanished) — undefined if there is no room (the timer stays due and is
+ *                   retried later);
  *   partialOk       false = don't try partial downgrades this time (a viewer is dragging
  *                   something, or a hot tick between regular polls);
  *   cursor          per item kind, what the cursors of the players who have this chest open
@@ -575,7 +577,9 @@ export function reconcile(st, items, now, o) {
                 const n = total(t);
                 if (n > cap) t.parts = takeItems(t.parts, n - cap, true).left;
                 cap -= total(t);
-                t.exp = now + TRANSIT_TICKS; // counted from the last time a cursor still held it
+                // counted from (about) the last time a cursor still held it; refreshed only every
+                // half TRANSIT_TICKS so a held drag doesn't change the saved state every tick
+                if (t.exp - now < TRANSIT_TICKS / 2) t.exp = now + TRANSIT_TICKS;
                 nextTransit.push(t);
             }
         }
@@ -603,6 +607,12 @@ export function reconcile(st, items, now, o) {
             continue;
         }
         const out = o.downgrade(s, items[s]);
+        if (out === null) { // vanished
+            downgraded++;
+            items[s] = undefined;
+            next.delete(s);
+            continue;
+        }
         if (!out) {
             next.delete(s); // could not replace it; it will be picked up as new next time
             continue;
