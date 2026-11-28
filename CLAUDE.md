@@ -6,7 +6,7 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.3.1** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
+**v0.3.2** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
 v0.1.1 is on `main`. v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
 Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few things only a real client can confirm).
 
@@ -24,21 +24,22 @@ Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few thi
   Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1 and 1.26.66.1; load + smoke test on 1.21.50.10.
 - Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
   the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
-  so importing v0.3.1 replaces the old texture-overriding pack.
+  so importing v0.3.x replaces the old texture-overriding pack.
 
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.3.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
+  manifest.json                 ← v0.3.2, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
   scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
+  scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
 src/resource_pack/
-  manifest.json                 ← v0.3.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.3.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
-tests/unit/                     ← node:test unit tests for prank_logic.js   (npm test)
+tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build)
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh
@@ -62,7 +63,7 @@ The script marks the chest:
 
 ### Registry
 One world dynamic property per prank chest: id `prankchest:chest|<dimId>|x|y|z`
-(dimId is `minecraft:overworld` etc.), value `{"v":2,"s":[[slot,id,n,due,f?],…],"l":[[id,n,due,exp,f?],…],"z":size,"t":seen,"h":half}`
+(dimId is `minecraft:overworld` etc.), value `{"v":2,"s":[[slot,id,n,due,f?],…],"l":[[id,n,due,exp,f?],…],"z":size,"d":scheme,"t":seen,"h":half}`
 (v1 rows `[slot,id,n,due]` from earlier builds are still read).
 Survives reloads. Settings in `prankchest:settings` (`{delay, debug}`).
 v0.2's single `prankchest:registry` JSON is migrated once on load and deleted.
@@ -110,10 +111,33 @@ to the destination immediately: push vector from the piston's `facing_direction`
 vertical pistons inferred from the attached block next to the head), negated when retracting.
 While the chest is a `minecraft:moving_block` the poll skips it.
 
-### Downgrade chains (`buildDowngrades()`)
-Ores (incl. deepslate, nether gold), ingots/gems, tools (sword/pickaxe/axe/shovel/hoe), armor.
-Tools: netherite → diamond → iron → **copper** → wooden → golden → dirt. Armor: … iron → **copper** → leather → golden → dirt.
-Copper tools/armor exist since Bedrock 1.21.11x; tiers whose items don't exist in the running game are skipped at runtime.
+### Downgrade scheme (`downgrades.js`, decided by the user 2026-11-27)
+Rules: every step is worse in value AND usefulness (never a converter — nothing turns into gold
+from below); the item keeps its kind; each ladder ends in same-kind junk (no dirt); resources by
+rarity, gear by quality (golden gear is never a target: "the gilding peels off"); no step may make an item worth
+more in villager trades (emerald converter; e.g. raw copper is not turned into clay, which masons buy); gear never
+gains remaining uses.
+- ingots: netherite → diamond → gold → iron → copper → brick; netherite_scrap → diamond
+- ores: ancient_debris → diamond → gold → iron → copper → coal ore → stone; deepslate the same → deepslate;
+  nether_gold_ore → quartz_ore → netherrack
+- raw: raw_gold → raw_iron → raw_copper; raw blocks the same (NOT → clay: masons buy clay balls for emeralds);
+  blocks: netherite → diamond → gold → iron → copper → brick_block; nuggets gold → iron → copper
+- emerald (+ore, deepslate ore, block) → lapis; golden food: enchanted_golden_apple → golden_apple → apple,
+  golden_carrot → carrot, glistering_melon_slice → melon_slice
+- tools (sword/pickaxe/axe/shovel/hoe/spear): netherite → diamond → iron → copper → stone → wooden → stick;
+  golden pickaxe/axe/shovel/hoe → wooden, golden sword/spear → stick (a wooden one hits as hard and lasts longer)
+- armor: netherite → diamond → iron → chainmail → copper → leather → leather (item); helmets skip chainmail
+  (iron = chainmail helmet: 2 armor, 165 uses), chainmail_helmet → copper_helmet; golden → leather
+- horse armor: netherite → diamond → golden → iron → copper → leather → leather (golden really is better than iron there)
+- untouched: coal, redstone, quartz, amethyst, lapis, unique items (elytra, totem, trident, mace, bows, shield, books), other food
+`buildTable(itemExists)` skips ladder items missing in the running game (copper gear < 1.21.11x, spears < 1.21.130);
+`main.js` exposes the skipped list (`__internals.downgradeSkipped()`). `makeDowngraded` clamps the amount to the
+target's `maxAmount` and keeps the wear ratio but never gives more uses left than the source had.
+**Scheme signature** `d` (`schemeSignature(table)` = FNV hash of the downgradable ids) is saved with every chest
+state. New chests start with the current one; when `st.d` differs (state from v0.3.1 or older, or a game update
+added a tier), the next `reconcile()` marks untracked items SETTLED instead of starting timers, then stores the
+current `d` — so updating never pranks what was already in a chest (incl. a protected joined normal chest).
+`serialize()` writes `d` before `t` (`stripSeen` needs `t` last).
 
 ### Admin commands (cheats/operator)
 `/scriptevent prankchest:delay <ticks>`, `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`.
@@ -134,8 +158,9 @@ BDS ≥ 1.26.5x only accepts the **NetherNet** transport (HTTP signaling on TCP 
 RakNet is rejected by current clients. Clients: Play → Servers → Add Server → host IP, port 19132.
 
 ## Testing
-- `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization).
-- `tests/e2e/run.sh` (Docker) — 113 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
+- `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
+  and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
+- `tests/e2e/run.sh` (Docker) — 134 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 Things a headless server cannot check (icon look, crafting UI, sounds) are listed in `QUESTIONS.md`.

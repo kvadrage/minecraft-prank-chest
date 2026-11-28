@@ -6,6 +6,7 @@ import {
     SETTLED, LIMBO_TICKS, emptyState, cloneState, baseline, serialize, deserialize, reconcile,
 } from "../../src/behavior_pack/scripts/prank_logic.js";
 
+// A fake chain for the state-machine tests (the real scheme is tested in downgrades.test.mjs).
 const DOWN = new Map([
     ["diamond", "iron_ingot"], ["iron_ingot", "copper_ingot"], ["copper_ingot", "gold_ingot"], ["gold_ingot", "dirt"],
     ["diamond_ore", "iron_ore"], ["iron_ore", "copper_ore"],
@@ -259,6 +260,46 @@ test("serialize / deserialize round trip", () => {
     assert.equal(back.slots.get(0).due, SETTLED);
     assert.ok(back.limbo.length >= 1, "limbo persisted");
     assert.equal(deserialize(JSON.stringify({ v: 1, s: [[0, "diamond", 5, 123]] })).slots.get(0).due, 123, "v1 format readable");
+});
+
+test("scheme change: items already in the chest are protected once, new ones are pranked", () => {
+    // A state saved by an older version (no `d`): it tracked the diamond (SETTLED) but not
+    // the diamond block, which only became downgradable with the new scheme.
+    const st = deserialize(JSON.stringify({ v: 2, s: [[0, "diamond", 10, SETTLED]], l: [], z: 27, t: 0 }));
+    const DOWN2 = new Map([...DOWN, ["diamond_block", "gold_block"]]);
+    const items = Array(27).fill(undefined);
+    items[0] = item("diamond", 10);
+    items[1] = item("diamond_block", 64);
+    const o = {
+        delay: DELAY, scheme: "B",
+        isDowngradable: (id) => DOWN2.has(id),
+        fingerprint: () => undefined,
+        downgrade: (s, it) => (items[s] = item(DOWN2.get(it.typeId), it.amount)),
+    };
+    let now = 100;
+    reconcile(st, items, now, o);
+    assert.equal(st.d, "B");
+    assert.equal(st.slots.get(1).due, SETTLED, "existing diamond block protected");
+    items[2] = item("diamond_block", 5); // stored after the update
+    for (let i = 0; i < 3 * DELAY / POLL; i++) reconcile(st, items, (now += POLL), o);
+    assert.equal(items[0].typeId, "diamond");
+    assert.equal(items[1].typeId, "diamond_block");
+    assert.equal(items[2].typeId, "gold_block", "new items are pranked as usual");
+    assert.ok(serialize(st).includes('"d":"B"') && deserialize(serialize(st)).d === "B", "signature persisted");
+});
+
+test("a chest that starts with the current scheme pranks its first items", () => {
+    const st = { ...emptyState(), d: "B" };
+    const items = Array(27).fill(undefined);
+    items[0] = item("diamond", 3);
+    const o = {
+        delay: DELAY, scheme: "B",
+        isDowngradable: (id) => DOWN.has(id),
+        fingerprint: () => undefined,
+        downgrade: (s, it) => (items[s] = item(DOWN.get(it.typeId), it.amount)),
+    };
+    for (let now = 0; now <= DELAY + 2 * POLL; now += POLL) reconcile(st, items, now, o);
+    assert.equal(items[0].typeId, "iron_ingot");
 });
 
 test("reconcile reports no change while timers just run", () => {

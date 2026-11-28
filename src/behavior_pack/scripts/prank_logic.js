@@ -9,6 +9,11 @@
 //                              take-out-and-put-back); a reappearing stack reclaims its state
 //   sz    : number             container size at the last reconcile (27 single / 54 double)
 //   seen  : number             tick of the last reconcile (double chests: newest state wins)
+//   d     : string|undefined   signature of the downgrade table this state was built with
+//                              (undefined = saved by v0.3.1 or older). When it differs from the
+//                              current one (addon update, or a game update that adds a tier),
+//                              the next reconcile protects untracked items instead of pranking
+//                              them: what was already in the chest is left alone.
 //
 // Entry: { id, n, due, f? }
 //   id  typeId, n amount,
@@ -24,11 +29,11 @@ const MAX_LIMBO = 64;
 
 /** @typedef {{ id: string, n: number, due: number, f?: string }} Entry */
 /** @typedef {Entry & { exp: number }} LimboEntry */
-/** @typedef {{ slots: Map<number, Entry>, limbo: LimboEntry[], sz: number, seen: number }} SlotState */
+/** @typedef {{ slots: Map<number, Entry>, limbo: LimboEntry[], sz: number, seen: number, d?: string }} SlotState */
 /** @typedef {{ typeId: string, amount: number }} ItemLike */
 
 export function emptyState() {
-    return { slots: new Map(), limbo: [], sz: 0, seen: 0 };
+    return { slots: new Map(), limbo: [], sz: 0, seen: 0, d: undefined };
 }
 
 /** Same slots/limbo/size (ignores `seen`). */
@@ -42,6 +47,7 @@ export function cloneState(st) {
         limbo: st.limbo.map((l) => ({ ...l })),
         sz: st.sz,
         seen: st.seen,
+        d: st.d,
     };
 }
 
@@ -68,7 +74,8 @@ export function serialize(st) {
     const s = [];
     for (const [slot, e] of st.slots) s.push(e.f === undefined ? [slot, e.id, e.n, e.due] : [slot, e.id, e.n, e.due, e.f]);
     const l = st.limbo.map((e) => (e.f === undefined ? [e.id, e.n, e.due, e.exp] : [e.id, e.n, e.due, e.exp, e.f]));
-    return JSON.stringify({ v: 2, s, l, z: st.sz, t: st.seen });
+    // `t` must stay last (stripSeen); `d` is omitted when undefined.
+    return JSON.stringify({ v: 2, s, l, z: st.sz, d: st.d, t: st.seen });
 }
 
 export function deserialize(raw) {
@@ -90,6 +97,7 @@ export function deserialize(raw) {
     }
     if (Number.isInteger(data?.z)) st.sz = data.z;
     if (Number.isFinite(data?.t)) st.seen = data.t;
+    if (typeof data?.d === "string") st.d = data.d;
     return st;
 }
 
@@ -190,14 +198,20 @@ function claimPieces(pools, id, f, want) {
  *   fingerprint?: (item: ItemLike) => string | undefined,
  *   downgrade: (slot: number, item: ItemLike) => (ItemLike | undefined),
  *   sizeShift?: number,
+ *   scheme?: string,
  * }} o  downgrade() replaces the item in the container and returns the new item;
- *       sizeShift = how recorded slots move if the container size changed (see remapForSize)
+ *       sizeShift = how recorded slots move if the container size changed (see remapForSize);
+ *       scheme = signature of the current downgrade table (see SlotState.d)
  * @returns {{ changed: boolean, downgraded: number }}
  */
 export function reconcile(st, items, now, o) {
     const size = items.length;
     const before = serialize(st);
     const delay = o.delay;
+    // The downgrade table changed since this state was saved: items we don't track yet were
+    // put in under the old rules (e.g. blocks that only became downgradable now) — protect
+    // them once instead of pranking them.
+    const rescheme = o.scheme !== undefined && st.d !== o.scheme;
 
     let old = st.slots;
     if (st.sz && st.sz !== size) old = remapForSize(old, st.sz, size, items, o);
@@ -250,7 +264,7 @@ export function reconcile(st, items, now, o) {
     for (const [s, f] of unresolved) {
         const it = items[s];
         const c = f === undefined ? claimPieces(pools, it.typeId, f, it.amount) : undefined; // tools must match exactly
-        next.set(s, entryOf(it, c && c.covered === it.amount ? c.due : now + delay, o));
+        next.set(s, entryOf(it, c && c.covered === it.amount ? c.due : rescheme ? SETTLED : now + delay, o));
     }
     // A stack that grew: if the extra items came from elsewhere in the chest, nothing
     // new entered. Otherwise new items arrived: a protected/downgraded (SETTLED) stack
@@ -258,7 +272,7 @@ export function reconcile(st, items, now, o) {
     for (const [s, g] of grownLeft) {
         const e = next.get(s);
         const c = claimPieces(pools, e.id, e.f, g);
-        if ((!c || c.covered < g) && e.due === SETTLED && o.isDowngradable(e.id)) e.due = now + delay;
+        if ((!c || c.covered < g) && e.due === SETTLED && !rescheme && o.isDowngradable(e.id)) e.due = now + delay;
     }
 
     for (const r of released) {
@@ -281,13 +295,14 @@ export function reconcile(st, items, now, o) {
         }
         downgraded++;
         if (o.isDowngradable(out.typeId)) next.set(s, entryOf(out, SETTLED, o));
-        else next.delete(s); // end of the chain (dirt): nothing left to protect
+        else next.delete(s); // end of the chain (brick, stone, stick, …): nothing left to protect
     }
 
     st.slots = next;
     st.limbo = limbo;
     st.sz = size;
     st.seen = now;
+    if (o.scheme !== undefined) st.d = o.scheme;
     // `seen` changes every call; only report a change when something else did.
     const changed = serializeWithoutSeen(st) !== stripSeen(before);
     return { changed, downgraded };

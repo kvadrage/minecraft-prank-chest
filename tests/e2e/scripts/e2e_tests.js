@@ -129,10 +129,27 @@ const test = (name, fn) => TESTS.push({ name, fn });
 test("startup", async () => {
     check("addon initialised", PC.isReady());
     const t = PC.downgrades();
-    check("downgrade table populated", t.size >= 40, `${t.size} entries`);
-    info("copper tier", { iron_sword: t.get("minecraft:iron_sword"), iron_helmet: t.get("minecraft:iron_helmet"), copper_sword: t.get("minecraft:copper_sword") });
-    check("diamond_ore → iron_ore", t.get("minecraft:diamond_ore") === "minecraft:iron_ore");
-    check("golden_sword → dirt", t.get("minecraft:golden_sword") === "minecraft:dirt");
+    check("downgrade table populated", t.size >= 100, `${t.size} entries`);
+    check("every item of the scheme exists in this game version", PC.downgradeSkipped().length === 0, PC.downgradeSkipped());
+    const expect = {
+        diamond: "gold_ingot", gold_ingot: "iron_ingot", copper_ingot: "brick", diamond_ore: "gold_ore",
+        golden_sword: "stick", golden_pickaxe: "wooden_pickaxe", golden_helmet: "leather_helmet",
+        iron_chestplate: "chainmail_chestplate", iron_helmet: "copper_helmet", chainmail_helmet: "copper_helmet",
+        copper_spear: "stone_spear", wooden_pickaxe: "stick", diamond_horse_armor: "golden_horse_armor",
+        enchanted_golden_apple: "golden_apple", emerald: "lapis_lazuli",
+    };
+    const wrong = Object.entries(expect).filter(([f, to]) => t.get("minecraft:" + f) !== "minecraft:" + to)
+        .map(([f, to]) => `${f}: ${t.get("minecraft:" + f)} (want ${to})`);
+    check("chains as designed", wrong.length === 0, wrong);
+    check("raw copper / clay are not downgraded", !t.has("minecraft:raw_copper") && !t.has("minecraft:clay_ball"));
+    check("scheme signature set", typeof PC.scheme() === "string" && PC.scheme().length > 0, PC.scheme());
+    // the downgraded stack must fit: target stack size >= source stack size
+    const tooSmall = [];
+    for (const [from, to] of t) {
+        const a = new ItemStack(from, 1).maxAmount, b = new ItemStack(to, 1).maxAmount;
+        if (b < a) tooSmall.push(`${from}(${a})→${to}(${b})`);
+    }
+    check("every target stacks at least as high as its source", tooSmall.length === 0, tooSmall);
     info("dimension id", dim.id);
 });
 
@@ -193,6 +210,15 @@ test("downgrade rules", async () => {
     c.setItem(3, new ItemStack("minecraft:iron_ingot", 3));
     c.setItem(4, new ItemStack("minecraft:bread", 7));
     c.setItem(5, new ItemStack("minecraft:gold_ingot", 2));
+    c.setItem(6, new ItemStack("minecraft:golden_sword", 1));
+    c.setItem(14, new ItemStack("minecraft:golden_pickaxe", 1)); // fresh: 32 uses
+    c.setItem(15, new ItemStack("minecraft:iron_helmet", 1));
+    c.setItem(7, new ItemStack("minecraft:copper_ingot", 4));
+    c.setItem(8, new ItemStack("minecraft:iron_chestplate", 1));
+    c.setItem(10, new ItemStack("minecraft:leather_horse_armor", 1));
+    c.setItem(11, new ItemStack("minecraft:enchanted_golden_apple", 3));
+    c.setItem(12, new ItemStack("minecraft:wooden_pickaxe", 1));
+    c.setItem(13, new ItemStack("minecraft:coal", 5));
     const t0 = system.currentTick;
     await sleep(TEST_DELAY / 2);
     // move the gold to another slot half way through: its timer must NOT restart
@@ -200,9 +226,9 @@ test("downgrade rules", async () => {
     c.setItem(9, new ItemStack("minecraft:gold_ingot", 2));
     await sleep(TEST_DELAY / 2 - 10);
     check("nothing downgraded before the delay", slotInfo(c, 0)?.id === "minecraft:diamond_ore", slotInfo(c, 0));
-    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:iron_ore", 60);
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ore", 60);
     const elapsed = system.currentTick - t0;
-    check("diamond_ore x5 → iron_ore x5", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:iron_ore", n: 5 }), slotInfo(c, 0));
+    check("diamond_ore x5 → gold_ore x5", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 5 }), slotInfo(c, 0));
     check("downgrade happened about `delay` ticks later", elapsed >= TEST_DELAY && elapsed <= TEST_DELAY + 30, `elapsed=${elapsed}`);
     await sleep(5);
     const s1 = slotInfo(c, 1);
@@ -213,20 +239,36 @@ test("downgrade rules", async () => {
     check("dirt untouched", JSON.stringify(slotInfo(c, 2)) === JSON.stringify({ id: "minecraft:dirt", n: 10 }), slotInfo(c, 2));
     check("iron_ingot → copper_ingot", slotInfo(c, 3)?.id === "minecraft:copper_ingot", slotInfo(c, 3));
     check("bread untouched", slotInfo(c, 4)?.id === "minecraft:bread", slotInfo(c, 4));
-    check("moved gold kept its timer (→ dirt on time)", slotInfo(c, 9)?.id === "minecraft:dirt", slotInfo(c, 9));
+    check("moved gold kept its timer (→ iron_ingot on time)", slotInfo(c, 9)?.id === "minecraft:iron_ingot", slotInfo(c, 9));
+    check("golden_sword → stick", slotInfo(c, 6)?.id === "minecraft:stick", slotInfo(c, 6));
+    const gp = slotInfo(c, 14);
+    check("golden_pickaxe → wooden_pickaxe with no more uses left than before (≤ 32)",
+        gp?.id === "minecraft:wooden_pickaxe" && gp.max - gp.dmg <= 32 && gp.max - gp.dmg >= 31, gp);
+    check("iron_helmet → copper_helmet (chainmail helmet is no worse than iron)", slotInfo(c, 15)?.id === "minecraft:copper_helmet", slotInfo(c, 15));
+    check("copper_ingot x4 → brick x4", JSON.stringify(slotInfo(c, 7)) === JSON.stringify({ id: "minecraft:brick", n: 4 }), slotInfo(c, 7));
+    check("iron_chestplate → chainmail_chestplate", slotInfo(c, 8)?.id === "minecraft:chainmail_chestplate", slotInfo(c, 8));
+    check("leather_horse_armor → leather", slotInfo(c, 10)?.id === "minecraft:leather", slotInfo(c, 10));
+    check("enchanted_golden_apple x3 → golden_apple x3", JSON.stringify(slotInfo(c, 11)) === JSON.stringify({ id: "minecraft:golden_apple", n: 3 }), slotInfo(c, 11));
+    check("wooden_pickaxe → stick", slotInfo(c, 12)?.id === "minecraft:stick", slotInfo(c, 12));
+    check("coal untouched", JSON.stringify(slotInfo(c, 13)) === JSON.stringify({ id: "minecraft:coal", n: 5 }), slotInfo(c, 13));
     // wait another full delay: things are downgraded only once per placement
     await sleep(TEST_DELAY + 45);
-    check("no second downgrade (still iron_ore)", slotInfo(c, 0)?.id === "minecraft:iron_ore", slotInfo(c, 0));
+    check("no second downgrade (still gold_ore)", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     check("no second downgrade (still copper_ingot)", slotInfo(c, 3)?.id === "minecraft:copper_ingot", slotInfo(c, 3));
+    check("no second downgrade (still iron_ingot)", slotInfo(c, 9)?.id === "minecraft:iron_ingot", slotInfo(c, 9));
+    const once = { 1: "diamond_sword", 8: "chainmail_chestplate", 11: "golden_apple", 14: "wooden_pickaxe", 15: "copper_helmet" };
+    const twice = Object.entries(once).filter(([s, id]) => slotInfo(c, Number(s))?.id !== "minecraft:" + id)
+        .map(([s, id]) => ({ slot: s, want: id, got: slotInfo(c, Number(s)) }));
+    check("downgraded gear and food not downgraded a second time", twice.length === 0, twice);
     // adding more items to an already-downgraded stack restarts the prank for that slot
-    c.setItem(0, new ItemStack("minecraft:iron_ore", 9));
+    c.setItem(0, new ItemStack("minecraft:gold_ore", 9));
     await sleep(TEST_DELAY + 45);
-    check("topped-up stack downgraded again (iron_ore x9 → copper_ore x9)",
-        JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:copper_ore", n: 9 }), slotInfo(c, 0));
+    check("topped-up stack downgraded again (gold_ore x9 → iron_ore x9)",
+        JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:iron_ore", n: 9 }), slotInfo(c, 0));
     const st = PC.registry.get(key(x, Y, z));
     info("recorded slot state", st ? [...st.slots] : null);
     const raw = world.getDynamicProperty("prankchest:chest|" + key(x, Y, z));
-    check("state persisted in a dynamic property", typeof raw === "string" && raw.includes("copper_ore"), raw);
+    check("state persisted in a dynamic property", typeof raw === "string" && raw.includes("iron_ore"), raw);
 });
 
 test("break prank chest (survival)", async () => {
@@ -314,10 +356,33 @@ test("v0.2 registry migration", async () => {
     world.setDynamicProperty("prankchest:registry", JSON.stringify({ [legacyKey]: { 0: { typeId: "minecraft:diamond", rem: 300 } } }));
     PC.migrateLegacyRegistry();
     check("legacy chest imported", PC.registry.has(key(x, Y, z)));
+    check("imported chest starts with the current scheme", PC.registry.get(key(x, Y, z))?.d === PC.scheme());
     check("legacy property removed", world.getDynamicProperty("prankchest:registry") === undefined);
     container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond", 1));
     await sleep(TEST_DELAY + 45);
-    check("imported chest pranks", slotInfo(container(x, Y, z), 0)?.id === "minecraft:iron_ingot", slotInfo(container(x, Y, z), 0));
+    check("imported chest pranks", slotInfo(container(x, Y, z), 0)?.id === "minecraft:gold_ingot", slotInfo(container(x, Y, z), 0));
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("scheme change protects what is already in the chest", async () => {
+    const x = 64, z = 24;
+    placePrankByScript(x, z);
+    const st = PC.registerChest(block(x, Y, z));
+    if (!check("fixture registered with the current scheme", st && st.d === PC.scheme(), st?.d)) return;
+    await sleep(25);
+    // a state saved by v0.3.1 has no scheme signature; emeralds only became downgradable in v0.3.2
+    st.d = undefined;
+    const c = container(x, Y, z);
+    c.setItem(0, new ItemStack("minecraft:emerald", 8));
+    await sleep(TEST_DELAY + 45);
+    check("emeralds that were already there are protected", slotInfo(c, 0)?.id === "minecraft:emerald", slotInfo(c, 0));
+    check("state now carries the current scheme", st.d === PC.scheme(), { d: st.d, scheme: PC.scheme() });
+    const raw = world.getDynamicProperty("prankchest:chest|" + key(x, Y, z));
+    check("scheme signature persisted", typeof raw === "string" && raw.includes(`"d":"${PC.scheme()}"`), raw);
+    c.setItem(1, new ItemStack("minecraft:emerald", 3));
+    await sleep(TEST_DELAY + 45);
+    check("emeralds stored afterwards are pranked", slotInfo(c, 1)?.id === "minecraft:lapis_lazuli", slotInfo(c, 1));
+    check("protected stack still untouched", slotInfo(c, 0)?.id === "minecraft:emerald", slotInfo(c, 0));
     cmd(`setblock ${x} ${Y} ${z} air`);
 });
 
@@ -341,7 +406,7 @@ test("double chest: prank + normal", async () => {
         a.setItem(0, undefined);
         b.setItem(40, new ItemStack("minecraft:diamond_ore", 2));
         await sleep(TEST_DELAY + 45);
-        check("items in the other half are pranked too", slotInfo(b, 40)?.id === "minecraft:iron_ore", slotInfo(b, 40));
+        check("items in the other half are pranked too", slotInfo(b, 40)?.id === "minecraft:gold_ore", slotInfo(b, 40));
     } else {
         info("chests did not pair", null);
     }
@@ -372,8 +437,8 @@ test("double chest: prank + prank downgrades once", async () => {
     a.setItem(0, new ItemStack("minecraft:diamond_ore", 3));
     a.setItem(a.size - 1, new ItemStack("minecraft:diamond", 3));
     await sleep(2 * TEST_DELAY + 60);
-    check("slot 0 downgraded exactly once", slotInfo(a, 0)?.id === "minecraft:iron_ore", slotInfo(a, 0));
-    check("last slot downgraded exactly once", slotInfo(a, a.size - 1)?.id === "minecraft:iron_ingot", slotInfo(a, a.size - 1));
+    check("slot 0 downgraded exactly once", slotInfo(a, 0)?.id === "minecraft:gold_ore", slotInfo(a, 0));
+    check("last slot downgraded exactly once", slotInfo(a, a.size - 1)?.id === "minecraft:gold_ingot", slotInfo(a, a.size - 1));
     // break one half; the other half must not re-downgrade the settled items
     sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 2, true);
     sim.breakBlock({ x, y: Y, z }, Direction.North);
@@ -383,7 +448,7 @@ test("double chest: prank + prank downgrades once", async () => {
     const left = [];
     for (let s = 0; s < (b?.size ?? 0); s++) if (b.getItem(s)) left.push(slotInfo(b, s));
     info("remaining half contents", left);
-    check("remaining half did not downgrade again", left.every((i) => i.id !== "minecraft:copper_ore" && i.id !== "minecraft:copper_ingot"), left);
+    check("remaining half did not downgrade again", left.every((i) => i.id !== "minecraft:iron_ore" && i.id !== "minecraft:iron_ingot"), left);
     clearItemsNear(x, Y, z, 5);
 });
 
@@ -461,7 +526,7 @@ test("piston pushes a prank chest", async () => {
     check("registry follows the chest", PC.registry.has(key(cx + 1, Y, z)) && !PC.registry.has(key(cx, Y, z)),
         { old: PC.registry.has(key(cx, Y, z)), new: PC.registry.has(key(cx + 1, Y, z)) });
     await sleep(TEST_DELAY + 45);
-    check("pushed chest still pranks", slotInfo(container(cx + 1, Y, z), 0)?.id === "minecraft:iron_ore", slotInfo(container(cx + 1, Y, z), 0));
+    check("pushed chest still pranks", slotInfo(container(cx + 1, Y, z), 0)?.id === "minecraft:gold_ore", slotInfo(container(cx + 1, Y, z), 0));
     block(px, FLOOR_Y, z).setType("minecraft:stone");
 });
 const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -486,8 +551,8 @@ test("prank chest joins a normal chest that already holds items", async () => {
     c.setItem(5, new ItemStack("minecraft:gold_ingot", 1)); // stored into the normal half
     await sleep(TEST_DELAY + 45);
     check("items that were already there are protected", slotInfo(c, 0)?.id === "minecraft:diamond", slotInfo(c, 0));
-    check("new items in the prank half are pranked", slotInfo(c, 30)?.id === "minecraft:iron_ingot", slotInfo(c, 30));
-    check("new items in the normal half are pranked", slotInfo(c, 5)?.id === "minecraft:dirt", slotInfo(c, 5));
+    check("new items in the prank half are pranked", slotInfo(c, 30)?.id === "minecraft:gold_ingot", slotInfo(c, 30));
+    check("new items in the normal half are pranked", slotInfo(c, 5)?.id === "minecraft:iron_ingot", slotInfo(c, 5));
     // break the normal (first) half: the prank half's items move from 27-53 to 0-26
     sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 2, true);
     clearItemsNear(x, Y, z, 3);
@@ -498,9 +563,9 @@ test("prank chest joins a normal chest that already holds items", async () => {
     check("normal half drops a normal chest and its own items", drops[CHEST] === 1 && drops["minecraft:diamond"] === 4 && !drops[PRANK], drops);
     const single = container(x + 1, Y, z);
     check("prank half is single", single?.size === 27, single?.size);
-    check("its item moved from slot 30 to 3", slotInfo(single, 3)?.id === "minecraft:iron_ingot", slotInfo(single, 3));
+    check("its item moved from slot 30 to 3", slotInfo(single, 3)?.id === "minecraft:gold_ingot", slotInfo(single, 3));
     await sleep(TEST_DELAY + 45);
-    check("moved, already-downgraded item is not downgraded again", slotInfo(single, 3)?.id === "minecraft:iron_ingot", slotInfo(single, 3));
+    check("moved, already-downgraded item is not downgraded again", slotInfo(single, 3)?.id === "minecraft:gold_ingot", slotInfo(single, 3));
     check("half reset to first/single", PC.registry.get(key(x + 1, Y, z))?.half === 0);
     cmd(`setblock ${x + 1} ${Y} ${z} air`);
     clearItemsNear(x, Y, z, 5);
@@ -512,8 +577,8 @@ test("second prank chest joins a used prank chest (new half placed west)", async
     if (!check("first prank chest placed", ok)) return;
     const c1 = container(x, Y, z);
     c1.setItem(0, new ItemStack("minecraft:diamond", 3));
-    await waitFor(() => slotInfo(c1, 0)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
-    check("first item downgraded", slotInfo(c1, 0)?.id === "minecraft:iron_ingot", slotInfo(c1, 0));
+    await waitFor(() => slotInfo(c1, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    check("first item downgraded", slotInfo(c1, 0)?.id === "minecraft:gold_ingot", slotInfo(c1, 0));
     c1.setItem(1, new ItemStack("minecraft:gold_ingot", 2));
     const t0 = system.currentTick;
     await sleep(TEST_DELAY / 2);
@@ -523,11 +588,11 @@ test("second prank chest joins a used prank chest (new half placed west)", async
     const c = container(x - 1, Y, z);
     check("paired", c?.size === 54, c?.size);
     check("new half runs the timers (smaller key)", key(x - 1, Y, z) < key(x, Y, z));
-    await waitFor(() => slotInfo(c, 1)?.id === "minecraft:dirt", TEST_DELAY);
+    await waitFor(() => slotInfo(c, 1)?.id === "minecraft:iron_ingot", TEST_DELAY);
     const elapsed = system.currentTick - t0;
-    check("running timer kept its schedule (not restarted)", slotInfo(c, 1)?.id === "minecraft:dirt" && elapsed < TEST_DELAY * 1.5 + 5, { elapsed, slot1: slotInfo(c, 1), restartWouldBeAtLeast: TEST_DELAY * 1.5 + 10 });
+    check("running timer kept its schedule (not restarted)", slotInfo(c, 1)?.id === "minecraft:iron_ingot" && elapsed < TEST_DELAY * 1.5 + 5, { elapsed, slot1: slotInfo(c, 1), restartWouldBeAtLeast: TEST_DELAY * 1.5 + 10 });
     await sleep(TEST_DELAY + 45);
-    check("already-downgraded item not downgraded again", slotInfo(c, 0)?.id === "minecraft:iron_ingot", slotInfo(c, 0));
+    check("already-downgraded item not downgraded again", slotInfo(c, 0)?.id === "minecraft:gold_ingot", slotInfo(c, 0));
     const a = PC.registry.get(key(x - 1, Y, z)), b = PC.registry.get(key(x, Y, z));
     check("halves recorded correctly", a?.half === 1 && b?.half === 0, { west: a?.half, east: b?.half });
     cmd(`fill ${x - 1} ${Y} ${z} ${x} ${Y} ${z} air`);
@@ -545,8 +610,8 @@ test("quick double chest, broken and rebuilt quickly", async () => {
     check("halves: first 0, second 1", A?.half === 0 && B?.half === 1, { A: A?.half, B: B?.half });
     const c = container(x, Y, z);
     c.setItem(0, new ItemStack("minecraft:diamond", 64));
-    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
-    c.setItem(27, new ItemStack("minecraft:iron_ingot", 10)); // B's half, timer running
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    c.setItem(27, new ItemStack("minecraft:gold_ingot", 10)); // B's half, timer running (same type as slot 0: a wrong 54→27 shift would re-prank slot 0)
     await sleep(25);
     sim.setItem(new ItemStack("minecraft:diamond_axe", 1), 1, true);
     clearItemsNear(x + 1, Y, z, 3);
@@ -561,8 +626,8 @@ test("quick double chest, broken and rebuilt quickly", async () => {
     check("A still the first half", PC.registry.get(key(x, Y, z))?.half === 0);
     c2.setItem(30, new ItemStack("minecraft:diamond", 1)); // new item in the new half
     await sleep(TEST_DELAY + 50);
-    check("A's settled iron not downgraded again", slotInfo(c2, 0)?.id === "minecraft:iron_ingot", slotInfo(c2, 0));
-    check("new item in the rebuilt half pranked", slotInfo(c2, 30)?.id === "minecraft:iron_ingot", slotInfo(c2, 30));
+    check("A's settled gold not downgraded again", slotInfo(c2, 0)?.id === "minecraft:gold_ingot", slotInfo(c2, 0));
+    check("new item in the rebuilt half pranked", slotInfo(c2, 30)?.id === "minecraft:gold_ingot", slotInfo(c2, 30));
     cmd(`fill ${x} ${Y} ${z} ${x + 1} ${Y} ${z} air`);
     clearItemsNear(x, Y, z, 5);
 });
@@ -581,12 +646,12 @@ test("two separate double chests side by side", async () => {
     check("two double chests", d1?.size === 54 && d2?.size === 54, { d1: d1?.size, d2: d2?.size });
     check("halves P1=1 P2=0", P1?.half === 1 && P2?.half === 0, { P1: P1?.half, P2: P2?.half });
     d1.setItem(0, new ItemStack("minecraft:diamond", 64));
-    await waitFor(() => slotInfo(d1, 0)?.id === "minecraft:iron_ingot", TEST_DELAY + 60);
-    d1.setItem(0, undefined); // take the downgraded iron out (stays in P1's limbo for 10 s)
+    await waitFor(() => slotInfo(d1, 0)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    d1.setItem(0, undefined); // take the downgraded gold out (stays in P1's limbo for 10 s)
     await sleep(25);
-    d2.setItem(40, new ItemStack("minecraft:iron_ingot", 64)); // NEW iron in the other double chest
+    d2.setItem(40, new ItemStack("minecraft:gold_ingot", 64)); // NEW gold in the other double chest
     await sleep(TEST_DELAY + 50);
-    check("the other double chest pranks its new iron", slotInfo(d2, 40)?.id === "minecraft:copper_ingot", slotInfo(d2, 40));
+    check("the other double chest pranks its new gold", slotInfo(d2, 40)?.id === "minecraft:iron_ingot", slotInfo(d2, 40));
     cmd(`fill ${x} ${Y} ${z} ${x + 3} ${Y} ${z} air`);
     clearItemsNear(x + 1, Y, z, 5);
 });
@@ -696,10 +761,10 @@ async function persistA() {
     c.setItem(0, new ItemStack("minecraft:diamond_ore", 7));
     // make slot 0 downgrade quickly: temporarily short delay
     PC.settings.delay = 20;
-    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:iron_ore", 80);
+    await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ore", 80);
     PC.settings.delay = 12000;
     PC.saveSettings();
-    check("slot 0 downgraded before restart", slotInfo(c, 0)?.id === "minecraft:iron_ore", slotInfo(c, 0));
+    check("slot 0 downgraded before restart", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     c.setItem(1, new ItemStack("minecraft:gold_ingot", 4));
     await sleep(25);
     const st = PC.registry.get(key(x, Y, z));
@@ -730,8 +795,8 @@ async function persistB() {
     PC.saveSettings();
     const c = container(x, Y, z);
     await sleep(40 + 45);
-    check("pending timer fired after restart (gold → dirt)", slotInfo(c, 1)?.id === "minecraft:dirt", slotInfo(c, 1));
-    check("settled item not downgraded again", slotInfo(c, 0)?.id === "minecraft:iron_ore", slotInfo(c, 0));
+    check("pending timer fired after restart (gold → iron)", slotInfo(c, 1)?.id === "minecraft:iron_ingot", slotInfo(c, 1));
+    check("settled item not downgraded again", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     PC.settings.delay = 1000;
     PC.saveSettings();
     out({ done: true, phase: "B", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
@@ -743,7 +808,7 @@ async function smoke() {
     currentTest = "smoke";
     await setupWorld();
     const t = PC.downgrades();
-    info("downgrade table", { size: t.size, iron_sword: t.get("minecraft:iron_sword"), iron_helmet: t.get("minecraft:iron_helmet") });
+    info("downgrade table", { size: t.size, iron_sword: t.get("minecraft:iron_sword"), iron_helmet: t.get("minecraft:iron_helmet"), skipped: PC.downgradeSkipped() });
     check("table populated", t.size >= 40, t.size);
     const x = 8, z = 28;
     block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
@@ -753,7 +818,7 @@ async function smoke() {
     c.setItem(0, new ItemStack("minecraft:diamond_ore", 2));
     c.setItem(1, new ItemStack("minecraft:iron_sword", 1));
     await sleep(TEST_DELAY + 45);
-    check("diamond_ore → iron_ore", slotInfo(c, 0)?.id === "minecraft:iron_ore", slotInfo(c, 0));
+    check("diamond_ore → gold_ore", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     info("iron_sword became", slotInfo(c, 1));
     check("iron_sword downgraded to the next existing tier", slotInfo(c, 1)?.id === t.get("minecraft:iron_sword"), slotInfo(c, 1));
     cmd(`setblock ${x} ${Y} ${z} air`);

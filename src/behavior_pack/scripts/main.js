@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.3.1
+// Prank Chest — main.js  v0.3.2
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -9,7 +9,7 @@
 //    before-events and marks the chest that appears there in the same tick.
 //  * Downgrade: every loaded prank chest is reconciled once per POLL ticks against its
 //    recorded slot state (see prank_logic.js). Downgradable items get a deadline; when it
-//    passes the stack becomes the next-lower tier — once per placement.
+//    passes the stack becomes the next-lower tier (downgrades.js) — once per placement.
 //  * Breaking / explosions: vanilla (contents, tool durability, creative all unchanged).
 //    The single `minecraft:chest` item vanilla drops is swapped for a prank chest item.
 //  * Persistence: one world dynamic property per prank chest.
@@ -18,8 +18,9 @@
 
 import { world, system, ItemStack, GameMode } from "@minecraft/server";
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState } from "./prank_logic.js";
+import { buildTable, schemeSignature } from "./downgrades.js";
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
@@ -37,7 +38,6 @@ const PRANK_ITEM = "prankchest:prank_chest";
 const CHEST = "minecraft:chest";
 const MOVING_BLOCK = "minecraft:moving_block";
 const ITEM_ENTITY = "minecraft:item";
-const DIRT = "minecraft:dirt";
 const LOG = "[PrankChest]";
 
 // Dynamic-property ids (the engine already scopes them to this behavior pack).
@@ -45,37 +45,13 @@ const PROP_CHEST_PREFIX = "prankchest:chest|"; // + key → serialized slot stat
 const PROP_SETTINGS = "prankchest:settings";   // JSON { delay, debug }
 const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
 
-// ── Downgrade tables ───────────────────────────────────────────────────────────
-const ORE_DOWNGRADES = {
-    "minecraft:ancient_debris":        "minecraft:diamond_ore",
-    "minecraft:diamond_ore":           "minecraft:iron_ore",
-    "minecraft:iron_ore":              "minecraft:copper_ore",
-    "minecraft:copper_ore":            "minecraft:gold_ore",
-    "minecraft:gold_ore":              DIRT,
-    "minecraft:nether_gold_ore":       DIRT,
-    "minecraft:deepslate_diamond_ore": "minecraft:deepslate_iron_ore",
-    "minecraft:deepslate_iron_ore":    "minecraft:deepslate_copper_ore",
-    "minecraft:deepslate_copper_ore":  "minecraft:deepslate_gold_ore",
-    "minecraft:deepslate_gold_ore":    DIRT,
-};
-
-const INGOT_DOWNGRADES = {
-    "minecraft:netherite_ingot": "minecraft:diamond",
-    "minecraft:diamond":         "minecraft:iron_ingot",
-    "minecraft:iron_ingot":      "minecraft:copper_ingot",
-    "minecraft:copper_ingot":    "minecraft:gold_ingot",
-    "minecraft:gold_ingot":      DIRT,
-};
-
-// Tier chains from DESIGN.md. Copper tools/armor exist since Bedrock 1.21.11x; tiers
-// whose items don't exist in the running game are skipped (iron → wooden / leather).
-const TOOL_TYPES  = ["sword", "pickaxe", "axe", "shovel", "hoe"];
-const ARMOR_TYPES = ["helmet", "chestplate", "leggings", "boots"];
-const TOOL_TIERS  = ["netherite", "diamond", "iron", "copper", "wooden", "golden"];
-const ARMOR_TIERS = ["netherite", "diamond", "iron", "copper", "leather", "golden"];
-
+// ── Downgrade table (scheme in downgrades.js) ──────────────────────────────────
 /** @type {Map<string, string>} typeId → downgraded typeId */
 let DOWNGRADES = new Map();
+/** @type {string[]} item ids of the scheme that don't exist in this game version */
+let SKIPPED = [];
+/** Signature of the downgradable set, stored with each chest (see prank_logic.js `d`). */
+let SCHEME = "";
 
 function itemExists(typeId) {
     try {
@@ -87,25 +63,11 @@ function itemExists(typeId) {
 }
 
 function buildDowngrades() {
-    const table = new Map();
-    const skipped = [];
-    const add = (from, to) => {
-        if (itemExists(from) && itemExists(to)) table.set(from, to);
-        else skipped.push(`${from}→${to}`);
-    };
-    for (const [from, to] of Object.entries(ORE_DOWNGRADES)) add(from, to);
-    for (const [from, to] of Object.entries(INGOT_DOWNGRADES)) add(from, to);
-    const addChain = (tiers, types) => {
-        for (const type of types) {
-            const ids = tiers.map((t) => `minecraft:${t}_${type}`).filter(itemExists);
-            for (let i = 0; i < ids.length; i++) add(ids[i], ids[i + 1] ?? DIRT);
-        }
-    };
-    addChain(TOOL_TIERS, TOOL_TYPES);
-    addChain(ARMOR_TIERS, ARMOR_TYPES);
+    const { table, skipped } = buildTable(itemExists);
     DOWNGRADES = table;
-    if (skipped.length) console.warn(`${LOG} Skipped unknown downgrade entries: ${skipped.join(", ")}`);
-    debug(`Downgrade table: ${table.size} entries (copper tier: ${table.get("minecraft:iron_sword") === "minecraft:copper_sword"})`);
+    SKIPPED = skipped;
+    SCHEME = schemeSignature(table);
+    debug(`Downgrade table: ${table.size} entries; not in this game version: ${skipped.join(", ") || "none"}`);
 }
 
 const isDowngradable = (typeId) => DOWNGRADES.has(typeId);
@@ -170,8 +132,12 @@ function parseKey(key) {
     return { dimId, x, y, z };
 }
 
-/** @returns {ChestState | undefined} */
-function newChestState(key, slotState = emptyState()) {
+/**
+ * @param slotState saved state; a brand-new chest starts with the current scheme so the
+ *   items stored in it before the first poll are pranked normally
+ * @returns {ChestState | undefined}
+ */
+function newChestState(key, slotState = { ...emptyState(), d: SCHEME }) {
     const p = parseKey(key);
     if (!p) return undefined;
     // Spread the chests over the poll interval so they are not all scanned in one tick.
@@ -658,7 +624,8 @@ world.afterEvents.pistonActivate.subscribe((ev) => {
 
 // ── Downgrade ──────────────────────────────────────────────────────────────────
 function makeDowngraded(item, targetId) {
-    const out = new ItemStack(targetId, item.amount);
+    const out = new ItemStack(targetId, 1);
+    out.amount = Math.min(item.amount, out.maxAmount);
     try {
         if (item.nameTag) out.nameTag = item.nameTag;
     } catch { /* ignore */ }
@@ -678,13 +645,16 @@ function makeDowngraded(item, targetId) {
             }
         }
     } catch { /* ignore */ }
-    // Keep the same wear ratio.
+    // Keep the same wear ratio, but never more uses left than the original had
+    // (a fresh golden pickaxe, 32 uses, becomes a wooden one with 32 uses left, not 59).
     try {
         const src = /** @type {any} */ (item.getComponent("minecraft:durability"));
         const dst = /** @type {any} */ (out.getComponent("minecraft:durability"));
-        if (src && dst && src.maxDurability > 0 && src.damage > 0) {
-            const ratio = src.damage / src.maxDurability;
-            dst.damage = Math.min(dst.maxDurability - 1, Math.round(ratio * dst.maxDurability));
+        if (src && dst && src.maxDurability > 0) {
+            const byRatio = Math.round((src.damage / src.maxDurability) * dst.maxDurability);
+            const usesLeft = src.maxDurability - src.damage;
+            const damage = Math.max(byRatio, dst.maxDurability - usesLeft);
+            if (damage > 0) dst.damage = Math.min(dst.maxDurability - 1, damage);
         }
     } catch { /* ignore */ }
     return out;
@@ -694,6 +664,7 @@ function logicOptions(st, container, sizeShift) {
     return {
         delay: settings.delay,
         sizeShift,
+        scheme: SCHEME,
         isDowngradable,
         fingerprint,
         downgrade: (slot, item) => {
@@ -799,6 +770,7 @@ function adoptState(st, from) {
     st.limbo = c.limbo;
     st.sz = c.sz;
     st.seen = c.seen;
+    st.d = c.d;
     st.dirty = true;
 }
 
@@ -926,6 +898,8 @@ export const __internals = {
     registry, settings, stats, pendingDrops, init, saveSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
     downgrades: () => DOWNGRADES,
+    downgradeSkipped: () => SKIPPED,
+    scheme: () => SCHEME,
     makeKey,
     PRANK_ITEM,
     SETTLED,

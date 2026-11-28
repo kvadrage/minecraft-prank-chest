@@ -3,7 +3,7 @@
 A Minecraft Bedrock Edition addon that adds a chest which looks and works exactly like a
 normal chest — because it **is** a normal chest — but quietly downgrades what you store in it.
 
-Put diamonds in, come back a minute later, find iron. 😈
+Put diamonds in, come back a minute later, find gold. Put the gold back — it turns into iron. 😈
 
 ## Features
 
@@ -15,13 +15,32 @@ Put diamonds in, come back a minute later, find iron. 😈
   put in (default 1000 ticks = 50 s = one in-game hour). Name, lore, compatible
   enchantments and wear are kept — a *Sharpness V* netherite sword becomes a *Sharpness V*
   diamond sword.
-- **Chains** — ores (incl. deepslate), ingots/gems, tools and armor:
-  - ores: ancient debris → diamond ore → iron ore → copper ore → gold ore → dirt
-  - ingots: netherite → diamond → iron → copper → gold → dirt
-  - tools: netherite → diamond → iron → copper → wooden → golden → dirt
-  - armor: netherite → diamond → iron → copper → leather → golden → dirt
-  (copper tools/armor only on game versions that have them; otherwise that tier is skipped)
-- Everything else is left alone.
+- **Logical chains.** Every step is worse in both value and usefulness (so the chest can
+  never be used to turn copper into gold), an item stays the same kind, and the bottom of
+  each ladder is junk of that kind:
+  - ingots: netherite → diamond → gold → iron → copper → brick (netherite scrap → diamond)
+  - ores: ancient debris → diamond → gold → iron → copper → coal ore → stone
+    (deepslate ores the same, ending in deepslate; nether gold ore → nether quartz ore → netherrack)
+  - raw ores: raw gold → raw iron → raw copper; their blocks the same
+  - storage blocks: netherite → diamond → gold → iron → copper → bricks; nuggets: gold → iron → copper
+  - emerald → lapis lazuli (also ore, deepslate ore, block)
+  - tools and weapons (sword, pickaxe, axe, shovel, hoe, spear): netherite → diamond → iron →
+    copper → stone → wooden → stick
+  - armor: netherite → diamond → iron → chainmail → copper → leather → leather (the item);
+    helmets skip chainmail (an iron and a chainmail helmet are identical)
+  - horse armor: netherite → diamond → golden → iron → copper → leather → leather
+  - the gilding peels off: golden tools → wooden (golden sword and spear → stick, since a
+    wooden one would hit as hard and last longer), golden armor → leather,
+    enchanted golden apple → golden apple → apple, golden carrot → carrot,
+    glistering melon slice → melon slice
+  (tiers whose items don't exist in your game version are skipped; gear never comes out
+  with more uses left than it had; no step makes an item worth more in villager trades —
+  e.g. raw copper is not turned into clay, which stone masons buy)
+- Everything else is left alone — coal, redstone, lapis, quartz, unique items (elytra,
+  totem, trident, mace, bows, shield, books), other food, potions, blocks.
+- Updating the addon (or the game) never pranks what is already in a chest: items that
+  only become downgradable with the new version are left alone; things stored afterwards
+  are pranked.
 - Breaking a prank chest drops a prank chest item (not a normal chest) plus the contents.
   Explosions too. Pistons can push it and it stays a prank chest.
 - Placing a prank chest next to a normal chest makes the whole double chest a prank chest,
@@ -38,12 +57,12 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-1. Build: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.3.1.mcaddon` (or grab it from a release).
+1. Build: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.3.2.mcaddon` (or grab it from a release).
 2. Open the `.mcaddon` file — Minecraft imports it.
 3. In the world settings, enable the **Prank Chest** behavior pack (its resource pack comes
    with it). No experiments needed.
 
-Requires Bedrock **1.21.50** or newer. Upgrading from v0.2/v0.3.0: both packs replace
+Requires Bedrock **1.21.50** or newer. Upgrading from v0.2/v0.3.x: both packs replace
 themselves (same ids, newer version).
 
 ### Try it from a phone or tablet
@@ -70,9 +89,10 @@ src/behavior_pack/        the addon
   items/prank_chest.json  custom item: places a vanilla chest via minecraft:block_placer
   recipes/                crafting recipe
   scripts/main.js         events, registry, downgrade, drops, pistons
+  scripts/downgrades.js   the downgrade scheme (pure JS)
   scripts/prank_logic.js  slot/timer state machine (pure JS)
 src/resource_pack/        item names only (P-Chest / P-сундук) — no textures
-tests/unit/               Node unit tests for prank_logic.js       → npm test
+tests/unit/               Node unit tests (timer logic, scheme)     → npm test
 tests/e2e/                Bedrock Dedicated Server + simulated players in Docker → npm run e2e
 tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run build
 ```

@@ -1,4 +1,4 @@
-# QUESTIONS — status for v0.3.1
+# QUESTIONS — status for v0.3.2
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
@@ -38,9 +38,10 @@ Please check these once in game before merging to `main`:
    (`random.click`, volume 0.35, pitch 1.6; set `playSoundOnDowngrade: false` in
    `scripts/main.js` to turn it off).
 
-## Design questions for you
+## Design questions — answered
 
-- **Copper → gold is an upgrade.** The chains from DESIGN.md turn copper ingots/ore into
-  gold, and wooden tools / leather armor into golden ones. Gold is worth more than copper,
-  so once players know, a prank chest is a free copper→gold converter. Keep it as designed,
-  or end those chains in dirt / skip gold?
+- **Copper → gold was an upgrade** (a free copper→gold converter). Decided by you
+  (2026-11-27): gold must be downgraded, with a logical scheme for everything. v0.3.2 ranks
+  resources by rarity (diamond → gold → iron → copper → brick) and gear by quality (golden
+  gear is never a target), keeps the item's kind and ends every ladder in junk of the same
+  kind instead of dirt. See `docs/DESIGN.md` → Downgrade Chains.
