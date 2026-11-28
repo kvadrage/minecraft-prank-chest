@@ -49,6 +49,9 @@ src/resource_pack/
 tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build)
+store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown), summary.txt, changelog,
+                                  CHECKLIST-ru.md (form values), screenshots-todo.md, images/ (rendered from src/*.html
+                                  with headless Chrome; avatar 400×400, banner titled "MCPEDL" 720×340)
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 1.16.0 typings
 ```

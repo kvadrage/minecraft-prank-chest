@@ -17,7 +17,8 @@ in on the joke — or keep a backup.
   vanish** — elytra, totems, tridents, enchanted and written books, maps, music discs,
   potions, food, bundles *with everything inside them*. Most blocks become grass blocks
   (a dragon egg or a beacon too). Nothing comes back.
-- Hoppers or farms that unload into a prank chest lose everything they deliver.
+- Hoppers or farms that unload into a prank chest get everything they deliver downgraded —
+  most farm output (crops, mob drops) simply vanishes.
 - A placed prank chest can't be told apart from a normal chest — not even by you. Mark
   yours (a sign, a hidden note) if it stands next to real chests.
 - Placing a prank chest next to a normal chest makes the whole double chest a prank chest
@@ -95,8 +96,8 @@ Download `PrankChest-v0.4.0.mcaddon` from the
 - **Windows, Android, iPhone/iPad, ChromeOS:** open the `.mcaddon` file — Minecraft imports
   it. Then *World settings → Behavior packs → Prank Chest → Activate* (its resource pack
   comes with it). Best in a new world or a copy: achievements get switched off.
-- **Xbox, PlayStation, Switch:** consoles can't import add-on files. Join a world hosted on a
-  PC/phone/tablet that has the add-on, or a Realm (below) — the packs download automatically.
+- **Xbox, PlayStation, Switch:** the simplest way is to join a world hosted on a PC/phone/tablet
+  that has the add-on, or a Realm (below) — the packs download automatically.
 - **Realms:** activate the add-on in a local world, back up the Realm, then
   *Realm settings → Replace World* with that local world.
 - **Dedicated server (BDS):** copy `PrankChest_BP` to `development_behavior_packs/` (or
@@ -146,6 +147,7 @@ src/resource_pack/        item names only (P-Chest / P-сундук) — no text
 tests/unit/               Node unit tests (timer logic, scheme)     → npm test
 tests/e2e/                Bedrock Dedicated Server + simulated players in Docker → npm run e2e
 tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run build
+store/curseforge/         store page texts, images and the upload checklist
 ```
 
 `npm install` once for the type definitions, then `npm run typecheck`.
@@ -169,8 +171,8 @@ Contact: kvadrage@gmail.com — bugs and ideas welcome in
 **Prank Chest (P-сундук)** — сундук, который выглядит и работает как обычный, но всё, что в
 него кладут, примерно через минуту портится: алмазы → золото, железный меч → медный, камень →
 бревно, прочие блоки → трава, а **большинство предметов исчезает навсегда** (элитры, тотемы,
-книги, еда, мешочки вместе с содержимым). Шалкеры, яйца призыва и вёдра с живностью не
-трогаются. В мире с аддоном **достижения отключаются навсегда**. Ставьте его там, где все в
+книги, еда, мешки вместе с содержимым). Шалкеровые ящики, яйца призыва и вёдра с живностью
+не трогаются. В мире с аддоном **достижения отключаются навсегда**. Ставьте его там, где все в
 курсе шутки, или сделайте копию мира. Установка: откройте `.mcaddon`, включите пак в
 настройках мира; на консолях — через Realm или мир друга. Не является официальным продуктом
 Minecraft и не связан с Mojang или Microsoft. Связь: kvadrage@gmail.com

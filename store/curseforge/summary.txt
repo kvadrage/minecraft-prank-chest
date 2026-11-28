@@ -1,0 +1,1 @@
+Adds a craftable look-alike chest that downgrades or deletes whatever is stored in it about 50 seconds later — diamonds become gold.
