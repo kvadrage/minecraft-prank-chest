@@ -72,8 +72,13 @@ LOAD_ERRORS=$(since "$S" | grep -E "\[(ERROR)\]|\]\[error\]|-error|Error" | grep
 run_event() { # <scriptevent id> <done-regex> <timeout>
   local s
   s=$(( $(log_lines) + 1 ))
-  ./bds-cmd.sh "scriptevent $1"
-  wait_for "$s" "Script event $1 has been sent" 30 || { ./bds-cmd.sh "scriptevent $1"; }
+  # console input is occasionally dropped right after a (re)start — resend until acknowledged
+  local sent=0
+  for attempt in 1 2 3 4 5 6; do
+    ./bds-cmd.sh "scriptevent $1"
+    if wait_for "$s" "Script event $1 has been sent" 10 2>/dev/null; then sent=1; break; fi
+  done
+  [[ $sent == 1 ]] || { echo "server never acknowledged scriptevent $1" >&2; return 1; }
   wait_for "$s" "$2" "$3"
   since "$s" >> "$LOG_OUT"
 }

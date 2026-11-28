@@ -1,6 +1,9 @@
-# QUESTIONS — status for v0.3.0
+# QUESTIONS — status for v0.3.1
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
+
+Decided by you (2026-11-27): the prank chest stays in the creative inventory; it is named
+**P-Chest** / **P-сундук**; it must look exactly like a vanilla chest everywhere.
 
 The eight v0.2 open questions, with what the end-to-end tests showed:
 
@@ -24,11 +27,12 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 Please check these once in game before merging to `main`:
 
-1. **Item icon** — the prank chest item in the hotbar/inventory should look exactly like a
-   vanilla chest (3D). It has no `minecraft:icon` on purpose, so `block_placer` gives it the
-   chest's own look. If it shows up blank or as a purple/black square, tell me — fallback
-   is a custom icon texture.
-2. **Item name** — should read "Chest" (or "Сундук" in Russian), same as the vanilla chest.
+1. **Look** — in the inventory, hotbar, hand and when dropped the item should look exactly
+   like a vanilla chest (3D). It has no `minecraft:icon` on purpose, so `block_placer` gives
+   it the chest's own rendering. If it shows up blank or purple/black, tell me.
+2. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If you see
+   `prankchest.item.prank_chest` instead, the resource pack wasn't applied.
+   (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)
 3. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
 4. **Sound** — the quiet click when something gets downgraded is subtle enough
    (`random.click`, volume 0.35, pitch 1.6; set `playSoundOnDowngrade: false` in
@@ -40,5 +44,3 @@ Please check these once in game before merging to `main`:
   gold, and wooden tools / leather armor into golden ones. Gold is worth more than copper,
   so once players know, a prank chest is a free copper→gold converter. Keep it as designed,
   or end those chains in dirt / skip gold?
-- **Creative inventory & recipe book** show a second "Chest". Hide the prank chest from
-  the creative inventory (it would then only be available by crafting or `/give`)?

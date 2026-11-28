@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.3.0
+// Prank Chest — main.js  v0.3.1
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -19,7 +19,7 @@
 import { world, system, ItemStack, GameMode } from "@minecraft/server";
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState } from "./prank_logic.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {

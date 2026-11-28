@@ -13,7 +13,7 @@
                 "block": "minecraft:chest"
             },
             "minecraft:display_name": {
-                "value": "tile.chest.name"
+                "value": "prankchest.item.prank_chest"
             },
             "minecraft:max_stack_size": 64
         }

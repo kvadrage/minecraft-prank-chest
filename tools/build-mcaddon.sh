@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build dist/PrankChest-v<version>.mcaddon from src/behavior_pack.
+# Build dist/PrankChest-v<version>.mcaddon from src/behavior_pack + src/resource_pack.
 # Double-click the result (or open it with Minecraft) to import the addon.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,8 @@ mkdir -p dist
 rm -f "$OUT"
 TMP=$(mktemp -d)
 cp -R src/behavior_pack "$TMP/PrankChest_BP"
+cp -R src/resource_pack "$TMP/PrankChest_RP"
 find "$TMP" -name '.DS_Store' -delete
-(cd "$TMP" && zip -qr -X "$OLDPWD/$OUT" PrankChest_BP)
+(cd "$TMP" && zip -qr -X "$OLDPWD/$OUT" PrankChest_BP PrankChest_RP)
 rm -rf "$TMP"
 echo "$OUT"

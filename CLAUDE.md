@@ -6,7 +6,7 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.3.0** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
+**v0.3.1** on branch `feat/v0.2-vanilla-chest` (not yet merged to main).
 v0.1.1 is on `main`. v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
 Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few things only a real client can confirm).
 
@@ -22,20 +22,26 @@ Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few thi
   and the user's game (1.26.13) only supports stable up to 2.6.0.
 - Target: Bedrock 1.21.50+ (`min_engine_version` 1.21.50, item `format_version` 1.21.50).
   Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1 and 1.26.66.1; load + smoke test on 1.21.50.10.
-- **Behavior pack only** — there is no resource pack any more (nothing client-side is needed).
+- Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
+  the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
+  so importing v0.3.1 replaces the old texture-overriding pack.
 
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.3.0, uuid e39612b7… (keep the uuid: world data is tied to it)
+  manifest.json                 ← v0.3.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png
-  items/prank_chest.json        ← custom item: block_placer → minecraft:chest, display_name tile.chest.name
+  items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
   scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
+src/resource_pack/
+  manifest.json                 ← v0.3.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
 tests/unit/                     ← node:test unit tests for prank_logic.js   (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
-tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon (npm run build)
+tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build)
+tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 1.16.0 typings
 ```
 
@@ -120,6 +126,13 @@ Copper tools/armor exist since Bedrock 1.21.11x; tiers whose items don't exist i
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x.
 - Simulated players only work in a pack that imports `@minecraft/server-gametest` (hence the test build).
 
+## Playtest from another device
+`tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
+(mounted live from `src/`), creative flat world, cheats, everyone operator, online-mode on, `texturepack-required`.
+BDS ≥ 1.26.5x only accepts the **NetherNet** transport (HTTP signaling on TCP 19132 + UDP); behind Docker's NAT
+`server-udp-ports=<host LAN IP>:19132:19132` is required, and both 19132/tcp and 19132/udp are published.
+RakNet is rejected by current clients. Clients: Play → Servers → Add Server → host IP, port 19132.
+
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization).
 - `tests/e2e/run.sh` (Docker) — 113 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
@@ -129,10 +142,11 @@ Things a headless server cannot check (icon look, crafting UI, sounds) are liste
 
 ## Deleted (do not re-add)
 - v0.1 entity/custom-block files (`blocks/`, `entities/`, `loot_tables/`, RP entity/animation/model/render files)
-- `src/resource_pack/` entirely (v0.3): it overrode the vanilla chest textures for every chest and is not needed
-- BP `texts/` (item name comes from the vanilla `tile.chest.name` key, so it is localised like a real chest)
+- RP textures/`item_texture.json` (v0.2): they overrode the vanilla chest textures for every chest. The RP is back in
+  v0.3.1 for names only — never put textures or a `minecraft:icon` in it
+- BP `texts/` (item names live in the RP)
 
 ## Migration (v0.2 → v0.3)
 Same BP uuid, version bumped → re-import replaces it; the v0.2 registry is migrated automatically.
-Remove the old "Prank Chest Resources" resource pack from the world (no longer used).
+The RP keeps the old "Prank Chest Resources" uuid, so re-importing replaces it (now names only).
 v0.1.x → v0.3: `/kill @e[type=prankchest:prank_chest]` first (old entity chests).

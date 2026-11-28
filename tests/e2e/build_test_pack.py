@@ -47,7 +47,7 @@ manifest["header"]["name"] = manifest["header"]["name"] + " (E2E TEST BUILD)"
 for module in manifest["modules"]:
     if module["type"] == "script":
         module["entry"] = "scripts/e2e_entry.js"
-deps = manifest["dependencies"]
+deps = manifest["dependencies"] = [d for d in manifest["dependencies"] if "uuid" not in d]  # RP not needed headless
 if server_version:
     for d in deps:
         if d.get("module_name") == "@minecraft/server":
