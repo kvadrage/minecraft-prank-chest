@@ -66,7 +66,9 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-1. Build: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon` (or grab it from a release).
+1. Download `PrankChest-v0.4.0.mcaddon` from the
+   [v0.4.0-beta release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0-beta),
+   or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon`.
 2. Open the `.mcaddon` file — Minecraft imports it.
 3. In the world settings, enable the **Prank Chest** behavior pack (its resource pack comes
    with it). No experiments needed.

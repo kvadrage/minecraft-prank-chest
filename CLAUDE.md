@@ -6,15 +6,18 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.4.0** on branch `feat/v0.4-transform-rules` (branched from `feat/v0.2-vanilla-chest` = v0.3.3; neither merged).
-v0.1.1 is on `main`. v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why). v0.4 notes: `docs/v0.4.0-RN.md`.
-Merge to `main` after the user's in-game check (`QUESTIONS.md` lists the few things only a real client can confirm).
+**v0.4.0 beta** — the first working version: merged into `main` and released as tag `v0.4.0-beta`
+(GitHub pre-release with `PrankChest-v0.4.0.mcaddon`) on 2026-11-28, at the user's request before the remaining
+in-game checks (`QUESTIONS.md`). v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
+Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
+New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
 
 ## Git workflow
 - **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
 - **Never commit directly to `main`**
 - Merge to `main` only after in-game testing passes
 - Keep commits atomic with clear messages
+- Sign off every commit (`git commit -s`); releases are GitHub releases with the built `.mcaddon` attached
 
 ## Tech stack
 - `@minecraft/server` **stable 1.16.0** (not beta). Do NOT move to 2.x casually:
