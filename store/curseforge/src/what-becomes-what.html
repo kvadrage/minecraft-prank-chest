@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body { padding: 44px 60px; }
+h1 { font-size: 50px; }
+.cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; margin-top: 28px; }
+.col { padding: 22px 24px; }
+h2 { font-size: 23px; color: #f2c14e; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
+.row { font-size: 19px; margin: 9px 0; line-height: 1.5; }
+.row .chip { font-size: 16px; padding: 3px 9px; border-radius: 6px; }
+.arrow { padding: 0 5px; }
+.never { margin-top: 16px; font-size: 19px; }
+</style></head><body>
+<h1>What becomes <span class="gold">what</span></h1>
+<div class="cols">
+  <div class="col card">
+    <h2>Ladders — one step per placement</h2>
+    <div class="row"><span class="chip">netherite</span><span class="arrow">→</span><span class="chip">diamond <i>or</i> gold</span> <span class="muted">(at random)</span></div>
+    <div class="row"><span class="chip">diamond</span><span class="arrow">→</span><span class="chip">gold</span><span class="arrow">→</span><span class="chip">iron</span><span class="arrow">→</span><span class="chip">copper</span><span class="arrow">→</span><span class="chip">brick</span></div>
+    <div class="row"><span class="chip">diamond ore</span><span class="arrow">→</span><span class="chip">gold ore</span><span class="arrow">→</span><span class="chip">…</span><span class="arrow">→</span><span class="chip">coal ore</span><span class="arrow">→</span><span class="chip">stone</span></div>
+    <div class="row"><span class="chip">iron sword</span><span class="arrow">→</span><span class="chip">copper</span><span class="arrow">→</span><span class="chip">stone</span><span class="arrow">→</span><span class="chip">wooden</span><span class="arrow">→</span><span class="chip">stick</span></div>
+    <div class="row"><span class="chip">iron chestplate</span><span class="arrow">→</span><span class="chip">chainmail</span><span class="arrow">→</span><span class="chip">copper</span><span class="arrow">→</span><span class="chip">leather</span></div>
+    <div class="row"><span class="chip">golden apple</span><span class="arrow">→</span><span class="chip">apple</span> <span class="muted">— the gold peels off</span></div>
+  </div>
+  <div class="col card">
+    <h2>Everything else</h2>
+    <div class="row"><span class="chip">stone blocks</span><span class="arrow">→</span><span class="chip">a random log</span></div>
+    <div class="row"><span class="chip">logs, planks</span><span class="arrow">→</span><span class="chip">a random dirt</span></div>
+    <div class="row"><span class="chip">empty / water bucket</span><span class="arrow">→</span><span class="chip">stick</span></div>
+    <div class="row"><span class="chip">any other block</span><span class="arrow">→</span><span class="chip">grass block</span></div>
+    <div class="row"><span class="chip">any other item</span><span class="arrow">→</span><span class="chip red">gone</span></div>
+    <h2 style="margin-top:22px">Never touched</h2>
+    <div class="never">shulker boxes <span class="muted">(+ contents)</span> · spawn eggs · buckets with a creature</div>
+  </div>
+</div>
+<div class="footer">Illustration, not a game screenshot · Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</div>
+</body></html>

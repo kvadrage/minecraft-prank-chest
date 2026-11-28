@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body { padding: 56px 70px; }
+h1 { font-size: 58px; }
+.steps { display: flex; align-items: stretch; gap: 22px; margin-top: 46px; }
+.step { flex: 1; padding: 28px 26px; }
+.num { font-size: 22px; font-weight: 800; color: #f2c14e; }
+.big { font-size: 34px; font-weight: 800; margin-top: 10px; line-height: 1.15; }
+.small { font-size: 21px; margin-top: 12px; line-height: 1.35; color: #cfdcd8; }
+.join { align-self: center; font-size: 46px; color: #f2c14e; font-weight: 900; }
+.rules { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; font-size: 25px; }
+.rules div::before { content: "▸ "; color: #f2c14e; }
+</style></head><body>
+<h1>How it <span class="gold">works</span></h1>
+<div class="steps">
+  <div class="step card"><div class="num">1</div><div class="big">Put items in</div><div class="small">It's a real chest: opens, sounds and pairs like any other.</div></div>
+  <div class="join">→</div>
+  <div class="step card"><div class="num">2</div><div class="big">≈ 1 minute</div><div class="small">1000 ticks by default.<br>Admins can change it.</div></div>
+  <div class="join">→</div>
+  <div class="step card"><div class="num">3</div><div class="big">They get <span class="red">worse</span></div><div class="small">Diamonds → gold, iron sword → copper sword …</div></div>
+</div>
+<div class="rules">
+  <div>Left lying there: <b>nothing more happens</b></div>
+  <div>Taken out and put back: <b class="red">worse again</b></div>
+  <div>Moved inside the chest: <b>doesn't count</b></div>
+  <div>Added to a stack: <b>only the new ones</b></div>
+</div>
+<div class="footer">Illustration, not a game screenshot · Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</div>
+</body></html>

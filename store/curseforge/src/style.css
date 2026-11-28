@@ -1,0 +1,26 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; }
+body {
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  color: #f4f1ea;
+  background: radial-gradient(ellipse at 30% 20%, #245656 0%, #183e3f 45%, #0f2829 100%);
+  overflow: hidden;
+  position: relative;
+}
+.pixel { font-family: "Menlo", "Courier New", monospace; letter-spacing: 0.02em; }
+h1 { font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
+.gold { color: #f2c14e; }
+.red { color: #ff6b6b; }
+.muted { color: #b9c9c4; }
+.chip {
+  display: inline-block; padding: 6px 14px; border-radius: 8px; font-weight: 700;
+  background: rgba(0,0,0,0.28); border: 2px solid rgba(255,255,255,0.14); white-space: nowrap;
+}
+.arrow { color: #f2c14e; font-weight: 900; padding: 0 10px; }
+.footer {
+  position: absolute; left: 0; right: 0; bottom: 14px; text-align: center;
+  font-size: 15px; color: #8fa8a2;
+}
+.card {
+  background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.10); border-radius: 18px;
+}
