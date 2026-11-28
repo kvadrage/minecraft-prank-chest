@@ -80,7 +80,8 @@ Need cheats / operator:
 |---|---|
 | `/scriptevent prankchest:delay <ticks>` | Set the downgrade delay (20 ticks = 1 s). Saved in the world. |
 | `/scriptevent prankchest:status` | Number of prank chests, running timers, downgrades so far |
-| `/scriptevent prankchest:debug on` / `off` | Verbose messages in the content log |
+| `/scriptevent prankchest:debug on` / `off` | Verbose messages in the content log (incl. every placement) |
+| `/scriptevent prankchest:scan [radius]` | Lists the chests around you (default radius 8) and marks prank chests `PRANK` |
 
 ## Development
 

@@ -23,18 +23,25 @@ container in the same order, and the half placed **first** owns slots 0–26;
 `system.currentTick` continues across server restarts; pistons can push chests
 (piston `facing_direction` 2→+z, 3→−z, 4→+x, 5→−x).
 
+## Confirmed with a real client (iPad, Minecraft 1.26.66, LAN play server, 2026-11-28)
+
+- **Look** — the item looks like a vanilla chest in the inventory and hand; placing and
+  opening work like a vanilla chest.
+- **The prank itself** — placement is recognised (`itemUseOn` + `playerInteractWithBlock`
+  fire in the same tick as `playerPlaceBlock`), and after 50 s diamonds ×64 → gold ingots,
+  raw gold → raw iron, iron sword → copper sword.
+- Note: the vanilla **Trapped Chest** is called «Сундук-ловушка» in Russian — it is not the
+  prank chest. The prank chest is «P-сундук» and looks like a *normal* chest.
+
 ## Still needs a real game client (a headless server can't show these)
 
 Please check these once in game before merging to `main`:
 
-1. **Look** — in the inventory, hotbar, hand and when dropped the item should look exactly
-   like a vanilla chest (3D). It has no `minecraft:icon` on purpose, so `block_placer` gives
-   it the chest's own rendering. If it shows up blank or purple/black, tell me.
-2. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If you see
+1. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If you see
    `prankchest.item.prank_chest` instead, the resource pack wasn't applied.
    (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)
-3. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
-4. **Sound** — the quiet click when something gets downgraded is subtle enough
+2. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
+3. **Sound** — the quiet click when something gets downgraded is subtle enough
    (`random.click`, volume 0.35, pitch 1.6; set `playSoundOnDowngrade: false` in
    `scripts/main.js` to turn it off).
 

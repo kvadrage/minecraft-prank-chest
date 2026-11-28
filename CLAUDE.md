@@ -55,7 +55,11 @@ The script marks the chest:
 1. `beforeEvents.itemUseOn` and `beforeEvents.playerInteractWithBlock` (both fire) record, per player,
    `{tick, cells}` — the clicked block and the cell next to the clicked face — when the held item is the prank item.
 2. `afterEvents.playerPlaceBlock` (filtered to `minecraft:chest`): if the chest landed in one of those cells
-   within 1 tick → consume that marker and `registerChest()`. A normal chest placed on a stale prank entry unregisters it.
+   within 1 tick → consume that marker and `registerChest()`. Fallback: the player still holds a prank item
+   (creative / stack left) → register too (`stats.placedByHeldItem`). A normal chest placed on a stale prank entry
+   unregisters it. Verified with a real client (iPad 1.26.66, 2026-11-28): both before-events fire in the same tick
+   as `playerPlaceBlock` (marker found; the fallback was not needed). Real clients repeat `itemUseOn` while the
+   button is held, also when nothing gets placed.
 3. `registerChest()` decides everything immediately — the engine pairs a new chest synchronously (verified:
    the container is already 54 slots inside `playerPlaceBlock`). 54 slots → we were placed second (`half` = 1):
    joined a registered prank chest → adopt its state; joined a normal chest → `baseline(…, 27)` marks the items in
@@ -140,7 +144,11 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 `serialize()` writes `d` before `t` (`stripSeen` needs `t` last).
 
 ### Admin commands (cheats/operator)
-`/scriptevent prankchest:delay <ticks>`, `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`.
+`/scriptevent prankchest:delay <ticks>`, `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
+(debug logs every placement event: tick, cells, held item, marker), `/scriptevent prankchest:scan [radius]` (chests
+around the player, `PRANK` = registered; from the server console it scans around every player).
+Play-server console: `BDS_CONTAINER=prankchest-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0`
+counts a player's items without removing them.
 
 ## Verified facts (BDS 1.26.13.1 E2E, do not re-litigate)
 - Block inventory: `block.getComponent("minecraft:inventory").container` (27 or 54 slots).

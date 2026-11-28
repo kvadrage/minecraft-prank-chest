@@ -339,7 +339,7 @@ const FACE_OFFSETS = {
 
 // Event counters — shown by /scriptevent prankchest:status and used by the tests.
 export const stats = {
-    itemUseOn: 0, interact: 0, placed: 0, broken: 0, exploded: 0,
+    itemUseOn: 0, interact: 0, placed: 0, placedByHeldItem: 0, broken: 0, exploded: 0,
     dropsConverted: 0, downgrades: 0, pistonMoves: 0,
 };
 
@@ -370,17 +370,32 @@ function prunePrankUse() {
     }
 }
 
+/** typeId of the item in the player's selected hotbar slot. */
+function heldTypeId(player) {
+    try {
+        const inv = /** @type {any} */ (player.getComponent("minecraft:inventory"));
+        return inv?.container?.getItem(player.selectedSlotIndex)?.typeId;
+    } catch {
+        return undefined;
+    }
+}
+
+const fmtLoc = (l) => `${l.x},${l.y},${l.z}`;
+
 // Both before-events run synchronously before the engine places the block, so the
-// marker exists before afterEvents.playerPlaceBlock is dispatched (verified in E2E).
+// marker exists before afterEvents.playerPlaceBlock is dispatched (verified in E2E with
+// simulated players).
 world.beforeEvents.itemUseOn.subscribe((ev) => {
     if (ev.itemStack?.typeId !== PRANK_ITEM) return;
     stats.itemUseOn++;
+    if (settings.debug) debug(`itemUseOn tick ${system.currentTick} block ${fmtLoc(ev.block.location)} face ${ev.blockFace}`);
     notePrankUse(ev.source, ev.block, ev.blockFace);
 });
 
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     if (ev.itemStack?.typeId !== PRANK_ITEM) return;
     stats.interact++;
+    if (settings.debug) debug(`playerInteractWithBlock tick ${system.currentTick} block ${fmtLoc(ev.block.location)} face ${ev.blockFace}`);
     notePrankUse(ev.player, ev.block, ev.blockFace);
 });
 
@@ -393,8 +408,16 @@ world.afterEvents.playerPlaceBlock.subscribe(
         const playerId = ev.player?.id;
         const list = playerId === undefined ? undefined : prankUse.get(playerId);
         const i = list ? list.findIndex((u) => system.currentTick - u.tick <= 1 && u.cells.includes(key)) : -1;
-        if (i >= 0) {
-            list.splice(i, 1); // one use → one chest
+        // Fallback: the chest was placed from the hand, so if the player still holds a
+        // prank chest item (creative, or more left in the stack) this was a prank chest.
+        const held = ev.player ? heldTypeId(ev.player) : undefined;
+        if (settings.debug) {
+            debug(`playerPlaceBlock chest ${key} tick ${system.currentTick} held ${held} marker ${i} ` +
+                `uses ${JSON.stringify(list ?? [])}`);
+        }
+        if (i >= 0 || held === PRANK_ITEM) {
+            if (i >= 0) list.splice(i, 1); // one use → one chest
+            else stats.placedByHeldItem++;
             stats.placed++;
             registerChest(block);
             return;
@@ -842,6 +865,7 @@ function tick() {
 //   prankchest:delay <ticks>   set downgrade delay (default 1000)
 //   prankchest:status          show counts
 //   prankchest:debug on|off    verbose content-log output
+//   prankchest:scan [radius]   list the chests around the player (prank or not) and the held item
 function reply(ev, msg) {
     const src = ev.sourceEntity;
     try {
@@ -875,7 +899,33 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         let timers = 0;
         for (const st of registry.values()) for (const e of st.slots.values()) if (e.due !== SETTLED) timers++;
         reply(ev, `v${VERSION}: ${registry.size} prank chest(s), ${timers} active timer(s), delay ${settings.delay} ticks, ` +
-            `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}`);
+            `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
+            `prank item uses ${stats.itemUseOn}/${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item)`);
+    } else if (cmd === "scan") {
+        const r = Math.min(16, Math.max(1, Number.parseInt(arg, 10) || 8));
+        const src = ev.sourceEntity;
+        const players = src && src.typeId === "minecraft:player" ? [src] : world.getAllPlayers();
+        for (const p of players) {
+            const c = p.location;
+            const found = [];
+            for (let dx = -r; dx <= r; dx++) {
+                for (let dy = -3; dy <= 3; dy++) {
+                    for (let dz = -r; dz <= r; dz++) {
+                        let b;
+                        try {
+                            b = p.dimension.getBlock({ x: Math.floor(c.x) + dx, y: Math.floor(c.y) + dy, z: Math.floor(c.z) + dz });
+                        } catch { continue; }
+                        if (!b || !/chest$/.test(b.typeId)) continue;
+                        const cont = getContainer(b);
+                        let stacks = 0;
+                        if (cont) for (let i = 0; i < cont.size; i++) if (cont.getItem(i)) stacks++;
+                        found.push(`${b.typeId.replace("minecraft:", "")} ${fmtLoc(b.location)}${registry.has(blockKey(b)) ? " PRANK" : ""} ` +
+                            `(${cont?.size ?? "?"} slots, ${stacks} stacks)`);
+                    }
+                }
+            }
+            reply(ev, `held ${heldTypeId(p)}; ${found.length} chest(s) within ${r}: ${found.join("; ") || "none"}`);
+        }
     }
 });
 
