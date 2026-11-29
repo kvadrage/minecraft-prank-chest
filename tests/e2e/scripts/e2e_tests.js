@@ -919,6 +919,111 @@ test("probe: double chest slot ownership", async () => {
     }
 });
 
+// ── Double chest across a chunk border: one half's chunk unloads and loads again ──
+// Far from the test area and from every player; each half's chunk (x 1008–1023 | 1024–1039)
+// is kept loaded by its own ticking area, so one of them can be unloaded on purpose.
+const CB = { xa: 1023, xb: 1024, z: 1000 };
+const cbArea = (name, x) => cmd(`tickingarea add ${x} -64 ${CB.z} ${x} -40 ${CB.z} ${name}`);
+async function cbSetup() {
+    cmd("tickingarea remove pc_cb_a");
+    cmd("tickingarea remove pc_cb_b");
+    cbArea("pc_cb_a", CB.xa);
+    cbArea("pc_cb_b", CB.xb);
+    const ok = await waitFor(() => block(CB.xa, Y, CB.z) && block(CB.xb, Y, CB.z), 600, 10);
+    if (!ok) return false;
+    cmd(`fill ${CB.xa} ${Y} ${CB.z} ${CB.xb} ${Y} ${CB.z} air`);
+    // leftovers of an earlier run are unregistered by the poll once it sees the air
+    await waitFor(() => !PC.registry.has(key(CB.xa, Y, CB.z)) && !PC.registry.has(key(CB.xb, Y, CB.z)), 100, 5);
+    return true;
+}
+function cbState(x) {
+    const st = PC.registry.get(key(x, Y, CB.z));
+    return st && { sz: st.sz, half: st.half, slots: [...st.slots.keys()].sort((a, b) => a - b) };
+}
+/** Unloads the chunk of `goneX`, watches the other half, then loads it again. */
+async function cbUnloadAndReload(goneArea, goneX, stayX) {
+    cmd(`tickingarea remove ${goneArea}`);
+    const sizes = [];
+    const unloaded = await waitFor(() => {
+        sizes.push(container(stayX, Y, CB.z)?.size);
+        return !block(goneX, Y, CB.z);
+    }, 600, 5);
+    info("other chunk unloaded", { unloaded: !!unloaded, sizesWhileUnloading: sizes.slice(-6) });
+    const during = [];
+    for (let i = 0; i < 6; i++) {
+        await sleep(20);
+        during.push(container(stayX, Y, CB.z)?.size);
+    }
+    info("size of the loaded half while the other chunk is unloaded", during);
+    info("state while unloaded", cbState(stayX));
+    cbArea(goneArea, goneX);
+    await waitFor(() => block(goneX, Y, CB.z), 600, 10);
+    const re = await waitFor(() => container(stayX, Y, CB.z)?.size === 54, 200, 5);
+    info("paired again", { re: !!re, size: container(stayX, Y, CB.z)?.size, state: cbState(stayX) });
+    return { unloaded: !!unloaded, during };
+}
+async function cbCleanup() {
+    cmd(`fill ${CB.xa} ${Y} ${CB.z} ${CB.xb} ${Y} ${CB.z} air`);
+    // let the poll unregister the removed chests before their chunks go away
+    await waitFor(() => !PC.registry.has(key(CB.xa, Y, CB.z)) && !PC.registry.has(key(CB.xb, Y, CB.z)), 100, 5);
+    cmd("tickingarea remove pc_cb_a");
+    cmd("tickingarea remove pc_cb_b");
+    await waitFor(() => !block(CB.xa, Y, CB.z) && !block(CB.xb, Y, CB.z), 600, 10);
+}
+/** The victim's normal chest at xa (placed first: slots 0–26, 6 diamonds in slot 0) + a prank
+ *  chest at xb that joins it (second half); `delay` short so slot 30 settles quickly. */
+async function cbJoinedFixture() {
+    const { xa, xb, z } = CB;
+    block(xa, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    await waitFor(() => container(xa, Y, z), 20);
+    container(xa, Y, z).setItem(0, new ItemStack("minecraft:diamond", 6));
+    placePrankByScript(xb, z);
+    await waitFor(() => container(xb, Y, z)?.size === 54, 60);
+    if (!PC.registerChest(block(xb, Y, z)) || PC.registry.get(key(xb, Y, z))?.half !== 1) return null;
+    await sleep(25);
+    const c = container(xb, Y, z);
+    c.setItem(30, new ItemStack("minecraft:diamond", 5)); // stored into the prank half
+    await waitFor(() => slotInfo(c, 30)?.id === "minecraft:gold_ingot", TEST_DELAY + 60);
+    return c;
+}
+
+test("chunk border: prank half stays loaded, normal half's chunk unloads", async () => {
+    const { xa, xb, z } = CB;
+    if (!check("both chunks loaded", await cbSetup())) return;
+    placePrankByScript(xa, z);
+    if (!check("prank half registered", PC.registerChest(block(xa, Y, z)))) return cbCleanup();
+    block(xb, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    if (!check("paired across the chunk border", await waitFor(() => container(xa, Y, z)?.size === 54, 60), container(xa, Y, z)?.size)) return cbCleanup();
+    await sleep(25);
+    const c = container(xa, Y, z);
+    c.setItem(0, new ItemStack("minecraft:diamond", 4));   // prank half (first: 0–26)
+    c.setItem(30, new ItemStack("minecraft:diamond", 5));  // normal half (27–53)
+    await sleep(TEST_DELAY + 45);
+    check("both downgraded once", slotInfo(c, 0)?.id === "minecraft:gold_ingot" && slotInfo(c, 30)?.id === "minecraft:gold_ingot", [slotInfo(c, 0), slotInfo(c, 30)]);
+    const r = await cbUnloadAndReload("pc_cb_b", xb, xa);
+    await sleep(TEST_DELAY + 45);
+    const c2 = container(xa, Y, z);
+    check("prank half's gold not downgraded again", slotInfo(c2, 0)?.id === "minecraft:gold_ingot", slotInfo(c2, 0));
+    check("normal half's gold not downgraded again", slotInfo(c2, 30)?.id === "minecraft:gold_ingot", { slot30: slotInfo(c2, 30), sizesWhileUnloaded: r.during });
+    check("still the first half", PC.registry.get(key(xa, Y, z))?.half === 0, cbState(xa));
+    await cbCleanup();
+});
+
+test("chunk border: prank half joined a normal chest, the normal half's chunk unloads", async () => {
+    const { xa, xb, z } = CB;
+    if (!check("both chunks loaded", await cbSetup())) return;
+    const c = await cbJoinedFixture();
+    if (!check("prank half joined the victim's chest as the second half", c, cbState(xb))) return cbCleanup();
+    check("victim's diamonds protected, new diamonds pranked", slotInfo(c, 0)?.id === "minecraft:diamond" && slotInfo(c, 30)?.id === "minecraft:gold_ingot", [slotInfo(c, 0), slotInfo(c, 30)]);
+    const r = await cbUnloadAndReload("pc_cb_a", xa, xb);
+    await sleep(TEST_DELAY + 45);
+    const c2 = container(xb, Y, z);
+    check("victim's diamonds still protected", slotInfo(c2, 0)?.id === "minecraft:diamond", { slot0: slotInfo(c2, 0), sizesWhileUnloaded: r.during });
+    check("prank half's gold not downgraded again", slotInfo(c2, 30)?.id === "minecraft:gold_ingot", slotInfo(c2, 30));
+    check("still the second half", PC.registry.get(key(xb, Y, z))?.half === 1, cbState(xb));
+    await cbCleanup();
+});
+
 // ── Runner ─────────────────────────────────────────────────────────────────────
 async function setupWorld() {
     dim = world.getDimension("overworld");
@@ -976,6 +1081,17 @@ async function persistA() {
     await setupWorld();
     PC.settings.delay = 12000; // long enough to survive the restart
     PC.saveSettings();
+    // A double chest across a chunk border (the victim's chest + a prank chest that joined it):
+    // after the restart the halves pair again when their chunks load — nothing may be re-pranked.
+    let dbl = false;
+    if (await cbSetup()) {
+        PC.settings.delay = TEST_DELAY;
+        const d = await cbJoinedFixture();
+        PC.settings.delay = 12000;
+        PC.saveSettings();
+        dbl = check("double chest across a chunk border: protected + settled", d && slotInfo(d, 0)?.id === "minecraft:diamond" && slotInfo(d, 30)?.id === "minecraft:gold_ingot",
+            d && [slotInfo(d, 0), slotInfo(d, 30), cbState(CB.xb)]);
+    } else check("double chest chunks loaded", false);
     const x = 70, z = 20;
     const { ok } = await placePrank("pc_persist", x, z);
     if (!check("fixture placed", ok)) return;
@@ -995,7 +1111,7 @@ async function persistA() {
     const e1 = st?.slots.get(1);
     const due1 = e1?.parts?.[0]?.due;
     check("slot 1 has an active timer", e1 && e1.parts.length === 1 && due1 > system.currentTick, e1);
-    world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1 }));
+    world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1, dbl }));
     for (const s of sims) { try { s.remove(); } catch { /* */ } }
     sims.length = 0;
     out({ done: true, phase: "A", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
@@ -1016,6 +1132,16 @@ async function persistB() {
     info("restored state", st ? [...st.slots] : null);
     check("settled + pending parts restored", JSON.stringify(st?.slots.get(0)?.parts?.map((p) => [p.n, p.due === PC.SETTLED])) === "[[7,true],[3,false]]", st?.slots.get(0));
     check("active timer restored", st?.slots.get(1)?.parts?.[0]?.due === saved.due1, { now: st?.slots.get(1), saved: saved.due1 });
+    if (saved.dbl) {
+        await waitFor(() => block(CB.xb, Y, CB.z), 400, 5);
+        const sizes = [];
+        for (let i = 0; i < 20; i++) {
+            sizes.push(container(CB.xb, Y, CB.z)?.size ?? null);
+            await sleep(3);
+        }
+        info("double chest: size of the prank half during the first 60 ticks after the restart", sizes);
+        info("double chest: state after the restart", cbState(CB.xb));
+    }
     PC.settings.delay = 40; // shorten: the clamp brings the remaining time down to 40 ticks
     PC.saveSettings();
     const c = container(x, Y, z);
@@ -1023,6 +1149,14 @@ async function persistB() {
     check("pending timer fired after restart (gold → iron)", slotInfo(c, 1)?.id === "minecraft:iron_ingot", slotInfo(c, 1));
     check("settled items not downgraded again", JSON.stringify(slotInfo(c, 0)) === JSON.stringify({ id: "minecraft:gold_ore", n: 7 }), slotInfo(c, 0));
     check("the 3 added before the restart were downgraded after it", countOf(c, "minecraft:iron_ore") === 3, countOf(c, "minecraft:iron_ore"));
+    if (saved.dbl) {
+        const d = container(CB.xb, Y, CB.z);
+        check("double chest: still paired after the restart", d?.size === 54, d?.size);
+        check("double chest: victim's diamonds still protected after the restart", slotInfo(d, 0)?.id === "minecraft:diamond", slotInfo(d, 0));
+        check("double chest: settled gold not downgraded again after the restart", slotInfo(d, 30)?.id === "minecraft:gold_ingot", slotInfo(d, 30));
+        check("double chest: still the second half", PC.registry.get(key(CB.xb, Y, CB.z))?.half === 1, cbState(CB.xb));
+        await cbCleanup();
+    }
     PC.settings.delay = 1000;
     PC.saveSettings();
     out({ done: true, phase: "B", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });

@@ -35,7 +35,7 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 ## Still needs a real game client (a headless server can't show these)
 
-Please check these once in game before merging to `main`:
+Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 
 00. **v0.4 rules** — put netherite, stone, logs, a water bucket, a bucket of fish, a spawn egg,
     a shulker box with something in it, bread and a chest into a P-сундук; a minute later:
@@ -51,8 +51,10 @@ Please check these once in game before merging to `main`:
    (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)
 2. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
 3. **Sound** — the quiet click when something gets downgraded is subtle enough
-   (`random.click`, volume 0.35, pitch 1.6; set `playSoundOnDowngrade: false` in
-   `scripts/main.js` to turn it off).
+   (`random.click`, volume 0.35, pitch 1.6). There is no in-game switch yet: turning it off means
+   `playSoundOnDowngrade: false` in `scripts/main.js`, a new build with a **higher version** and
+   importing it again (a local world on a tablet ignores a re-import of the same version). An
+   in-game setting is planned for v0.5.
 
 ## Design questions — answered
 
