@@ -48,7 +48,9 @@ src/resource_pack/
   texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
 tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
-tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build)
+tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
+                                  versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
+                                  from the released tag of that version (`--force` = local experiment only)
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown), summary.txt, changelog,
                                   CHECKLIST-ru.md (form values), screenshots-todo.md, images/ (rendered from src/*.html
                                   with headless Chrome; avatar 400×400, banner titled "MCPEDL" 720×340)
@@ -216,6 +218,12 @@ counts a player's items without removing them.
 - `beforeEvents.explosion.getImpactedBlocks()` works in 1.16.0.
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x.
 - Simulated players only work in a pack that imports `@minecraft/server-gametest` (hence the test build).
+- A half of a double chest keeps reporting **54 slots** while the other half's chunk is unloaded, and right after a
+  server restart (BDS 1.26.66.1, chunk-border tests at x 1023|1024, z 1000): a transient 54→27 that would drop the
+  other half's state does not happen there (review finding B1, 2026-11-29 — not reproducible, no code change).
+- Minecraft replaces an imported pack only if its version is higher; a changed build with the same version is ignored.
+- Gmail refuses `.mcaddon` attachments ("executables and archives" policy) — share the release link instead; on iOS
+  the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
 
 ## Playtest from another device
 `tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
@@ -227,7 +235,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
-- `tests/e2e/run.sh` (Docker) — 177 checks with simulated players incl. a server restart; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
+- `tests/e2e/run.sh` (Docker) — 195 checks with simulated players incl. a server restart and double chests across a chunk border; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 Things a headless server cannot check (icon look, crafting UI, sounds) are listed in `QUESTIONS.md`.

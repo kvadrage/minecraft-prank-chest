@@ -66,7 +66,9 @@ Plank   Plank           Plank
 
 Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 or newer** (tested on 1.26.13 and 1.26.66). **No experiments, no cheats.**
 
-- **Windows, Android, iPhone/iPad:** open the `.mcaddon` file — Minecraft imports it. Then *World settings → Behavior packs → Prank Chest → Activate* (the resource pack comes with it).
+- **Windows, Android:** open the `.mcaddon` file — Minecraft imports it.
+- **iPhone/iPad:** download the file, open it in the **Files** app (Downloads), tap **Share → Minecraft** (tapping the file alone only shows a preview).
+- Then *World settings → Behavior packs → Prank Chest → Activate* (the resource pack comes with it). If the import says *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch:** the simplest way is to join a world hosted on a PC/phone/tablet that has the add-on, or a Realm — the packs download automatically.
 - **Realms:** activate the add-on in a local world, back up your Realm, then *Realm settings → Replace World* with that world.
 - **Dedicated server:** the `.mcaddon` is a zip — extract it, copy `PrankChest_BP` to `behavior_packs/` and `PrankChest_RP` to `resource_packs/`, add them to the world's `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, `[0, 4, 0]`) and `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 4, 0]`), and set `texturepack-required=true`.
@@ -76,7 +78,7 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 
 ## Admin commands (cheats / operator)
 
 - `/scriptevent prankchest:delay <ticks>` — change the delay (20 ticks = 1 second), saved in the world
-- `/scriptevent prankchest:status` — prank chests, running timers, downgrades so far
+- `/scriptevent prankchest:status` — prank chests, running timers, downgrades since the world was loaded
 - `/scriptevent prankchest:scan 8` — lists the chests around you and marks the prank ones
 - `/scriptevent prankchest:debug on|off` — details in the content log
 
@@ -91,7 +93,7 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 
 
 ## По-русски
 
-**Prank Chest (P-сундук)** выглядит и работает как обычный сундук — потому что это и есть обычный сундук, — но всё, что в него кладут, примерно через минуту портится: алмазы → золото, железный меч → медный, камень → случайное бревно, прочие блоки → блок травы, а **большинство предметов исчезает навсегда** (элитры, тотемы, книги, еда, мешки вместе с содержимым).
+**Prank Chest (P-сундук)** выглядит и работает как обычный сундук — потому что это и есть обычный сундук, — но всё, что в него кладут, примерно через минуту портится: незерит → алмаз или золото, алмазы → золото, железный меч → медный, камень → случайное бревно, брёвна и доски → случайная земля, вёдра без живности → палка, прочие блоки → блок травы, а **большинство предметов исчезает навсегда** (элитры, тотемы, книги, еда, мешки вместе с содержимым).
 
 - Если положить и не трогать — портится **один раз**. Если вынуть и положить снова — портится **ещё раз**. Перекладывание внутри сундука не считается.
 - Не портятся никогда: **шалкеровые ящики** (вместе с содержимым), **яйца призыва**, **вёдра с живностью**.
@@ -99,7 +101,7 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 
 - В мире с аддоном **достижения отключаются навсегда** — пробуйте в новом мире или копии.
 - Поставленный P-сундук не отличить от обычного — пометьте свой.
 
-**Установка:** скачайте `.mcaddon` во вкладке Files, откройте файл и включите пак в настройках мира. Эксперименты и читы не нужны, Bedrock 1.21.50+. На консолях — через Realm или мир друга.
+**Установка:** скачайте `.mcaddon` во вкладке Files и откройте файл (на iPhone/iPad — в приложении «Файлы» → «Поделиться» → Minecraft), затем «Настройки мира» → «Наборы параметров» → Prank Chest → «Активировать». Эксперименты и читы не нужны, Bedrock 1.21.50+. На консолях — через Realm или мир друга.
 
 НЕ ЯВЛЯЕТСЯ ОФИЦИАЛЬНЫМ ПРОДУКТОМ MINECRAFT. НЕ ОДОБРЕН MOJANG ИЛИ MICROSOFT И НЕ СВЯЗАН С НИМИ. Связь: kvadrage@gmail.com
 

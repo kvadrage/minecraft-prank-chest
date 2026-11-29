@@ -38,21 +38,23 @@ in on the joke — or keep a backup.
   out and put it back (into this or another prank chest) and it is downgraded again after the
   same time. Rearranging inside the chest doesn't count; adding items to a stack only
   downgrades the added ones. Name, lore, compatible enchantments and wear are kept — a
-  *Sharpness V* netherite sword becomes a *Sharpness V* diamond sword.
+  *Sharpness V* netherite sword can become a *Sharpness V* diamond (or golden) sword.
 - **Logical chains.** Every step is worse in both value and usefulness (so the chest can
   never be used to turn copper into gold), an item stays the same kind, and the bottom of
   each ladder is junk of that kind:
-  - ingots: netherite → diamond → gold → iron → copper → brick (netherite scrap → diamond)
+  - netherite anything (ingot, scrap, block, tools, weapons, armor) → the diamond **or** gold
+    version, at random (v0.4, below); the ladders continue from there
+  - ingots: diamond → gold → iron → copper → brick
   - ores: ancient debris → diamond → gold → iron → copper → coal ore → stone
     (deepslate ores the same, ending in deepslate; nether gold ore → nether quartz ore → netherrack)
   - raw ores: raw gold → raw iron → raw copper; their blocks the same
-  - storage blocks: netherite → diamond → gold → iron → copper → bricks; nuggets: gold → iron → copper
+  - storage blocks: diamond → gold → iron → copper → bricks; nuggets: gold → iron → copper
   - emerald → lapis lazuli (also ore, deepslate ore, block)
-  - tools and weapons (sword, pickaxe, axe, shovel, hoe, spear): netherite → diamond → iron →
+  - tools and weapons (sword, pickaxe, axe, shovel, hoe, spear): diamond → iron →
     copper → stone → wooden → stick
-  - armor: netherite → diamond → iron → chainmail → copper → leather → leather (the item);
+  - armor: diamond → iron → chainmail → copper → leather → leather (the item);
     helmets skip chainmail (an iron and a chainmail helmet are identical)
-  - horse armor: netherite → diamond → golden → iron → copper → leather → leather
+  - horse armor: diamond → golden → iron → copper → leather → leather
   - the gilding peels off: golden tools → wooden (golden sword and spear → stick, since a
     wooden one would hit as hard and last longer), golden armor → leather,
     enchanted golden apple → golden apple → apple, golden carrot → carrot,
@@ -93,9 +95,14 @@ Download `PrankChest-v0.4.0.mcaddon` from the
 (or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon`). Requires Bedrock
 **1.21.50** or newer. No experiments, no cheats.
 
-- **Windows, Android, iPhone/iPad, ChromeOS:** open the `.mcaddon` file — Minecraft imports
-  it. Then *World settings → Behavior packs → Prank Chest → Activate* (its resource pack
-  comes with it). Best in a new world or a copy: achievements get switched off.
+- **Windows, Android, ChromeOS:** open the `.mcaddon` file — Minecraft imports it.
+- **iPhone/iPad:** download the file in Safari, open it in the **Files** app (Downloads), tap
+  **Share → Minecraft** (if Minecraft isn't listed, tap *More*). Tapping the file alone only
+  shows a preview. Email doesn't work: Gmail refuses `.mcaddon` attachments — send the
+  release link instead.
+- Then *World settings → Behavior packs → Prank Chest → Activate* (its resource pack comes
+  with it). Best in a new world or a copy: achievements get switched off. If the import says
+  *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch:** the simplest way is to join a world hosted on a PC/phone/tablet
   that has the add-on, or a Realm (below) — the packs download automatically.
 - **Realms:** activate the add-on in a local world, back up the Realm, then
@@ -130,7 +137,7 @@ Need cheats / operator:
 | Command | Does |
 |---|---|
 | `/scriptevent prankchest:delay <ticks>` | Set the downgrade delay (20 ticks = 1 s). Saved in the world. |
-| `/scriptevent prankchest:status` | Number of prank chests, running timers, downgrades so far |
+| `/scriptevent prankchest:status` | Number of prank chests, running timers, downgrades since the world was loaded |
 | `/scriptevent prankchest:debug on` / `off` | Verbose messages in the content log (incl. every placement) |
 | `/scriptevent prankchest:scan [radius]` | Lists the chests around you (default radius 8) and marks prank chests `PRANK` |
 
@@ -169,10 +176,13 @@ Contact: kvadrage@gmail.com — bugs and ideas welcome in
 ### По-русски
 
 **Prank Chest (P-сундук)** — сундук, который выглядит и работает как обычный, но всё, что в
-него кладут, примерно через минуту портится: алмазы → золото, железный меч → медный, камень →
-бревно, прочие блоки → трава, а **большинство предметов исчезает навсегда** (элитры, тотемы,
-книги, еда, мешки вместе с содержимым). Шалкеровые ящики, яйца призыва и вёдра с живностью
-не трогаются. В мире с аддоном **достижения отключаются навсегда**. Ставьте его там, где все в
-курсе шутки, или сделайте копию мира. Установка: откройте `.mcaddon`, включите пак в
-настройках мира; на консолях — через Realm или мир друга. Не является официальным продуктом
+него кладут, примерно через минуту портится: незерит → алмаз или золото, алмазы → золото,
+железный меч → медный, камень → случайное бревно, брёвна и доски → случайная земля, вёдра без
+живности → палка, прочие блоки → блок травы, а **большинство предметов исчезает навсегда**
+(элитры, тотемы, книги, еда, мешки вместе с содержимым). Шалкеровые ящики, яйца призыва и
+вёдра с живностью не трогаются. В мире с аддоном **достижения отключаются навсегда**. Ставьте его там, где все в
+курсе шутки, или сделайте копию мира. Установка: откройте `.mcaddon` (на iPhone/iPad —
+скачайте в Safari, затем «Файлы» → «Загрузки» → файл → «Поделиться» → Minecraft; по почте Gmail
+такой файл не пропускает — пришлите ссылку), затем «Настройки мира» → «Наборы параметров» →
+Prank Chest → «Активировать»; на консолях — через Realm или мир друга. Не является официальным продуктом
 Minecraft и не связан с Mojang или Microsoft. Связь: kvadrage@gmail.com
