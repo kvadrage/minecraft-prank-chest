@@ -13,4 +13,4 @@ Options:
 
 Default if no answer by 2026-12-01: wait.
 
-**Answer:**
+**Answer:** Owner selected A in chat on 2026-11-30 and authorized the Android AVD and download. Store and game sign-ins and any purchase are still owner actions.
