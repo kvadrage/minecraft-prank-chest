@@ -4,14 +4,15 @@ executor: codex
 state: blocked
 branch: codex/client-emulation
 base: feat/v0.5-book-settings
-updated: 2026-11-30T08:27:06Z
-next: Owner completes Play and Minecraft sign-ins on PrankChest_API35 and reports readiness or the store message
+updated: 2026-11-30T08:30:09Z
+next: Owner plans to sign in tomorrow on PrankChest_API35; resume with the installed build or store eligibility result
 blocked_on: Q2 (owner)
 ---
 
 ## Log (newest first)
+- 2026-11-30 08:30 UTC — Owner deferred sign-in until tomorrow. Android is the recommended route. Research, scene preparation, capture code and offline verification are available for handoff; retail testing awaits Q2.
 - 2026-11-30 08:27 UTC — Software graphics exposes GLES 3.1. Verified ordinary adb input, PNG capture, the Play sign-in screen and HTTP from the guest to BDS. Q2 is open. Left the visible AVD running for the owner.
-- 2026-11-30 08:22–08:26 UTC — Allocated then released TCP+UDP 19155 for prankchest-x-codex-render. Verified a fresh production-pack world and console response. Shared containers remained running.
+- 2026-11-30 08:22–08:26 UTC — Allocated then released TCP+UDP 19155 for prankchest-x-codex-render. Verified a fresh production-pack world and console response. The existing LAN server stayed up.
 - 2026-11-30 08:20 UTC — Owner approved the Android AVD and download in Q1. Chose an isolated command-line SDK. No experimental BDS container or port allocated.
 - 2026-11-30 08:18 UTC — The LAN server is healthy. No local AVD or Windows VM app found in standard locations. The Play image alone exceeds the download limit. Opened Q1.
 - 2026-11-30 08:17 UTC — Started from the updated feature branch at 07d0228.

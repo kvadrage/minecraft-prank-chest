@@ -26,4 +26,4 @@ Options:
 
 Default if no answer by 2026-12-01: wait.
 
-**Answer:**
+**Answer:** Owner will sign in tomorrow and asked to mark Android as the most promising candidate in the meantime (2026-11-30). Sign-in and the retail result are pending.
