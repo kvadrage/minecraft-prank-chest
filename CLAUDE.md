@@ -20,6 +20,13 @@ New work: a feature branch off `main`; commits with `git commit -s` (the user wa
 chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.0-RN.md`. Not merged
 until the in-game pass on a real client (iPad, Windows).
 
+## Other agents (Codex …)
+`AGENTS.md` (read by Codex automatically) + `docs/agents/PROTOCOL.md`: tasks are folders under `docs/agents/tasks/`
+(BRIEF / STATUS / FINDINGS / QUESTIONS / artifacts), executors work on their own branch (`codex/<slug>`), shared
+Docker containers and ports have owners, `tests/e2e/.lock` guards `run.sh`, accounts/purchases are the owner's.
+Open task: `2026-11-30-client-emulation` — a real rendering Minecraft client under automation (Codex researches;
+prompts for Codex and for a coordinator Claude session are in that folder).
+
 ## Reusable playbook
 `docs/ADDON-PIPELINE.md` — the whole development and test pipeline of this add-on (pack conventions, Script API
 facts, architecture and UI patterns, unit/E2E/simulated players/scripted player/real-client bots/LAN playtest/beta
