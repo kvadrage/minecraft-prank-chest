@@ -20,6 +20,12 @@ New work: a feature branch off `main`; commits with `git commit -s` (the user wa
 chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.0-RN.md`. Not merged
 until the in-game pass on a real client (iPad, Windows).
 
+## Reusable playbook
+`docs/ADDON-PIPELINE.md` — the whole development and test pipeline of this add-on (pack conventions, Script API
+facts, architecture and UI patterns, unit/E2E/simulated players/scripted player/real-client bots/LAN playtest/beta
+tester, multi-agent reviews, release, gotchas, checklists) written for reuse in other add-ons. Keep it updated when
+the pipeline changes.
+
 ## Git workflow
 - **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
 - **Never commit directly to `main`**
