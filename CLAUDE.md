@@ -16,7 +16,8 @@ MOJANG OR MICROSOFT." and the public contact kvadrage@gmail.com (given by the us
 Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
 New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
 **Next: v0.5** — in-game P-Book (guide) + settings (delay first); proposal in `docs/v0.5-DESIGN.md` (branch
-`feat/v0.5-book-settings`), waiting for the owner's decisions (Script API 2.1.0 / Bedrock 1.21.100+, who gets the book).
+`feat/v0.5-book-settings`), decided 2026-11-29: the book's rules pages for anyone holding it, settings/inspect for operators only; vanilla
+written-book icon; delay presets + custom. Still open: Script API 2.1.0 / Bedrock 1.21.100+ (arguments against are in the doc).
 
 ## Git workflow
 - **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
