@@ -39,7 +39,21 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 Import `PrankChest-v0.5.0.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
 
-V1. **The book arrives** — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9": simulated players + recorded forms,
+readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
+paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
+chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
+delay really used by the chest, placing from a stack down to the last one. **Only a real client can show** — so
+these are what to look at by hand:
+- V1: that *you*, the host, really count as an operator (simulated players can't be made real Operators);
+- V2/V3: how it looks — font, line breaks, icons, the «Читать» touch button, the shimmer; that the chat really
+  stays open after a command and the book opens when it closes;
+- V5: how loud the break sound is;
+- V7: that a real player can type `/prankchest:…` with cheats off (script-run commands ignore cheats and rights);
+- V8: that a Member doesn't even see `/prankchest:…` in the command list.
+
+V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*, so this is the only
+    check of the host's own rights) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
     normal written-book icon (with a shimmer) in the inventory. If not: type `/prankchest:book`. If that
     command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
@@ -49,12 +63,13 @@ V3. **Pages** — Как это работает (3 pages, Далее/Назад
 V4. **Delay** — «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
     P-сундук → copper after 10 s. «Своя…» → type `1,5` → 1.5 s; type `abc` → red error in the same form;
     type `1:30` → 1 min 30 s. Then back to 50 s.
-V5. **Sound** — it is off by default: a downgrade makes no sound. Настройки → «Звук ломания: вкл» → the next
+V5. **Sound** — it is off by default: a downgrade makes no sound. (Reset: press «Отмена» first — nothing changes.) Настройки → «Звук ломания: вкл» → the next
     downgrade makes the "item broke" sound (like a pickaxe breaking) at the chest — loud enough, not too loud?
     «Сбросить к умолчаниям» asks first, then delay 50 s, sound off.
 V6. **Chest check** — tap a P-сундук with the book: «Это P-сундук», stacks waiting and when; tap a normal chest:
     «Обычный сундук» (the chest doesn't open while you hold the book).
 V7. **Commands without cheats** — `/prankchest:delay 30`, `/prankchest:sound off`, `/prankchest:status` work.
+    (The headless tests can't prove this one: a command a script runs for a player ignores cheats and rights.)
 V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no book arrives; `/prankchest:…`
     commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the 4 rule
     chapters (no delay value, no settings, no counters), and tapping a chest with it simply opens the chest.

@@ -282,6 +282,15 @@ counts a player's items without removing them.
   the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
 - A pack depending on `@minecraft/server` 2.1.0 + `server-ui` 2.0.0 + `server-gametest` 1.0.0-beta loads and runs the
   whole E2E suite on BDS 1.26.13.1 and 1.26.66.1 (v0.5 migration, 2026-11-29).
+- **Script-run commands bypass player rights:** `player.runCommand(...)` (and `dimension.runCommand`) from a script is
+  held neither to that player's permission level nor to the cheats setting (BDS 1.26.13.1, 2026-11-30: a Member's
+  `runCommand("prankchest:delay 5")` and, with cheats off, `runCommand("time set 1000")` both went through). So
+  commands.js checks `isAdmin` itself for any player source (except NPC dialogue), and whether a REAL player can type
+  `/prankchest:…` with cheats off can only be confirmed with a real client. `tests/e2e/run.sh --nocheats` runs V1+V7
+  on a cheats-off server (shows the commands register and run there). Likewise `op <name>` run by a script does not
+  make a simulated player an Operator (its playerPermissionLevel stays Member): the E2E operators get
+  `commandPermissionLevel = GameDirectors`, and isAdmin's `playerPermissionLevel === Operator` branch (a real host)
+  is only checked by hand (QUESTIONS V1).
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.
@@ -299,10 +308,15 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
-  border, the v0.5 settings/commands/P-Book checks; `--smoke` for builds older than 1.21.120 (no world-level simulated
+  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"player V9" = QUESTIONS.md
+  checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
+  builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
+  forms into `tests/e2e/.build/forms-{ru_RU,en_US}.md` (RP + BDS vanilla lang; a missing key fails the run); `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
+- Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
+  the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).
 Things a headless server cannot check (icon look, crafting UI, sounds, forms — they can't be clicked) are listed in
 `QUESTIONS.md`.
 
