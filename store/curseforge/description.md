@@ -12,7 +12,7 @@ This add-on **changes and removes items on purpose**:
 
 - After about a minute, **most items put into a prank chest are gone for good** — elytra, totems, tridents, enchanted and written books, maps, music discs, potions, food, bundles together with everything inside them. Most blocks turn into grass blocks.
 - Hoppers or farms that unload into a prank chest get everything they deliver downgraded — most farm output (crops, mob drops) simply vanishes.
-- A placed prank chest can't be told apart from a normal chest — not even by its owner. Mark yours.
+- A placed prank chest can't be told apart from a normal chest by looking — not even by its owner. Mark yours (operators can check a chest with the P-Book).
 - Placing a prank chest next to a normal chest makes the whole double chest a prank chest (what was already inside is safe; what is stored afterwards is not).
 - **Achievements are switched off for good** in a world with this add-on (as with every add-on that isn't from the Marketplace). Try it in a new world or a copy.
 - Never touched: **shulker boxes** (and their contents), **spawn eggs**, **buckets with a creature**.
@@ -27,6 +27,8 @@ This add-on **changes and removes items on purpose**:
   - added to a stack that is already there → only the added items are downgraded.
 - Names, lore, compatible enchantments and wear are kept: a *Sharpness V* netherite sword can become a *Sharpness V* diamond sword.
 - Breaking or blowing up a prank chest drops a prank chest (not a normal one). Pistons can push it and it stays a prank chest.
+- **P-Book** (Russian: **P-книга**) — an in-game guide with the vanilla written-book look: how it works, what becomes what (generated from the rules of your game version, in your language), what is never touched, tips. The world's host gets it automatically; operators can give it to anyone with `/prankchest:book <player>`. No recipe, not in the creative inventory.
+- **Settings in the game, operators only:** the delay (one-tap presets 10 s · 30 s · 50 s · 2 · 5 · 10 · 20 min, or your own value from 1 s to 24 h) and the downgrade sound (the "item broke" sound, off by default) — from the P-Book or with `/prankchest:` commands, **no cheats needed**. Operators also see a **chest check**: tap a chest with the book to see whether it is a prank chest and when the next change comes. For everyone else the book says nothing about chests.
 
 ## What becomes what
 
@@ -62,20 +64,32 @@ Plank   Plank           Plank
 
 …or take **P-Chest** from the creative inventory — it sits next to the normal chests and looks exactly like one (it is *not* the trapped chest).
 
+The **P-Book** is not crafted: the host of the world (the first operator to join) gets one automatically; `/prankchest:book` gives another.
+
 ## Install
 
-Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 or newer** (tested on 1.26.13 and 1.26.66). **No experiments, no cheats.**
+Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.100 or newer** (tested on 1.26.13 and 1.26.66; for 1.21.50–1.21.9x use v0.4.0). **No experiments, no cheats.**
 
 - **Windows, Android:** open the `.mcaddon` file — Minecraft imports it.
 - **iPhone/iPad:** download the file, open it in the **Files** app (Downloads), tap **Share → Minecraft** (tapping the file alone only shows a preview).
 - Then *World settings → Behavior packs → Prank Chest → Activate* (the resource pack comes with it). If the import says *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch:** the simplest way is to join a world hosted on a PC/phone/tablet that has the add-on, or a Realm — the packs download automatically.
 - **Realms:** activate the add-on in a local world, back up your Realm, then *Realm settings → Replace World* with that world.
-- **Dedicated server:** the `.mcaddon` is a zip — extract it, copy `PrankChest_BP` to `behavior_packs/` and `PrankChest_RP` to `resource_packs/`, add them to the world's `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, `[0, 4, 0]`) and `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 4, 0]`), and set `texturepack-required=true`.
+- **Dedicated server:** the `.mcaddon` is a zip — extract it, copy `PrankChest_BP` to `behavior_packs/` and `PrankChest_RP` to `resource_packs/`, add them to the world's `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, `[0, 5, 0]`) and `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 5, 0]`), and set `texturepack-required=true`. Operators get the P-Book and the settings.
 
 **Uninstall:** deactivate the behavior pack. Placed prank chests become normal chests; items keep what they turned into; P-Chest items in inventories disappear.
 
-## Admin commands (cheats / operator)
+## Admin commands
+
+Operators, **no cheats needed:**
+
+- `/prankchest:book [player]` — give the P-Book
+- `/prankchest:settings` — open the settings
+- `/prankchest:delay [number] [s|m|h]` — show or set the delay: `30`, `1.5`, `2 m`, `1.5 h` (1 s – 24 h)
+- `/prankchest:sound [on|off]` — the downgrade sound (item break; off by default)
+- `/prankchest:status`, `/prankchest:scan [radius]` — counters; chests around you, prank ones marked
+
+With cheats (also from a server console):
 
 - `/scriptevent prankchest:delay <ticks>` — change the delay (20 ticks = 1 second), saved in the world
 - `/scriptevent prankchest:status` — prank chests, running timers, downgrades since the world was loaded
@@ -85,7 +99,7 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 
 ## FAQ
 
 - **Does it work in multiplayer?** Yes — on worlds, LAN, Realms and dedicated servers. Players get the packs when they join.
-- **Can I tell a placed prank chest apart?** Not by looking — that's how the prank works. The world owner or an operator can list them with `/scriptevent prankchest:scan` (cheats on).
+- **Can I tell a placed prank chest apart?** Not by looking — that's how the prank works. An operator can tap a chest with the P-Book, or list the chests around them with `/prankchest:scan`.
 - **Will updating the add-on destroy what's already stored?** No — after an update, items that weren't affected before are protected once; only things stored afterwards follow the new rules.
 - **Other add-ons?** It doesn't override anything vanilla. Their items and blocks follow the "any other item/block" rules.
 
@@ -100,8 +114,9 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.50 
 - Ставьте его только там, где все в курсе шутки (или в копии мира), — не для того, чтобы портить вещи тем, кто на это не соглашался.
 - В мире с аддоном **достижения отключаются навсегда** — пробуйте в новом мире или копии.
 - Поставленный P-сундук не отличить от обычного — пометьте свой.
+- **P-книга**: инструкция в игре (как это работает, что во что превращается, что не трогается, советы). Хозяин мира получает её автоматически, операторы выдают командой `/prankchest:book <игрок>`. Только операторы видят настройки — задержку (10 с … 20 мин или своя, от 1 с до 24 ч) и звук ломания предмета при порче (по умолчанию выключен) — и проверку сундука (тапни книгой по сундуку). Команды `/prankchest:…` работают без читов.
 
-**Установка:** скачайте `.mcaddon` во вкладке Files и откройте файл (на iPhone/iPad — в приложении «Файлы» → «Поделиться» → Minecraft), затем «Настройки мира» → «Наборы параметров» → Prank Chest → «Активировать». Эксперименты и читы не нужны, Bedrock 1.21.50+. На консолях — через Realm или мир друга.
+**Установка:** скачайте `.mcaddon` во вкладке Files и откройте файл (на iPhone/iPad — в приложении «Файлы» → «Поделиться» → Minecraft), затем «Настройки мира» → «Наборы параметров» → Prank Chest → «Активировать». Эксперименты и читы не нужны, Bedrock 1.21.100+ (для 1.21.50–1.21.9x — версия 0.4.0). На консолях — через Realm или мир друга.
 
 НЕ ЯВЛЯЕТСЯ ОФИЦИАЛЬНЫМ ПРОДУКТОМ MINECRAFT. НЕ ОДОБРЕН MOJANG ИЛИ MICROSOFT И НЕ СВЯЗАН С НИМИ. Связь: kvadrage@gmail.com
 

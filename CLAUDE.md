@@ -15,9 +15,10 @@ MOJANG OR MICROSOFT." and the public contact kvadrage@gmail.com (given by the us
 (user kept the recommendation). Planned channels: CurseForge (→ MCPEDL); Marketplace is partners-only.
 Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
 New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
-**Next: v0.5** — in-game P-Book (guide) + settings (delay first); proposal in `docs/v0.5-DESIGN.md` (branch
-`feat/v0.5-book-settings`), decided 2026-11-29: the book's rules pages for anyone holding it, settings/inspect for operators only; vanilla
-written-book icon; delay presets + custom. Still open: Script API 2.1.0 / Bedrock 1.21.100+ (arguments against are in the doc).
+**In progress: v0.5.0** on branch `feat/v0.5-book-settings` (design `docs/v0.5-DESIGN.md`, all 4 owner decisions taken
+2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules pages for anyone holding it, delay/settings/counters/
+chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.0-RN.md`. Not merged
+until the in-game pass on a real client (iPad, Windows).
 
 ## Git workflow
 - **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
@@ -27,11 +28,13 @@ written-book icon; delay presets + custom. Still open: Script API 2.1.0 / Bedroc
 - Sign off every commit (`git commit -s`); releases are GitHub releases with the built `.mcaddon` attached
 
 ## Tech stack
-- `@minecraft/server` **stable 1.16.0** (not beta). Do NOT move to 2.x casually:
-  2.x removes `world.beforeEvents.itemUseOn` and `worldInitialize`, renames `GameMode` members,
-  and the user's game (1.26.13) only supports stable up to 2.6.0.
-- Target: Bedrock 1.21.50+ (`min_engine_version` 1.21.50, item `format_version` 1.21.50).
-  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1 and 1.26.66.1; load + smoke test on 1.21.50.10.
+- `@minecraft/server` **stable 2.1.0** + `@minecraft/server-ui` **2.0.0** (v0.5; v0.4 was 1.16.0). Don't go above
+  2.6.0 / server-ui 2.0.0: the user's Windows game (1.26.13) supports stable up to that (iPad 1.26.66: server 2.11.0,
+  server-ui 2.3.0) — so no DDUI, no pack settings (`getPackSettings` 2.8.0), no form images yet.
+  2.x vs 1.x: no `beforeEvents.itemUseOn`, `worldInitialize` → `afterEvents.worldLoad`, `isValid` is a property,
+  `GameMode.Creative`, the module runs in *early execution* (world reads throw until the world is loaded).
+- Target: Bedrock 1.21.100+ (`min_engine_version` 1.21.100, item `format_version` 1.21.50).
+  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1 and 1.26.66.1; load + smoke test on 1.21.100.7.
 - Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
   the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
   so importing v0.3.x replaces the old texture-overriding pack.
@@ -39,17 +42,25 @@ written-book icon; delay presets + custom. Still open: Script API 2.1.0 / Bedroc
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.4.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
+  manifest.json                 ← v0.5.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way)
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
+  items/prank_book.json         ← P-Book: vanilla atlas icon book_written (from the BP item, no RP texture), menu_category
+                                  none (not in creative; /give may fail < 1.21.120 — the script gives it), stack 1, glint,
+                                  interact_button action.interact.read (vanilla "Read"/«Читать»)
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
-  scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands
+  scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands, P-Book wiring
+  scripts/settings.js           ← pure: OPTIONS registry, v2 storage, delay parsing/formatting (no Minecraft imports)
+  scripts/guide_content.js      ← pure: P-Book page model, "what becomes what" chains from the table, icons, RawMessage helpers
+  scripts/book.js               ← server-ui forms (thin; rights re-checked before every write)
+  scripts/commands.js           ← /prankchest:… custom commands (GameDirectors, cheatsRequired:false)
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
 src/resource_pack/
-  manifest.json                 ← v0.4.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
-  texts/{en_US,en_GB,ru_RU}.lang ← prankchest.item.prank_chest = P-Chest / P-сундук
-tests/unit/                     ← node:test unit tests for prank_logic.js and downgrades.js   (npm test)
+  manifest.json                 ← v0.5.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  texts/{en_US,en_GB,ru_RU}.lang ← item names (P-Chest / P-сундук, P-Book / P-книга) + all P-Book/settings texts
+                                  (en_GB = copy of en_US; no value may start/end with a space; same keys and %s everywhere)
+tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content + lang files (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
                                   versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
@@ -61,20 +72,23 @@ tools/playtest/                 ← LAN Bedrock server (Docker) to join from a p
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 1.16.0 typings
 ```
 
-## Architecture (v0.3)
+## Architecture (v0.3–v0.5)
 ### Placement — engine does it
 `items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
 (so it gets the vanilla chest's 3D icon). The engine places a real chest: correct facing, double-chest
 pairing, sound, item consumption, and right-clicking an existing chest with the item opens it.
 The script marks the chest:
-1. `beforeEvents.itemUseOn` and `beforeEvents.playerInteractWithBlock` (both fire) record, per player,
-   `{tick, cells}` — the clicked block and the cell next to the clicked face — when the held item is the prank item.
+1. `beforeEvents.playerInteractWithBlock` records, per player, `{tick, cells}` — the clicked block and the cell next
+   to the clicked face — when the held item is the prank item. (v0.4 also used `beforeEvents.itemUseOn`; Script API
+   2.x removed it. `playerInteractWithBlock` also fires for GameTest simulated players when *placing* — E2E
+   `interact: 1` — just not when they open a chest.)
 2. `afterEvents.playerPlaceBlock` (filtered to `minecraft:chest`): if the chest landed in one of those cells
-   within 1 tick → consume that marker and `registerChest()`. Fallback: the player still holds a prank item
-   (creative / stack left) → register too (`stats.placedByHeldItem`). A normal chest placed on a stale prank entry
-   unregisters it. Verified with a real client (iPad 1.26.66, 2026-11-28): both before-events fire in the same tick
-   as `playerPlaceBlock` (marker found; the fallback was not needed). Real clients repeat `itemUseOn` while the
-   button is held, also when nothing gets placed.
+   within 1 tick → consume that marker and `registerChest()`. Fallbacks: the player still holds a prank item
+   (creative / stack left) → register (`stats.placedByHeldItem`); or the player held exactly ONE prank item in the
+   selected slot ≤ 2 ticks ago (`trackHeldPrankItems()` every tick, `lastPrankHeld`) and that slot is empty now → the
+   last one was used up placing it (`stats.placedByLastItem`; E2E tests it with the marker switched off via
+   `__internals.setMarkersEnabled(false)`). A normal chest placed on a stale prank entry unregisters it. Verified with
+   a real client (iPad 1.26.66, 2026-11-28, v0.4): the before-events fire in the same tick as `playerPlaceBlock`.
 3. `registerChest()` decides everything immediately — the engine pairs a new chest synchronously (verified:
    the container is already 54 slots inside `playerPlaceBlock`). 54 slots → we were placed second (`half` = 1):
    joined a registered prank chest → adopt its state; joined a normal chest → `baseline(…, 27)` marks the items in
@@ -207,8 +221,47 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 (v0.3.3: strict fingerprints for renamed stacks).
 `serialize()` writes `d` before `t` (`stripSeen` needs `t` last).
 
+### P-Book and settings (v0.5, decided by the user 2026-11-29)
+- Settings: `settings.js` OPTIONS (`delay` duration 1 tick…24 h stored, 1 s…24 h in the UI/commands, presets 200/600/
+  1000/2400/6000/12000/24000 ticks; `sound` bool, **default off** — the "item broke" sound `random.break` (vol 0.8,
+  pitch 1.0) at the chest per downgrade pass, decided by the user 2026-11-29: everyone nearby hears it, so it would
+  give the chest away; v0.4 always played `random.click`; `debug` hidden). main.js keeps one live `settings` object; stored in
+  `prankchest:settings` as v2 `{"v":2,…diff from defaults…, …unknown keys kept…}`; v1 `{delay,debug}` read. Applies at once.
+- Rights: `isAdmin(p)` = `playerPermissionLevel === Operator` or `commandPermissionLevel >= GameDirectors`. Operators see
+  delay/settings buttons, counters, the chest check; everyone holding the book reads the rules. Rights are re-checked
+  before every write (book.js).
+- `prankchest:book`: given automatically once per world to the first operator who joins (`afterEvents.playerSpawn`
+  initialSpawn + 40 ticks; world property `prankchest:book_given` is set only once the automatic book is really in the
+  inventory), else by `/prankchest:book [player]`; keepOnDeath; full inventory → `pendingBooks`, retried every 40 ticks
+  (in memory; the giver is told it's pending; an unsaved pending automatic book is offered again on the next join).
+  Not locked (the owner's "не выпадает" meant delivery, not dropping). Exempt from downgrades (`prankchest:*`).
+- Non-operators read the rules without anything that helps them: How-it-works lines marked `admin` (the delay value,
+  "a broken P-chest drops as a P-chest") are replaced/hidden (`HOW_PAGES` `admin`/`other`), tips marked `admin` hidden.
+- Opening: `afterEvents.itemUse` (air / touch "Read" button) or tapping any non-chest block (`playerInteractWithBlock`,
+  cancelled, `isFirstEvent`, 10-tick debounce). An operator tapping a chest → `inspectInfo()` + chest check (cancelled,
+  the chest doesn't open); a non-operator tapping a chest → not cancelled, the chest opens, the book does nothing.
+- Forms (book.js): action forms use only title + body + buttons (no header/label/divider, so button indexes can't
+  shift); `show()` retries while `UserBusy`; page-turn sound only for the reader. Text = RawMessage with RP lang keys;
+  item names via `ItemStack.localizationKey` (`nameOf`); "what becomes what" lines come from the live table
+  (`chainOf`/`sectionLines`), so they always match the rules: a line stops at a random choice whose items go different
+  ways ("netherite → diamond or gold"; the diamond tier has its own root), and a unit test checks every arrow against
+  the table. `show()` waits up to 60 s while `UserBusy` (chat still open after a command) and says once "close the chat". Icon paths verified against bedrock-samples
+  (`textures/ui/mute` does NOT exist → `mute_on`; `textures/items/barrier` doesn't either).
+- Commands (`commands.js`, registered in `system.beforeEvents.startup`): `/prankchest:book [player]`, `:settings`,
+  `:delay [Float] [enum prankchest:unit s|sec|m|min|h]`, `:sound [on|off]` (enum `prankchest:onoff`), `:status`,
+  `:scan [radius]` — `GameDirectors`,
+  `cheatsRequired: false`. Callbacks are read-only: writes/forms go through `system.run`; players get translated
+  chat messages, the console gets the English `message`. Parameters can't be redefined on `/reload` (restart instead).
+  Verified on BDS 1.26.13.1: a `String` parameter can't take `30` (lexed as a number) or `1:30` (split at `:`), so the
+  delay is a Float + unit; free-form text (`1:30`, `2m`, `1м30с`) only in the book's Custom… field (`parseDelay`).
+  GameTest simulated players send `isFirstEvent: false` on every `playerInteractWithBlock` — a book tap counts as a new
+  press when `isFirstEvent` or > 10 ticks since that player's previous book tap. Simulated players: playerPermissionLevel
+  Member (1), commandPermissionLevel Any (0) and it is writable (tests set GameDirectors); `afterEvents.itemUse` fires for
+  the plain custom item.
+
 ### Admin commands (cheats/operator)
-`/scriptevent prankchest:delay <ticks>`, `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
+`/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
+`/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
 (debug logs every placement event: tick, cells, held item, marker), `/scriptevent prankchest:scan [radius]` (chests
 around the player, `PRANK` = registered; from the server console it scans around every player).
 Play-server console: `BDS_CONTAINER=prankchest-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0`
@@ -227,6 +280,8 @@ counts a player's items without removing them.
 - Minecraft replaces an imported pack only if its version is higher; a changed build with the same version is ignored.
 - Gmail refuses `.mcaddon` attachments ("executables and archives" policy) — share the release link instead; on iOS
   the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
+- A pack depending on `@minecraft/server` 2.1.0 + `server-ui` 2.0.0 + `server-gametest` 1.0.0-beta loads and runs the
+  whole E2E suite on BDS 1.26.13.1 and 1.26.66.1 (v0.5 migration, 2026-11-29).
 
 ## Playtest from another device
 `tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
@@ -238,10 +293,13 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
-- `tests/e2e/run.sh` (Docker) — 195 checks with simulated players incl. a server restart and double chests across a chunk border; `--smoke` for builds older than 1.21.120 (no world-level simulated players).
+- `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
+  border, the v0.5 settings/commands/P-Book checks; `--smoke` for builds older than 1.21.120 (no world-level simulated
+  players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
-Things a headless server cannot check (icon look, crafting UI, sounds) are listed in `QUESTIONS.md`.
+Things a headless server cannot check (icon look, crafting UI, sounds, forms — they can't be clicked) are listed in
+`QUESTIONS.md`.
 
 ## Deleted (do not re-add)
 - v0.1 entity/custom-block files (`blocks/`, `entities/`, `loot_tables/`, RP entity/animation/model/render files)

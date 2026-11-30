@@ -19,8 +19,9 @@ in on the joke — or keep a backup.
   (a dragon egg or a beacon too). Nothing comes back.
 - Hoppers or farms that unload into a prank chest get everything they deliver downgraded —
   most farm output (crops, mob drops) simply vanishes.
-- A placed prank chest can't be told apart from a normal chest — not even by you. Mark
-  yours (a sign, a hidden note) if it stands next to real chests.
+- A placed prank chest can't be told apart from a normal chest by looking at it — not even by
+  you. Mark yours (a sign, a hidden note) if it stands next to real chests; operators can check
+  a chest with the P-Book (v0.5).
 - Placing a prank chest next to a normal chest makes the whole double chest a prank chest
   (what was already in it is safe; what goes in afterwards is not).
 - **Achievements are switched off for good in any world that has this add-on** (true for
@@ -78,6 +79,18 @@ in on the joke — or keep a backup.
   Explosions too. Pistons can push it and it stays a prank chest.
 - Placing a prank chest next to a normal chest makes the whole double chest a prank chest,
   but items that were already in the normal chest are left alone.
+- **v0.5 — the P-Book (P-книга):** an in-game guide with the vanilla written-book look. The
+  world's host (the first operator to join) gets one automatically; operators can give more with
+  `/prankchest:book [player]` (no recipe, not in the creative inventory). Use it — or tap any
+  block with it — to read *How it works*, *What becomes what* (generated from the rules of your
+  game version, item names in your language), *Never touched* and *Tips*.
+  **Only operators** also see the settings, the counters and the **chest check**: tap a chest
+  with the book to see whether it is a prank chest, how many stacks are waiting and when the next
+  change comes. For anyone else the book says nothing about chests (tapping one just opens it).
+- **v0.5 — settings in the game (operators):** the delay (presets 10 s · 30 s · 50 s · 2 · 5 · 10
+  · 20 min, or your own: `90`, `1,5`, `1:30`, `2m`, `1m30s`, `1h`; 1 s to 24 h) and the downgrade
+  sound (the "item broke" sound, **off by default** — everyone nearby would hear it), from the book or
+  with `/prankchest:` commands — they work **without cheats**.
 
 ## Crafting
 
@@ -90,10 +103,10 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-Download `PrankChest-v0.4.0.mcaddon` from the
+Download `PrankChest-v<version>.mcaddon` from the
 [latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
-(or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v0.4.0.mcaddon`). Requires Bedrock
-**1.21.50** or newer. No experiments, no cheats.
+(or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`). v0.5 requires Bedrock
+**1.21.100** or newer (v0.4.0: 1.21.50+). No experiments, no cheats.
 
 - **Windows, Android, ChromeOS:** open the `.mcaddon` file — Minecraft imports it.
 - **iPhone/iPad:** download the file in Safari, open it in the **Files** app (Downloads), tap
@@ -109,9 +122,11 @@ Download `PrankChest-v0.4.0.mcaddon` from the
   *Realm settings → Replace World* with that local world.
 - **Dedicated server (BDS):** copy `PrankChest_BP` to `development_behavior_packs/` (or
   `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
-  `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, version `[0, 4, 0]`) and
-  `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 4, 0]`), and set
-  `texturepack-required=true` so players get the item names.
+  `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
+  `manifest.json`, e.g. `[0, 5, 0]`) and `world_resource_packs.json`
+  (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
+  players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
+  P-Book and the settings.
 - **Get the chest:** craft it (below) or take **P-Chest / P-сундук** from the creative
   inventory — it sits next to the normal chests and looks exactly like one (it is *not* the
   trapped chest).
@@ -132,12 +147,24 @@ prints, port `19132`. The device's Minecraft version must match the server's
 
 ## Admin commands
 
-Need cheats / operator:
+Operators only, **no cheats needed** (v0.5):
+
+| Command | Does |
+|---|---|
+| `/prankchest:book [player]` | Give the P-Book (to yourself or to a player) |
+| `/prankchest:settings` | Open the settings |
+| `/prankchest:delay [number] [s\|m\|h]` | Show or set the delay: `30`, `1.5`, `2 m`, `1.5 h` (1 s – 24 h) |
+| `/prankchest:sound [on\|off]` | Show or set the downgrade sound (item break, off by default) |
+| `/prankchest:status` | Counters (prank chests, timers, downgrades, books) |
+| `/prankchest:scan [radius]` | Chests around you, prank chests marked `PRANK` |
+
+Need cheats / operator (also from the server console):
 
 | Command | Does |
 |---|---|
 | `/scriptevent prankchest:delay <ticks>` | Set the downgrade delay (20 ticks = 1 s). Saved in the world. |
 | `/scriptevent prankchest:status` | Number of prank chests, running timers, downgrades since the world was loaded |
+| `/scriptevent prankchest:sound on` / `off` | The downgrade sound (item break) |
 | `/scriptevent prankchest:debug on` / `off` | Verbose messages in the content log (incl. every placement) |
 | `/scriptevent prankchest:scan [radius]` | Lists the chests around you (default radius 8) and marks prank chests `PRANK` |
 
@@ -146,11 +173,16 @@ Need cheats / operator:
 ```
 src/behavior_pack/        the addon
   items/prank_chest.json  custom item: places a vanilla chest via minecraft:block_placer
+  items/prank_book.json   the P-Book (vanilla written-book icon)
   recipes/                crafting recipe
-  scripts/main.js         events, registry, downgrade, drops, pistons
+  scripts/main.js         events, registry, downgrade, drops, pistons, P-Book wiring
   scripts/downgrades.js   the downgrade scheme (pure JS)
   scripts/prank_logic.js  slot/timer state machine (pure JS)
-src/resource_pack/        item names only (P-Chest / P-сундук) — no textures
+  scripts/settings.js     settings: options, storage, delay parsing (pure JS)
+  scripts/guide_content.js P-Book pages (pure JS)
+  scripts/book.js         P-Book forms (server-ui)
+  scripts/commands.js     /prankchest: commands
+src/resource_pack/        texts only (P-Chest / P-сундук, the P-Book) — no textures
 tests/unit/               Node unit tests (timer logic, scheme)     → npm test
 tests/e2e/                Bedrock Dedicated Server + simulated players in Docker → npm run e2e
 tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run build
@@ -158,8 +190,9 @@ store/curseforge/         store page texts, images and the upload checklist
 ```
 
 `npm install` once for the type definitions, then `npm run typecheck`.
-Script API: `@minecraft/server` 1.16.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
-release notes: [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
+Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
+[docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md); release notes: [docs/v0.5.0-RN.md](docs/v0.5.0-RN.md),
+[docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 
 ## License, disclaimer, contact
 
@@ -184,5 +217,10 @@ Contact: kvadrage@gmail.com — bugs and ideas welcome in
 курсе шутки, или сделайте копию мира. Установка: откройте `.mcaddon` (на iPhone/iPad —
 скачайте в Safari, затем «Файлы» → «Загрузки» → файл → «Поделиться» → Minecraft; по почте Gmail
 такой файл не пропускает — пришлите ссылку), затем «Настройки мира» → «Наборы параметров» →
-Prank Chest → «Активировать»; на консолях — через Realm или мир друга. Не является официальным продуктом
+Prank Chest → «Активировать»; на консолях — через Realm или мир друга. v0.5 нужна игра 1.21.100 или новее.
+**P-книга (v0.5):** хозяин мира (первый вошедший оператор) получает её автоматически, операторы выдают
+командой `/prankchest:book [игрок]`. В книге — «Как это работает», «Что во что превращается», «Что не
+трогается», «Советы»; операторы ещё видят настройки (задержка: 10 с … 20 мин или своя; звук ломания предмета при порче — по умолчанию выключен),
+счётчики и проверку сундука (тапни книгой по сундуку). Команды `/prankchest:…` работают без читов,
+только у операторов. Не является официальным продуктом
 Minecraft и не связан с Mojang или Microsoft. Связь: kvadrage@gmail.com

@@ -27,13 +27,40 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 - **Look** — the item looks like a vanilla chest in the inventory and hand; placing and
   opening work like a vanilla chest.
-- **The prank itself** — placement is recognised (`itemUseOn` + `playerInteractWithBlock`
-  fire in the same tick as `playerPlaceBlock`), and after 50 s diamonds ×64 → gold ingots,
+- **The prank itself** — placement is recognised (v0.4: `itemUseOn` + `playerInteractWithBlock`
+  fire in the same tick as `playerPlaceBlock`; v0.5 uses only the latter — check V9), and after 50 s diamonds ×64 → gold ingots,
   raw gold → raw iron, iron sword → copper sword.
 - Note: the vanilla **Trapped Chest** is called «Сундук-ловушка» in Russian — it is not the
   prank chest. The prank chest is «P-сундук» and looks like a *normal* chest.
 
 ## Still needs a real game client (a headless server can't show these)
+
+### v0.5.0 (before it is released — ≈ 20–30 min on the iPad, then Windows as a *Member*)
+
+Import `PrankChest-v0.5.0.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
+
+V1. **The book arrives** — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
+    normal written-book icon (with a shimmer) in the inventory. If not: type `/prankchest:book`. If that
+    command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
+V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
+    it too. The main page shows «P-сундуков: … · ждут порчи стопок: … · задержка: 50 с» and 6 buttons with icons.
+V3. **Pages** — Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
+    coloured metals, arrows), Что не трогается, Советы. Text readable, nothing cut off, no `prankchest.…` keys.
+V4. **Delay** — «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
+    P-сундук → copper after 10 s. «Своя…» → type `1,5` → 1.5 s; type `abc` → red error in the same form;
+    type `1:30` → 1 min 30 s. Then back to 50 s.
+V5. **Sound** — it is off by default: a downgrade makes no sound. Настройки → «Звук ломания: вкл» → the next
+    downgrade makes the "item broke" sound (like a pickaxe breaking) at the chest — loud enough, not too loud?
+    «Сбросить к умолчаниям» asks first, then delay 50 s, sound off.
+V6. **Chest check** — tap a P-сундук with the book: «Это P-сундук», stacks waiting and when; tap a normal chest:
+    «Обычный сундук» (the chest doesn't open while you hold the book).
+V7. **Commands without cheats** — `/prankchest:delay 30`, `/prankchest:sound off`, `/prankchest:status` work.
+V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no book arrives; `/prankchest:…`
+    commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the 4 rule
+    chapters (no delay value, no settings, no counters), and tapping a chest with it simply opens the chest.
+    (Not on the LAN playtest server: there everyone is an operator — `deop <name>` in its console first.)
+V9. **Placement after the API update** — place a P-сундук from a stack and the **last one** of a stack: both are
+    P-сундуки (`/prankchest:scan` → `PRANK`).
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 
@@ -50,11 +77,9 @@ Still to confirm in game (v0.4.0 is released; whatever these turn up goes into t
    `prankchest.item.prank_chest` instead, the resource pack wasn't applied.
    (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)
 2. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
-3. **Sound** — the quiet click when something gets downgraded is subtle enough
-   (`random.click`, volume 0.35, pitch 1.6). There is no in-game switch yet: turning it off means
-   `playSoundOnDowngrade: false` in `scripts/main.js`, a new build with a **higher version** and
-   importing it again (a local world on a tablet ignores a re-import of the same version). An
-   in-game setting is planned for v0.5.
+3. **Sound** — v0.4: a quiet click (`random.click`, volume 0.35, pitch 1.6). v0.5 (decided by you, 2026-11-29): the
+   "item broke" sound (`random.break`, volume 0.8, pitch 1.0), **off by default**, switched in the P-Book or with
+   `/prankchest:sound on|off` — see V5.
 
 ## Design questions — answered
 
