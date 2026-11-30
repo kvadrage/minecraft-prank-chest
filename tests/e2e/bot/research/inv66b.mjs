@@ -1,0 +1,11 @@
+import { Bot, sleep, consoleCmd } from "../lib.mjs";
+process.env.BOT_PROTOCOL = "1.26.60";
+const b = new Bot("BotInv2");
+await b.connect();
+await sleep(1500);
+consoleCmd("prankchest:book BotInv2");
+await sleep(2500);
+console.log("items map size", b.items.size, "book id?", [...b.items].find(([, n]) => n === "prankchest:book"));
+console.log("hotbar", b.inv.slice(0, 3).map((it) => it && { id: it.network_id, name: b.nameOf(it) }));
+console.log("findSlot", b.findSlot("prankchest:book"));
+b.close(); process.exit(0);

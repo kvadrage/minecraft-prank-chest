@@ -7,6 +7,8 @@ services:
     # image under Docker's Rosetta/QEMU emulation is the reliable option.
     platform: linux/amd64
     container_name: prankchest-bds
+    ports:
+      - "${E2E_BOT_PORT:-19140}:19132/udp"   # real-client bots (tests/e2e/bot) connect here; 19132 is the LAN playtest server
     environment:
       EULA: "TRUE"
       VERSION: "${BDS_VERSION:-1.26.13.1}"
@@ -15,6 +17,7 @@ services:
       GAMEMODE: "survival"
       DIFFICULTY: "peaceful"
       ALLOW_CHEATS: "${ALLOW_CHEATS:-true}"   # run.sh --nocheats sets false
+      DEFAULT_PLAYER_PERMISSION_LEVEL: "${DEFAULT_PLAYER_PERMISSION_LEVEL:-member}"   # run.sh --bots: operator (the bot host), the guest bot is deop-ed
       ONLINE_MODE: "false"
       ALLOW_LIST: "false"
       ENABLE_LAN_VISIBILITY: "false"

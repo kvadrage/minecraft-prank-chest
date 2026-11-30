@@ -2115,7 +2115,110 @@ async function smoke() {
     out({ done: true, phase: "smoke", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
 }
 
+// ── Hooks for the real-client bots (tests/e2e/bot, run.sh --bots) ───────────────
+// The bot runner sends `scriptevent prankchest_test:bot {"id":7,"op":"…",…}` from the server console and reads
+// the answer `PRANK_BOT {"id":7,…}` from the log. The bots themselves are real clients (bedrock-protocol):
+// they type commands, get and answer the real forms, use items — these hooks only set the scene and look.
+const botReply = (id, obj) => console.warn("PRANK_BOT " + JSON.stringify({ id, ...obj }));
+const playerNamed = (name) => world.getPlayers({ name })[0];
+const BOT_Z = 28; // the bots' strip: x 60–94, z 28 (floor y FLOOR_Y)
+
+async function botHook(req) {
+    dim = world.getDimension("overworld");
+    const p = req.name ? playerNamed(req.name) : undefined;
+    if (req.name && !p) return { error: `no player ${req.name}` };
+    switch (req.op) {
+        case "setup": {
+            await setupWorld();
+            resetSettings(req.delay ?? 1000);
+            PC.settings.debug = true;
+            PC.saveSettings();
+            world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+            PC.pendingBooks().clear();
+            return { ok: true };
+        }
+        case "settings":
+            if (req.set) {
+                Object.assign(PC.settings, req.set);
+                PC.saveSettings();
+            }
+            return { settings: { ...PC.settings }, stored: storedSettings() };
+        case "bookGiven":
+            if (req.clear) world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+            return { given: world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true };
+        case "player": {
+            const c = p.getComponent("minecraft:inventory").container;
+            const slot = BOOK_SLOT(p);
+            return {
+                isAdmin: PC.isAdmin(p), perm: p.playerPermissionLevel, cmd: p.commandPermissionLevel,
+                books: invCount(p, PC.BOOK_ITEM), bookSlot: slot, keepOnDeath: slot >= 0 ? c.getItem(slot).keepOnDeath : undefined,
+                selected: p.selectedSlotIndex, loc: { x: p.location.x, y: p.location.y, z: p.location.z }, pending: PC.pendingBooks().has(p.id),
+                hotbar: [...Array(9).keys()].map((i) => (c.getItem(i) ? `${c.getItem(i).typeId}*${c.getItem(i).amount}` : null)),
+            };
+        }
+        case "give": {
+            const c = p.getComponent("minecraft:inventory").container;
+            if (req.clear) c.clearAll();
+            if (req.item) c.setItem(req.slot ?? 0, new ItemStack(req.item, req.n ?? 1)); // not "id": that's the request id
+            if (req.select !== undefined) p.selectedSlotIndex = req.select;
+            return { ok: true };
+        }
+        case "tp":
+            p.teleport({ x: req.x + 0.5, y: req.y ?? Y, z: req.z + 0.5 }, { dimension: dim, rotation: { x: req.pitch ?? 0, y: req.yaw ?? 0 } });
+            return { ok: true };
+        case "autogive":
+            return { given: PC.autoGiveBook(p) };
+        case "open": {
+            const pg = req.page;
+            if (pg === "main") PC.book.openMain(p);
+            else if (pg === "settings") PC.book.openSettings(p, undefined);
+            else if (pg === "delay") PC.book.openDelay(p, () => PC.book.openMain(p));
+            else if (pg === "inspect") PC.book.openInspect(p, PC.inspectInfo(block(req.x, Y, req.z)));
+            else return { error: `page ${pg}` };
+            return { ok: true };
+        }
+        case "chest": {
+            // kind: "prank" (registered by script) | "normal"; items: [[slot, id, n], …]
+            block(req.x, Y, req.z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": req.facing ?? "north" }));
+            if (req.kind === "prank") PC.registerChest(block(req.x, Y, req.z));
+            await sleep(req.settle ?? 25);
+            const c = container(req.x, Y, req.z);
+            for (const [slot, id, n] of req.items ?? []) c.setItem(slot, new ItemStack(id, n));
+            if (req.items?.length) await sleep(25);
+            return { registered: PC.registry.has(key(req.x, Y, req.z)) };
+        }
+        case "block": {
+            const b = block(req.x, req.y ?? Y, req.z);
+            const c = b?.getComponent("minecraft:inventory")?.container;
+            return { type: b?.typeId, registered: PC.registry.has(key(req.x, req.y ?? Y, req.z)), size: c?.size,
+                slots: c ? [...Array(Math.min(c.size, 27)).keys()].map((i) => slotInfo(c, i)).filter(Boolean) : undefined, inspect: b?.typeId === CHEST ? PC.inspectInfo(b) : undefined };
+        }
+        case "clear":
+            for (const [x, z] of req.at ?? []) cmd(`setblock ${x} ${Y} ${z} air`);
+            await sleep(5);
+            return { ok: true };
+        case "stats":
+            return { stats: { ...stats }, lastSound: PC.lastSound(), viewers: [...PC.viewers.values()].map((v) => ({ name: v.player?.name, x: v.x, z: v.z })) };
+        case "wait":
+            await sleep(req.ticks ?? 20);
+            return { tick: system.currentTick };
+        default:
+            return { error: `unknown op ${req.op}` };
+    }
+}
+
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
+    if (ev.id === "prankchest_test:bot") {
+        let req;
+        try {
+            req = JSON.parse(ev.message ?? "{}");
+        } catch (e) {
+            botReply(-1, { error: `bad request: ${e}` });
+            return;
+        }
+        botHook(req).then((r) => botReply(req.id, r)).catch((e) => botReply(req.id, { error: String(e), stack: e?.stack }));
+        return;
+    }
     if (ev.id === "prankchest_test:run") runAll(ev.message?.trim() || undefined);
     else if (ev.id === "prankchest_test:persist_a") persistA().catch((e) => out({ error: String(e), stack: e?.stack }));
     else if (ev.id === "prankchest_test:smoke") smoke().catch((e) => out({ error: String(e), stack: e?.stack }));
