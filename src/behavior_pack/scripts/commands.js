@@ -33,12 +33,16 @@ import { system, CommandPermissionLevel, CustomCommandParamType, CustomCommandSt
  *   currentDelay: () => number,
  *   currentSound: () => boolean,
  *   errorMessage: (player: any, key: string) => void,
+ *   isAdmin: (player: any) => boolean,
  * }} CommandHandlers
  */
 
 const NS = "prankchest";
 const ONOFF = `${NS}:onoff`;
 const UNIT = `${NS}:unit`;
+
+/** The command definitions as registered (the E2E tests check their permission and cheats flags). */
+export const REGISTERED = [];
 
 const ok = (message) => ({ status: CustomCommandStatus.Success, message });
 const fail = (message) => ({ status: CustomCommandStatus.Failure, message });
@@ -61,8 +65,20 @@ export function registerCommands(registry, h) {
     registry.registerEnum(ONOFF, ["on", "off"]);
     registry.registerEnum(UNIT, h.units);
     const base = { permissionLevel: CommandPermissionLevel.GameDirectors, cheatsRequired: false };
+    // Our own check on top of permissionLevel: a command a script runs "as" a player is not held to
+    // that player's level (E2E: a Member's Entity.runCommand went through). Only commands with a
+    // player as the source are checked; consoles, command blocks and NPC buttons set up by
+    // operators pass.
+    const register = (def, cb) => (REGISTERED.push(def), registry.registerCommand(def, (origin, ...args) => {
+        const p = origin.sourceType === CustomCommandSource.NPCDialogue ? undefined : playerOf(origin);
+        if (p && !h.isAdmin(p)) {
+            system.run(() => h.errorMessage(p, "prankchest.cmd.no_access"));
+            return fail(undefined);
+        }
+        return cb(origin, ...args);
+    }));
 
-    registry.registerCommand(
+    register(
         { ...base, name: `${NS}:book`, description: "Give the P-Book (Prank Chest guide and settings)",
             optionalParameters: [{ name: "player", type: CustomCommandParamType.PlayerSelector }] },
         (origin, targets) => {
@@ -77,7 +93,7 @@ export function registerCommands(registry, h) {
         },
     );
 
-    registry.registerCommand(
+    register(
         { ...base, name: `${NS}:settings`, description: "Open the Prank Chest settings" },
         (origin) => {
             const p = playerOf(origin);
@@ -87,7 +103,7 @@ export function registerCommands(registry, h) {
         },
     );
 
-    registry.registerCommand(
+    register(
         { ...base, name: `${NS}:delay`, description: "Show or set the Prank Chest delay: 90, 1.5, 2 m, 1.5 h (1 s to 24 h)",
             optionalParameters: [{ name: "time", type: CustomCommandParamType.Float }, { name: UNIT, type: CustomCommandParamType.Enum }] },
         (origin, amount, unit) => {
@@ -106,7 +122,7 @@ export function registerCommands(registry, h) {
         },
     );
 
-    registry.registerCommand(
+    register(
         { ...base, name: `${NS}:sound`, description: "Show or set the Prank Chest downgrade sound (item break)",
             optionalParameters: [{ name: ONOFF, type: CustomCommandParamType.Enum }] },
         (origin, state) => {
@@ -120,12 +136,12 @@ export function registerCommands(registry, h) {
         },
     );
 
-    registry.registerCommand(
+    register(
         { ...base, name: `${NS}:status`, description: "Prank Chest counters" },
         () => ok(h.status()),
     );
 
-    registry.registerCommand(
+    register(
         { ...base, name: `${NS}:scan`, description: "List the chests around you (PRANK = P-chest)",
             optionalParameters: [{ name: "radius", type: CustomCommandParamType.Integer }] },
         (origin, radius) => {

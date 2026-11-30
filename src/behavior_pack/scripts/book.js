@@ -33,6 +33,14 @@ const BUSY_HINT_AFTER = 6; // then tell the player once to close it
 
 const sleep = (ticks) => new Promise((r) => system.runTimeout(() => r(undefined), ticks));
 
+/** The form classes in use — the E2E test build swaps in recording fakes (a scripted player). */
+const REAL_UI = { ActionFormData, ModalFormData, MessageFormData };
+let UI = REAL_UI;
+/** @param {typeof REAL_UI | undefined} ui fakes with the same methods, or undefined for the real ones */
+export function useFormClasses(ui) {
+    UI = ui ?? REAL_UI;
+}
+
 /** @param {BookContext} ctx */
 export function createBook(ctx) {
     /** Show a form; wait while the player's screen is busy (chat still closing, …). */
@@ -75,7 +83,7 @@ export function createBook(ctx) {
      * @param {{ label: any, icon?: string, go: () => any }[]} buttons
      */
     async function menu(player, page, title, body, buttons) {
-        const f = new ActionFormData().title(title).body(body);
+        const f = new UI.ActionFormData().title(title).body(body);
         for (const b of buttons) f.button(b.label, b.icon);
         const r = await show(f, player, page);
         if (!r || r.canceled || r.selection === undefined) return;
@@ -178,7 +186,7 @@ export function createBook(ctx) {
     }
 
     async function confirmReset(player, up) {
-        const f = new MessageFormData()
+        const f = new UI.MessageFormData()
             .title(tr("prankchest.settings.reset.title"))
             .body(tr("prankchest.settings.reset.body"))
             .button1(tr("prankchest.settings.reset.no"))
@@ -222,7 +230,7 @@ export function createBook(ctx) {
         if (!ctx.isAdmin(player)) return;
         const label = error ? lines(tr(error), tr("prankchest.delay.custom.label")) : tr("prankchest.delay.custom.label");
         const secs = ctx.settings.delay / TICKS_PER_SECOND;
-        const f = new ModalFormData()
+        const f = new UI.ModalFormData()
             .title(tr("prankchest.delay.custom.title"))
             .textField(label, tr("prankchest.delay.custom.placeholder"), { defaultValue: typed ?? String(Math.round(secs * 10) / 10) });
         const r = await show(f, player, "delay.custom");

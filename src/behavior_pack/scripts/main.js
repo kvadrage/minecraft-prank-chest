@@ -441,7 +441,7 @@ const FACE_OFFSETS = {
 export const stats = {
     interact: 0, placed: 0, placedByHeldItem: 0, placedByLastItem: 0, broken: 0, exploded: 0,
     dropsConverted: 0, downgrades: 0, vanished: 0, pistonMoves: 0,
-    booksGiven: 0, bookOpens: 0, inspects: 0, formsShown: 0,
+    booksGiven: 0, bookOpens: 0, inspects: 0, formsShown: 0, sounds: 0,
 };
 
 // ── Placement ──────────────────────────────────────────────────────────────────
@@ -1039,6 +1039,9 @@ function logicOptions(st, container, sizeShift, cursor, partialOk) {
     };
 }
 
+/** The last downgrade sound played (for the tests). */
+let lastSound;
+
 function downgradeEffects(block) {
     try {
         const c = { x: block.location.x + 0.5, y: block.location.y + 0.5, z: block.location.z + 0.5 };
@@ -1047,6 +1050,8 @@ function downgradeEffects(block) {
                 volume: CONFIG.downgradeSoundVolume,
                 pitch: CONFIG.downgradeSoundPitch,
             });
+            stats.sounds++; // after playSound returned (it throws on a bad volume/pitch/id)
+            lastSound = { id: CONFIG.downgradeSound, at: c, tick: system.currentTick };
         }
         if (CONFIG.showParticlesOnDowngrade) block.dimension.spawnParticle(CONFIG.downgradeParticle, c);
     } catch { /* cosmetic only */ }
@@ -1553,6 +1558,7 @@ system.beforeEvents.startup.subscribe((ev) => {
             currentDelay: () => settings.delay,
             currentSound: () => settings.sound,
             errorMessage: (p, k) => p.sendMessage(tr(k)),
+            isAdmin,
         });
     } catch (e) {
         console.warn(`${LOG} Could not register the /prankchest: commands: ${e}`);
@@ -1587,7 +1593,8 @@ export const __internals = {
     registry, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
     setMarkersEnabled: (on) => { markersEnabled = on; },
-    isAdmin, giveBook, autoGiveBook, inspectInfo, summary, nameOf, book, statusText,
+    isAdmin, giveBook, autoGiveBook, inspectInfo, summary, nameOf, book, statusText, scanText,
+    lastSound: () => lastSound,
     BOOK_ITEM, PROP_BOOK_GIVEN,
     pendingBooks: () => pendingBooks,
     downgrades: () => DOWNGRADES,
