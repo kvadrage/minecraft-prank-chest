@@ -1,3 +1,16 @@
 # Questions — 2026-11-30-client-emulation
 
-(The executor adds questions here in the format from docs/agents/PROTOCOL.md; the owner or Claude answers under each.)
+## Q1 — Which device should host the first rendering test? (for: owner; blocking: yes)
+
+Context: This M4 Pro has no Android SDK/AVD or Windows VM app in the locations checked. The running LAN server is on 1.26.66.1. Google's Android 15 ARM64 Google Play system image alone is 1,789,211,399 bytes compressed. Full multiplayer needs the retail game. The first AVD milestone is a working touch-capable device and Play Store eligibility. Minecraft-specific rendering and the join are still open.
+
+Options:
+
+- A (recommended for a client rendering on this Mac). Approve the official Android Emulator, SDK tools and one ARM64 Google Play image (budget 3–5 GB of downloads, reserve 16–32 GB on disk). The command-line SDK is sufficient, so Android Studio is optional. After the AVD and normal adb work, the owner signs in to Google Play, checks eligibility and uses an existing Android entitlement or decides whether to buy the game (US listing $6.99). The owner also signs into Minecraft. No purchase is assumed.
+- B. Use the already licensed iPad as the rendering device, controlled by the Mac. The owner provides the iPad and handles device pairing, Developer Mode and test-runner signing. Full Xcode would need separate installation approval. This tests the actual iPad touch HUD.
+- C. Authorize a session on the existing licensed Windows PC for desktop visuals. The owner would supply the device/session and exact game version. Touch HUD coverage would need a separate demonstration.
+- D. Keep the research and defer the rendering run.
+
+Default if no answer by 2026-12-01: wait.
+
+**Answer:**
