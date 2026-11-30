@@ -3,7 +3,7 @@
 //                              scriptevent prankchest_test:persist_a   (then restart)
 //                              scriptevent prankchest_test:persist_b
 // Every result is printed as one line:  PRANK_E2E {...json...}
-import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType } from "@minecraft/server";
+import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType, CommandPermissionLevel } from "@minecraft/server";
 import * as gt from "@minecraft/server-gametest";
 import { __internals as PC, stats } from "./main.js";
 
@@ -89,7 +89,7 @@ function clearItemsNear(x, y, z, r = 4) {
 }
 
 const sims = [];
-function spawnSim(name, x, z, yaw, mode = GameMode.survival) {
+function spawnSim(name, x, z, yaw, mode = GameMode.Survival) {
     const sim = gt.spawnSimulatedPlayer({ x: x + 0.5, y: Y, z: z + 0.5, dimension: dim }, name, mode);
     sim.teleport({ x: x + 0.5, y: Y, z: z + 0.5 }, { dimension: dim, rotation: { x: 0, y: yaw } });
     sims.push(sim);
@@ -198,7 +198,6 @@ test("place via item (block_placer)", async () => {
     const left = sim.getComponent("minecraft:inventory").container.getItem(0)?.amount;
     check("one item consumed in survival", left === 4, `left=${left}`);
     info("event counters delta", {
-        itemUseOn: stats.itemUseOn - before.itemUseOn,
         interact: stats.interact - before.interact,
         placed: stats.placed - before.placed,
     });
@@ -226,6 +225,54 @@ test("normal chest is not a prank chest", async () => {
     check("normal chest does not drop prank item", !counts[PRANK], counts);
     clearItemsNear(x, Y, z);
 });
+
+// Script API 2.x has no beforeEvents.itemUseOn: the marker comes from playerInteractWithBlock
+// only, and "held exactly one a moment ago, slot empty now" is the safety net.
+test("place the last prank chest of a stack", async () => {
+    const z = 10;
+    const b1 = { ...stats };
+    const s1 = spawnSim("pc_last1", 56, z - 2, 0);
+    s1.setItem(new ItemStack(PRANK, 1), 0, true);
+    await useOnFloor(s1, 0, 56, z);
+    await waitFor(() => block(56, Y, z)?.typeId === CHEST, 20);
+    check("last item: placed and registered", PC.registry.has(key(56, Y, z)),
+        { interact: stats.interact - b1.interact, byLastItem: stats.placedByLastItem - b1.placedByLastItem });
+    check("last item: used up", !s1.getComponent("minecraft:inventory").container.getItem(0));
+    PC.setMarkersEnabled(false);
+    try {
+        const b2 = { ...stats };
+        const s2 = spawnSim("pc_last2", 60, z - 2, 0);
+        s2.setItem(new ItemStack(PRANK, 1), 0, true);
+        await useOnFloor(s2, 0, 60, z);
+        await waitFor(() => block(60, Y, z)?.typeId === CHEST, 20);
+        check("no marker: the safety net registers the last item", PC.registry.has(key(60, Y, z)) &&
+            stats.placedByLastItem - b2.placedByLastItem === 1, { byLastItem: stats.placedByLastItem - b2.placedByLastItem });
+        const s3 = spawnSim("pc_last3", 64, z - 2, 0);
+        s3.setItem(new ItemStack(CHEST, 1), 0, true);
+        await useOnFloor(s3, 0, 64, z);
+        await waitFor(() => block(64, Y, z)?.typeId === CHEST, 20);
+        check("no marker: a normal last chest stays normal", block(64, Y, z)?.typeId === CHEST && !PC.registry.has(key(64, Y, z)));
+    } finally {
+        PC.setMarkersEnabled(true);
+    }
+    for (const x of [56, 60, 64]) cmd(`setblock ${x} ${Y} ${z} air`);
+    // the piston test later builds at x 56–64, z 8: don't leave players standing there
+    for (const name of ["pc_last1", "pc_last2", "pc_last3"]) dropSim(name);
+});
+
+/** Remove a simulated player by name and forget it. */
+function dropSim(name) {
+    const i = sims.findIndex((s) => { try { return s.name === name; } catch { return false; } });
+    if (i < 0) return;
+    const s = sims[i];
+    sims.splice(i, 1);
+    try {
+        s.remove();
+    } catch (e) {
+        info("remove failed", `${name}: ${e}`);
+        try { s.disconnect(); } catch { /* */ }
+    }
+}
 
 test("downgrade rules", async () => {
     const x = 4, z = 4; // chest from the placement test
@@ -342,7 +389,7 @@ test("break prank chest (creative)", async () => {
     const { ok } = await placePrank("pc_break_c", x, z);
     if (!check("fixture placed", ok)) return;
     container(x, Y, z).setItem(0, new ItemStack("minecraft:emerald", 4));
-    const sim = spawnSim("pc_creative", x, z - 2, 0, GameMode.creative);
+    const sim = spawnSim("pc_creative", x, z - 2, 0, GameMode.Creative);
     clearItemsNear(x, Y, z);
     sim.breakBlock({ x, y: Y, z }, Direction.North);
     await waitFor(() => block(x, Y, z)?.typeId === "minecraft:air", 60);
@@ -495,7 +542,7 @@ test("explosion", async () => {
     if (!check("fixture placed", ok)) return;
     container(x, Y, z).setItem(0, new ItemStack("minecraft:gold_ingot", 3));
     clearItemsNear(x, Y, z, 6);
-    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - x) < 6) s.teleport({ x: x + 0.5, y: Y, z: z + 20 });
+    for (const s of sims) if (s.isValid && Math.abs(s.location.x - x) < 6) s.teleport({ x: x + 0.5, y: Y, z: z + 20 });
     await sleep(2);
     const conv0 = stats.dropsConverted;
     dim.createExplosion({ x: x + 0.5, y: Y + 0.5, z: z - 1.5 }, 3, { breaksBlocks: true });
@@ -527,7 +574,7 @@ test("hopper feeding a prank chest", async () => {
     container(x, Y + 1, z).setItem(0, new ItemStack("minecraft:netherite_ingot", 1));
     const moved = await waitFor(() => slotInfo(container(x, Y, z), 0)?.id === "minecraft:netherite_ingot", 40);
     check("hopper moved the item into the chest", moved, slotInfo(container(x, Y, z), 0));
-    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - x) < 12) s.teleport({ x: x + 0.5, y: Y, z: z + 22 });
+    for (const s of sims) if (s.isValid && Math.abs(s.location.x - x) < 12) s.teleport({ x: x + 0.5, y: Y, z: z + 22 });
     await sleep(3);
     check("a hopper alone doesn't make the chest watched", !PC.watched().has(key(x, Y, z)), [...PC.watched().keys()]);
     await sleep(TEST_DELAY + 45);
@@ -556,7 +603,7 @@ test("piston pushes a prank chest", async () => {
     const { ok } = await placePrank("pc_piston", cx, z);
     if (!check("fixture placed", ok)) return;
     // the placer stays 5 blocks away: the chest is watched (checked every tick) during the push
-    for (const s of sims) if (s.isValid() && Math.abs(s.location.x - cx) < 6 && Math.abs(s.location.z - z) < 6) s.teleport({ x: cx + 0.5, y: Y, z: z + 5 });
+    for (const s of sims) if (s.isValid && Math.abs(s.location.x - cx) < 6 && Math.abs(s.location.z - z) < 6) s.teleport({ x: cx + 0.5, y: Y, z: z + 5 });
     check("chest is watched during the push", PC.watched().has(key(cx, Y, z)));
     container(cx, Y, z).setItem(0, new ItemStack("minecraft:diamond_ore", 4));
     await sleep(22);
@@ -927,6 +974,9 @@ const cbArea = (name, x) => cmd(`tickingarea add ${x} -64 ${CB.z} ${x} -40 ${CB.
 async function cbSetup() {
     cmd("tickingarea remove pc_cb_a");
     cmd("tickingarea remove pc_cb_b");
+    // areas left over by an interrupted run unload a few ticks after the remove — wait for that,
+    // or the "loaded" check below sees the old chunks just before they go away
+    await waitFor(() => !block(CB.xa, Y, CB.z) && !block(CB.xb, Y, CB.z), 200, 5);
     cbArea("pc_cb_a", CB.xa);
     cbArea("pc_cb_b", CB.xb);
     const ok = await waitFor(() => block(CB.xa, Y, CB.z) && block(CB.xb, Y, CB.z), 600, 10);
@@ -1024,6 +1074,218 @@ test("chunk border: prank half joined a normal chest, the normal half's chunk un
     await cbCleanup();
 });
 
+// ── v0.5: settings, /prankchest: commands, P-Book ──────────────────────────────
+const SETTINGS_PROP = "prankchest:settings";
+
+test("settings: v0.4 format is read, saved as v2 (diff-only)", async () => {
+    world.setDynamicProperty(SETTINGS_PROP, '{"delay":2400,"debug":true}');
+    PC.loadSettings();
+    check("v0.4 delay and debug read, sound defaults to off", PC.settings.delay === 2400 && PC.settings.debug === true && PC.settings.sound === false,
+        { ...PC.settings });
+    PC.saveSettings();
+    const raw = world.getDynamicProperty(SETTINGS_PROP);
+    check("saved as v2 with only what differs from the defaults", raw === '{"v":2,"delay":2400,"debug":true}', raw);
+    world.setDynamicProperty(SETTINGS_PROP, '{"v":2,"sound":true,"futureOption":7}');
+    PC.loadSettings();
+    PC.saveSettings();
+    const raw2 = JSON.parse(String(world.getDynamicProperty(SETTINGS_PROP)));
+    check("unknown keys survive, missing values are defaults", PC.settings.delay === 1000 && PC.settings.sound === true && raw2.futureOption === 7,
+        { settings: { ...PC.settings }, raw2 });
+    world.setDynamicProperty(SETTINGS_PROP, "{broken");
+    PC.loadSettings();
+    check("unreadable settings → defaults", PC.settings.delay === 1000 && PC.settings.sound === false, { ...PC.settings });
+    PC.settings.sound = false;
+    PC.settings.delay = TEST_DELAY;
+    PC.settings.debug = true;
+    PC.saveSettings();
+});
+
+test("commands: /prankchest:delay, :sound, :status work without cheats flags", async () => {
+    const run = (c) => {
+        try {
+            return dim.runCommand(c)?.successCount ?? 0;
+        } catch (e) {
+            info("command threw", `${c}: ${e}`);
+            return -1;
+        }
+    };
+    run("prankchest:delay 30");
+    await sleep(2);
+    check("/prankchest:delay 30 → 30 s", PC.settings.delay === 600, PC.settings.delay);
+    run("prankchest:delay 1.5 m");
+    await sleep(2);
+    check("/prankchest:delay 1.5 m → 90 s", PC.settings.delay === 1800, PC.settings.delay);
+    run("prankchest:delay 2 min");
+    await sleep(2);
+    check("/prankchest:delay 2 min → 2 min", PC.settings.delay === 2400, PC.settings.delay);
+    run("prankchest:delay 1.5");
+    await sleep(2);
+    check("/prankchest:delay 1.5 → 1.5 s", PC.settings.delay === 30, PC.settings.delay);
+    run("prankchest:delay 2 min");
+    await sleep(2);
+    const bad = run("prankchest:delay soon");
+    await sleep(2);
+    check("/prankchest:delay soon → rejected, unchanged", PC.settings.delay === 2400 && bad <= 0, { delay: PC.settings.delay, bad });
+    const range = run("prankchest:delay 25 h");
+    await sleep(2);
+    check("/prankchest:delay 25 h → out of range, unchanged", PC.settings.delay === 2400 && range <= 0, { delay: PC.settings.delay, range });
+    run("prankchest:sound on");
+    await sleep(2);
+    check("/prankchest:sound on", PC.settings.sound === true);
+    check("/prankchest:status runs", run("prankchest:status") === 1);
+    const stored = JSON.parse(String(world.getDynamicProperty(SETTINGS_PROP)));
+    check("command changes are saved", stored.delay === 2400 && stored.sound === true, stored);
+    run("prankchest:sound off");
+    await sleep(2);
+    check("/prankchest:sound off (the default: not stored)", PC.settings.sound === false &&
+        JSON.parse(String(world.getDynamicProperty(SETTINGS_PROP))).sound === undefined);
+    PC.settings.delay = TEST_DELAY;
+    PC.saveSettings();
+});
+
+/** Count of `id` in a player's inventory. */
+function invCount(p, id) {
+    const c = p.getComponent("minecraft:inventory").container;
+    let n = 0;
+    for (let i = 0; i < c.size; i++) if (c.getItem(i)?.typeId === id) n += c.getItem(i).amount;
+    return n;
+}
+
+test("P-Book: rights, giving it out once, a full inventory", async () => {
+    const BOOK = PC.BOOK_ITEM;
+    const member = spawnSim("pc_member", 6, 12, 0);
+    const op = spawnSim("pc_op", 10, 12, 0);
+    await sleep(5);
+    info("simulated player permission levels", { player: member.playerPermissionLevel, command: member.commandPermissionLevel });
+    check("a fresh player is not an operator", !PC.isAdmin(member), { player: member.playerPermissionLevel, command: member.commandPermissionLevel });
+    try {
+        op.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+    } catch (e) {
+        info("could not set commandPermissionLevel", String(e));
+    }
+    if (!check("a player with operator command rights is an admin", PC.isAdmin(op), { command: op.commandPermissionLevel })) return;
+    world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+    check("auto-give skips non-operators", PC.autoGiveBook(member) === false && invCount(member, BOOK) === 0);
+    check("auto-give: the first operator gets the book", PC.autoGiveBook(op) === true && invCount(op, BOOK) === 1, invCount(op, BOOK));
+    check("auto-give happens once per world", PC.autoGiveBook(op) === false && invCount(op, BOOK) === 1 &&
+        world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true);
+    const it = op.getComponent("minecraft:inventory").container;
+    let slot = -1;
+    for (let i = 0; i < it.size; i++) if (it.getItem(i)?.typeId === BOOK) slot = i;
+    check("the book is kept on death", slot >= 0 && it.getItem(slot).keepOnDeath === true);
+    // an operator gives it to a member by command
+    const n = dim.runCommand("prankchest:book pc_member")?.successCount;
+    await sleep(3);
+    check("/prankchest:book <player> gives the book", invCount(member, BOOK) === 1, { n, count: invCount(member, BOOK) });
+    // full inventory: comes later
+    const full = spawnSim("pc_full", 14, 12, 0);
+    const fc = full.getComponent("minecraft:inventory").container;
+    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    PC.giveBook(full);
+    check("full inventory: no book yet, it is pending", invCount(full, BOOK) === 0 && PC.pendingBooks().has(full.id));
+    fc.setItem(5, undefined);
+    const got = await waitFor(() => invCount(full, BOOK) === 1, 100);
+    check("full inventory: the book arrives once there is room", got && !PC.pendingBooks().has(full.id), invCount(full, BOOK));
+    // the automatic book is "given" only once it really arrived
+    full.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+    PC.autoGiveBook(full);
+    check("automatic book pending in a full inventory: not marked as given yet", world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === undefined &&
+        PC.pendingBooks().get(full.id) === true);
+    PC.pendingBooks().delete(full.id); // as after a restart
+    fc.setItem(7, undefined);
+    check("…and on the next join it is offered again and arrives", PC.autoGiveBook(full) === true && invCount(full, BOOK) === 1 &&
+        world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true, invCount(full, BOOK));
+});
+
+test("P-Book: tapping a chest — operators get the check, others open the chest", async () => {
+    const BOOK = PC.BOOK_ITEM;
+    const z = 14;
+    // prank chest at 20, normal chest at 24, prank half joined to a normal chest at 28/29
+    if (!check("prank chest fixture", placePrankByScriptAndRegister(20, z))) return;
+    block(24, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    await sleep(25);
+    container(20, Y, z).setItem(0, new ItemStack("minecraft:diamond", 3));
+    await sleep(25);
+    const info1 = PC.inspectInfo(block(20, Y, z));
+    check("inspect: prank chest with a timer", info1.prank && !info1.double && info1.waiting === 1 && info1.nextIn > 0 && info1.nextIn <= PC.settings.delay, info1);
+    const info2 = PC.inspectInfo(block(24, Y, z));
+    check("inspect: normal chest", !info2.prank && info2.waiting === 0, info2);
+    // a normal chest (first) + a prank chest joined to it (second half)
+    block(28, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    await sleep(5);
+    const { sim: joiner, ok } = await placePrank("pc_joiner", 29, z);
+    if (check("joined double chest fixture", ok && container(29, Y, z)?.size === 54)) {
+        const info3 = PC.inspectInfo(block(28, Y, z));
+        check("inspect from the normal half: the double chest is pranked", info3.prank && info3.double && !info3.both, info3);
+    }
+    dropSim("pc_joiner");
+    // taps
+    const op = spawnSim("pc_op2", 20, z - 2, 0);
+    op.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+    op.setItem(new ItemStack(BOOK, 1), 0, true);
+    const b = { ...stats };
+    op.lookAtBlock({ x: 20, y: Y, z });
+    await sleep(2);
+    op.useItemInSlotOnBlock(0, { x: 20, y: Y, z }, Direction.North, { x: 0.5, y: 0.5, z: 0 });
+    await sleep(6);
+    try { op.stopInteracting(); } catch { /* */ }
+    check("operator taps a chest with the book → chest check", stats.inspects - b.inspects === 1, { inspects: stats.inspects - b.inspects, opens: stats.bookOpens - b.bookOpens });
+    await sleep(12);
+    const member = spawnSim("pc_member2", 24, z - 2, 0);
+    member.setItem(new ItemStack(BOOK, 1), 0, true);
+    const b2 = { ...stats };
+    member.lookAtBlock({ x: 24, y: Y, z });
+    await sleep(2);
+    member.useItemInSlotOnBlock(0, { x: 24, y: Y, z }, Direction.North, { x: 0.5, y: 0.5, z: 0 });
+    await sleep(6);
+    try { member.stopInteracting(); } catch { /* */ }
+    check("member taps a chest with the book → no check (the chest just opens)", stats.inspects - b2.inspects === 0 && stats.bookOpens - b2.bookOpens === 0,
+        { inspects: stats.inspects - b2.inspects, opens: stats.bookOpens - b2.bookOpens });
+    await sleep(12);
+    const b3 = { ...stats };
+    await useOnFloor(member, 0, 24, z - 3);
+    check("tapping the floor with the book opens it (anyone)", stats.bookOpens - b3.bookOpens === 1, { opens: stats.bookOpens - b3.bookOpens });
+    await sleep(12);
+    const b4 = { ...stats };
+    try {
+        member.useItemInSlot(0);
+    } catch (e) {
+        info("useItemInSlot threw", String(e));
+    }
+    await sleep(6);
+    try { member.stopUsingItem(); } catch { /* */ }
+    info("using the book in the air (afterEvents.itemUse)", { opens: stats.bookOpens - b4.bookOpens });
+    for (const x of [20, 24, 28, 29]) cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+function placePrankByScriptAndRegister(x, z) {
+    block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    PC.registerChest(block(x, Y, z));
+    return PC.registry.has(key(x, Y, z));
+}
+
+test("P-Book is never downgraded in a prank chest", async () => {
+    const z = 14;
+    if (!check("fixture", placePrankByScriptAndRegister(34, z))) return;
+    await sleep(25);
+    const c = container(34, Y, z);
+    c.setItem(0, new ItemStack(PC.BOOK_ITEM, 1));
+    c.setItem(1, new ItemStack("minecraft:diamond", 1));
+    await sleep(TEST_DELAY + 45);
+    check("diamond downgraded (the chest works)", slotInfo(c, 1)?.id === "minecraft:gold_ingot", slotInfo(c, 1));
+    check("the P-Book is untouched", slotInfo(c, 0)?.id === PC.BOOK_ITEM, slotInfo(c, 0));
+    cmd(`setblock 34 ${Y} ${z} air`);
+});
+
+test("P-Book pages: names resolve, every section has content", async () => {
+    const n = PC.nameOf("minecraft:diamond_sword");
+    check("item names come from the game (localization key)", typeof n.translate === "string" && n.translate.length > 0, n);
+    const s = PC.summary();
+    check("summary counts chests", typeof s.chests === "number" && s.chests >= 0 && typeof s.waiting === "number", s);
+});
+
 // ── Runner ─────────────────────────────────────────────────────────────────────
 async function setupWorld() {
     dim = world.getDimension("overworld");
@@ -1040,7 +1302,7 @@ async function setupWorld() {
     cmd(`fill 0 ${FLOOR_Y} 0 95 ${FLOOR_Y} 31 stone`);
     cmd(`fill 0 ${Y} 0 95 ${Y + 4} 31 air`);
     cmd("kill @e[type=item]");
-    await waitFor(() => PC.isReady(), 100);
+    if (!await waitFor(() => PC.isReady(), 100)) throw new Error("the addon did not initialise (worldLoad)");
     PC.settings.delay = TEST_DELAY;
     PC.settings.debug = true;
     PC.saveSettings();
@@ -1101,6 +1363,7 @@ async function persistA() {
     PC.settings.delay = 20;
     await waitFor(() => slotInfo(c, 0)?.id === "minecraft:gold_ore", 80);
     PC.settings.delay = 12000;
+    PC.settings.sound = true;
     PC.saveSettings();
     check("slot 0 downgraded before restart", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     c.setItem(1, new ItemStack("minecraft:gold_ingot", 4));
@@ -1126,6 +1389,8 @@ async function persistB() {
     const { x, z } = saved;
     await waitFor(() => PC.isReady() && block(x, Y, z), 400, 10);
     info("ticks", { before: saved.tick, now: system.currentTick });
+    check("settings survive a restart (delay 12000, sound on)", PC.settings.delay === 12000 && PC.settings.sound === true, { ...PC.settings });
+    PC.settings.sound = false;
     check("system.currentTick continued after restart", system.currentTick > saved.tick, { before: saved.tick, now: system.currentTick });
     check("prank chest still registered after restart", PC.registry.has(key(x, Y, z)));
     const st = PC.registry.get(key(x, Y, z));
@@ -1162,7 +1427,7 @@ async function persistB() {
     out({ done: true, phase: "B", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
 }
 
-// Script-only smoke test (no simulated players) — for old BDS builds such as 1.21.50.
+// Script-only smoke test (no simulated players) — for BDS builds before 1.21.120, e.g. 1.21.100 (the minimum).
 async function smoke() {
     results.length = 0;
     currentTest = "smoke";
@@ -1184,6 +1449,26 @@ async function smoke() {
     cmd(`setblock ${x} ${Y} ${z} air`);
     const cleaned = await waitFor(() => !PC.registry.has(key(x, Y, z)), 45);
     check("registry cleaned after /setblock", cleaned);
+    // v0.5: the P-Book item, the /prankchest: commands, settings v2
+    let bookOk = false;
+    try {
+        bookOk = new ItemStack(PC.BOOK_ITEM, 1).typeId === PC.BOOK_ITEM;
+    } catch (e) {
+        info("P-Book item", String(e));
+    }
+    check("the P-Book item exists", bookOk);
+    check("item names resolve (localizationKey)", typeof PC.nameOf("minecraft:diamond").translate === "string", PC.nameOf("minecraft:diamond"));
+    let n = 0;
+    try {
+        n = dim.runCommand("prankchest:delay 30")?.successCount ?? 0;
+    } catch (e) {
+        info("/prankchest:delay", String(e));
+    }
+    await sleep(2);
+    check("/prankchest:delay works", n === 1 && PC.settings.delay === 600, { n, delay: PC.settings.delay });
+    check("settings saved as v2", String(world.getDynamicProperty("prankchest:settings")).startsWith('{"v":2'), world.getDynamicProperty("prankchest:settings"));
+    PC.settings.delay = 1000;
+    PC.saveSettings();
     out({ done: true, phase: "smoke", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
 }
 

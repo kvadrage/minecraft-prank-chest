@@ -1,0 +1,230 @@
+// Unit tests for src/behavior_pack/scripts/guide_content.js (P-Book pages) and the lang files.
+// Run: node --test tests/unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { buildTable, targetsFor, TOOL_TYPES, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
+import {
+    chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines,
+} from "../../src/behavior_pack/scripts/guide_content.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const mc = (n) => `minecraft:${n}`;
+const { table } = buildTable(() => true);
+const BLOCKS = new Set([...STONE_BLOCKS, ...WOOD_BLOCKS, "dirt", "grass_block", "brick_block", "deepslate", "stone",
+    "netherrack", "coal_ore", "lapis_block", "lapis_ore", "deepslate_lapis_ore", "copper_block", "raw_copper_block"].map(mc));
+const isBlock = (id) => BLOCKS.has(id) || /_(ore|block)$/.test(id);
+const targets = (id) => targetsFor(id, table, isBlock);
+const nameOf = (id) => ({ text: id.replace("minecraft:", "") });
+
+/** RawMessage → plain text (lang keys shown as <key>). */
+function flat(m) {
+    if (typeof m === "string") return m;
+    if (m.text !== undefined) return m.text;
+    if (m.translate) return `<${m.translate}>`;
+    if (m.rawtext) return m.rawtext.map(flat).join("");
+    return "";
+}
+
+test("netherite sword: diamond or gold — the line stops there (they go different ways)", () => {
+    const c = chainOf("netherite_sword", table, targets);
+    assert.deepEqual(c.steps, [[mc("netherite_sword")], [mc("diamond_sword"), mc("golden_sword")]]);
+    assert.equal(c.end, null);
+    assert.equal(flat(chainRaw(c, nameOf)).replace(/§./g, ""), "netherite_sword → diamond_sword <prankchest.wbw.or> golden_sword");
+    const d = chainOf("diamond_sword", table, targets);
+    assert.deepEqual(d.steps.map((s) => s[0].replace("minecraft:", "")),
+        ["diamond_sword", "iron_sword", "copper_sword", "stone_sword", "wooden_sword", "stick"]);
+    assert.equal(d.end, "vanish");
+    assert.equal(flat(chainRaw(d, nameOf)).replace(/§./g, ""), "diamond_sword → iron_sword → copper_sword → stone_sword → wooden_sword → stick → <prankchest.wbw.vanish>");
+});
+
+test("a choice whose items go the same way continues (nautilus armor: both vanish)", () => {
+    const c = chainOf("netherite_nautilus_armor", table, targets);
+    assert.deepEqual(c.steps[1], [mc("diamond_nautilus_armor"), mc("golden_nautilus_armor")]);
+    assert.equal(c.end, "vanish");
+});
+
+test("no line claims a step the rules don't make", () => {
+    for (const s of WBW_SECTIONS) {
+        for (const r of s.roots) {
+            const c = chainOf(r, table, targets);
+            if (!c) continue;
+            for (let i = 0; i + 1 < c.steps.length; i++) {
+                for (const id of c.steps[i]) {
+                    assert.deepEqual([...(table.get(id) ?? targets(id))].sort(), [...c.steps[i + 1]].sort(), `${r}: ${id}`);
+                }
+            }
+        }
+    }
+});
+
+test("every configured root yields a line on the newest game (dirt → grass too)", () => {
+    for (const s of WBW_SECTIONS) for (const r of s.roots) assert.ok(chainOf(r, table, targets), `${s.id}: ${r}`);
+    assert.deepEqual(chainOf("dirt", table, targets), { steps: [[mc("dirt")]], end: "grass" });
+});
+
+test("chains stop at a random group (stone → any log) and at grass", () => {
+    const ore = chainOf("ancient_debris", table, targets);
+    assert.equal(ore.steps.at(-1)[0], mc("stone"));
+    assert.equal(ore.end, "logs");
+    const stone = chainOf("stone", table, targets);
+    assert.deepEqual(stone.steps, [[mc("stone")]]);
+    assert.equal(stone.end, "logs");
+    const log = chainOf("oak_log", table, targets);
+    assert.equal(log.end, "dirts");
+    assert.equal(chainOf("bucket", table, targets).end, "vanish"); // bucket → stick → vanishes
+    const block = chainOf("diamond_block", table, targets);
+    assert.equal(block.steps.at(-1)[0], mc("brick_block"));
+    assert.equal(block.end, "grass");
+});
+
+test("roots missing from this game version are skipped", () => {
+    const old = buildTable((id) => !/spear|copper_(sword|pickaxe|axe|shovel|hoe|helmet|chestplate|leggings|boots|horse)|nautilus/.test(id)).table;
+    const t2 = (id) => targetsFor(id, old, isBlock);
+    assert.equal(chainOf("netherite_nautilus_armor", old, t2), undefined);
+    const c = chainOf("diamond_sword", old, t2);
+    assert.ok(!c.steps.flat().includes(mc("copper_sword")), "copper tier skipped");
+    const horse = WBW_SECTIONS.find((s) => s.id === "horse");
+    assert.equal(sectionLines(horse, old, t2, nameOf).length, 2);
+});
+
+test("every explicit downgrade is shown in a chain or covered by a section note", () => {
+    const shown = shownIds(table, targets);
+    const byNote = (id) => {
+        const n = id.replace("minecraft:", "");
+        return TOOL_TYPES.some((t) => n.endsWith(`_${t}`)) || ARMOR_TYPES.some((t) => n.endsWith(`_${t}`)) ||
+            STONE_BLOCKS.includes(n) || WOOD_BLOCKS.includes(n) || EMPTY_BUCKETS.includes(n);
+    };
+    const missing = [...table.keys()].filter((id) => !shown.has(id) && !byNote(id));
+    assert.deepEqual(missing, []);
+});
+
+test("every section has lines; 'other' is a note only", () => {
+    for (const s of WBW_SECTIONS) {
+        const ls = sectionLines(s, table, targets, nameOf);
+        assert.ok(ls.length >= 1, s.id);
+        assert.ok(ls.length <= 6, `${s.id}: ${ls.length} lines — keep a page readable on a tablet`);
+    }
+});
+
+test("material colours", () => {
+    assert.equal(colourOf(mc("netherite_ingot")), "§j");
+    assert.equal(colourOf(mc("diamond_sword")), "§s");
+    assert.equal(colourOf(mc("golden_apple")), "§p");
+    assert.equal(colourOf(mc("raw_iron")), "§i");
+    assert.equal(colourOf(mc("stick")), "");
+});
+
+test("RawMessage helpers", () => {
+    assert.deepEqual(tr("a"), { translate: "a" });
+    assert.deepEqual(tr("a", "x", { translate: "b" }), { translate: "a", with: { rawtext: [{ text: "x" }, { translate: "b" }] } });
+    assert.deepEqual(cat("a", undefined, "", { text: "b" }), { rawtext: [{ text: "a" }, { text: "b" }] });
+    assert.deepEqual(lines("a", "b"), { rawtext: [{ text: "a" }, { text: "\n" }, { text: "b" }] });
+});
+
+// ── Lang files ─────────────────────────────────────────────────────────────────
+const TEXTS = join(ROOT, "src/resource_pack/texts");
+const LANGS = JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"));
+
+function readLang(code) {
+    const out = new Map();
+    for (const line of readFileSync(join(TEXTS, `${code}.lang`), "utf8").split("\n")) {
+        if (!line.trim() || line.startsWith("##")) continue;
+        const i = line.indexOf("=");
+        assert.ok(i > 0, `${code}: bad line ${line}`);
+        out.set(line.slice(0, i), line.slice(i + 1));
+    }
+    return out;
+}
+
+/** prankchest.* keys used as string literals in the scripts and item files, plus the dynamic ones. */
+function usedKeys() {
+    const keys = new Set(langKeys());
+    const scan = (dir) => {
+        for (const f of readdirSync(dir, { withFileTypes: true })) {
+            const p = join(dir, f.name);
+            if (f.isDirectory()) scan(p);
+            else if (/\.(js|json)$/.test(f.name)) {
+                for (const m of readFileSync(p, "utf8").matchAll(/"(prankchest\.[a-z0-9_.]+)"/g)) keys.add(m[1]);
+                for (const m of readFileSync(p, "utf8").matchAll(/`(prankchest\.[a-z0-9_.]+)\$\{/g)) keys.add(`${m[1]}*`);
+            }
+        }
+    };
+    scan(join(ROOT, "src/behavior_pack"));
+    return keys;
+}
+
+test("every lang key the pack uses exists in every language", () => {
+    const keys = [...usedKeys()];
+    const dynamic = keys.filter((k) => k.endsWith("*"));
+    const fixed = keys.filter((k) => !k.endsWith("*"));
+    for (const code of LANGS) {
+        const lang = readLang(code);
+        const missing = fixed.filter((k) => !lang.has(k));
+        assert.deepEqual(missing, [], `${code} misses keys`);
+        for (const d of dynamic) {
+            const prefix = d.slice(0, -1);
+            assert.ok([...lang.keys()].some((k) => k.startsWith(prefix)), `${code}: nothing for ${d}`);
+        }
+    }
+});
+
+test("dynamic keys resolve: units, delay errors, in-game times, inspect", () => {
+    for (const code of LANGS) {
+        const lang = readLang(code);
+        for (const k of ["prankchest.unit.s", "prankchest.unit.min", "prankchest.unit.h", "prankchest.delay.error.format",
+            "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day"]) {
+            assert.ok(lang.has(k), `${code}: ${k}`);
+        }
+    }
+});
+
+test("all languages have the same keys, and the same number of %s in each", () => {
+    const [first, ...rest] = LANGS;
+    const a = readLang(first);
+    for (const code of rest) {
+        const b = readLang(code);
+        assert.deepEqual([...b.keys()].sort(), [...a.keys()].sort(), `${code} vs ${first}`);
+        for (const [k, v] of a) {
+            const n = (s) => (s.match(/%s/g) ?? []).length;
+            assert.equal(n(b.get(k)), n(v), `${code} ${k}: placeholders`);
+        }
+    }
+});
+
+test("lang values have no leading/trailing spaces (Bedrock may trim them)", () => {
+    for (const code of LANGS) {
+        for (const [k, v] of readLang(code)) assert.equal(v, v.trim(), `${code} ${k}`);
+    }
+});
+
+test("Russian texts call it «P-сундук», never «сундук-ловушка» (that is the vanilla Trapped Chest)", () => {
+    for (const [k, v] of readLang("ru_RU")) assert.ok(!/ловушк/i.test(v), `${k}: ${v}`);
+});
+
+test("the resource pack stays names-only: no textures, no item_texture.json, no icon in the prank chest item", () => {
+    const rp = join(ROOT, "src/resource_pack");
+    const files = [];
+    const walk = (d) => {
+        for (const f of readdirSync(d, { withFileTypes: true })) {
+            if (f.isDirectory()) walk(join(d, f.name));
+            else files.push(join(d, f.name).slice(rp.length + 1));
+        }
+    };
+    walk(rp);
+    assert.deepEqual(files.filter((f) => f !== "pack_icon.png" && !f.startsWith("texts/") && f !== "manifest.json"), []);
+    assert.ok(!existsSync(join(rp, "textures")));
+    const chest = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/items/prank_chest.json"), "utf8"));
+    assert.equal(chest["minecraft:item"].components["minecraft:icon"], undefined, "the P-chest must keep the vanilla chest icon");
+});
+
+test("the P-Book item: vanilla written-book icon, hidden from the creative inventory, one per stack", () => {
+    const b = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/items/prank_book.json"), "utf8"))["minecraft:item"];
+    assert.equal(b.description.identifier, "prankchest:book");
+    assert.equal(b.description.menu_category.category, "none");
+    assert.equal(b.components["minecraft:icon"].textures.default, "book_written");
+    assert.equal(b.components["minecraft:max_stack_size"], 1);
+    assert.equal(b.components["minecraft:display_name"].value, "prankchest.item.book");
+});

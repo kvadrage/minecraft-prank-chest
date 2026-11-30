@@ -4,7 +4,7 @@
 #   tests/e2e/run.sh                 # BDS 1.26.13.1 (default), full suite + restart test
 #   BDS_VERSION=1.26.66.1 tests/e2e/run.sh
 #   tests/e2e/run.sh --keep          # leave the server running afterwards
-#   BDS_VERSION=1.21.50.10 tests/e2e/run.sh --smoke   # oldest supported game: load + script-only checks
+#   BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # oldest supported game (Script API 2.1.0): load + script-only checks
 #
 # Requires Docker. First run downloads the itzg/minecraft-bedrock-server image and the
 # BDS build (accepts the Minecraft EULA via EULA=TRUE in docker-compose.yml).
