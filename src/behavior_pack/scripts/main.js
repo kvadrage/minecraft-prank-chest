@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.4.0
+// Prank Chest — main.js  v0.5.0
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -6,7 +6,7 @@
 //    → `minecraft:chest`, so the ENGINE places the chest (facing, double-chest pairing,
 //    sound, item consumption, "right-click a chest opens it" all stay vanilla).
 //    The script remembers "this player is using the prank item on this spot" in the
-//    before-events and marks the chest that appears there in the same tick.
+//    before-event and marks the chest that appears there in the same tick.
 //  * Downgrade: every loaded prank chest is reconciled once per POLL ticks against its
 //    recorded slot state (see prank_logic.js). Downgradable items get a deadline; when it
 //    passes the stack becomes the next-lower tier (downgrades.js) — once per placement.
@@ -14,30 +14,33 @@
 //    The single `minecraft:chest` item vanilla drops is swapped for a prank chest item.
 //  * Persistence: one world dynamic property per prank chest.
 //
-// Script API: @minecraft/server 1.16.0 (stable). Bedrock 1.21.50+.
+// Script API: @minecraft/server 2.1.0 (stable). Bedrock 1.21.100+.
 
-import { world, system, ItemStack, GameMode, BlockTypes } from "@minecraft/server";
+import { world, system, ItemStack, GameMode, BlockTypes, PlayerPermissionLevel, CommandPermissionLevel } from "@minecraft/server";
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
 import { buildTable, schemeSignature, targetsFor } from "./downgrades.js";
+import { defaults as settingDefaults, parseStored, serializeSettings, delayFromAmount, COMMAND_UNITS, durationRaw, durationText, validValue, optionById } from "./settings.js";
+import { tr } from "./guide_content.js";
+import { createBook } from "./book.js";
+import { registerCommands } from "./commands.js";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
-    defaultDelayTicks: 1000,        // 1000 ticks = 50 s = 1 in-game hour
     pollIntervalTicks: 20,          // every prank chest is checked once per this many ticks …
     viewerRange: 12,                // … and every tick while a player who opened it stays this close
     viewerMaxTicks: 12000,          //     (at most 10 min after opening it),
     nearRange: 6,                   //     or while any player is this close (a chest can't be used from further)
-    playSoundOnDowngrade: true,
-    downgradeSound: "random.click", // subtle: once per chest, quiet, high-pitched
-    downgradeSoundVolume: 0.35,
-    downgradeSoundPitch: 1.6,
+    downgradeSound: "random.break", // the "item broke" sound (a pickaxe breaking); only when settings.sound is on
+    downgradeSoundVolume: 0.8,      //   (off by default: anyone nearby would hear which chest it is)
+    downgradeSoundPitch: 1.0,       //   once per chest and downgrade pass
     showParticlesOnDowngrade: false,
     downgradeParticle: "minecraft:redstone_ore_dust_particle",
 };
 
 const PRANK_ITEM = "prankchest:prank_chest";
+const BOOK_ITEM = "prankchest:book";
 const CHEST = "minecraft:chest";
 const MOVING_BLOCK = "minecraft:moving_block";
 const ITEM_ENTITY = "minecraft:item";
@@ -45,8 +48,9 @@ const LOG = "[PrankChest]";
 
 // Dynamic-property ids (the engine already scopes them to this behavior pack).
 const PROP_CHEST_PREFIX = "prankchest:chest|"; // + key → serialized slot state
-const PROP_SETTINGS = "prankchest:settings";   // JSON { delay, debug }
+const PROP_SETTINGS = "prankchest:settings";   // JSON, see settings.js
 const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
+const PROP_BOOK_GIVEN = "prankchest:book_given";    // true once the P-Book was given out automatically
 
 // ── Downgrade table (scheme in downgrades.js) ──────────────────────────────────
 /** @type {Map<string, string[]>} explicit part: typeId → possible downgraded typeIds */
@@ -94,25 +98,28 @@ function buildDowngrades() {
 
 const isDowngradable = (typeId) => targets(typeId) !== undefined;
 
-// ── Settings (persisted, changeable with /scriptevent) ────────────────────────
-const settings = { delay: CONFIG.defaultDelayTicks, debug: false };
+// ── Settings (settings.js; changed in the P-Book, by /prankchest:… or /scriptevent) ──
+/** Live values: { delay (ticks), sound, debug } — the poll reads them every time. */
+const settings = settingDefaults();
+/** Keys of the stored JSON this version doesn't know (a newer version wrote them): kept. */
+let settingsExtra = {};
 
 function loadSettings() {
+    let raw;
     try {
-        const raw = world.getDynamicProperty(PROP_SETTINGS);
-        if (typeof raw === "string") {
-            const s = JSON.parse(raw);
-            if (Number.isInteger(s.delay) && s.delay > 0) settings.delay = s.delay;
-            settings.debug = s.debug === true;
-        }
+        raw = world.getDynamicProperty(PROP_SETTINGS);
     } catch (e) {
         console.warn(`${LOG} Could not read settings, using defaults: ${e}`);
     }
+    const { values, extra, ok } = parseStored(raw);
+    if (!ok) console.warn(`${LOG} Unreadable settings, using defaults: ${String(raw).slice(0, 80)}`);
+    Object.assign(settings, values);
+    settingsExtra = extra;
 }
 
 function saveSettings() {
     try {
-        world.setDynamicProperty(PROP_SETTINGS, JSON.stringify(settings));
+        world.setDynamicProperty(PROP_SETTINGS, serializeSettings(settings, settingsExtra));
     } catch (e) {
         console.warn(`${LOG} Could not save settings: ${e}`);
     }
@@ -429,8 +436,9 @@ const FACE_OFFSETS = {
 
 // Event counters — shown by /scriptevent prankchest:status and used by the tests.
 export const stats = {
-    itemUseOn: 0, interact: 0, placed: 0, placedByHeldItem: 0, broken: 0, exploded: 0,
+    interact: 0, placed: 0, placedByHeldItem: 0, placedByLastItem: 0, broken: 0, exploded: 0,
     dropsConverted: 0, downgrades: 0, vanished: 0, pistonMoves: 0,
+    booksGiven: 0, bookOpens: 0, inspects: 0, formsShown: 0,
 };
 
 // ── Placement ──────────────────────────────────────────────────────────────────
@@ -472,15 +480,41 @@ function heldTypeId(player) {
 
 const fmtLoc = (l) => `${l.x},${l.y},${l.z}`;
 
-// Both before-events run synchronously before the engine places the block, so the
-// marker exists before afterEvents.playerPlaceBlock is dispatched (verified in E2E with
-// simulated players).
-world.beforeEvents.itemUseOn.subscribe((ev) => {
-    if (ev.itemStack?.typeId !== PRANK_ITEM) return;
-    stats.itemUseOn++;
-    if (settings.debug) debug(`itemUseOn tick ${system.currentTick} block ${fmtLoc(ev.block.location)} face ${ev.blockFace}`);
-    notePrankUse(ev.source, ev.block, ev.blockFace);
-});
+// Safety net for the marker (beforeEvents.playerInteractWithBlock, below): the last tick each
+// player held exactly one prank chest item in the selected slot. If a chest appears and that
+// slot is empty now, the item was just used up placing it. (Script API 1.x also had
+// beforeEvents.itemUseOn as a second marker source; 2.x removed it.)
+/** @type {Map<string, { tick: number, slot: number }>} */
+const lastPrankHeld = new Map();
+let markersEnabled = true; // E2E only: test the safety net on its own
+
+function trackHeldPrankItems(now) {
+    let players = [];
+    try {
+        players = world.getAllPlayers();
+    } catch { /* keep the tick going */ }
+    for (const p of players) {
+        try {
+            const slot = p.selectedSlotIndex;
+            const it = /** @type {any} */ (p.getComponent("minecraft:inventory"))?.container?.getItem(slot);
+            if (it?.typeId === PRANK_ITEM && it.amount === 1) lastPrankHeld.set(p.id, { tick: now, slot });
+            else if (it) lastPrankHeld.delete(p.id); // something else in hand now (swapped, not used up)
+        } catch { /* player left */ }
+    }
+    for (const [id, h] of lastPrankHeld) if (now - h.tick > 2) lastPrankHeld.delete(id);
+}
+
+function usedUpLastPrankItem(player) {
+    const h = lastPrankHeld.get(player.id);
+    if (!h || system.currentTick - h.tick > 2) return false;
+    try {
+        if (player.selectedSlotIndex !== h.slot) return false;
+        const inv = /** @type {any} */ (player.getComponent("minecraft:inventory"));
+        return !inv?.container?.getItem(h.slot);
+    } catch {
+        return false;
+    }
+}
 
 // ── Viewers: players who opened a chest, or stand next to it ───────────────────
 // While a player who opened a prank chest (or the other half of it) stays next to it, or any
@@ -506,7 +540,11 @@ function watchedChests(now) {
         if (!list.includes(p)) list.push(p);
     };
     const near = CONFIG.nearRange;
-    for (const p of world.getAllPlayers()) {
+    let players = [];
+    try {
+        players = world.getAllPlayers();
+    } catch { /* keep the tick going */ }
+    for (const p of players) {
         let l, dimId;
         try {
             l = p.location;
@@ -525,7 +563,7 @@ function watchedChests(now) {
         try {
             const p = v.player;
             const l = p.location;
-            ok = p.isValid() && now - v.since <= CONFIG.viewerMaxTicks && p.dimension.id === v.dimId &&
+            ok = p.isValid && now - v.since <= CONFIG.viewerMaxTicks && p.dimension.id === v.dimId &&
                 Math.abs(l.x - v.x - 0.5) <= r && Math.abs(l.y - v.y - 0.5) <= r && Math.abs(l.z - v.z - 0.5) <= r;
         } catch { /* player left */ }
         if (!ok) {
@@ -542,11 +580,15 @@ function watchedChests(now) {
 
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
+    if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
+        bookOnBlock(ev);
+        if (ev.cancel) return;
+    }
     if (ready && ev.block.typeId === CHEST) noteViewer(ev.player, ev.block);
     if (ev.itemStack?.typeId !== PRANK_ITEM) return;
     stats.interact++;
     if (settings.debug) debug(`playerInteractWithBlock tick ${system.currentTick} block ${fmtLoc(ev.block.location)} face ${ev.blockFace}`);
-    notePrankUse(ev.player, ev.block, ev.blockFace);
+    if (markersEnabled) notePrankUse(ev.player, ev.block, ev.blockFace);
 });
 
 world.afterEvents.playerPlaceBlock.subscribe(
@@ -558,16 +600,20 @@ world.afterEvents.playerPlaceBlock.subscribe(
         const playerId = ev.player?.id;
         const list = playerId === undefined ? undefined : prankUse.get(playerId);
         const i = list ? list.findIndex((u) => system.currentTick - u.tick <= 1 && u.cells.includes(key)) : -1;
-        // Fallback: the chest was placed from the hand, so if the player still holds a
-        // prank chest item (creative, or more left in the stack) this was a prank chest.
+        // Fallbacks: the chest was placed from the hand, so if the player still holds a
+        // prank chest item (creative, or more left in the stack) this was a prank chest; or
+        // they held exactly one a moment ago and that slot is empty now (used up).
         const held = ev.player ? heldTypeId(ev.player) : undefined;
+        const lastOne = i < 0 && held !== PRANK_ITEM && !!ev.player && usedUpLastPrankItem(ev.player);
         if (settings.debug) {
-            debug(`playerPlaceBlock chest ${key} tick ${system.currentTick} held ${held} marker ${i} ` +
+            debug(`playerPlaceBlock chest ${key} tick ${system.currentTick} held ${held} marker ${i} last ${lastOne} ` +
                 `uses ${JSON.stringify(list ?? [])}`);
         }
-        if (i >= 0 || held === PRANK_ITEM) {
+        if (i >= 0 || held === PRANK_ITEM || lastOne) {
             if (i >= 0) list.splice(i, 1); // one use → one chest
-            else stats.placedByHeldItem++;
+            else if (held === PRANK_ITEM) stats.placedByHeldItem++;
+            else stats.placedByLastItem++;
+            if (ev.player) lastPrankHeld.delete(ev.player.id);
             stats.placed++;
             registerChest(block);
             return;
@@ -700,7 +746,7 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
     if (!registry.has(blockKey(block))) return;
     let creative = false;
     try {
-        creative = ev.player.getGameMode() === GameMode.creative;
+        creative = ev.player.getGameMode() === GameMode.Creative;
     } catch { /* ignore */ }
     // Creative breaks drop the contents but not the chest itself — nothing to swap.
     if (!creative) addPendingDrop(block, 1.5);
@@ -993,7 +1039,7 @@ function logicOptions(st, container, sizeShift, cursor, partialOk) {
 function downgradeEffects(block) {
     try {
         const c = { x: block.location.x + 0.5, y: block.location.y + 0.5, z: block.location.z + 0.5 };
-        if (CONFIG.playSoundOnDowngrade) {
+        if (settings.sound) {
             block.dimension.playSound(CONFIG.downgradeSound, c, {
                 volume: CONFIG.downgradeSoundVolume,
                 pitch: CONFIG.downgradeSoundPitch,
@@ -1171,7 +1217,10 @@ function mirror(st, partner) {
 }
 
 function tick() {
-    if (!ready) init();
+    if (!ready) {
+        init();
+        if (!ready) return;
+    }
     const now = system.currentTick;
     const phase = now % CONFIG.pollIntervalTicks;
     const watched = registry.size ? watchedChests(now) : undefined;
@@ -1188,6 +1237,8 @@ function tick() {
     flushDirty();
     if (pendingDrops.length) prunePendingDrops();
     if (prankUse.size) prunePrankUse();
+    trackHeldPrankItems(now);
+    if (pendingBooks.size && now % 40 === 0) retryPendingBooks();
 }
 
 // ── Admin commands: /scriptevent prankchest:<cmd> [args] ───────────────────────
@@ -1209,6 +1260,7 @@ function reply(ev, msg) {
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (!ev.id.startsWith("prankchest:")) return;
     if (!ready) init();
+    if (!ready) return;
     const cmd = ev.id.slice("prankchest:".length);
     const arg = (ev.message ?? "").trim();
     if (cmd === "delay") {
@@ -1217,51 +1269,303 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
             reply(ev, `delay = ${settings.delay} ticks. Usage: /scriptevent prankchest:delay <ticks>`);
             return;
         }
-        settings.delay = n;
+        settings.delay = Number(validValue(optionById("delay"), n) ?? settings.delay); // ≤ 24 h, like what gets saved
         saveSettings();
-        reply(ev, `delay set to ${n} ticks (${(n / 20).toFixed(1)} s)`);
+        reply(ev, `delay set to ${settings.delay} ticks (${durationText(settings.delay)})`);
     } else if (cmd === "debug") {
         settings.debug = arg === "on" || arg === "true" || arg === "1";
         saveSettings();
         reply(ev, `debug ${settings.debug ? "on" : "off"}`);
+    } else if (cmd === "sound") {
+        const a = arg.toLowerCase();
+        if (!["on", "off", "true", "false", "1", "0"].includes(a)) {
+            reply(ev, `downgrade sound ${settings.sound ? "on" : "off"}. Usage: /scriptevent prankchest:sound on|off`);
+            return;
+        }
+        settings.sound = a === "on" || a === "true" || a === "1";
+        saveSettings();
+        reply(ev, `downgrade sound ${settings.sound ? "on" : "off"}`);
     } else if (cmd === "status") {
-        let timers = 0;
-        for (const st of registry.values()) for (const e of st.slots.values()) if (pendingCount(e)) timers++;
-        reply(ev, `v${VERSION}: ${registry.size} prank chest(s), ${timers} active timer(s), delay ${settings.delay} ticks, ` +
-            `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
-            `prank item uses ${stats.itemUseOn}/${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item); ` +
-            `watched now: ${watchedChests(system.currentTick).size}`);
+        reply(ev, statusText());
     } else if (cmd === "scan") {
         const r = Math.min(16, Math.max(1, Number.parseInt(arg, 10) || 8));
         const src = ev.sourceEntity;
         const players = src && src.typeId === "minecraft:player" ? [src] : world.getAllPlayers();
-        for (const p of players) {
-            const c = p.location;
-            const found = [];
-            for (let dx = -r; dx <= r; dx++) {
-                for (let dy = -3; dy <= 3; dy++) {
-                    for (let dz = -r; dz <= r; dz++) {
-                        let b;
-                        try {
-                            b = p.dimension.getBlock({ x: Math.floor(c.x) + dx, y: Math.floor(c.y) + dy, z: Math.floor(c.z) + dz });
-                        } catch { continue; }
-                        if (!b || !/chest$/.test(b.typeId)) continue;
-                        const cont = getContainer(b);
-                        let stacks = 0;
-                        if (cont) for (let i = 0; i < cont.size; i++) if (cont.getItem(i)) stacks++;
-                        found.push(`${b.typeId.replace("minecraft:", "")} ${fmtLoc(b.location)}${registry.has(blockKey(b)) ? " PRANK" : ""} ` +
-                            `(${cont?.size ?? "?"} slots, ${stacks} stacks)`);
-                    }
-                }
+        for (const p of players) reply(ev, scanText(p, r));
+    }
+});
+
+function statusText() {
+    let timers = 0;
+    for (const st of registry.values()) for (const e of st.slots.values()) if (pendingCount(e)) timers++;
+    return `v${VERSION}: ${registry.size} prank chest(s), ${timers} active timer(s), delay ${settings.delay} ticks ` +
+        `(${durationText(settings.delay)}), sound ${settings.sound ? "on" : "off"}, ` +
+        `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
+        `prank item uses ${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item, ` +
+        `${stats.placedByLastItem} by last item); books given ${stats.booksGiven}, opened ${stats.bookOpens}, ` +
+        `chest checks ${stats.inspects}; watched now: ${watchedChests(system.currentTick).size}`;
+}
+
+/** Chests within r blocks (y ± 3) of the player; PRANK = registered. */
+function scanText(p, r) {
+    const c = p.location;
+    const found = [];
+    for (let dx = -r; dx <= r; dx++) {
+        for (let dy = -3; dy <= 3; dy++) {
+            for (let dz = -r; dz <= r; dz++) {
+                let b;
+                try {
+                    b = p.dimension.getBlock({ x: Math.floor(c.x) + dx, y: Math.floor(c.y) + dy, z: Math.floor(c.z) + dz });
+                } catch { continue; }
+                if (!b || !/chest$/.test(b.typeId)) continue;
+                const cont = getContainer(b);
+                let stacks = 0;
+                if (cont) for (let i = 0; i < cont.size; i++) if (cont.getItem(i)) stacks++;
+                found.push(`${b.typeId.replace("minecraft:", "")} ${fmtLoc(b.location)}${registry.has(blockKey(b)) ? " PRANK" : ""} ` +
+                    `(${cont?.size ?? "?"} slots, ${stacks} stacks)`);
             }
-            reply(ev, `held ${heldTypeId(p)}; ${found.length} chest(s) within ${r}: ${found.join("; ") || "none"}`);
         }
+    }
+    return `held ${heldTypeId(p)}; ${found.length} chest(s) within ${r}: ${found.join("; ") || "none"}`;
+}
+
+// ── P-Book and rights ──────────────────────────────────────────────────────────
+// Operators (the host of a local world, a Realm's owner, ops on a server) get the book once
+// automatically and can give it to anyone; everyone holding it can read the rules; only
+// operators see the delay/settings, the counters and the chest check.
+function isAdmin(player) {
+    try {
+        if (player.playerPermissionLevel === PlayerPermissionLevel.Operator) return true;
+    } catch { /* not a player */ }
+    try {
+        return player.commandPermissionLevel >= CommandPermissionLevel.GameDirectors;
+    } catch {
+        return false;
+    }
+}
+
+/** Stacks waiting for a downgrade, each double chest counted once. */
+function summary() {
+    let waiting = 0;
+    for (const st of registry.values()) {
+        if (st.partnerKey && st.partnerKey < st.key) continue; // the partner runs (and counts) it
+        for (const e of st.slots.values()) if (pendingCount(e)) waiting++;
+    }
+    return { chests: registry.size, waiting };
+}
+
+const nameCache = new Map();
+/** Item id → RawMessage of its name in the reader's language. */
+function nameOf(id) {
+    let n = nameCache.get(id);
+    if (!n) {
+        try {
+            n = { translate: new ItemStack(id, 1).localizationKey };
+        } catch {
+            n = { text: id.replace(/^minecraft:/, "") };
+        }
+        nameCache.set(id, n);
+    }
+    return n;
+}
+
+const book = createBook({
+    settings, saveSettings, isAdmin, summary, nameOf,
+    table: () => DOWNGRADES,
+    targets,
+    log: (m) => debug(m),
+    onShow: (page) => {
+        stats.formsShown++;
+        debug(`form ${page}`);
+    },
+});
+
+/** Players whose P-Book didn't fit into the inventory: retried every 40 ticks (not saved). */
+const pendingBooks = new Map(); // player id → welcome message?
+
+function giveBook(player, by, welcome = false) {
+    let left = true;
+    try {
+        const inv = /** @type {any} */ (player.getComponent("minecraft:inventory"))?.container;
+        const item = new ItemStack(BOOK_ITEM, 1);
+        item.keepOnDeath = true;
+        left = !inv || !!inv.addItem(item);
+    } catch (e) {
+        console.warn(`${LOG} Could not give the P-Book: ${e}`);
+    }
+    try {
+        if (left) {
+            if (!pendingBooks.has(player.id)) player.sendMessage(tr("prankchest.book.full"));
+            pendingBooks.set(player.id, welcome);
+        } else {
+            pendingBooks.delete(player.id);
+            stats.booksGiven++;
+            // the automatic book counts as given only once it is really in the inventory
+            if (welcome) world.setDynamicProperty(PROP_BOOK_GIVEN, true);
+            player.sendMessage(tr(welcome ? "prankchest.book.welcome" : "prankchest.book.got"));
+        }
+        if (by && by.id !== player.id) by.sendMessage(tr(left ? "prankchest.book.pending_for" : "prankchest.book.given_to", player.name));
+    } catch { /* player left */ }
+    return !left;
+}
+
+function retryPendingBooks() {
+    for (const p of world.getAllPlayers()) {
+        if (!pendingBooks.has(p.id)) continue;
+        const welcome = pendingBooks.get(p.id);
+        if (welcome && bookGiven()) pendingBooks.delete(p.id); // another operator got the automatic one first
+        else giveBook(p, undefined, welcome);
+    }
+}
+
+function bookGiven() {
+    try {
+        return world.getDynamicProperty(PROP_BOOK_GIVEN) === true;
+    } catch {
+        return true; // can't tell: don't hand out books
+    }
+}
+
+/**
+ * The first operator to join gets the book, once per world. With a full inventory it stays
+ * pending (and is offered again on the next join) until it really arrives.
+ */
+function autoGiveBook(player) {
+    if (bookGiven() || !isAdmin(player)) return false;
+    giveBook(player, undefined, true);
+    return true;
+}
+
+world.afterEvents.playerSpawn.subscribe((ev) => {
+    if (!ev.initialSpawn) return;
+    const p = ev.player;
+    system.runTimeout(() => {
+        if (!ready) init();
+        try {
+            if (ready && p.isValid) autoGiveBook(p);
+        } catch { /* player left */ }
+    }, 40);
+});
+
+/** The book was used in the air (touch: the "Read" button). */
+world.afterEvents.itemUse.subscribe((ev) => {
+    if (ev.itemStack?.typeId !== BOOK_ITEM || !ready) return;
+    if (bookDebounced(ev.source)) return;
+    stats.bookOpens++;
+    book.openMain(ev.source);
+});
+
+const lastBookUse = new Map(); // player id → tick the book was last opened
+const lastBookTap = new Map(); // player id → tick of the last book-on-block event (held-button repeats too)
+function bookDebounced(player) {
+    const t = lastBookUse.get(player.id);
+    const now = system.currentTick;
+    if (t !== undefined && now - t < 10) return true;
+    lastBookUse.set(player.id, now);
+    return false;
+}
+
+/**
+ * The book used on a block (before-event, read-only): an operator tapping a chest gets the
+ * chest check instead of opening it; anyone tapping another block gets the book (touch
+ * screens have no "use in the air" for many players). A non-operator's tap on a chest opens
+ * the chest as usual — the book never tells them anything about chests.
+ */
+function bookOnBlock(ev) {
+    const p = ev.player;
+    const isChest = ev.block.typeId === CHEST;
+    if (isChest && !isAdmin(p)) return;
+    ev.cancel = true;
+    // One open per press: isFirstEvent is false for held-button repeats (and always false for
+    // GameTest simulated players), so a tap also counts when the last one was > 10 ticks ago.
+    const now = system.currentTick;
+    const last = lastBookTap.get(p.id);
+    lastBookTap.set(p.id, now);
+    const fresh = ev.isFirstEvent || last === undefined || now - last > 10;
+    if (!fresh || bookDebounced(p)) return;
+    const block = ev.block;
+    system.run(() => {
+        try {
+            if (isChest) {
+                stats.inspects++;
+                book.openInspect(p, inspectInfo(block));
+            } else {
+                stats.bookOpens++;
+                book.openMain(p);
+            }
+        } catch (e) {
+            console.warn(`${LOG} P-Book: ${e}`);
+        }
+    });
+}
+
+/** What the chest check shows for the chest at `block`. */
+function inspectInfo(block) {
+    const key = blockKey(block);
+    const self = registry.get(key);
+    const container = getContainer(block);
+    const double = !!container && container.size > 27;
+    const l = block.location;
+    const probe = self ?? { key, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z };
+    const partner = double ? findPrankPartner(/** @type {any} */ (probe), block, container) : undefined;
+    const runner = self && partner ? (partner.key < self.key ? partner : self) : (self ?? partner);
+    const info = { prank: !!runner, double, both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined };
+    if (!runner?.slots) return info;
+    const now = system.currentTick;
+    let next = Infinity;
+    for (const e of runner.slots.values()) {
+        if (pendingCount(e)) info.waiting++;
+        else info.settled++;
+        for (const part of e.parts ?? []) if (part.due !== SETTLED && part.due < next) next = part.due;
+    }
+    if (next !== Infinity) info.nextIn = Math.max(0, Math.min(next - now, settings.delay));
+    return info;
+}
+
+system.beforeEvents.startup.subscribe((ev) => {
+    try {
+        registerCommands(ev.customCommandRegistry, {
+            giveBook: (p, by) => giveBook(p, by),
+            openSettings: (p) => {
+                stats.bookOpens++;
+                book.openSettings(p, undefined);
+            },
+            setDelay: (ticks, p) => {
+                settings.delay = ticks;
+                saveSettings();
+                p?.sendMessage(tr("prankchest.delay.set", durationRaw(ticks)));
+            },
+            setSound: (on, p) => {
+                settings.sound = on;
+                saveSettings();
+                p?.sendMessage(tr(on ? "prankchest.settings.sound.on" : "prankchest.settings.sound.off"));
+            },
+            delayUsage: (p) => p.sendMessage(tr("prankchest.delay.usage", durationRaw(settings.delay))),
+            soundState: (p) => p.sendMessage(tr(settings.sound ? "prankchest.settings.sound.on" : "prankchest.settings.sound.off")),
+            status: () => statusText(),
+            scan: (p, r) => scanText(p, r),
+            delayFromAmount,
+            units: Object.keys(COMMAND_UNITS),
+            delayText: durationText,
+            currentDelay: () => settings.delay,
+            currentSound: () => settings.sound,
+            errorMessage: (p, k) => p.sendMessage(tr(k)),
+        });
+    } catch (e) {
+        console.warn(`${LOG} Could not register the /prankchest: commands: ${e}`);
     }
 });
 
 // ── Init ───────────────────────────────────────────────────────────────────────
 function init() {
     if (ready) return;
+    // Fail closed: in Script API 2.x early execution (before worldLoad) world reads throw; never
+    // start with an empty registry or default settings that would later overwrite saved ones.
+    try {
+        world.getDynamicPropertyIds();
+    } catch {
+        return;
+    }
     loadSettings();
     buildDowngrades();
     loadRegistry();
@@ -1270,13 +1574,19 @@ function init() {
     console.log(`${LOG} v${VERSION} loaded — ${registry.size} prank chest(s), delay ${settings.delay} ticks`);
 }
 
-world.afterEvents.worldInitialize.subscribe(() => init());
+// Script API 2.x runs this module before the world exists ("early execution"): subscribing and
+// system.runInterval are allowed then, world reads are not — so everything starts on worldLoad.
+world.afterEvents.worldLoad.subscribe(() => init());
 system.runInterval(tick, 1);
 
 // Exposed for the end-to-end test build (tests/e2e). Not used by the game itself.
 export const __internals = {
-    registry, settings, stats, pendingDrops, init, saveSettings, migrateLegacyRegistry, registerChest,
+    registry, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
+    setMarkersEnabled: (on) => { markersEnabled = on; },
+    isAdmin, giveBook, autoGiveBook, inspectInfo, summary, nameOf, book, statusText,
+    BOOK_ITEM, PROP_BOOK_GIVEN,
+    pendingBooks: () => pendingBooks,
     downgrades: () => DOWNGRADES,
     targets,
     isBlock,
