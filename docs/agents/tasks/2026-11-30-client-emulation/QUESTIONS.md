@@ -14,3 +14,16 @@ Options:
 Default if no answer by 2026-12-01: wait.
 
 **Answer:** Owner selected A in chat on 2026-11-30 and authorized the Android AVD and download. Store and game sign-ins and any purchase are still owner actions.
+
+## Q2 — Can the owner install retail Minecraft on this AVD and reach its signed-in title screen? (for: owner; blocking: yes)
+
+Context: The visible Pixel 6 emulator PrankChest_API35 is running on the Mac. The Play Store shows its Sign in button after opening Mojang's retail listing. We verified touch input, frame capture and guest GLES 3.1. Google still controls per-device availability.
+
+Options:
+
+- A (recommended). In the emulator window, sign into Google Play yourself. Open Minecraft by Mojang (package com.mojang.minecraftpe). Check its eligibility and price on this device; install using your Android entitlement, or decide yourself about purchasing. If installed, open the game, complete the Microsoft sign-in yourself, leave the title screen visible and reply “ready” with the game version. Report the store message if the device is incompatible.
+- B. Defer the retail run, or authorize the existing-iPad fallback from Q1.
+
+Default if no answer by 2026-12-01: wait.
+
+**Answer:**
