@@ -227,4 +227,14 @@ test("the P-Book item: vanilla written-book icon, hidden from the creative inven
     assert.equal(b.components["minecraft:icon"].textures.default, "book_written");
     assert.equal(b.components["minecraft:max_stack_size"], 1);
     assert.equal(b.components["minecraft:display_name"].value, "prankchest.item.book");
+    assert.equal(b.components["minecraft:glint"], true, "the shimmer of a written book");
+    assert.equal(b.components["minecraft:interact_button"], "action.interact.read", "touch button «Читать» / Read");
+    // the vanilla lang shipped with the E2E server (if downloaded) must know that key
+    const vanilla = ["1.26.13.1", "1.26.66.1"].map((v) => join(ROOT, `tests/e2e/.data-${v}/resource_packs/vanilla/texts`)).find(existsSync);
+    if (vanilla) {
+        for (const code of ["ru_RU", "en_US"]) {
+            const text = readFileSync(join(vanilla, `${code}.lang`), "utf8");
+            assert.ok(/^action\.interact\.read=\S/m.test(text), `${code}: action.interact.read`);
+        }
+    }
 });

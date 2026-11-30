@@ -3,9 +3,13 @@
 //                              scriptevent prankchest_test:persist_a   (then restart)
 //                              scriptevent prankchest_test:persist_b
 // Every result is printed as one line:  PRANK_E2E {...json...}
-import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType, CommandPermissionLevel } from "@minecraft/server";
+import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType, CommandPermissionLevel, PlayerPermissionLevel, Player } from "@minecraft/server";
+import { ActionFormData as RealActionFormData, ModalFormData as RealModalFormData, MessageFormData as RealMessageFormData } from "@minecraft/server-ui";
 import * as gt from "@minecraft/server-gametest";
 import { __internals as PC, stats } from "./main.js";
+import { useFormClasses } from "./book.js";
+import { REGISTERED as COMMAND_DEFS } from "./commands.js";
+import { durationText } from "./settings.js";
 
 const PRANK = PC.PRANK_ITEM;
 const CHEST = "minecraft:chest";
@@ -1286,6 +1290,623 @@ test("P-Book pages: names resolve, every section has content", async () => {
     check("summary counts chests", typeof s.chests === "number" && s.chests >= 0 && typeof s.waiting === "number", s);
 });
 
+// ── Scripted player: the in-game checklist (QUESTIONS.md V1–V9) ─────────────────
+// Simulated players do what a player would (join, use the book, tap chests, store items, type
+// commands). A headless server can't show forms, so the P-Book's form classes are swapped for
+// recording fakes: every form is logged as `PRANK_E2E {"form":…}` (tests/e2e/render_forms.mjs
+// turns them into readable pages) and answered by a script — press this button, type that. Each
+// fake also feeds every call to a real server-ui builder (never shown), so content the real
+// classes would reject fails the test. Chat messages to players are captured too.
+const forms = [];
+const formErrors = [];
+/** @type {((rec: any) => any)[]} */
+let answers = [];
+const chats = [];
+
+/** Does a RawMessage contain this lang key? */
+function hasKey(m, key) {
+    if (!m || typeof m !== "object") return false;
+    if (m.translate === key) return true;
+    if (m.with && hasKey(m.with, key)) return true;
+    return Array.isArray(m.rawtext) && m.rawtext.some((x) => hasKey(x, key));
+}
+/** The {translate: key} node inside a RawMessage (to read its arguments). */
+function nodeOf(m, key) {
+    if (!m || typeof m !== "object") return undefined;
+    if (m.translate === key) return m;
+    for (const x of [m.with, ...(Array.isArray(m.rawtext) ? m.rawtext : [])]) {
+        const r = nodeOf(x, key);
+        if (r) return r;
+    }
+    return undefined;
+}
+/** Plain text of a RawMessage's {text} parts. */
+function textOf(m) {
+    if (!m || typeof m !== "object") return typeof m === "string" ? m : "";
+    let s = m.text ?? "";
+    if (m.with) s += textOf(m.with);
+    if (Array.isArray(m.rawtext)) s += m.rawtext.map(textOf).join("");
+    return s;
+}
+/** Argument i of the translate node `key` inside m, as text. */
+const argOf = (m, key, i) => textOf(nodeOf(m, key)?.with?.rawtext?.[i]);
+/** A duration (durationRaw) as "50 s" / "1 min 30 s" — units kept, to compare with durationText. */
+function durText(m) {
+    const walk = (x) => {
+        if (!x || typeof x !== "object") return "";
+        if (typeof x.translate === "string" && x.translate.startsWith("prankchest.unit.")) return x.translate.slice("prankchest.unit.".length);
+        return (x.text ?? "") + (Array.isArray(x.rawtext) ? x.rawtext.map(walk).join("") : "");
+    };
+    return walk(m).trim();
+}
+/** Duration argument i of the translate node `key` inside m, as "50 s". */
+const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);
+/** Number of lines of a body (lines() joins with {text:"\n"}). */
+const lineCount = (m) => (textOf(m).match(/\n/g)?.length ?? 0) + 1;
+/** Every {text} part (to find raw item ids that should have been names). */
+function texts(m, acc = []) {
+    if (!m || typeof m !== "object") return acc;
+    if (typeof m.text === "string") acc.push(m.text);
+    if (m.with) texts(m.with, acc);
+    if (Array.isArray(m.rawtext)) for (const x of m.rawtext) texts(x, acc);
+    return acc;
+}
+
+let missedAnswers = 0;
+function recordForm(kind, f, player) {
+    const rec = { kind, player: player?.name, title: f._title, body: f._body, buttons: f._buttons, fields: f._fields, b1: f._b1, b2: f._b2 };
+    forms.push(rec);
+    out({ test: currentTest, form: rec });
+    // the real show() can't run in read-only mode (before-events, command callbacks): a write tells
+    try {
+        world.setDynamicProperty("prankchest_test:rw", system.currentTick);
+    } catch (e) {
+        formErrors.push(`show() of ${kind} called in read-only mode: ${e}`);
+    }
+    // texts the engine would reject when showing (RawMessageError): the action bar parses them too
+    for (const m of [rec.title, rec.body, ...(rec.buttons ?? []).map((b) => b.text), rec.b1, rec.b2, ...(rec.fields ?? []).map((x) => x.label)]) {
+        if (m === undefined) continue;
+        try {
+            player.onScreenDisplay.setActionBar(m);
+        } catch (e) {
+            formErrors.push(`RawMessage rejected: ${JSON.stringify(m).slice(0, 160)}: ${e}`);
+        }
+    }
+    const a = answers.shift();
+    let r;
+    try {
+        r = a ? a(rec) : undefined;
+    } catch (e) {
+        info("form answer failed", String(e));
+    }
+    if (a && r === undefined) missedAnswers++;
+    return Promise.resolve(r ?? { canceled: true, cancelationReason: "UserClosed" });
+}
+/** Call the same builder method on the real class (never shown): catches content it rejects. */
+function shadow(f, method, args) {
+    try {
+        f._real[method](...args);
+    } catch (e) {
+        formErrors.push(`${method}(${JSON.stringify(args).slice(0, 200)}): ${e}`);
+    }
+}
+class FakeAction {
+    constructor() { this._buttons = []; this._real = new RealActionFormData(); }
+    title(t) { shadow(this, "title", [t]); this._title = t; return this; }
+    body(b) { shadow(this, "body", [b]); this._body = b; return this; }
+    button(text, icon) { shadow(this, "button", icon === undefined ? [text] : [text, icon]); this._buttons.push({ text, icon }); return this; }
+    header(t) { shadow(this, "header", [t]); return this; }
+    label(t) { shadow(this, "label", [t]); return this; }
+    divider() { return this; }
+    show(p) { return recordForm("action", this, p); }
+}
+class FakeModal {
+    constructor() { this._fields = []; this._real = new RealModalFormData(); }
+    title(t) { shadow(this, "title", [t]); this._title = t; return this; }
+    textField(label, placeholder, o) {
+        shadow(this, "textField", o === undefined ? [label, placeholder] : [label, placeholder, o]);
+        this._fields.push({ type: "text", label, placeholder, def: o?.defaultValue });
+        return this;
+    }
+    toggle(label, o) { shadow(this, "toggle", o === undefined ? [label] : [label, o]); this._fields.push({ type: "toggle", label }); return this; }
+    slider() { return this; }
+    dropdown() { return this; }
+    header() { return this; }
+    label() { return this; }
+    divider() { return this; }
+    submitButton(t) { shadow(this, "submitButton", [t]); return this; }
+    show(p) { return recordForm("modal", this, p); }
+}
+class FakeMessage {
+    constructor() { this._real = new RealMessageFormData(); }
+    title(t) { shadow(this, "title", [t]); this._title = t; return this; }
+    body(b) { shadow(this, "body", [b]); this._body = b; return this; }
+    button1(t) { shadow(this, "button1", [t]); this._b1 = t; return this; }
+    button2(t) { shadow(this, "button2", [t]); this._b2 = t; return this; }
+    show(p) { return recordForm("message", this, p); }
+}
+const FAKE_UI = { ActionFormData: FakeAction, ModalFormData: FakeModal, MessageFormData: FakeMessage };
+
+// chat: wrap Player.prototype.sendMessage (SimulatedPlayer extends Player)
+const CHAT = { ok: false, orig: undefined };
+function captureChat(on) {
+    try {
+        if (on && !CHAT.orig) {
+            const orig = Player.prototype.sendMessage;
+            Player.prototype.sendMessage = function (m) {
+                try { chats.push({ player: this.name, message: m, test: currentTest }); } catch { /* */ }
+                return orig.call(this, m);
+            };
+            CHAT.orig = orig;
+            CHAT.ok = false; // proven by a probe message (ensurePlayers / V1)
+        } else if (!on && CHAT.orig) {
+            Player.prototype.sendMessage = CHAT.orig;
+            CHAT.orig = undefined;
+        }
+    } catch (e) {
+        info("chat capture not possible", String(e));
+        CHAT.ok = false;
+    }
+}
+/** Send a probe through the wrapper: only then are the chat checks meaningful. */
+function proveChat(p) {
+    const n = chats.length;
+    try { p.sendMessage({ translate: "prankchest_test.probe" }); } catch { /* */ }
+    CHAT.ok = chats.length === n + 1;
+    return CHAT.ok;
+}
+/** Chat messages since index `from` to player `name` that contain lang key `key`. */
+const chatWith = (from, name, key) => chats.slice(from).filter((c) => c.player === name && hasKey(c.message, key));
+
+// answers
+const press = (key) => (rec) => {
+    const i = (rec.buttons ?? []).findIndex((b) => hasKey(b.text, key));
+    return i < 0 ? undefined : { canceled: false, selection: i };
+};
+const pressAt = (i, titleKey) => (rec) => (rec.kind === "action" && (!titleKey || hasKey(rec.title, titleKey)) && i < rec.buttons.length ? { canceled: false, selection: i } : undefined);
+const typeIn = (text) => (rec) => (rec.kind === "modal" ? { canceled: false, formValues: [text] } : undefined);
+// server-ui: MessageFormData button1 → selection 0, button2 → selection 1 (book.js resets on 1)
+const confirmYes = (rec) => (rec.kind === "message" ? { canceled: false, selection: 1 } : undefined);
+const confirmNo = (rec) => (rec.kind === "message" ? { canceled: false, selection: 0 } : undefined);
+const busy = () => ({ canceled: true, cancelationReason: "UserBusy" });
+
+/** Start something that opens the book, answer the forms in order, return the forms shown. */
+async function drive(start, script) {
+    answers = [...script];
+    const from = forms.length, errs = formErrors.length, missed0 = missedAnswers;
+    await start();
+    await waitFor(() => answers.length === 0, 80, 1);
+    await sleep(14); // the form after the script is closed; > the book's 10-tick debounce
+    const left = answers.length + (missedAnswers - missed0); // not reached, or reached the wrong form
+    answers = [];
+    return { shown: forms.slice(from), left, errors: formErrors.slice(errs) };
+}
+const titled = (list, key) => list.filter((f) => hasKey(f.title, key));
+const buttonKeys = (f, keys) => keys.map((k) => (f?.buttons ?? []).some((b) => hasKey(b.text, k)));
+const BOOK_SLOT = (p) => {
+    const c = p.getComponent("minecraft:inventory").container;
+    for (let i = 0; i < 9; i++) if (c.getItem(i)?.typeId === PC.BOOK_ITEM) return i;
+    return -1;
+};
+async function useInAir(p) {
+    const slot = BOOK_SLOT(p);
+    p.selectedSlotIndex = slot;
+    p.useItemInSlot(slot);
+    await sleep(3);
+    try { p.stopUsingItem(); } catch { /* */ }
+}
+async function tapBlock(p, x, y, z, face = Direction.North) {
+    const slot = BOOK_SLOT(p);
+    p.selectedSlotIndex = slot;
+    p.lookAtBlock({ x, y, z });
+    await sleep(2);
+    const fl = face === Direction.Up ? { x: 0.5, y: 1, z: 0.5 } : { x: 0.5, y: 0.5, z: 0 };
+    p.useItemInSlotOnBlock(slot, { x, y, z }, face, fl);
+    await sleep(4);
+    try { p.stopInteracting(); } catch { /* */ }
+}
+const runAs = (p, c) => {
+    try {
+        return p.runCommand(c)?.successCount ?? 0;
+    } catch (e) {
+        info("command refused", `${p.name}: ${c}: ${e}`);
+        return -1;
+    }
+};
+const storedSettings = () => JSON.parse(String(world.getDynamicProperty("prankchest:settings") ?? "{}"));
+
+const SP = { host: undefined, guest: undefined, z: 18, opBy: undefined };
+const MAIN_OP = ["prankchest.book.btn.delay", "prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.tips", "prankchest.book.btn.settings"];
+
+/** Make `p` an operator the way a real server does (/op), else through its command level. */
+async function makeOperator(p) {
+    cmd(`op "${p.name}"`);
+    const byOp = await waitFor(() => p.playerPermissionLevel === PlayerPermissionLevel.Operator, 20, 1);
+    if (!byOp) p.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+    return byOp ? "op" : "commandPermissionLevel";
+}
+function scriptedStart() {
+    useFormClasses(FAKE_UI);
+    captureChat(true);
+}
+function scriptedEnd() {
+    useFormClasses(undefined);
+    captureChat(false);
+}
+/** The host (operator) and the guest (Member), each with a book — for running one V-test alone. */
+async function ensurePlayers() {
+    scriptedStart();
+    const alive = (p) => { try { return !!p && p.isValid; } catch { return false; } };
+    if (!alive(SP.host)) {
+        SP.host = spawnSim("pc_host", 4, SP.z - 2, 0);
+        SP.opBy = await makeOperator(SP.host);
+    }
+    if (!alive(SP.guest)) SP.guest = spawnSim("pc_guest", 10, SP.z - 2, 0);
+    for (const p of [SP.host, SP.guest]) if (BOOK_SLOT(p) < 0) PC.giveBook(p);
+    await sleep(2);
+    check("chat capture works (the chat checks below are real)", proveChat(SP.host));
+    return BOOK_SLOT(SP.host) >= 0 && BOOK_SLOT(SP.guest) >= 0;
+}
+function resetSettings(delay = 1000) {
+    PC.settings.delay = delay;
+    PC.settings.sound = false;
+    PC.saveSettings();
+}
+
+test("player V1: the host gets the P-Book by joining, guests don't", async () => {
+    scriptedStart();
+    resetSettings();
+    for (const n of ["pc_host", "pc_guest"]) dropSim(n);
+    world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+    const c0 = chats.length;
+    // a Member joins first: nothing, and the world doesn't count the book as given
+    SP.guest = spawnSim("pc_guest", 10, SP.z - 2, 0);
+    await sleep(70);
+    check("V1 a Member who joins gets no book (and it isn't marked as given)", invCount(SP.guest, PC.BOOK_ITEM) === 0 &&
+        world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === undefined);
+    const b = { ...stats };
+    SP.host = spawnSim("pc_host", 4, SP.z - 2, 0);
+    SP.opBy = await makeOperator(SP.host); // the host of a world is an operator
+    // Verified on BDS 1.26.13.1/1.26.66.1: /op run by a script doesn't make a simulated player an Operator
+    // (playerPermissionLevel stays Member), so the simulated host is an operator through its command level;
+    // the real host's path (playerPermissionLevel Operator) is the manual V1 check.
+    info("V1 how the simulated host became an operator", { by: SP.opBy, player: SP.host.playerPermissionLevel, command: SP.host.commandPermissionLevel,
+        note: SP.opBy === "op" ? "real /op path" : "/op from a script has no effect on simulated players — the Operator path is checked by hand (V1)" });
+    proveChat(SP.guest);
+    const got = await waitFor(() => invCount(SP.host, PC.BOOK_ITEM) === 1, 120);
+    check("V1 a few seconds after joining the host has the P-Book (the real playerSpawn path)", got, { booksGiven: stats.booksGiven - b.booksGiven });
+    check("V1 marked as given once per world", world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true);
+    if (CHAT.ok) check("V1 chat: «Тебе выдана P-книга…» (welcome) to the host only", chatWith(c0, "pc_host", "prankchest.book.welcome").length === 1 &&
+        chatWith(c0, "pc_guest", "prankchest.book.welcome").length === 0, chats.slice(c0));
+    const slot = BOOK_SLOT(SP.host);
+    check("V1 the book sits in the hotbar and is kept on death", slot >= 0 &&
+        SP.host.getComponent("minecraft:inventory").container.getItem(slot).keepOnDeath === true, slot);
+    check("V1 chat capture works (else the chat checks are skipped)", CHAT.ok);
+    check("V1 every /prankchest: command is registered for operators, without cheats", COMMAND_DEFS.length === 6 &&
+        COMMAND_DEFS.every((d) => d.permissionLevel === CommandPermissionLevel.GameDirectors && d.cheatsRequired === false && d.name.startsWith("prankchest:")),
+        COMMAND_DEFS.map((d) => [d.name, d.permissionLevel, d.cheatsRequired]));
+});
+
+test("player V2: opening the book (use, tap the ground, chat still open)", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    resetSettings();
+    const host = SP.host;
+    const x = 46, z = SP.z;
+    placePrankByScriptAndRegister(x, z); // one chest with one waiting stack, for the counters
+    await sleep(25);
+    container(x, Y, z).setItem(0, new ItemStack("minecraft:diamond", 2));
+    await sleep(25);
+    let r = await drive(() => useInAir(host), []);
+    const main = titled(r.shown, "prankchest.book.title")[0];
+    check("V2 using the book (the «Читать» button / right click) opens the main page", main && main.kind === "action", r.shown.length);
+    check("V2 operator's main page: 6 buttons — delay, how, what becomes what, never touched, tips, settings",
+        main?.buttons?.length === 6 && buttonKeys(main, MAIN_OP).every((v, i) => v && hasKey(main.buttons[i].text, MAIN_OP[i])), main?.buttons?.map((b) => b.text));
+    check("V2 every button has an icon", main?.buttons?.every((b) => typeof b.icon === "string" && b.icon.startsWith("textures/")), main?.buttons?.map((b) => b.icon));
+    const s = PC.summary();
+    check("V2 counters: P-chests, stacks waiting, delay 50 s — the real numbers", argOf(main?.body, "prankchest.book.stats", 0) === String(s.chests) &&
+        argOf(main?.body, "prankchest.book.stats", 1) === String(s.waiting) && s.waiting >= 1 && durArg(main?.body, "prankchest.book.stats", 2) === "50 s",
+        { shown: [0, 1, 2].map((i) => argOf(main?.body, "prankchest.book.stats", i)), summary: s });
+    r = await drive(() => tapBlock(host, 4, FLOOR_Y, SP.z - 3, Direction.Up), []);
+    check("V2 tapping the ground with the book opens it too (touch screens)", titled(r.shown, "prankchest.book.title").length === 1, r.shown.length);
+    const c0 = chats.length;
+    r = await drive(() => useInAir(host), [busy, busy, busy, busy, busy, busy, busy, press("prankchest.book.btn.how")]);
+    check("V2 while the screen is busy (chat open) the book waits, then opens", titled(r.shown, "prankchest.book.title").length === 8 &&
+        titled(r.shown, "prankchest.how.title").length === 1 && r.left === 0, r.shown.map((f) => f.title?.translate));
+    if (CHAT.ok) check("V2 …and says once in chat to close it", chatWith(c0, "pc_host", "prankchest.book.close_chat").length === 1, chats.slice(c0).length);
+    check("V2 the real form classes accept every page", formErrors.length === 0, formErrors);
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("player V3: every page of the book", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    resetSettings();
+    const host = SP.host;
+    let r = await drive(() => useInAir(host), [press("prankchest.book.btn.how"), press("prankchest.book.btn.next"), press("prankchest.book.btn.next"),
+        press("prankchest.book.btn.back"), press("prankchest.book.btn.back"), press("prankchest.book.btn.back")]);
+    const how = titled(r.shown, "prankchest.how.title");
+    check("V3 How it works: 3 pages forward, Back, Back to the start, Back to the main page",
+        how.length === 5 && r.left === 0 && titled(r.shown, "prankchest.book.title").length === 2, how.map((f) => textOf(f.body).slice(-12)));
+    check("V3 page 1 says how to craft it", hasKey(how[0]?.body, "prankchest.how.1.craft"));
+    check("V3 page 2 (operator) names the current delay (50 s)", durArg(how[1]?.body, "prankchest.how.2.delay", 0) === "50 s", how[1]?.body);
+    check("V3 page 3 (operator) tells that a broken P-chest drops a P-chest", hasKey(how[2]?.body, "prankchest.how.3.break"));
+    check("V3 page numbers 1/3, 2/3, 3/3", [0, 1, 2].every((i) => argOf(how[i]?.body, "prankchest.book.page", 0) === String(i + 1) &&
+        argOf(how[i]?.body, "prankchest.book.page", 1) === "3"));
+    const SECTIONS = ["ingots", "ores", "blocks", "food", "tools", "armor", "horse", "stone", "other"];
+    const script = [press("prankchest.book.btn.wbw")];
+    for (const s of SECTIONS) script.push(press(`prankchest.wbw.${s}`), press("prankchest.book.btn.back"));
+    r = await drive(() => useInAir(host), script);
+    const pages = SECTIONS.map((s) => titled(r.shown, `prankchest.wbw.${s}`)[0]);
+    check("V3 What becomes what: all 9 sections open and go back to the list", r.left === 0 && pages.every(Boolean) &&
+        titled(r.shown, "prankchest.wbw.title").length === SECTIONS.length + 1, SECTIONS.filter((s, i) => !pages[i]));
+    check("V3 every section has 1–6 lines", pages.every((p) => p && lineCount(p.body) >= 1 && lineCount(p.body) <= 6), pages.map((p) => p && lineCount(p.body)));
+    const shortIds = new Set([...PC.downgrades()].flatMap(([k, v]) => [k, ...v]).map((id) => id.replace("minecraft:", "")));
+    const rawIds = pages.flatMap((p) => texts(p?.body)).map((t) => t.replace(/§./g, "").trim()).filter((t) => shortIds.has(t));
+    check("V3 every item is shown by its in-game name, never as a raw id", rawIds.length === 0, rawIds);
+    check("V3 item names come from the game's lang keys (e.g. «Алмаз»)", hasKey(pages[0]?.body, new ItemStack("minecraft:diamond", 1).localizationKey), pages[0]?.body);
+    check("V3 metals are coloured (netherite §j, diamond §s)", texts(pages[0]?.body).some((t) => t.includes("§j")) && texts(pages[0]?.body).some((t) => t.includes("§s")));
+    check("V3 tools: the diamond line ends with 'vanishes'", hasKey(pages[4]?.body, "prankchest.wbw.vanish"));
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.safe"), press("prankchest.book.btn.back"), press("prankchest.book.btn.tips")]);
+    const safe = titled(r.shown, "prankchest.safe.title")[0], tips = titled(r.shown, "prankchest.tips.title")[0];
+    check("V3 Never touched: 6 lines", safe && lineCount(safe.body) === 6, safe && lineCount(safe.body));
+    check("V3 Tips for an operator: 5 lines incl. 'make friends Members'", tips && lineCount(tips.body) === 5 && hasKey(tips.body, "prankchest.tips.members"), tips && lineCount(tips.body));
+    check("V3 the real form classes accept every page", formErrors.length === 0, formErrors);
+});
+
+test("player V4: delay presets and Custom… — and the chest follows the new delay", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const host = SP.host;
+    resetSettings();
+    let c0 = chats.length;
+    let r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), pressAt(0)]);
+    const delayPage = titled(r.shown, "prankchest.delay.title")[0];
+    check("V4 delay page: 7 presets + Custom… + Back", delayPage?.buttons?.length === 9, delayPage?.buttons?.length);
+    const presetText = (f, i) => textOf(f?.buttons?.[i]?.text).replace(/§./g, "");
+    // the whole label without colours, the tick and the in-game-time note ("§2✔ 50 s §7…§r" → "50 s")
+    const presetDur = (f, i) => durText(f?.buttons?.[i]?.text).replace(/§./g, "").replace("✔", "").trim();
+    check("V4 presets read 10 s · 30 s · 50 s · 2 · 5 · 10 · 20 min", [200, 600, 1000, 2400, 6000, 12000, 24000].every((t, i) => presetDur(delayPage, i) === durationText(t)),
+        [0, 1, 2, 3, 4, 5, 6].map((i) => presetDur(delayPage, i)));
+    check("V4 the current delay (50 s) is ticked, with '1 in-game hour'; 20 min says '1 in-game day'", presetText(delayPage, 2).includes("✔") &&
+        delayPage.buttons[2].icon === "textures/ui/check" && hasKey(delayPage.buttons[2].text, "prankchest.delay.game_hour") &&
+        hasKey(delayPage.buttons[6].text, "prankchest.delay.game_day") && [0, 1, 3, 4, 5, 6].every((i) => !presetText(delayPage, i).includes("✔")),
+        delayPage?.buttons?.map((b) => textOf(b.text)));
+    check("V4 tap «10 с» → delay 10 s, saved", PC.settings.delay === 200 && storedSettings().delay === 200, PC.settings.delay);
+    if (CHAT.ok) check("V4 chat: «Задержка: 10 с»", chatWith(c0, "pc_host", "prankchest.delay.set").some((c) => durArg(c.message, "prankchest.delay.set", 0) === "10 s"), chats.slice(c0));
+    const back = r.shown[r.shown.length - 1];
+    check("V4 back on the main page, its button now says 10 s", hasKey(back?.title, "prankchest.book.title") && durArg(back?.buttons?.[0]?.text, "prankchest.book.btn.delay", 0) === "10 s", back?.buttons?.[0]);
+    // the P-chest follows the new delay: an iron sword turns into copper after 10 s
+    const x = 16, z = SP.z;
+    if (check("P-chest for V4", placePrankByScriptAndRegister(x, z))) {
+        await sleep(25);
+        container(x, Y, z).setItem(0, new ItemStack("minecraft:iron_sword", 1));
+        await sleep(150);
+        check("V4 …not before the 10 s are up (still iron after 7.5 s)", slotInfo(container(x, Y, z), 0)?.id === "minecraft:iron_sword", slotInfo(container(x, Y, z), 0));
+        await sleep(95);
+        check("V4 an iron sword put into a P-chest is a copper sword 10 s later", slotInfo(container(x, Y, z), 0)?.id === "minecraft:copper_sword", slotInfo(container(x, Y, z), 0));
+    }
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), press("prankchest.delay.custom"), typeIn("1,5")]);
+    const page10 = titled(r.shown, "prankchest.delay.title")[0];
+    check("V4 after choosing 10 s, «10 с» is the ticked one", presetText(page10, 0).includes("✔") && page10.buttons[0].icon === "textures/ui/check" && !presetText(page10, 2).includes("✔"),
+        page10?.buttons?.map((b) => textOf(b.text)));
+    const modal = r.shown.find((f) => f.kind === "modal");
+    check("V4 Custom…: one text field, prefilled with the current delay", modal?.fields?.length === 1 && modal.fields[0].def === "10", modal?.fields);
+    check("V4 Custom… «1,5» → 1.5 s", PC.settings.delay === 30 && storedSettings().delay === 30, PC.settings.delay);
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), press("prankchest.delay.custom"), typeIn("abc"), typeIn("25h"), typeIn("1:30")]);
+    const modals = r.shown.filter((f) => f.kind === "modal");
+    check("V4 «abc» → the same form again with a red 'can't read that', «abc» kept", hasKey(modals[1]?.fields?.[0]?.label, "prankchest.delay.error.format") && modals[1]?.fields?.[0]?.def === "abc", modals[1]?.fields);
+    check("V4 «25h» → 'from 1 second to 24 hours'", hasKey(modals[2]?.fields?.[0]?.label, "prankchest.delay.error.range"), modals[2]?.fields);
+    check("V4 «1:30» → 1 min 30 s", PC.settings.delay === 1800 && r.left === 0, PC.settings.delay);
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), pressAt(2)]);
+    check("V4 back to 50 s", PC.settings.delay === 1000 && storedSettings().delay === undefined, { delay: PC.settings.delay, stored: storedSettings() });
+    check("V4 the real form classes accept every page", formErrors.length === 0, formErrors);
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("player V5: the downgrade sound (off by default) and Reset", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const host = SP.host;
+    resetSettings(200);
+    const x = 22, z = SP.z;
+    if (!check("P-chest for V5", placePrankByScriptAndRegister(x, z))) return;
+    await sleep(25);
+    const c = container(x, Y, z);
+    let s0 = stats.sounds;
+    c.setItem(0, new ItemStack("minecraft:diamond", 1));
+    await sleep(200 + 45);
+    check("V5 by default a downgrade makes no sound", slotInfo(c, 0)?.id === "minecraft:gold_ingot" && stats.sounds === s0, { slot: slotInfo(c, 0), sounds: stats.sounds - s0 });
+    const c0 = chats.length;
+    let r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.sound_off")]);
+    const set = titled(r.shown, "prankchest.settings.title");
+    check("V5 Settings → «Звук ломания: выкл» turns it on (saved); the page shows «вкл» after", PC.settings.sound === true && storedSettings().sound === true &&
+        set.length === 2 && hasKey(set[1].buttons?.[1]?.text, "prankchest.settings.btn.sound_on") && set[1].buttons[1].icon === "textures/ui/sound_glyph_color_2x",
+        set.map((f) => f.buttons?.[1]));
+    if (CHAT.ok) check("V5 chat: sound on — and that everyone nearby hears it", chatWith(c0, "pc_host", "prankchest.settings.sound.on").length === 1, chats.slice(c0));
+    s0 = stats.sounds;
+    c.setItem(1, new ItemStack("minecraft:diamond", 1));
+    await sleep(200 + 45);
+    const snd = PC.lastSound();
+    check("V5 with the sound on, the next downgrade plays the item-break sound at that chest", slotInfo(c, 1)?.id === "minecraft:gold_ingot" &&
+        stats.sounds === s0 + 1 && snd?.id === "random.break" && snd.at.x === x + 0.5 && snd.at.z === z + 0.5, { slot: slotInfo(c, 1), sounds: stats.sounds - s0, snd });
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.reset"), confirmNo]);
+    const ask = r.shown.find((f) => f.kind === "message");
+    check("V5 Reset asks first (Cancel / Reset) — 'Cancel' changes nothing", ask && hasKey(ask.b1, "prankchest.settings.reset.no") && hasKey(ask.b2, "prankchest.settings.reset.yes") &&
+        PC.settings.delay === 200 && PC.settings.sound === true, { ...PC.settings });
+    const c1 = chats.length;
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.reset"), confirmYes]);
+    check("V5 Reset → delay 50 s, sound off (and nothing left in storage but the version)", PC.settings.delay === 1000 && PC.settings.sound === false &&
+        JSON.stringify(storedSettings()) === JSON.stringify({ v: 2, debug: true }), { settings: { ...PC.settings }, stored: storedSettings() });
+    if (CHAT.ok) check("V5 chat: «Настройки сброшены: задержка 50 с…»", chatWith(c1, "pc_host", "prankchest.settings.reset.done").some((m) => durArg(m.message, "prankchest.settings.reset.done", 0) === "50 s"), chats.slice(c1));
+    check("V5 the real form classes accept every page", formErrors.length === 0, formErrors);
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("player V6: tapping chests with the book (operator)", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const host = SP.host, z = SP.z;
+    resetSettings();
+    placePrankByScriptAndRegister(28, z);
+    block(32, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    // a normal chest with a P-chest joined to it (second half) at 36|37
+    block(36, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    await sleep(5);
+    block(37, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    await sleep(5);
+    PC.registerChest(block(37, Y, z));
+    await sleep(25);
+    container(28, Y, z).setItem(0, new ItemStack("minecraft:diamond", 5));
+    await sleep(25);
+    const tapAt = async (x) => {
+        host.teleport({ x: x + 0.5, y: Y, z: z - 2.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+        PC.viewers.delete(host.id);
+        const expectIn = PC.inspectInfo(block(x, Y, z)).nextIn;
+        const r = await drive(() => tapBlock(host, x, Y, z), []);
+        return { r, page: titled(r.shown, "prankchest.inspect.title")[0], expectIn };
+    };
+    let t = await tapAt(28);
+    const waitArgs = [argOf(t.page?.body, "prankchest.inspect.waiting", 0), durArg(t.page?.body, "prankchest.inspect.waiting", 1)];
+    const secs = /^([\d.]+) s$/.exec(waitArgs[1]);
+    check("V6 a P-chest: «Это P-сундук», 1 stack waiting, the next change in the real time left (seconds)", t.page && hasKey(t.page.body, "prankchest.inspect.prank") &&
+        waitArgs[0] === "1" && secs && Math.abs(Number(secs[1]) * 20 - t.expectIn) <= 40 && !hasKey(t.page.body, "prankchest.inspect.settled"),
+        { waitArgs, expectIn: t.expectIn, body: t.page?.body });
+    check("V6 the chest doesn't open while an operator taps it with the book", !PC.viewers.has(host.id));
+    t = await tapAt(32);
+    check("V6 a normal chest: «Обычный сундук»", t.page && hasKey(t.page.body, "prankchest.inspect.normal") && !hasKey(t.page.body, "prankchest.inspect.prank"), t.page?.body);
+    t = await tapAt(36);
+    check("V6 the normal half of a double chest with a P-chest half: «портится весь сундук»", t.page && hasKey(t.page.body, "prankchest.inspect.double_one"), t.page?.body);
+    host.teleport({ x: 32.5, y: Y, z: z - 2.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+    const r = await drive(() => tapBlock(host, 32, Y, z), [press("prankchest.book.title")]);
+    check("V6 from the check, the button opens the book", titled(r.shown, "prankchest.book.title").length === 1, r.shown.map((f) => f.title?.translate));
+    check("V6 the real form classes accept every page", formErrors.length === 0, formErrors);
+});
+
+test("player V7: commands run as the players (by the script — the engine's own permission check is a manual V7/V8)", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const host = SP.host, guest = SP.guest;
+    resetSettings();
+    const c0 = chats.length;
+    let n = runAs(host, "prankchest:delay 30");
+    await sleep(3);
+    check("V7 host: /prankchest:delay 30 → 30 s", n === 1 && PC.settings.delay === 600 && storedSettings().delay === 600, { n, delay: PC.settings.delay });
+    if (CHAT.ok) check("V7 …and the host is told «Задержка: 30 с»", chatWith(c0, "pc_host", "prankchest.delay.set").some((c) => durArg(c.message, "prankchest.delay.set", 0) === "30 s"), chats.slice(c0));
+    n = runAs(host, "prankchest:delay 2 m");
+    await sleep(3);
+    check("V7 host: /prankchest:delay 2 m → 2 min", n === 1 && PC.settings.delay === 2400, PC.settings.delay);
+    n = runAs(host, "prankchest:delay");
+    await sleep(3);
+    if (CHAT.ok) check("V7 host: /prankchest:delay alone tells the current delay and how to change it", n === 1 && chatWith(c0, "pc_host", "prankchest.delay.usage").length === 1);
+    n = runAs(host, "prankchest:sound on");
+    await sleep(3);
+    check("V7 host: /prankchest:sound on", n === 1 && PC.settings.sound === true && storedSettings().sound === true);
+    n = runAs(host, "prankchest:sound off");
+    await sleep(3);
+    check("V7 host: /prankchest:sound off", n === 1 && PC.settings.sound === false && storedSettings().sound === undefined);
+    check("V7 host: /prankchest:status runs and shows the delay", runAs(host, "prankchest:status") === 1 && PC.statusText().includes("delay 2400 ticks (2 min)"), PC.statusText());
+    let r = await drive(async () => { runAs(host, "prankchest:settings"); }, []);
+    check("V7 host: /prankchest:settings opens the settings", titled(r.shown, "prankchest.settings.title").length === 1, r.shown.map((f) => f.title?.translate));
+    // the host gives himself a new book (lost it)
+    const hc = host.getComponent("minecraft:inventory").container;
+    hc.setItem(BOOK_SLOT(host), undefined);
+    n = runAs(host, "prankchest:book");
+    await sleep(3);
+    check("V7 host: /prankchest:book (no name) gives the host a new book", n === 1 && invCount(host, PC.BOOK_ITEM) === 1, { n, count: invCount(host, PC.BOOK_ITEM) });
+    // …and one to the guest
+    guest.getComponent("minecraft:inventory").container.clearAll();
+    const c1 = chats.length;
+    n = runAs(host, "prankchest:book pc_guest");
+    await sleep(3);
+    check("V7 host: /prankchest:book pc_guest gives the guest a book", n === 1 && invCount(guest, PC.BOOK_ITEM) === 1, { n, count: invCount(guest, PC.BOOK_ITEM) });
+    if (CHAT.ok) check("V7 …the host hears «P-книга выдана: pc_guest», the guest «Тебе выдана P-книга»", chatWith(c1, "pc_host", "prankchest.book.given_to").some((c) => argOf(c.message, "prankchest.book.given_to", 0) === "pc_guest") &&
+        chatWith(c1, "pc_guest", "prankchest.book.got").length === 1, chats.slice(c1));
+    try {
+        n = dim.runCommand("prankchest:book")?.successCount ?? 0;
+    } catch {
+        n = 0;
+    }
+    check("V7 from the console, /prankchest:book without a name gives nothing", n === 0, n);
+    // a Member can't run any of them
+    const before = JSON.stringify({ ...PC.settings }), books = invCount(guest, PC.BOOK_ITEM);
+    const c2 = chats.length, f0 = forms.length, opens0 = stats.bookOpens;
+    const refused = ["prankchest:delay 5", "prankchest:sound on", "prankchest:settings", "prankchest:status", "prankchest:scan", "prankchest:book"]
+        .map((cmdText) => [cmdText, runAs(guest, cmdText)]);
+    await sleep(5);
+    check("V7 guest (Member): every /prankchest: command is refused, nothing changes", refused.every(([, k]) => k <= 0) &&
+        JSON.stringify({ ...PC.settings }) === before && invCount(guest, PC.BOOK_ITEM) === books && forms.length === f0 && stats.bookOpens === opens0, refused);
+    if (CHAT.ok) check("V7 …each time «Это могут только операторы»", chatWith(c2, "pc_guest", "prankchest.cmd.no_access").length === refused.length, chats.slice(c2).length);
+    if (NOCHEATS) {
+        // Control: a cheat command run the same way. Verified on BDS 1.26.13.1: it goes through —
+        // a command a script runs as a player ignores both the player's level and the cheats
+        // setting, so this run only shows that /prankchest: registers and runs on a cheats-off
+        // server; whether a real player can type it without cheats needs a real client (QUESTIONS V7).
+        const t = runAs(host, "time set 1000");
+        info("V7 control: a cheat command run as the player with cheats off", { successCount: t,
+            meaning: t > 0 ? "script-run commands bypass cheats: the real-player check stays manual" : "refused: cheats really are off for players" });
+    } else info("V7 note", "this run has cheats ON; cheats OFF: tests/e2e/run.sh --nocheats");
+    resetSettings();
+});
+
+test("player V8: what a Member's book shows", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const guest = SP.guest, z = SP.z;
+    resetSettings();
+    let r = await drive(() => useInAir(guest), [press("prankchest.book.btn.how"), press("prankchest.book.btn.next"), press("prankchest.book.btn.next")]);
+    const main = titled(r.shown, "prankchest.book.title")[0];
+    check("V8 a Member's main page: only the 4 rule chapters", main?.buttons?.length === 4 &&
+        !buttonKeys(main, ["prankchest.book.btn.delay", "prankchest.book.btn.settings"]).some(Boolean), main?.buttons?.map((b) => b.text));
+    check("V8 no counters, no delay on the main page", main && !hasKey(main.body, "prankchest.book.stats") && !/\d/.test(textOf(main.body)), main?.body);
+    const how = titled(r.shown, "prankchest.how.title");
+    check("V8 How it works p.2 doesn't name the delay", how[1] && hasKey(how[1].body, "prankchest.how.2.delay_any") && !hasKey(how[1].body, "prankchest.how.2.delay"), how[1]?.body);
+    check("V8 How it works p.3 doesn't say how to spot a P-chest", how[2] && !hasKey(how[2].body, "prankchest.how.3.break"), how[2]?.body);
+    r = await drive(() => useInAir(guest), [press("prankchest.book.btn.tips")]);
+    const tips = titled(r.shown, "prankchest.tips.title")[0];
+    check("V8 a Member's tips: 2 lines, no operator tips", tips && lineCount(tips.body) === 2 && !hasKey(tips.body, "prankchest.tips.members"), tips && lineCount(tips.body));
+    if (!block(28, Y, z) || !PC.registry.has(key(28, Y, z))) placePrankByScriptAndRegister(28, z);
+    guest.teleport({ x: 28.5, y: Y, z: z - 2.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+    await sleep(12);
+    PC.viewers.delete(guest.id);
+    const b = { ...stats };
+    r = await drive(() => tapBlock(guest, 28, Y, z), []);
+    const v = PC.viewers.get(guest.id);
+    check("V8 a Member tapping a P-chest with the book gets no check — the chest just opens", r.shown.length === 0 && stats.inspects === b.inspects &&
+        v && v.x === 28 && v.z === z, { forms: r.shown.map((f) => f.title?.translate), viewer: v && { x: v.x, z: v.z } });
+    r = await drive(async () => { PC.book.openSettings(guest, undefined); PC.book.openDelay(guest, () => {}); PC.book.openInspect(guest, { prank: true }); }, []);
+    check("V8 settings, delay and chest-check pages refuse a Member even when called directly", r.shown.length === 0, r.shown.length);
+    check("V8 the real form classes accept every page", formErrors.length === 0, formErrors);
+    for (const x of [28, 32, 36, 37]) cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
+test("player V9: placing P-chests from a stack, down to the last one", async () => {
+    const z = SP.z + 6;
+    const p = spawnSim("pc_builder", 40, z - 2, 0);
+    p.setItem(new ItemStack(PRANK, 2), 0, true);
+    const b = { ...stats };
+    await useOnFloor(p, 0, 40, z);
+    await waitFor(() => block(40, Y, z)?.typeId === CHEST, 20);
+    p.teleport({ x: 44.5, y: Y, z: z - 1.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+    await sleep(3);
+    await useOnFloor(p, 0, 44, z);
+    await waitFor(() => block(44, Y, z)?.typeId === CHEST, 20);
+    check("V9 from a stack of 2: both are P-chests (the second one was the last)", PC.registry.has(key(40, Y, z)) && PC.registry.has(key(44, Y, z)) &&
+        !p.getComponent("minecraft:inventory").container.getItem(0), { a: PC.registry.has(key(40, Y, z)), b: PC.registry.has(key(44, Y, z)) });
+    check("V9 both through the placement marker (not a fallback)", stats.placed - b.placed === 2 && stats.placedByHeldItem === b.placedByHeldItem &&
+        stats.placedByLastItem === b.placedByLastItem && stats.interact - b.interact >= 2,
+        { placed: stats.placed - b.placed, held: stats.placedByHeldItem - b.placedByHeldItem, last: stats.placedByLastItem - b.placedByLastItem, interact: stats.interact - b.interact });
+    const scan = PC.scanText(p, 8);
+    check("V9 /prankchest:scan lists both as PRANK", scan.includes(`chest 40,${Y},${z} PRANK`) && scan.includes(`chest 44,${Y},${z} PRANK`), scan);
+    if (SP.host) {
+        SP.host.teleport({ x: 42.5, y: Y, z: z - 3.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+        check("V9 …and the command itself runs for the operator", runAs(SP.host, "prankchest:scan 8") === 1);
+    }
+    for (const x of [40, 44]) cmd(`setblock ${x} ${Y} ${z} air`);
+    dropSim("pc_builder");
+    // the scripted player is done: real forms and chat again, test defaults
+    scriptedEnd();
+    dropSim("pc_host");
+    dropSim("pc_guest");
+    SP.host = SP.guest = undefined;
+    PC.settings.delay = TEST_DELAY;
+    PC.settings.sound = false;
+    PC.saveSettings();
+});
+
 // ── Runner ─────────────────────────────────────────────────────────────────────
 async function setupWorld() {
     dim = world.getDimension("overworld");
@@ -1308,8 +1929,11 @@ async function setupWorld() {
     PC.saveSettings();
 }
 
+let NOCHEATS = false;
 async function runAll(filter) {
     results.length = 0;
+    NOCHEATS = !!filter?.startsWith("#nocheats");
+    if (NOCHEATS) filter = filter.slice("#nocheats".length).trim() || undefined;
     try {
         await setupWorld();
     } catch (e) {
@@ -1327,6 +1951,7 @@ async function runAll(filter) {
             check("no exception", false, `${e}\n${e?.stack ?? ""}`);
         }
     }
+    scriptedEnd();
     for (const s of sims) {
         try { s.remove(); } catch { /* */ }
     }

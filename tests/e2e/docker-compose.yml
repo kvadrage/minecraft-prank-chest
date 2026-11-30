@@ -14,7 +14,7 @@ services:
       LEVEL_TYPE: "flat"
       GAMEMODE: "survival"
       DIFFICULTY: "peaceful"
-      ALLOW_CHEATS: "true"
+      ALLOW_CHEATS: "${ALLOW_CHEATS:-true}"   # run.sh --nocheats sets false
       ONLINE_MODE: "false"
       ALLOW_LIST: "false"
       ENABLE_LAN_VISIBILITY: "false"
