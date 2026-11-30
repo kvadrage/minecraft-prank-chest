@@ -1442,6 +1442,24 @@ async function smoke() {
     const c = container(x, Y, z);
     c.setItem(0, new ItemStack("minecraft:diamond_ore", 2));
     c.setItem(1, new ItemStack("minecraft:iron_sword", 1));
+    // How does this game version expose items that exist only behind an experiment (copper gear
+    // in 1.21.100)? Constructor, ItemTypes, the full item list, and a round trip through a container.
+    const probe = {};
+    for (const id of ["minecraft:copper_sword", "minecraft:copper_helmet", "minecraft:copper_nugget", "minecraft:iron_sword"]) {
+        let ctor = false;
+        try { new ItemStack(id, 1); ctor = true; } catch { /* */ }
+        let typ = false;
+        try { typ = !!ItemTypes.get(id); } catch { /* */ }
+        const inAll = ItemTypes.getAll().some((t) => t.id === id);
+        let round = null;
+        try {
+            c.setItem(20, new ItemStack(id, 1));
+            round = c.getItem(20)?.typeId ?? null;
+            c.setItem(20, undefined);
+        } catch (e) { round = `throw ${e}`; }
+        probe[id] = { ctor, typ, inAll, round };
+    }
+    info("experimental item probe", probe);
     await sleep(TEST_DELAY + 45);
     check("diamond_ore → gold_ore", slotInfo(c, 0)?.id === "minecraft:gold_ore", slotInfo(c, 0));
     info("iron_sword became", slotInfo(c, 1));

@@ -282,6 +282,9 @@ counts a player's items without removing them.
   the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
 - A pack depending on `@minecraft/server` 2.1.0 + `server-ui` 2.0.0 + `server-gametest` 1.0.0-beta loads and runs the
   whole E2E suite on BDS 1.26.13.1 and 1.26.66.1 (v0.5 migration, 2026-11-29).
+- **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
+  works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
+  `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.
 
 ## Playtest from another device
 `tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP

@@ -16,7 +16,7 @@
 //
 // Script API: @minecraft/server 2.1.0 (stable). Bedrock 1.21.100+.
 
-import { world, system, ItemStack, GameMode, BlockTypes, PlayerPermissionLevel, CommandPermissionLevel } from "@minecraft/server";
+import { world, system, ItemStack, ItemTypes, GameMode, BlockTypes, PlayerPermissionLevel, CommandPermissionLevel } from "@minecraft/server";
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
 import { buildTable, schemeSignature, targetsFor } from "./downgrades.js";
 import { defaults as settingDefaults, parseStored, serializeSettings, delayFromAmount, COMMAND_UNITS, durationRaw, durationText, validValue, optionById } from "./settings.js";
@@ -64,6 +64,9 @@ let SCHEME = "";
 
 function itemExists(typeId) {
     try {
+        // An item behind an experiment that is off (copper gear in 1.21.100) can be constructed
+        // but not stored — it vanishes from the chest. ItemTypes only knows usable items.
+        if (!ItemTypes.get(typeId)) return false;
         new ItemStack(typeId, 1);
         return true;
     } catch {
