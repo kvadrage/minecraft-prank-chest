@@ -52,3 +52,74 @@ Start with the [tested local commands](../../../../tools/client-emu/README.md). 
 ## Open questions
 
 The owner decision and the next action are tracked in [QUESTIONS.md](QUESTIONS.md) and [STATUS.md](STATUS.md). Review the first real frames before adopting baselines or calling these checks release gates.
+
+## Review by Claude (interim, 2026-11-30 — before the retail run)
+
+Scope: commits b4e3319…21412fa on `codex/client-emulation`. The task is `blocked` on Q2 (owner sign-in, planned for
+2026-12-01), so this is an interim review of what can be checked without the game. **Not integrated yet**: there are
+zero game frames, so the runner and the checker are calibrated against nothing. Integration into
+`feat/v0.5-book-settings` waits for the first real run.
+
+### Re-checked by Claude on this Mac
+| Claim | How | Result |
+|---|---|---|
+| AVD up, Play image, GLES 3.1 with `-gpu software` | `adb -s emulator-5570 emu avd name`; `pm list features`; `pm path com.android.vending`; `pm list packages com.mojang` | `PrankChest_API35`, Android 15, 1080×2400, `reqGlEsVersion=0x30001`, Phonesky present, Minecraft absent — as reported |
+| Guest reaches the NetherNet listener | toybox `nc` from the guest to `10.0.2.2:19132` and to the Mac's LAN IPv4 `:19132` (`prankchest-play`) | both `HTTP/1.1 404 Not Found` — as reported (TCP signaling only; the UDP game session is still unproven) |
+| Screen capture + OCR | `adb exec-out screencap -p` of the live screen; `swiftc -O vision.swift`; `vision ocr` | builds; reads every English label of the Play sign-in screen, ~0.5 s per frame |
+| Runner code | `python3 -m py_compile capture.py verify.py`; read `walk()` against `src/behavior_pack/scripts/book.js` | compiles; the operator flow matches book.js (main → How 1–3 → back, What becomes what + the 9 `WBW_SECTIONS` ids → back, Never touched, Tips, Settings → Reset → Cancel, Settings → Delay → Custom…, then Back up to the HUD). All lang keys it uses exist in `en_US` and `ru_RU`. It presses no preset/sound/reset button, so the scene's settings stay unchanged |
+| Unit tests | `npm test` | 98/98 |
+| Hygiene | diff, `git check-ignore`, committed PNGs | only the task folder and `tools/client-emu/` changed; no shared file touched; commits signed off; `artifacts/local/` (6.1 GB: SDK, JRE, AVD, scenes) is ignored; the two committed PNGs are pre-sign-in and show no personal data |
+
+### Independent check of the deciding conclusions
+A separate reviewer agent tried to refute the deciding claims from public sources (2026-11-30):
+- **GLES 3.1 is required — holds.** Mojang's Android requirements list Android 9+, > 1 GB RAM and OpenGL ES 3.1+
+  (GLES 3.0 devices dropped in March 2025). A Bedrock build on a GLES 3.0 Android (WSA, 2026-10) shows the splash
+  and then a black screen with GL errors. The emulator's own boot log here warns: *API level '35' requires GLES 3.1,
+  please consider using 'software' rendering mode or GuestAngle … Hardware rendering for OpenGL is deprecated on macOS.*
+- **`-gpu software` is not the only route to 3.1 — refuted.** The emulator also offers `-feature GuestAngle`
+  (ANGLE in the guest → Vulkan → MoltenVK / KosmicKrisp → Metal, i.e. the real GPU; this AVD reports
+  `supportsGuestAngle=1`). Third-party reports: GLES 3.1 and ~2.5× faster than software, still early. Software
+  (SwiftShader) is the safe start; no public Minecraft frame rate under it was found, so it may be slow (static forms
+  only need patience, the waits must be generous).
+- **Play offers, installs and runs retail Minecraft on an AVD — unknown.** No public report either way (nor of the
+  Xbox sign-in inside an AVD). Google says emulators fail Play Integrity's device checks; nothing says Minecraft uses
+  it. Only the owner's run can prove this — it is the decisive risk of approach A.
+- **NetherNet through the emulator NAT — likely.** The emulator routes all outbound TCP+UDP; the client behind NAT is
+  the normal home case and the server already advertises a reachable UDP endpoint. LAN discovery (broadcast) won't
+  cross the emulator NAT, so only Play → Servers → Add Server works; the first join by IP shows a one-time
+  "trust this server" prompt that the profile's `join` steps must include.
+- **Alternatives** — the Windows 11 ARM VM is not clearly better (no ARM64 Bedrock build, x64 emulation, Parallels
+  rates it "works with caveats", Store/Xbox sign-in problems); there is no official headless rendering client or UI
+  screenshot tool (GameTest renders nothing). mcpelauncher stays excluded (terms) and its macOS line is on hold.
+
+### Findings (non-blocking; fix during the first real run)
+- **R1 — homoglyph folding differs between the runner and the checker.** `capture.py normalize()` folds a Cyrillic `р`
+  before `-книга` into Latin `p`; `vision.swift words()` does not. A reviewed `expectedText` "P-книга" can then fail
+  against OCR "Р-книга" in `vision check`. Use one folding in both (or a shared table), and test it.
+- **R2 — the offline fixtures are not in the branch.** FINDINGS cites "six offline checks" and a synthetic navigation
+  fixture, but neither the fixture generator nor a self-test is committed, so nobody can re-run them. Add a small
+  `tools/client-emu/selftest.sh` (+ generated fixtures, < 1 MB) that `verify.py`/`vision check` must pass.
+- **R3 — the welcome chat line is short-lived.** Chat lines fade after ~10 s; every poll is a 2400×1080 screencap + OCR
+  under software rendering, and the join may stop on a resource-pack prompt. Measure it on the first run; if it misses,
+  take frames in a tight loop right after the join (OCR afterwards) or open the chat screen before checking.
+- **R4 — not covered yet (allowed by the brief):** check 4 (P-Chest vs vanilla chest: placed block, inventory icon,
+  tooltip «P-сундук»), check 5 (sound), and the **Member view** of the book (no settings/counters, the `admin`
+  lines replaced). Add a Member pass (`default-player-permission-level=member` in `scene.sh`) after the operator walk works.
+- **R5 — version pinning.** Turn off Play auto-update for Minecraft on this AVD right after the install, record
+  `versionName/versionCode`, and pick the BDS of exactly that build; `scene.sh` already refuses a missing BDS cache.
+- **R6 — account isolation (owner decision, see Q2).** Any agent with adb can drive a signed-in Play Store. Prefer a
+  dedicated Google account and a dedicated free Microsoft account for this AVD; at minimum set Play →
+  Settings → Authentication → "Require authentication for purchases: For all purchases" on the AVD.
+- **R7 — Play may filter the device by the GLES version it saw first.** This AVD first booted with `-gpu host`
+  (GLES 3.0). If the Play listing says the device is not compatible, stop the AVD, cold-boot it once with
+  `-wipe-data` and `-gpu software` (nothing of value is on it before sign-in), and sign in again.
+- **R8 — speed.** If the game is too slow under SwiftShader, try `-feature GuestAngle` (`avd.sh` has no switch for it
+  yet: `CLIENT_EMU_GPU` only sets `-gpu`); check that `pm list features | grep reqGl` still shows 0x30001, and keep
+  the renderer in the profile id, since frames from different renderers differ.
+
+### Decision
+Approach A (Android AVD + retail Play build) is accepted as the route to try first. The task stays `blocked` on Q2.
+After the owner's sign-in: Codex (or Claude) does the first real run — join, welcome, «Читать», main page in both
+locales — then fixes R1–R3 and sets `state: review`; Claude then re-runs it, merges `--no-ff --signoff` into
+`feat/v0.5-book-settings`, adds the ADDON-PIPELINE section, CLAUDE.md and the skill. If Play refuses the AVD or the
+game doesn't render under SwiftShader, fall back to the iPad (Q1 B) or the Windows PC (Q1 C).

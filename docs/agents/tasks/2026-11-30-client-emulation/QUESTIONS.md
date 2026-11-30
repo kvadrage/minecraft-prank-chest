@@ -27,3 +27,8 @@ Options:
 Default if no answer by 2026-12-01: wait.
 
 **Answer:** Owner will sign in tomorrow and asked to mark Android as the most promising candidate in the meantime (2026-11-30). Sign-in and the retail result are pending.
+
+**Coordinator note (Claude, 2026-11-30):** for the sign-in, prefer a dedicated Google account and a dedicated free
+Microsoft account for this AVD (agents can drive a signed-in Play Store through adb); at minimum set Play → Settings →
+Authentication → "Require authentication for purchases: For all purchases". After the install, turn off auto-update
+for Minecraft on the AVD and note the version. If Play says the device isn't compatible, see FINDINGS R7.
