@@ -288,7 +288,9 @@ counts a player's items without removing them.
 
 ## Playtest from another device
 `tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
-(mounted live from `src/`), creative flat world, cheats, everyone operator, online-mode on, `texturepack-required`.
+(mounted live from `src/`), creative flat world, cheats (`ALLOW_CHEATS=false` to test `/prankchest:` without them),
+everyone operator (`DEFAULT_PLAYER_PERMISSION_LEVEL=member` for the P-Book member view), online-mode on,
+`texturepack-required`. Changing those env vars recreates the container (its log starts over).
 BDS ≥ 1.26.5x only accepts the **NetherNet** transport (HTTP signaling on TCP 19132 + UDP); behind Docker's NAT
 `server-udp-ports=<host LAN IP>:19132:19132` is required, and both 19132/tcp and 19132/udp are published.
 RakNet is rejected by current clients. Clients: Play → Servers → Add Server → host IP, port 19132.
