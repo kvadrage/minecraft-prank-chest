@@ -296,7 +296,13 @@ counts a player's items without removing them.
   on a cheats-off server (shows the commands register and run there). Likewise `op <name>` run by a script does not
   make a simulated player an Operator (its playerPermissionLevel stays Member): the E2E operators get
   `commandPermissionLevel = GameDirectors`, and isAdmin's `playerPermissionLevel === Operator` branch (a real host)
-  is only checked by hand (QUESTIONS V1).
+  is only checked by hand (QUESTIONS V1) — or by the real-client bots (below).
+- **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
+  RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
+  (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast. 65/65 on BDS 1.26.13.1
+  (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
+  `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.

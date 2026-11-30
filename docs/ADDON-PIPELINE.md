@@ -246,6 +246,9 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - **Console commands** (`bds-cmd.sh`): the image's `send-command` fails under Rosetta (the exe symlink points at
   the emulator), so write to `/proc/<pid>/fd/0` of the process whose cmdline is `bedrock_server-*`. Console
   commands work with cheats off.
+- `bds-cmd.sh` must match only the process whose command line STARTS with `./bedrock_server-` and skip its own pid:
+  a looser `*/bedrock_server-*` also matches the `bash -c` doing the search (its script text contains the pattern),
+  and the command silently goes into its own stdin — that was the "console input sometimes dropped" flake.
 - **Triggering tests:** `scriptevent ns_test:run [filter]` from the console; results are one JSON line each:
   `PRANK_E2E {"test":…,"check":…,"pass":…,"detail":…}`; `{"done":…}` at the end. The report (python in run.sh)
   parses them, **fails on unparsable lines and when the suite's reported failure count differs from the parsed one**.
@@ -326,11 +329,47 @@ What a bot sees and does (verified):
   [{text, image:{type:"path", data}}]}`, custom form `{type:"custom_form", content:[{type:"input", text,
   placeholder, default}]}`, message form `{type:"modal", content, button1, button2}`; texts are RawMessage JSON.
 - `modal_form_response` `{form_id, has_response_data, data, has_cancel_reason, cancel_reason}` — action: data
-  `"<index>"`, custom: `"[values]"`, message: data `"true"` = button1 / `"false"` = button2 (verify on your version),
-  close: `cancel_reason: "user_closed"`, busy: `"user_busy"` (server-ui retries).
-- Sounds as broadcast: `level_sound_event` / `play_sound` packets; a chest opening: `container_open`.
-- Item use / block placement from the bot: see `tests/e2e/bot/items.mjs` (inventory transactions with the held item
-  exactly as the server sent it; select the hotbar slot first).
+  `"<button index>"` (index among `type:"button"` elements), custom: `'["1,5"]'`, message: `"true"` = button1 /
+  `"false"` = button2; close: `cancel_reason: "closed"`, busy: `"busy"` (the protocol's enum names; server-ui re-shows
+  the form ~350 ms later with a new form_id); `data: "null"` → FormRejectError "malformed". form_id is server-wide.
+- **Sounds:** script sounds (`dimension.playSound`, `player.playSound`) arrive as `play_sound {name, coordinates =
+  position×8, volume, pitch}`; vanilla ones as `level_sound_event {sound_id, position, extra_data}`.
+- **A chest opening:** `container_open {window_id, window_type:"container", coordinates}`, then `inventory_content`
+  of that window; `inventory_slot` reports changes while it is open.
+- **Using items like a real client** (`tests/e2e/bot/items.mjs`, verified on BDS 1.26.13.1):
+  1. after `spawn` send `serverbound_loading_screen {type: 2}`, and stream `player_auth_input` every 50 ms (eye
+     position, yaw/pitch, `tick` from `start_game.current_tick` +1 per packet, `handled_teleport` once after a
+     `move_player` teleport) — without both, BDS ignores the hotbar selection and rejects item use (with an
+     inventory resync);
+  2. track the inventory from `item_registry` (network id → name), `inventory_content` / `inventory_slot` /
+     `inventory_transaction` (a /give or script `setItem`/`addItem` can arrive there first — on protocol 1.26.60 ONLY
+     there, as an action with `window_id: 0`, where 1.26.10 says `inventory_id: "inventory"`; empty slots are items
+     with `network_id: 0`);
+  3. select the slot: `mob_equipment {runtime_entity_id, item: inv[slot] exactly as received, slot, selected_slot,
+     window_id:"inventory"}` (the server checks `held_item` against `inv[hotbar_slot]`; scripts read the selected item);
+  4. use in the air: `inventory_transaction {transaction:{legacy:{legacy_request_id:0}, transaction_type:"item_use",
+     actions:[], transaction_data:{action_type:"click_air", trigger_type:"player_input", face:255, hotbar_slot,
+     held_item, player_pos, click_pos:{0,0,0}, block_position:{0,0,0}, block_runtime_id:0,
+     client_prediction:"success", client_cooldown_state:"off"}}}` → `world.afterEvents.itemUse`;
+  5. use on a block: `action_type:"click_block"`, `block_position` = the clicked block, `face` 0 down 1 up 2 −z 3 +z
+     4 −x 5 +x, `click_pos` on that face, and **`block_runtime_id` = the clicked block's network id** — hashed ids
+     (`block_network_ids_are_hashes`): FNV-1a 32 over the little-endian NBT `{name, states (sorted keys)}`
+     (`blockHash()` in items.mjs; e.g. stone, `minecraft:chest {cardinal_direction:north}`), or learn it from
+     `update_block`. With 0 the server rejects the click — but the add-on's `playerInteractWithBlock` still fires.
+     A placed block's facing comes from the yaw of EARLIER auth packets: look, wait ≥ 2 ticks (300 ms), then click;
+  6. don't read success from the resync packets (they come on success too) — check the outcome through the hooks.
+- Console `give <bot> <item>` fails for items with `menu_category: none` (use the add-on's own command or a hook);
+  reconnecting with the same name right after a disconnect → kick `server_id_conflict` (wait ~9 s).
+- `command_output` comes back only when the command returns a message (an engine error does, a custom command that
+  answers in chat doesn't) and BDS doesn't echo `request_id` → match outputs in order and judge commands without
+  output by their effect (state through a hook, the chat message).
+- `update_abilities` is broadcast for every player — keep only packets whose `entity_unique_id` is the bot's own
+  (`start_game.entity_id`), or a guest bot "becomes operator" when the host is op-ed.
+- BDS ≥ 1.26.5x defaults to `transport=nethernet`; the bots speak RakNet → `run.sh --bots` sets `transport=raknet`
+  (allowed value; game logic is the same — real clients on the LAN server use NetherNet).
+- Hook arguments must not reuse the request's own field names (an item `id` overwrote the request `id` → the reply
+  was never matched).
+- The research scripts that established this are in `tests/e2e/bot/research/` (r*/ver* .mjs).
 - **Bridge to set the scene and look**: the runner sends `scriptevent ns_test:bot {"id":N,"op":…}` through the
   console, the test build answers with a log line `PRANK_BOT {"id":N,…}` (`botHook` in e2e_tests.js); the runner
   tails `docker logs -f` and matches the id. Ops: setup, settings, player state, give, tp, open a page, place a

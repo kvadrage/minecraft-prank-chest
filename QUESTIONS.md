@@ -43,14 +43,15 @@ Import `PrankChest-v0.5.0.mcaddon` (it replaces v0.4.0), open a world where you 
 readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
-delay really used by the chest, placing from a stack down to the last one. **Only a real client can show** — so
-these are what to look at by hand:
-- V1: that *you*, the host, really count as an operator (simulated players can't be made real Operators);
-- V2/V3: how it looks — font, line breaks, icons, the «Читать» touch button, the shimmer; that the chat really
-  stays open after a command and the book opens when it closes;
+delay really used by the chest, placing from a stack down to the last one. **Real-client bots** (`run.sh --bots`,
+cheats off) also play V1–V9 as actual Minecraft clients: a console-op-ed host is a real Operator and gets the book,
+operator commands work without cheats while `/time set` is disabled, a Member's client gets the commands marked
+operator-only and the engine refuses them, the real forms are pressed through, the book is used in the air and on
+chests, P-chests are placed from a stack down to the last one, the break sound reaches the client. **Only a person
+can judge** — so these are what to look at by hand (the beta tester, `docs/v0.5-BETA-TEST-ru.md`):
+- V2/V3: how it looks — font, line breaks, icons, the «Читать» touch button, the shimmer, touch controls;
 - V5: how loud the break sound is;
-- V7: that a real player can type `/prankchest:…` with cheats off (script-run commands ignore cheats and rights);
-- V8: that a Member doesn't even see `/prankchest:…` in the command list.
+- that it is fun and nothing feels off.
 
 V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*, so this is the only
     check of the host's own rights) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
