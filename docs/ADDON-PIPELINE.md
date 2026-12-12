@@ -19,12 +19,13 @@ Contents
 12. The scripted player: recording forms, chat, rendering pages
 13. Real-client bots (bedrock-protocol)
 14. LAN playtest server for real devices
-15. The final human check (beta tester)
-16. Multi-agent workflows that paid off
-17. Build, versioning, release, store
-18. Git and project hygiene
-19. Gotchas (the long list)
-20. Checklists: new add-on, new feature, release
+15. Real rendering client (Android emulator + retail game)
+16. The final human check (beta tester)
+17. Multi-agent workflows that paid off
+18. Build, versioning, release, store
+19. Git and project hygiene
+20. Gotchas (the long list)
+21. Checklists: new add-on, new feature, release
 
 ---
 
@@ -84,7 +85,7 @@ game 1.21.100. Check `npm view @minecraft/server versions` and the typings' doc 
 
 Install the exact typings as devDependencies (`--save-exact`) and typecheck plain JS with `tsc` (`checkJs`,
 `noEmit`, `tsconfig.json` lists the scripts). `tsc` catches renamed/removed APIs, but NOT code reached through
-`any` casts (components cast to any, players stored in Maps) — audit those by hand (an audit workflow, §16).
+`any` casts (components cast to any, players stored in Maps) — audit those by hand (an audit workflow, §17).
 
 1.x → 2.x breaking changes we hit:
 - `world.beforeEvents.itemUseOn` / `afterEvents.itemUseOn` are gone → use `beforeEvents.playerInteractWithBlock`
@@ -236,10 +237,11 @@ system.beforeEvents.startup.subscribe((ev) => {
 | Simulated players (GameTest) | player actions in the world: place, break, use items, inventories | forms, Operator rights, real command checks |
 | Scripted player (fake forms) | every page/button/flow of the forms, chat messages, the texts as rendered | the real form serialization, looks |
 | Real-client bots (bedrock-protocol) | real rights, cheats, command visibility, real forms as sent to clients, chat/sounds as sent, client item use | how it looks/sounds on a screen |
-| LAN playtest / beta tester | looks, fonts, icons, touch, loudness, fun | — |
+| Real rendering client (retail game in the Android emulator, §15) | pages as drawn, icons, wrapping, colours, touch buttons, item/block looks, both languages | sound (not captured yet), other platforms' layouts |
+| LAN playtest / beta tester | loudness, fun, iPad/Windows layouts | — |
 
 Run order: unit + typecheck (seconds) → full E2E on the played game versions (~20 min each) → smoke on the
-minimum version → `--nocheats` → `--bots` → beta tester.
+minimum version → `--nocheats` → `--bots` → rendering client walk (§15, both languages) → beta tester.
 
 ## 9. Unit tests and static checks
 
@@ -417,10 +419,85 @@ for a member view), `ALLOW_CHEATS=false` to test without cheats.
   versions.
 - Device: Play → Servers → Add Server → host LAN IP, port 19132.
 
-## 15. The final human check (beta tester)
+## 15. Real rendering client (Android emulator + retail game)
 
-Only what needs a screen and ears: how pages look (font, line breaks, icons, touch button text), sounds' loudness,
-"feels right". Write it as a 5–10 minute checklist in the tester's language (`docs/v0.5-BETA-TEST-ru.md`): what to
+The one layer that sees and hears what a player does: the **retail** Bedrock client (Google Play build) in the
+official Android Emulator on the Mac, driven by `adb`, read with macOS Vision OCR. Tools: `tools/client-emu/`
+(README, CAPTURE, SCENE, VISION). Researched and built by Codex, reviewed and re-run by Claude
+(`docs/agents/tasks/2026-11-30-client-emulation/`: FINDINGS, the screenshots in `artifacts/retail/`).
+Verified 2026-12-12: retail 1.26.70.3 (Android versionCode 972607003) + BDS 1.26.70.3, Mac M4 Pro, both locales
+walked end to end without help, ~2.5 min per locale, re-run independently with the same 32 pages and counters.
+
+**What it proves**: the P-Book pages as drawn (font, wrapping, cut-off text, `§` colours, button icons, raw keys),
+the touch «Читать»/Read button, the item and block looks (P-Chest vs vanilla chest: inventory icons pixel-identical,
+placed blocks ≈ identical), the tooltip name, the Member view, both languages. **Not yet**: sound (no audio capture),
+regressions against owner-approved goldens (none approved yet; `verify.py` exits 2), iPad/Windows layouts.
+
+**One-time setup (owner + agent, ~6 GB under the gitignored `artifacts/local/`)**
+- Google's command-line SDK (no Android Studio), a portable JRE, emulator, platform-tools and the **Android 15 /
+  API 35 `google_apis_playstore` arm64** image; `tools/client-emu/avd.sh create|start|adb` (serial `emulator-5570`,
+  `hw.keyboard=yes` so the Mac keyboard types into the guest).
+- **`-gpu software`** (SwiftShader/ANGLE → GLES 3.1). Bedrock needs GLES 3.1; on Apple Silicon `-gpu host` gives 3.0
+  (black screen / Play may filter the device). `-feature GuestAngle` (GPU through Vulkan→Metal) is the faster
+  untested alternative. Software rendering is fast enough for forms and **deterministic** (the same seed, position
+  and camera give pixel-identical 3D crops).
+- The owner signs in to Google Play, installs (buys, if needed — Android is a separate purchase) Minecraft, signs in
+  to Microsoft in the game, and turns **auto-update off** for Minecraft on the AVD. Record `versionName`/
+  `versionCode` (`adb shell dumpsys package com.mojang.minecraftpe`); the BDS must be exactly that build
+  (`tools/playtest/.data-<version>` cache; `BDS_VERSION=<v> tools/playtest/start.sh` downloads it).
+- Accounts: agents can drive a signed-in Play Store through adb — prefer dedicated Google/Microsoft accounts for the
+  AVD, or at least Play's "require authentication for all purchases".
+
+**A run**
+1. `CLIENT_BDS_VERSION=<v> tools/client-emu/scene.sh start [Mac-LAN-IP]` — a fresh flat world with the production
+   BP/RP in its own container `prankchest-x-codex-render`, NetherNet on TCP+UDP 19155, creative, cheats, joiners
+   Operator. A **fresh world per locale**: the first-join book is given once per world.
+2. In the game: select the language (Settings), then Play → Servers → My servers → the saved entry (Add Server with
+   the Mac's LAN IP and 19155 the first time; LAN discovery doesn't cross the emulator NAT). Check its address
+   against the scene's (the game hides it behind Show).
+3. `python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision <vision> --locale en_US|ru_RU
+   --profile tools/client-emu/api35-<locale>.json --scene-ip <Mac-LAN-IP> --stage-chests --timeout 60
+   --out <new dir>` — joins (accepts the "Trust and Join" prompt only for that exact endpoint), waits for the welcome
+   chat line, taps Read, walks all 20 operator pages with every scroll position, places a P-Chest and a vanilla
+   chest three blocks apart (scene console: `give`, `tp`), opens the chest check. `manifest.json` `complete: true`.
+4. Save & Quit in the game, `scene.sh stop`. `tools/client-emu/audit.py` on both locales (raw keys, blank icons,
+   text near the panel edges, chest crops) → exit 1 on a finding; `selftest.sh` checks the checker itself.
+
+**Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
+- Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
+- Vision misreads the pixel font ("fiead" = Read, "What becones what", Р/P homoglyphs, a dropped first dot in
+  `prankchest.item…`): navigation matches fuzzily inside calibrated rectangles and locates short section labels by
+  their neighbours (160 px row pitch); expected-text checks normalise the same way in Python and Swift.
+- Frames of the same page differ between runs where the **translucent panel** shows the world (sky colour = time of
+  day: freeze `time`/`dodaylightcycle` at scene start before taking goldens), where the touch **focus highlight**
+  sits, and in **intermediate scroll positions** (swipe end varies): compare first/last viewports or align them, and
+  mask the focus.
+- 1.26.70 warns "IP prefixes in server-udp-ports are deprecated" (still works); the Mac's LAN interface can move
+  between en0 and en1 — pass `--scene-ip` explicitly.
+- Member view: `scene.sh console 'deop @p'` on the disposable world (restore with `op @p`).
+- **The client caches the server's RP by uuid + version**: a lang fix under the same version shows the OLD texts.
+  `scene.sh` therefore versions the scene packs by content (`packs 0.5.<n>`; `SCENE_PACK_PATCH=<n>|keep`). The same
+  trap hits any device re-joining a test server after a text change — bump the version.
+- A scene restarted under a connected client → every re-join fails ("Multiplayer connection failed (NetherNet)")
+  until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
+  com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
+  lost. More quirks: `tools/client-emu/SCENE.md`.
+- **Fonts in forms**: ASCII, Latin-1 (incl. U+00A0, « », ·), Cyrillic and — … × ≤ ∙ ■ » keep the pixel font; any
+  of • → ✔ ✓ ▪ ► switches the whole body or button to a thin non-pixel font. Use `∙ ` for bullets, `»` for arrows.
+
+**Found by it in v0.5** (not visible to any headless layer): the vanilla `/give` receipt shows the raw key
+`prankchest.item.prank_chest` (the server builds that text with its own names and has no RP lang; fix: use the English
+name itself, e.g. `P-Chest`, as the item's name key and translate that key in the RP), grey/green captions on the light preset buttons (1.4–1.8:1), dark ore colours on the
+translucent panel, a colour leaking into the next line (a `§a` line joined with a bare `\n`), the chat-mute icon used
+as "sound off", the font switch above, a "·" separator that looked like a minus at a line start.
+
+Use it before a release (and after a game update), not on every commit: it needs the owner's signed-in AVD and a
+version-matched BDS. Run it one session at a time (one emulator, one scene port).
+
+## 16. The final human check (beta tester)
+
+What the rendering client (§15) doesn't cover: sounds' loudness, "feels right", the iPad/Windows layouts — and a
+last look at the pages on the tester's own device. Write it as a 5–10 minute checklist in the tester's language (`docs/v0.5-BETA-TEST-ru.md`): what to
 tap, what should happen, "send OK or the item number + a screenshot". Ship it as a GitHub **pre-release**
 (`vX.Y.Z-beta`) so the tester installs from a link.
 
@@ -429,7 +506,7 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 «Обнаружен дубликат набора» = already installed; Russian UI names: «Наборы параметров» (behavior packs), «Наборы
 ресурсов», «Настройки мира», «Активировать».
 
-## 16. Multi-agent workflows that paid off
+## 17. Multi-agent workflows that paid off
 
 - **API audit** for a Script API upgrade: auditors per area (main code / tests / lifecycle & execution contexts) →
   each finding independently verified against both typings files, plus "what did the auditor miss" → reference
@@ -442,10 +519,14 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
   could pass while the behaviour is broken" (vacuous checks: loose text matches, units ignored, answers consumed by
   the wrong form, state leaking between tests, silent skips) → verified → all fixed.
 - **Research + empirical verify** against a live server (two agents, unique bot names, no restarts).
+- **Another agent (Codex) as executor** for a research/experiment task: a task folder with BRIEF / STATUS /
+  FINDINGS / QUESTIONS (`docs/agents/PROTOCOL.md`), its own branch, owner-only steps (purchases, sign-ins) asked in
+  QUESTIONS and stopped on; Claude reviews by **re-running** the key evidence and has a fresh agent look at the raw
+  output (here: all 69 screenshots, measured) — it found five more issues than the executor's report.
 - Rules: reviewers are read-only and must not use Docker while a run uses the container; give them the exact files
   and typings paths; record what was dropped.
 
-## 17. Build, versioning, release, store
+## 18. Build, versioning, release, store
 
 - `tools/build-mcaddon.sh`: zips `PrankChest_BP` + `PrankChest_RP` into `dist/<Name>-v<ver>.mcaddon`, removes
   `.DS_Store`, `chmod u=rwX,go=rX` (BDS on Linux runs as another user), checks version consistency and refuses a
@@ -458,14 +539,14 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
   disclaimer "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT." and a contact.
 
-## 18. Git and project hygiene
+## 19. Git and project hygiene
 
 - Feature branches (`feat/…`, `fix/…`, `docs/…`), never commit to `main`; merge only after the in-game check passes.
 - Atomic commits with clear messages; **sign off every commit** (`git commit -s`); merges `--no-ff --signoff`.
 - CLAUDE.md updated with every code change; QUESTIONS.md holds the in-game checklist and the owner's answers.
 - `.gitignore`: `node_modules/`, `dist/`, `*.mcaddon`, logs; the E2E data dirs and `.build/` stay out of git.
 
-## 19. Gotchas (the long list)
+## 20. Gotchas (the long list)
 
 - Same-version re-import is ignored by the game → always bump.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
@@ -489,7 +570,7 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 - A one-time flag set before the thing really happened → lost forever on a full inventory / quit.
 - Generated help text must be checked against the rules (a "diamond or gold → iron" line implied gold → iron).
 
-## 20. Checklists
+## 21. Checklists
 
 **New add-on**
 1. Copy the layout (§2), `tools/build-mcaddon.sh`, `tests/e2e/*`, `tests/unit/` lang/item tests, `tools/playtest/`.
@@ -502,11 +583,12 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 1. Design doc with options, recommendation, arguments against, owner decisions.
 2. Pure module + unit tests first; then the engine glue; then E2E (sims), scripted player for forms, bots for
    rights/commands/real forms.
-3. Multi-agent review (§16), fix confirmed findings, re-run everything.
+3. Multi-agent review (§17), fix confirmed findings, re-run everything.
 4. Docs: README, CLAUDE.md, QUESTIONS.md, release notes, store texts.
 
 **Release**
 1. Version bump everywhere; `npm test`, `npm run typecheck`.
-2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed.
+2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
+   the rendering client walk in both languages (§15) with its audit, screenshots looked at.
 3. Build; GitHub pre-release → beta tester checklist → fixes → release; merge to main (`--no-ff --signoff`).
 4. Store page + changelog; tell users how to update (higher version replaces the old one).
