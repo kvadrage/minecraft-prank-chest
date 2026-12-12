@@ -4,12 +4,13 @@ executor: codex
 state: blocked
 branch: codex/client-emulation
 base: feat/v0.5-book-settings
-updated: 2026-11-30T08:30:09Z
+updated: 2026-12-12T00:00:00Z
 next: Owner plans to sign in tomorrow on PrankChest_API35; resume with the installed build or store eligibility result
 blocked_on: Q2 (owner)
 ---
 
 ## Log (newest first)
+- 2026-12-12 — Claude: restarted PrankChest_API35 at the owner's request (`tools/client-emu/avd.sh start`, detached; emulator-5570, booted in ~10 s, home screen, no Google account, Minecraft not installed). Still blocked on Q2: the owner signs in to Play and Minecraft in that window.
 - 2026-11-30 — Claude: interim review appended to FINDINGS.md (evidence re-checked, approach A accepted to try first, R1–R8 for the first real run). Not integrated until the retail run; still blocked on Q2.
 - 2026-11-30 08:30 UTC — Owner deferred sign-in until tomorrow. Android is the recommended route. Research, scene preparation, capture code and offline verification are available for handoff; retail testing awaits Q2.
 - 2026-11-30 08:27 UTC — Software graphics exposes GLES 3.1. Verified ordinary adb input, PNG capture, the Play sign-in screen and HTTP from the guest to BDS. Q2 is open. Left the visible AVD running for the owner.
