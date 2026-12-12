@@ -1,15 +1,16 @@
 ---
 task: 2026-11-30-client-emulation
 executor: codex
-state: review
+state: done
 branch: codex/client-emulation
 base: feat/v0.5-book-settings
-updated: 2026-12-12T09:16:00Z
-next: Claude reviews the captured frames, Russian give feedback and low-contrast presets before integration.
+updated: 2026-12-12T10:30:00Z
+next: none — merged into feat/v0.5-book-settings; follow-ups in FINDINGS (final review)
 blocked_on: none
 ---
 
 ## Log (newest first)
+- 2026-12-12 — Claude: final review (English walk re-run 32/32, self-test, audit replay, independent screenshot review); accepted, merged into feat/v0.5-book-settings with ADDON-PIPELINE §15. Done.
 - 2026-12-12 09:16 UTC — Ready for review. [Findings](FINDINGS.md) and [evidence](artifacts/README.md) cover 64 operator PNGs and five Russian Member screenshots. Both automated captures exited 0. Replaying the preliminary audit on the handoff PNGs returned 1 for the raw item key in three Russian HUD frames, reproducing the local JSON byte for byte. The golden comparison returned 2 pending approved references. Unit tests (98), typecheck and the expanded 54-viewport self-test passed.
 - 2026-12-12 09:10–09:13 UTC — Russian tour completed with 32 frames. Checked the Member view with deop in the disposable world, restored op, quit and released TCP+UDP 19155. The two opaque inventory icons were pixel-identical. Restored English (US), disabled Minecraft auto-update on this AVD per Q2, verified the unchecked setting and returned to the title screen.
 - 2026-12-12 09:08 UTC — Selected Русский and joined another fresh 1.26.70.3 world on 19155. Captured the first grant, Читать, main page and all three How pages.

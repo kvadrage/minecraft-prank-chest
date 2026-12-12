@@ -155,3 +155,40 @@ After the owner's sign-in: Codex (or Claude) does the first real run — join, w
 locales — then fixes R1–R3 and sets `state: review`; Claude then re-runs it, merges `--no-ff --signoff` into
 `feat/v0.5-book-settings`, adds the ADDON-PIPELINE section, CLAUDE.md and the skill. If Play refuses the AVD or the
 game doesn't render under SwiftShader, fall back to the iPad (Q1 B) or the Windows PC (Q1 C).
+
+## Review by Claude (final, 2026-12-12) — accepted
+
+Scope: 45aeaf3…e6034db (the retail run). **Accepted and merged into `feat/v0.5-book-settings`** (`--no-ff
+--signoff`); the recipe is `docs/ADDON-PIPELINE.md` §15. The product findings went to the session fixing them on
+`fix/v0.5-retail-findings` (src/ was not touched here).
+
+### Re-run by Claude
+| Check | Result |
+|---|---|
+| English walk on a fresh scene (`CLIENT_BDS_VERSION=1.26.70.3 scene.sh start`, `capture.py … --locale en_US --profile api35-en_US.json --stage-chests --timeout 60`) | exit 0 in 2 min 28 s, `complete: true`, the same 32 files in the same order as Codex's manifest; BDS `prank item uses 1, placed 1 (0 by held item, 0 by last item); books given 1, opened 1, chest checks 1` — identical to the report. Saved server address checked against the scene first (10.0.0.102:19155) |
+| `tools/client-emu/selftest.sh` | all 6 groups PASS (planted raw key, missing words, crossing bounds, removed icon, the dropped-dot key, unreviewed/self-referential goldens, missing pages, version mismatch) |
+| `audit.py` replay on the committed frames | exit 1, `rawKeyFrames` en 0 / ru 3, 53 button rows per locale, 0 possible blank icons — as reported |
+| My frames vs Codex's (form region 672–1728 × 54–996) | not pixel-identical: near-identical where the panel is opaque enough (≤ 0.15 mean on 9 pages), but different where the translucent panel shows the sky (time of day was not frozen before the walk), the touch focus highlight (green button), and intermediate scroll positions (`wbw.01`, `delay.01`: swipe end varies, ~32 mean). The 3D chest crops of the EN and RU runs ARE pixel-identical (software rendering is deterministic). → goldens need frozen time from scene start, first/last viewports or alignment, a focus mask |
+| Hygiene | only the task folder and `tools/client-emu/` changed; no shared file, no `src/`; every commit signed off; 69 committed PNGs ≈ 230 KB each (16 MB total, each < 1 MB); private frames, worlds, SDK/AVD (~6 GB), Pillow under the ignored `artifacts/local/` |
+
+### Independent screenshot review (a reviewer agent, all 69 frames, measured with Pillow)
+- (a) raw key in the vanilla `/give` receipt — **confirmed**, in en_US too (second line «prankc…», hidden by the
+  joystick tutorial); (b) captions #AAAAAA on #C6C6C6 = 1.36:1, green «✔ 50 s» #00AA00 = 1.82:1 — **confirmed**;
+  (c) **confirmed but understated**: netherite #8F727D is the lowest (3.0:1 over the sky), then lapis 3.56, copper 3.75,
+  emerald 3.85, red 4.13.
+- **Missed by the report**: the chest check's second line inherits the first line's green (`prankchest.inspect.prank`
+  ends without `§r`, `lines()` joins with a bare `\n`) — verified in `inspect.png` and the lang file; the
+  "sound off" icon `textures/ui/mute_on` is the crossed-out chat bubble; pages with "•" / "✔" switch to a thin
+  non-pixel font (cause inferred); the "·" stats separator looks like a hyphen and starts the Russian second line;
+  `shulker_top_purple` reads as a plain square; a few Russian phrasings are stiff. No raw keys, § codes, tofu or
+  clipping inside the forms; P-Chest vs vanilla chest indistinguishable except the tooltip name; Member view correct.
+- Evidence quality: a few frames were taken before the panel settled (ru `wbw.armor` 15 px right, ru `wbw.food` /
+  `delay` 3 px, en `welcome` Read without its frame) — fine for review, not as goldens.
+
+### Not covered (follow-ups)
+Sound capture and loudness; approved goldens + `verify.py` pass; the custom-delay error page (`custom_invalid` not in
+the profiles); Member pass as part of the runner (it was a manual adb spot check); automatic language switching
+between the two runs; the double chest and the dropped P-Chest item. The local SDK/AVD live under this task folder
+(paths baked into `avd.sh`/`scene.sh`) — moving them to a tool-local ignored folder is a separate change (the AVD's
+`.ini` holds absolute paths). No `--client` mode was added to `tests/e2e/run.sh`: the run needs the owner's
+signed-in AVD, the in-game language switch and a saved server entry, so it stays a documented manual-start tool.
