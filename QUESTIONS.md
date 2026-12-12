@@ -1,4 +1,6 @@
-# QUESTIONS — status for v0.4.0 (released) and v0.5.1 (beta)
+# QUESTIONS — status for v0.5.1 (released 2026-12-12) and v0.4.0
+
+The beta tester's pass of `docs/v0.5-BETA-TEST-ru.md` on v0.5.1: done (the owner's go-ahead to release, 2026-12-12).
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 

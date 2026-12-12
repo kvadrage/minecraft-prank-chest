@@ -6,7 +6,16 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.4.0** — the first working version, on `main`: tag `v0.4.0-beta` (GitHub pre-release) and then tag `v0.4.0`
+**v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (**Latest**;
+tag on the merge commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon`
+= the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design
+`docs/v0.5-DESIGN.md` (all 4 owner decisions taken 2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules
+pages for anyone holding it, delay/settings/counters/chest check for operators only; vanilla written-book icon; delay
+presets + custom), notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
+2026-12-12 (devices that saw 0.5.0 keep it otherwise). Any fix now becomes 0.5.2 (the build guard refuses a changed src/
+under a tagged version). Next: the CurseForge upload (the owner's account; `store/curseforge/CHECKLIST-ru.md`).
+
+**v0.4.0** — the first working version: tag `v0.4.0-beta` (GitHub pre-release) and then tag `v0.4.0`
 (GitHub release marked **Latest**, with publish fixes: README warning/install guide, Mojang disclaimer, contact
 email, icon watermark removed, manifest `metadata`, zip permissions) on 2026-11-28, at the user's request before
 the remaining in-game checks (`QUESTIONS.md`). v0.2.0 never worked in game (see `docs/v0.3.0-RN.md` for why).
@@ -15,13 +24,6 @@ MOJANG OR MICROSOFT." and the public contact kvadrage@gmail.com (given by the us
 (user kept the recommendation). Planned channels: CurseForge (→ MCPEDL); Marketplace is partners-only.
 Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
 New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
-**In progress: v0.5.1** on branch `feat/v0.5-book-settings` (design `docs/v0.5-DESIGN.md`, all 4 owner decisions taken
-2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules pages for anyone holding it, delay/settings/counters/
-chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
-2026-12-12 (devices that saw 0.5.0 keep it otherwise). **Beta published 2026-12-12** at the owner's OK: GitHub pre-release
-`v0.5.1-beta` (tag on 2533668, asset `PrankChest-v0.5.1.mcaddon`, sha256 15bf1c1e…; v0.4.0 stays Latest). Next: the beta
-tester's pass (`docs/v0.5-BETA-TEST-ru.md`); then v0.5.1 as Latest from the SAME sources (the build guard refuses a
-changed src/ under 0.5.1 — any fix becomes 0.5.2) and the merge to `main`.
 
 ## Other agents (Codex …)
 `AGENTS.md` (read by Codex automatically) + `docs/agents/PROTOCOL.md`: tasks are folders under `docs/agents/tasks/`

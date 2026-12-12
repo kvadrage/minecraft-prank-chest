@@ -103,9 +103,9 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-**v0.5.1 is in beta:** download `PrankChest-v0.5.1.mcaddon` from the
-[v0.5.1-beta pre-release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1-beta). The
-[latest stable release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) is v0.4.0 (no P-Book).
+Download `PrankChest-v0.5.1.mcaddon` from the
+[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) (v0.5.1). For Bedrock
+1.21.50–1.21.9x use [v0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0) (no P-Book).
 Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`. v0.5 requires Bedrock
 **1.21.100** or newer (v0.4.0: 1.21.50+). No experiments, no cheats.
 
