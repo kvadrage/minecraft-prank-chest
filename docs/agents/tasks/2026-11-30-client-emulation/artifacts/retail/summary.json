@@ -1,0 +1,136 @@
+{
+  "baseline": "unreviewed",
+  "locales": [
+    {
+      "locale": "en_US",
+      "errors": [],
+      "captureComplete": true,
+      "chestComparison": {
+        "placed": {
+          "size": [
+            250,
+            275
+          ],
+          "meanAbsoluteRGB": [
+            0.0521,
+            0.0679,
+            0.0326
+          ]
+        },
+        "hotbar": {
+          "size": [
+            80,
+            80
+          ],
+          "meanAbsoluteRGB": [
+            1.4669,
+            1.4056,
+            0.6895
+          ]
+        }
+      },
+      "missingPages": [],
+      "frameCount": 32,
+      "rawKeyFrames": 0,
+      "sampledButtonRows": 53,
+      "possibleBlankIcons": 0,
+      "rawKeyFiles": [],
+      "horizontalEdgeFiles": [],
+      "scrollEdgeFiles": [
+        "delay.01.png"
+      ],
+      "exactWelcomeTailOCR": true,
+      "welcomeVisuallyConfirmed": true,
+      "serverCounters": {
+        "booksGiven": 1,
+        "opened": 1,
+        "prankChestsPlaced": 1,
+        "chestChecks": 1,
+        "delayTicks": 1000
+      }
+    },
+    {
+      "locale": "ru_RU",
+      "errors": [],
+      "captureComplete": true,
+      "chestComparison": {
+        "placed": {
+          "size": [
+            250,
+            275
+          ],
+          "meanAbsoluteRGB": [
+            0.0521,
+            0.0679,
+            0.0326
+          ]
+        },
+        "hotbar": {
+          "size": [
+            80,
+            80
+          ],
+          "meanAbsoluteRGB": [
+            1.4669,
+            1.4056,
+            0.6895
+          ]
+        }
+      },
+      "missingPages": [],
+      "frameCount": 32,
+      "rawKeyFrames": 3,
+      "sampledButtonRows": 53,
+      "possibleBlankIcons": 0,
+      "rawKeyFiles": [
+        "prank.item.png",
+        "prank.placed.png",
+        "vanilla.item.png"
+      ],
+      "horizontalEdgeFiles": [],
+      "scrollEdgeFiles": [
+        "main.png",
+        "wbw.png",
+        "delay.png",
+        "inspect.png"
+      ],
+      "exactWelcomeTailOCR": false,
+      "welcomeVisuallyConfirmed": true,
+      "serverCounters": {
+        "booksGiven": 1,
+        "opened": 1,
+        "prankChestsPlaced": 1,
+        "chestChecks": 1,
+        "delayTicks": 1000
+      }
+    }
+  ],
+  "client": "1.26.70.3",
+  "versionCode": "972607003",
+  "bds": "1.26.70.3",
+  "addon": "0.5.0",
+  "captureExit": [
+    0,
+    0
+  ],
+  "auditExit": 1,
+  "verifyExit": 2,
+  "memberInventory": {
+    "file": "member-ru/chest.png",
+    "cropBoxesLTRB": [
+      [
+        325,
+        164,
+        455,
+        294
+      ],
+      [
+        465,
+        164,
+        595,
+        294
+      ]
+    ],
+    "differentRGBPixels": 0
+  }
+}

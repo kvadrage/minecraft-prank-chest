@@ -1,0 +1,198 @@
+{
+  "locale": "ru_RU",
+  "profile": "api35-2400x1080-touch-default-software",
+  "size": [
+    2400,
+    1080
+  ],
+  "complete": true,
+  "walkComplete": true,
+  "frames": [
+    {
+      "page": "welcome",
+      "view": 0,
+      "file": "welcome.png"
+    },
+    {
+      "page": "read",
+      "view": 0,
+      "file": "read.png"
+    },
+    {
+      "page": "main",
+      "view": 0,
+      "file": "main.png"
+    },
+    {
+      "page": "how1",
+      "view": 0,
+      "file": "how1.png"
+    },
+    {
+      "page": "how2",
+      "view": 0,
+      "file": "how2.png"
+    },
+    {
+      "page": "how3",
+      "view": 0,
+      "file": "how3.png"
+    },
+    {
+      "page": "wbw",
+      "view": 0,
+      "file": "wbw.png"
+    },
+    {
+      "page": "wbw.ingots",
+      "view": 0,
+      "file": "wbw.ingots.png"
+    },
+    {
+      "page": "wbw.ores",
+      "view": 0,
+      "file": "wbw.ores.png"
+    },
+    {
+      "page": "wbw.blocks",
+      "view": 0,
+      "file": "wbw.blocks.png"
+    },
+    {
+      "page": "wbw.food",
+      "view": 0,
+      "file": "wbw.food.png"
+    },
+    {
+      "page": "wbw",
+      "view": 1,
+      "file": "wbw.01.png"
+    },
+    {
+      "page": "wbw.tools",
+      "view": 0,
+      "file": "wbw.tools.png"
+    },
+    {
+      "page": "wbw.armor",
+      "view": 0,
+      "file": "wbw.armor.png"
+    },
+    {
+      "page": "wbw.horse",
+      "view": 0,
+      "file": "wbw.horse.png"
+    },
+    {
+      "page": "wbw.stone",
+      "view": 0,
+      "file": "wbw.stone.png"
+    },
+    {
+      "page": "wbw",
+      "view": 2,
+      "file": "wbw.02.png"
+    },
+    {
+      "page": "wbw.other",
+      "view": 0,
+      "file": "wbw.other.png"
+    },
+    {
+      "page": "main",
+      "view": 1,
+      "file": "main.01.png"
+    },
+    {
+      "page": "safe",
+      "view": 0,
+      "file": "safe.png"
+    },
+    {
+      "page": "tips",
+      "view": 0,
+      "file": "tips.png"
+    },
+    {
+      "page": "settings",
+      "view": 0,
+      "file": "settings.png"
+    },
+    {
+      "page": "reset",
+      "view": 0,
+      "file": "reset.png"
+    },
+    {
+      "page": "delay",
+      "view": 0,
+      "file": "delay.png"
+    },
+    {
+      "page": "delay",
+      "view": 1,
+      "file": "delay.01.png"
+    },
+    {
+      "page": "delay.custom",
+      "view": 0,
+      "file": "delay.custom.png"
+    },
+    {
+      "page": "delay",
+      "view": 2,
+      "file": "delay.02.png"
+    },
+    {
+      "page": "prank.item",
+      "view": 0,
+      "file": "prank.item.png"
+    },
+    {
+      "page": "prank.placed",
+      "view": 0,
+      "file": "prank.placed.png"
+    },
+    {
+      "page": "vanilla.item",
+      "view": 0,
+      "file": "vanilla.item.png"
+    },
+    {
+      "page": "vanilla.placed",
+      "view": 0,
+      "file": "vanilla.placed.png"
+    },
+    {
+      "page": "inspect",
+      "view": 0,
+      "file": "inspect.png"
+    }
+  ],
+  "versionName": "1.26.70.3",
+  "versionCode": "972607003",
+  "receipt": "welcome",
+  "coverage": [
+    "delay",
+    "delay.custom",
+    "how1",
+    "how2",
+    "how3",
+    "inspect",
+    "main",
+    "reset",
+    "safe",
+    "settings",
+    "tips",
+    "wbw",
+    "wbw.armor",
+    "wbw.blocks",
+    "wbw.food",
+    "wbw.horse",
+    "wbw.ingots",
+    "wbw.ores",
+    "wbw.other",
+    "wbw.stone",
+    "wbw.tools"
+  ]
+}
