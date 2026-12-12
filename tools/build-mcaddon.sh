@@ -12,6 +12,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 FORCE=0
 [[ "${1:-}" == "--force" ]] && FORCE=1
+# The guard below needs the git tags: outside a git repository it would pass silently.
+if ! git rev-parse --git-dir >/dev/null 2>&1 && [[ $FORCE != 1 ]]; then
+  echo "error: not a git repository — the version guard needs the tags (git init + commit; --force = local experiment)" >&2
+  exit 1
+fi
 
 # Every place that carries the version must agree.
 python3 -I - <<'EOF'
@@ -36,12 +41,27 @@ if bad:
     sys.exit("error: version mismatch (BP header is %s):\n  " % s + "\n  ".join(bad))
 EOF
 
+# Release hygiene: pack icons (the same picture in BP and RP, no watermark), no scaffold placeholders left.
+for p in behavior_pack resource_pack; do
+  if [[ ! -s "src/$p/pack_icon.png" && $FORCE != 1 ]]; then
+    echo "error: src/$p/pack_icon.png is missing (the same picture in BP and RP; --force = local experiment)" >&2
+    exit 1
+  fi
+done
+if [[ -s src/behavior_pack/pack_icon.png && -s src/resource_pack/pack_icon.png ]] && ! cmp -s src/behavior_pack/pack_icon.png src/resource_pack/pack_icon.png; then
+  echo "warning: the BP and RP pack_icon.png differ" >&2
+fi
+if grep -Eq '"you"|github\.com/you/repo|you@example\.com' src/behavior_pack/manifest.json src/resource_pack/manifest.json README.md 2>/dev/null && [[ $FORCE != 1 ]]; then
+  echo "error: scaffold placeholders left (manifest metadata authors/url, README contact) — fill them in" >&2
+  exit 1
+fi
+
 VERSION=$(python3 -c 'import json;print(".".join(map(str,json.load(open("src/behavior_pack/manifest.json"))["header"]["version"])))')
 OUT="dist/PrankChest-v$VERSION.mcaddon"
 
 # A version is handed out once any tag names it — the release v0.5.1 or a pre-release like v0.5.1-beta. Devices keep
 # a pack of the same version (imported or sent by a server), so changed sources need a new version.
-for TAG in $(git tag -l "v$VERSION" "v$VERSION-*"); do
+for TAG in $(git tag -l "v$VERSION" "v$VERSION-*" 2>/dev/null); do
   if ! git diff --quiet "$TAG" -- src/ || [[ -n "$(git ls-files --others --exclude-standard -- src/)" ]]; then
     if [[ $FORCE != 1 ]]; then
       echo "error: src/ differs from tag $TAG, but the version is still $VERSION." >&2

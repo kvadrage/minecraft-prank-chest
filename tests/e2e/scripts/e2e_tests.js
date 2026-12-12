@@ -128,7 +128,8 @@ async function placePrank(name, x, z) {
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 const TESTS = [];
-const test = (name, fn) => TESTS.push({ name, fn });
+/** opts.nocheats: also run on a cheats-off server (run.sh --nocheats sends `#nocheats` alone). */
+const test = (name, fn, opts = {}) => TESTS.push({ name, fn, ...opts });
 
 test("startup", async () => {
     check("addon initialised", PC.isReady());
@@ -1623,7 +1624,7 @@ test("player V1: the host gets the P-Book by joining, guests don't", async () =>
     check("V1 every /prankchest: command is registered for operators, without cheats", COMMAND_DEFS.length === 6 &&
         COMMAND_DEFS.every((d) => d.permissionLevel === CommandPermissionLevel.GameDirectors && d.cheatsRequired === false && d.name.startsWith("prankchest:")),
         COMMAND_DEFS.map((d) => [d.name, d.permissionLevel, d.cheatsRequired]));
-});
+}, { nocheats: true });
 
 test("player V2: opening the book (use, tap the ground, chat still open)", async () => {
     if (!check("players with books", await ensurePlayers())) return;
@@ -1881,7 +1882,7 @@ test("player V7: commands run as the players (by the script — the engine's own
             meaning: t > 0 ? "script-run commands bypass cheats: the real-player check stays manual" : "refused: cheats really are off for players" });
     } else info("V7 note", "this run has cheats ON; cheats OFF: tests/e2e/run.sh --nocheats");
     resetSettings();
-});
+}, { nocheats: true });
 
 test("player V8: what a Member's book shows", async () => {
     if (!check("players with books", await ensurePlayers())) return;
@@ -1981,8 +1982,10 @@ async function runAll(filter) {
         out({ done: true, passed: 0, failed: 1 });
         return;
     }
+    let ran = 0;
     for (const t of TESTS) {
-        if (filter && !filter.split(",").some((f) => t.name.includes(f.trim()))) continue;
+        if (filter ? !filter.split(",").some((f) => t.name.includes(f.trim())) : NOCHEATS && !t.nocheats) continue;
+        ran++;
         currentTest = t.name;
         out({ test: t.name, start: true, tick: system.currentTick });
         try {
@@ -1996,6 +1999,10 @@ async function runAll(filter) {
         try { s.remove(); } catch { /* */ }
     }
     sims.length = 0;
+    if (!ran) {
+        currentTest = "selection";
+        check("at least one test matched the selection", false, { filter, nocheats: NOCHEATS });
+    }
     const failed = results.filter((r) => !r.pass);
     out({ done: true, passed: results.length - failed.length, failed: failed.length, failures: failed.map((f) => `${f.test} :: ${f.check}`) });
 }
