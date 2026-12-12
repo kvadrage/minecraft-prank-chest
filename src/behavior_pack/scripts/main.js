@@ -357,6 +357,14 @@ function getDim(dimId) {
     return d;
 }
 
+/** True if one of the four blocks beside the chest is in an unloaded chunk. */
+function lateralNeighbourUnloaded(st) {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!getBlockAt(st.dimId, st.x + dx, st.y, st.z + dz)) return true;
+    }
+    return false;
+}
+
 /** @returns Block | undefined (unloaded / out of bounds) */
 function getBlockAt(dimId, x, y, z) {
     const dim = getDim(dimId);
@@ -1161,6 +1169,11 @@ function processChest(st, now, ctx = { regular: true }) {
     st.goneSince = undefined;
     const container = getContainer(block);
     if (!container) return;
+    // Smaller than recorded (54 → 27) while a lateral neighbour's chunk isn't loaded: we can't see whether the other
+    // half is still there. Right after a world load the game reports a double chest's half as single until the other
+    // half's chunk loads (BDS 1.26.70.3, chunk-border persistence test); taking that for "the other half is gone"
+    // would shift our slots and later re-prank protected items. Wait until the neighbours are loaded.
+    if (st.sz && container.size < st.sz && lateralNeighbourUnloaded(st)) return;
 
     // The barrier probe writes into the container, so it runs on regular polls only; the
     // extra ticks while someone has the chest open reuse the last answer (re-checked cheaply).
@@ -1304,9 +1317,9 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
 });
 
 function statusText() {
-    let timers = 0;
-    for (const st of registry.values()) for (const e of st.slots.values()) if (pendingCount(e)) timers++;
-    return `v${VERSION}: ${registry.size} prank chest(s), ${timers} active timer(s), delay ${settings.delay} ticks ` +
+    // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state
+    const { waiting } = summary();
+    return `v${VERSION}: ${registry.size} prank chest(s), ${waiting} stack(s) waiting, delay ${settings.delay} ticks ` +
         `(${durationText(settings.delay)}), sound ${settings.sound ? "on" : "off"}, ` +
         `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
         `prank item uses ${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item, ` +
@@ -1390,6 +1403,7 @@ const book = createBook({
 
 /** Players whose P-Book didn't fit into the inventory: retried every 40 ticks (not saved). */
 const pendingBooks = new Map(); // player id → welcome message?
+let bookErrorWarned = false;
 
 function giveBook(player, by, welcome = false) {
     let left = true;
@@ -1399,7 +1413,12 @@ function giveBook(player, by, welcome = false) {
         item.keepOnDeath = true;
         left = !inv || !!inv.addItem(item);
     } catch (e) {
-        console.warn(`${LOG} Could not give the P-Book: ${e}`);
+        // not a full inventory: the item couldn't be made or added (a game without it?) — retrying won't help, and
+        // "your inventory is full" would be wrong; warn once per session
+        if (!bookErrorWarned) console.warn(`${LOG} Could not give the P-Book: ${e}`);
+        bookErrorWarned = true;
+        pendingBooks.delete(player.id);
+        return false;
     }
     try {
         if (left) {

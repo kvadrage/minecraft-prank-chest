@@ -524,7 +524,11 @@ test("double chest: prank + prank downgrades once", async () => {
     check("both halves registered", PC.registry.has(key(x, Y, z)) && PC.registry.has(key(x + 1, Y, z)));
     a.setItem(0, new ItemStack("minecraft:diamond_ore", 3));
     a.setItem(a.size - 1, new ItemStack("minecraft:diamond", 3));
-    await sleep(2 * TEST_DELAY + 60);
+    await sleep(30); // a poll starts both timers (TEST_DELAY 100 — still waiting)
+    const waiting = PC.summary().waiting;
+    check("status counts a double P-chest's stacks once, like the P-Book", waiting === 2 && PC.statusText().includes("2 stack(s) waiting"),
+        { waiting, status: PC.statusText() });
+    await sleep(2 * TEST_DELAY + 30);
     check("slot 0 downgraded exactly once", slotInfo(a, 0)?.id === "minecraft:gold_ore", slotInfo(a, 0));
     check("last slot downgraded exactly once", slotInfo(a, a.size - 1)?.id === "minecraft:gold_ingot", slotInfo(a, a.size - 1));
     // break one half; the other half must not re-downgrade the settled items
@@ -1075,6 +1079,40 @@ test("chunk border: prank half joined a normal chest, the normal half's chunk un
     check("victim's diamonds still protected", slotInfo(c2, 0)?.id === "minecraft:diamond", { slot0: slotInfo(c2, 0), sizesWhileUnloaded: r.during });
     check("prank half's gold not downgraded again", slotInfo(c2, 30)?.id === "minecraft:gold_ingot", slotInfo(c2, 30));
     check("still the second half", PC.registry.get(key(xb, Y, z))?.half === 1, cbState(xb));
+    await cbCleanup();
+});
+
+test("chunk border: a half that reads as single while the neighbour chunk is unloaded is not taken as split", async () => {
+    // Right after a world load BDS 1.26.70.3 can report one half of a double chest as single (27 slots) until the
+    // other half's chunk loads; the add-on must not shift the saved slots then (they would be re-pranked when the
+    // halves pair again). Simulated from the add-on's side: a single prank chest whose saved state says "second
+    // half of a double chest" (size 54, half 1, a stack in slot 30) while the neighbour's chunk is unloaded.
+    const { xa, xb, z } = CB;
+    if (!check("both chunks loaded", await cbSetup())) return;
+    PC.settings.delay = 12000; // no downgrade during the test
+    placePrankByScript(xb, z);
+    if (!check("prank chest registered", PC.registerChest(block(xb, Y, z)) && PC.registry.has(key(xb, Y, z)))) return cbCleanup();
+    container(xb, Y, z).setItem(3, new ItemStack("minecraft:gold_ingot", 2));
+    await waitFor(() => PC.registry.get(key(xb, Y, z))?.slots.has(3), 60);
+    const st = PC.registry.get(key(xb, Y, z));
+    const e = st?.slots.get(3);
+    if (!check("the stack in slot 3 is tracked", e, cbState(xb))) { PC.settings.delay = TEST_DELAY; return cbCleanup(); }
+    cmd("tickingarea remove pc_cb_a");
+    const unloaded = await waitFor(() => !block(xa, Y, z), 600, 5);
+    if (!check("the neighbour's chunk unloaded", unloaded)) { PC.settings.delay = TEST_DELAY; return cbCleanup(); }
+    st.slots.delete(3);
+    st.slots.set(30, e);
+    st.sz = 54;
+    st.half = 1;
+    await sleep(50); // two regular polls
+    check("while the neighbour is unloaded: nothing shifted (size 54, second half, slot 30)",
+        st.sz === 54 && st.half === 1 && st.slots.has(30) && !st.slots.has(3), cbState(xb));
+    cbArea("pc_cb_a", xa);
+    await waitFor(() => block(xa, Y, z), 600, 10);
+    await waitFor(() => st.sz === 27, 100, 5);
+    check("once the neighbour is loaded (no chest there): single again, slot 30 → 3",
+        st.sz === 27 && st.half === 0 && st.slots.has(3) && !st.slots.has(30), cbState(xb));
+    PC.settings.delay = TEST_DELAY;
     await cbCleanup();
 });
 
