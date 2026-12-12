@@ -57,8 +57,9 @@ the pipeline changes.
 src/behavior_pack/
   manifest.json                 ← v0.5.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way)
-  items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name prankchest.item.prank_chest
-  items/prank_book.json         ← P-Book: vanilla atlas icon book_written (from the BP item, no RP texture), menu_category
+  items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
+                                  that reads as the English name — see Verified facts: BDS prints it as is in /give feedback)
+  items/prank_book.json         ← P-Book (display_name `P-Book`): vanilla atlas icon book_written (from the BP item, no RP texture), menu_category
                                   none (not in creative; /give may fail < 1.21.120 — the script gives it), stack 1, glint,
                                   interact_button action.interact.read (vanilla "Read"/«Читать»)
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
@@ -71,7 +72,7 @@ src/behavior_pack/
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
 src/resource_pack/
   manifest.json                 ← v0.5.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
-  texts/{en_US,en_GB,ru_RU}.lang ← item names (P-Chest / P-сундук, P-Book / P-книга) + all P-Book/settings texts
+  texts/{en_US,en_GB,ru_RU}.lang ← item names (keys `P-Chest` → P-Chest / P-сундук, `P-Book` → P-Book / P-книга) + all P-Book/settings texts
                                   (en_GB = copy of en_US; no value may start/end with a space; same keys and %s everywhere)
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content + lang files (npm test)
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
@@ -259,6 +260,10 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   (`chainOf`/`sectionLines`), so they always match the rules: a line stops at a random choice whose items go different
   ways ("netherite → diamond or gold"; the diamond tier has its own root), and a unit test checks every arrow against
   the table. `show()` waits up to 60 s while `UserBusy` (chat still open after a command) and says once "close the chat". Icon paths verified against bedrock-samples
+  **No colour codes in button labels** (light grey #C6C6C6, green while pressed: §7 grey was 1.36:1, §2 green 1.82:1 on the
+  retail client) — `render_forms.mjs` fails the E2E run on one; the current delay preset = check icon + ✔. Material colours
+  on the dark panel (#2A323A) must reach 3:1 with the colours the retail client really renders (unit test, `RENDERED`):
+  emerald is `§a` (§q rendered #13A045, 3.8:1, green on the grass behind the panel).
   (`textures/ui/mute` does NOT exist → `mute_on`; `textures/items/barrier` doesn't either).
 - Commands (`commands.js`, registered in `system.beforeEvents.startup`): `/prankchest:book [player]`, `:settings`,
   `:delay [Float] [enum prankchest:unit s|sec|m|min|h]`, `:sound [on|off]` (enum `prankchest:onoff`), `:status`,
@@ -310,6 +315,10 @@ counts a player's items without removing them.
   tap chests, place P-chests — through the marker), hear the item-break sound as broadcast. 65/65 on BDS 1.26.13.1
   (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
+- **Item names in vanilla command feedback come from the server:** BDS fills them into `/give` receipts etc. from its own
+  English table, which has no add-on keys, and prints the `display_name` value as is (retail 1.26.70.3 on BDS 1.26.70.3:
+  «Вы получили prankchest.item.prank_chest * 1», and «Вы получили Chest * 1» for a vanilla chest). So the item names'
+  lang keys ARE the English names (`P-Chest`, `P-Book`; unit-tested, bot test V10 reads the receipt's parameters).
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.

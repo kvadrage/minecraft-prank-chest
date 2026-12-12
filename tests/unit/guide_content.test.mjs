@@ -109,6 +109,40 @@ test("every section has lines; 'other' is a note only", () => {
     }
 });
 
+// Text colours as retail Minecraft 1.26.70.3 (Android) rendered them in the P-Book forms, measured on the
+// 2026-12-12 screenshots (client-emulation task): the form panel is #2A323A (a flat world behind it), a
+// button #C6C6C6 with #4C4C4C text. Material codes render brighter than their documented values (§t
+// #21497B → #577BFE, §j #443A3B → #8F727D), so only measured colours count here.
+const RENDERED = { "§p": "#FEBE1E", "§s": "#5FEBFE", "§n": "#C77363", "§j": "#8F727D", "§c": "#FE5454", "§i": "#A9B3B7",
+    "§t": "#577BFE", "§h": "#D8CBB8", "§7": "#AAAAAA", "§a": "#55FF55", "§q": "#13A045", "§2": "#00AA00" };
+const PANEL = "#2A323A", BUTTON = "#C6C6C6";
+function contrast(a, b) {
+    const lum = (hex) => {
+        const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+test("the measured contrast: what the retail run found unreadable is below 3:1, button text is not", () => {
+    assert.ok(contrast(RENDERED["§7"], BUTTON) < 1.5, "grey caption on a button (the old delay presets)");
+    assert.ok(contrast(RENDERED["§2"], BUTTON) < 2, "green tick on a button");
+    assert.ok(contrast("#4C4C4C", BUTTON) > 4.5, "default button text");
+});
+
+test("every colour in the 'what becomes what' pages is readable on the form panel (≥ 3:1, large text)", () => {
+    const codes = new Set(["§7", "§c"]); // arrows and "vanishes"
+    for (const id of shownIds(table, targets)) if (colourOf(id)) codes.add(colourOf(id));
+    for (const s of WBW_SECTIONS) if (s.note) codes.add("§7");
+    for (const c of codes) {
+        assert.ok(RENDERED[c], `${c}: not measured on a real client — check it there before using it`);
+        assert.ok(contrast(RENDERED[c], PANEL) >= 3, `${c} ${RENDERED[c]}: ${contrast(RENDERED[c], PANEL).toFixed(2)}:1`);
+    }
+    assert.equal(colourOf(mc("emerald")), "§a", "emerald: bright green, not §q");
+});
+
 test("material colours", () => {
     assert.equal(colourOf(mc("netherite_ingot")), "§j");
     assert.equal(colourOf(mc("diamond_sword")), "§s");
@@ -220,13 +254,34 @@ test("the resource pack stays names-only: no textures, no item_texture.json, no 
     assert.equal(chest["minecraft:item"].components["minecraft:icon"], undefined, "the P-chest must keep the vanilla chest icon");
 });
 
+test("item names are lang keys that read as the English name: a dedicated server shows the key itself", () => {
+    // BDS fills item names into vanilla command feedback (/give, …) from its own English table, which has no
+    // add-on keys, so it prints the display_name value as is. Retail 1.26.70.3 on BDS 1.26.70.3 showed
+    // «Вы получили prankchest.item.prank_chest * 1» (and «Вы получили Chest * 1» for a vanilla chest).
+    // With the English name as the key, the server prints "P-Chest"; clients still translate it from the RP.
+    const dir = join(ROOT, "src/behavior_pack/items");
+    const en = readLang("en_US");
+    const named = [];
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
+        const key = JSON.parse(readFileSync(join(dir, f), "utf8"))["minecraft:item"].components["minecraft:display_name"]?.value;
+        if (key === undefined) continue;
+        named.push(key);
+        assert.equal(en.get(key), key, `${f}: the key "${key}" must read as its English name`);
+        assert.ok(!/\s|=/.test(key), `${f}: a lang key can't hold spaces or '='`);
+        for (const code of LANGS) assert.ok(readLang(code).get(key), `${code}: ${key}`);
+    }
+    assert.deepEqual(named.sort(), ["P-Book", "P-Chest"]);
+    assert.equal(readLang("ru_RU").get("P-Chest"), "P-сундук");
+    assert.equal(readLang("ru_RU").get("P-Book"), "P-книга");
+});
+
 test("the P-Book item: vanilla written-book icon, hidden from the creative inventory, one per stack", () => {
     const b = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/items/prank_book.json"), "utf8"))["minecraft:item"];
     assert.equal(b.description.identifier, "prankchest:book");
     assert.equal(b.description.menu_category.category, "none");
     assert.equal(b.components["minecraft:icon"].textures.default, "book_written");
     assert.equal(b.components["minecraft:max_stack_size"], 1);
-    assert.equal(b.components["minecraft:display_name"].value, "prankchest.item.book");
+    assert.equal(b.components["minecraft:display_name"].value, "P-Book");
     assert.equal(b.components["minecraft:glint"], true, "the shimmer of a written book");
     assert.equal(b.components["minecraft:interact_button"], "action.interact.read", "touch button «Читать» / Read");
     // the vanilla lang shipped with the E2E server (if downloaded) must know that key

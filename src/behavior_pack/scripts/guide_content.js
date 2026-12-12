@@ -49,8 +49,10 @@ export const ICON = {
 };
 
 // ── Material colours (Bedrock formatting codes) ─────────────────────────────────
+// Readable on the form panel (unit test: ≥ 3:1 with the colours retail 1.26.70.3 rendered). Emerald was §q
+// (rendered #13A045, 3.8:1 and green on the grass that shows through the panel) → §a.
 const COLOURS = [
-    ["netherite", "§j"], ["diamond", "§s"], ["emerald", "§q"], ["lapis", "§t"], ["golden", "§p"], ["gold", "§p"],
+    ["netherite", "§j"], ["diamond", "§s"], ["emerald", "§a"], ["lapis", "§t"], ["golden", "§p"], ["gold", "§p"],
     ["glistering", "§p"], ["iron", "§i"], ["chainmail", "§7"], ["copper", "§n"], ["quartz", "§h"], ["redstone", "§m"],
 ];
 /** Formatting code for an item id's material, or "" */

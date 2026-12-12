@@ -15,7 +15,7 @@
                 }
             },
             "minecraft:display_name": {
-                "value": "prankchest.item.book"
+                "value": "P-Book"
             },
             "minecraft:max_stack_size": 1,
             "minecraft:interact_button": "action.interact.read",

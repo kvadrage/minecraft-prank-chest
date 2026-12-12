@@ -111,6 +111,17 @@ for (const lang of ["ru_RU", "en_US"]) {
         seen.set(text, page);
         pages.push(page);
     }
+    // Buttons are light grey and turn green while pressed: a coloured label is unreadable on one of them
+    // (retail 1.26.70.3: §7 grey on a button was 1.4:1). Only §r/§l/§o may appear in a button label.
+    const coloured = new Set();
+    for (const f of forms) {
+        const labels = f.kind === "action" ? (f.buttons ?? []).map((b) => b.text) : f.kind === "message" ? [f.b1, f.b2] : [];
+        for (const t of labels) if (/§[0-9a-jmnpqstuv]/i.test(render(t))) coloured.add(render(t));
+    }
+    if (coloured.size) {
+        console.log(`render_forms: coloured button labels in ${lang}: ${[...coloured].join(" | ")}`);
+        failed = true;
+    }
     const longest = Math.max(...forms.flatMap((f) => (f.buttons ?? []).map((b) => plain(b.text).length)));
     const head = [
         `# P-Book pages as the scripted players saw them (${lang})`,

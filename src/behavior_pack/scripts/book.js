@@ -209,7 +209,9 @@ export function createBook(ctx) {
         const buttons = [];
         for (const ticks of opt?.presets ?? []) {
             const g = gameTimeName(ticks);
-            const label = cat(ticks === cur ? "§2✔ " : "", durationRaw(ticks), g ? cat(" §7", tr(`prankchest.delay.game_${g}`), "§r") : "");
+            // No colour codes on buttons: they are light grey (#C6C6C6) and turn green while pressed, and a
+            // coloured caption is unreadable on one of them (retail 1.26.70.3: §7 grey was 1.4:1, §2 green 1.8:1).
+            const label = cat(ticks === cur ? "✔ " : "", durationRaw(ticks), g ? cat(" ", tr(`prankchest.delay.game_${g}`)) : "");
             buttons.push({ label, icon: ticks === cur ? ICON.check : ICON.delay, go: () => setDelay(player, ticks, up) });
         }
         buttons.push({ label: tr("prankchest.delay.custom"), icon: ICON.custom, go: () => customDelay(player, up) });

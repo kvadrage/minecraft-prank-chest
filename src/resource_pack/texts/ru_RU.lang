@@ -1,5 +1,5 @@
-prankchest.item.prank_chest=P-сундук
-prankchest.item.book=P-книга
+P-Chest=P-сундук
+P-Book=P-книга
 
 prankchest.book.title=P-книга
 prankchest.book.intro=Сундук, который выглядит и работает как обычный, — но тихо портит то, что в него кладут.

@@ -89,8 +89,10 @@ Still to confirm in game (v0.4.0 is released; whatever these turn up goes into t
    Move it between slots inside the chest (tap on iPad; drag with the mouse on Windows) → no
    extra downgrade. Put 5 iron onto a downgraded iron stack → a minute later only 5 turn to
    copper (in a free slot).
-1. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If you see
-   `prankchest.item.prank_chest` instead, the resource pack wasn't applied.
+1. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If a Russian game shows "P-Chest", the resource
+   pack wasn't applied (v0.5: the name's lang key is "P-Chest" itself, so a server or client without the RP shows
+   the English name instead of a raw key). On a dedicated server the vanilla `/give` receipt names it "P-Chest" in
+   every language (like "Chest" for a vanilla chest): the server, not the client, fills that name in.
    (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)
 2. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
 3. **Sound** — v0.4: a quiet click (`random.click`, volume 0.35, pitch 1.6). v0.5 (decided by you, 2026-11-29): the

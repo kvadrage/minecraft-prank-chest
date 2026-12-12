@@ -143,6 +143,17 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
   rules (e.g. Russian «P-сундук», never «сундук-ловушка» — that is the vanilla Trapped Chest).
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§c` red, `§7` grey, `§r` reset.
+  Material codes render brighter than their documented hex (retail 1.26.70.3: `§t` #21497B → #577BFE, `§j`
+  #443A3B → #8F727D, `§q` → #13A045), so judge contrast on real screenshots: on the dark form panel (#2A323A)
+  `§j` 3.0:1, `§t` 3.5, `§n` 3.75, `§q` 3.8, `§c` 4.1, `§7` ≈ 6, `§a` ≈ 9.7, gold/diamond 8–9.
+- **Never put colour codes in button labels.** Buttons are light grey (#C6C6C6, text #4C4C4C = 5:1) and turn green
+  while pressed; `§7` grey on a button is 1.36:1, `§2` green 1.82:1 (unreadable on the retail client). Let labels
+  inherit the button's own colour (it follows the pressed state); mark the current choice with the icon and a ✔.
+- **Custom item names (`minecraft:display_name`): use a lang key that reads as the English name** (`"P-Chest"`,
+  with `P-Chest=P-Chest` / `P-Chest=P-сундук` in the RP lang files). A dedicated server (BDS, Realms) fills item
+  names into vanilla command feedback (`/give` …) from its own English table, which has no add-on keys, and prints
+  the key as is: «Вы получили prankchest.item.prank_chest * 1» (a vanilla chest comes out as English "Chest"
+  there too). Clients still translate the item itself. A lang key can't contain spaces or `=`.
 - The server doesn't know the reader's locale → format numbers language-neutrally ("1.5"), units as lang keys.
 - **Forms (server-ui):**
   - Action forms: use only `title` + `body` + `button(text, iconPath)`; put all text in the body. (Mixing in

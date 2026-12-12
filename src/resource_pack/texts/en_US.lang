@@ -1,5 +1,5 @@
-prankchest.item.prank_chest=P-Chest
-prankchest.item.book=P-Book
+P-Chest=P-Chest
+P-Book=P-Book
 
 prankchest.book.title=P-Book
 prankchest.book.intro=A chest that looks and works like any other chest — but quietly makes what you put in it worse.
