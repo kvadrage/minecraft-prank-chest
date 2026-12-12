@@ -1,6 +1,32 @@
 # Retail Android walkthrough
 
-`capture.py` launches the Play release (`com.mojang.minecraftpe`), joins a previously saved external server by tapping visible labels, waits for the grant message, selects the book in the hotbar and taps **Read** / **Читать**. It visits the 20 forms reachable from the operator's main book menu, cancels Reset and Custom, and can open the separate chest inspection form by tapping a staged chest. The coordinates and the OCR accuracy must be calibrated on a signed-in retail client. This runner has been checked against a synthetic navigation fixture. Actual game frames and baselines require a device run.
+`capture.py` drives the retail Play release (`com.mojang.minecraftpe`). It joins a saved external server, waits for the first grant, taps **Read** / **Читать**, visits the operator's 20 menu pages and cancels Reset and Custom. On the dedicated flat world it can also place and compare two chests and open the separate inspection form.
+
+## Repeat on PrankChest_API35
+
+The supplied profiles use 1.26.70.3, 2400 × 1080 landscape, the default joystick and tap controls, the original UI scale and software rendering. Start the signed-in game, select the desired language in Settings, and start a [fresh world](SCENE.md). Use the same game language as the selected profile. Keep the device on **Play → Servers → My servers → PrankRender** with the server details and the green Play button visible. My servers is at the bottom of the server list. Check the saved address against the scene's printed address before starting. The game hides it behind Show.
+
+```sh
+private="$PWD/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local"
+export PATH="$private/sdk/platform-tools:$PATH"
+export CLIENT_BDS_VERSION=1.26.70.3
+swiftc -O tools/client-emu/vision.swift -o "$private/vision"
+tools/client-emu/scene.sh start
+# Use the IPv4 address printed above. On this Mac the default interface is en0.
+scene_ip=$(ipconfig getifaddr en0)
+locale_id=en_US
+python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision "$private/vision" \
+  --locale "$locale_id" --profile "tools/client-emu/api35-$locale_id.json" \
+  --scene-ip "$scene_ip" --stage-chests --timeout 60 --out "$private/captures/$locale_id"
+# Save & Quit in Minecraft, then stop the owned scene.
+tools/client-emu/scene.sh stop
+```
+
+Repeat with `locale_id=ru_RU` after changing the game language and starting a new scene. Each output directory must be new. Use a new parent directory for subsequent pairs. A server restart can trigger another trust dialog. With `--scene-ip`, the runner accepts it only when the visible endpoint exactly matches that IPv4 address and port 19155. A timeout before spawn can be retried on the same scene from My servers. After a grant, use a fresh world to repeat the welcome.
+
+In this layout the first hotbar slot is already selected. The welcome poll reads the explanatory chat rectangle, then a separate frame records the Read button. The profiles use stationary 145 ms touches and vertical swipes along the icon strip. The runner saves overlapping viewports on its way to the last row of each menu. Vision can render Read as “fiead” and Ores as four unrelated characters. Navigation allows close text matches in calibrated rectangles. In the section list, two recognized siblings can also establish a missing target's row using the measured 160 px spacing. These are navigation cues. Use [the audit and verifier](VISION.md) for independent evidence.
+
+`--stage-chests` is for one test player on this script's fresh world. It gives the two chest items via the owned scene console and uses touchscreen placement at identical camera angles three blocks apart. It records item names and both placed blocks with an empty hand, returns to the first position, selects the book and checks that the inspection identifies a P-Chest. Review the console's placement and chest-check counters alongside the images.
 
 ## Prepare the client and the scene
 

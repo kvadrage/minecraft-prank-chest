@@ -3,26 +3,29 @@
 Run one new world per language. Prank Chest gives its welcome book to the first eligible Operator once per world. Choose **English (US)** or **Русский** in the game before joining so the grant message is captured in the intended language. Use the same entry in the game's server list for both runs.
 
 ```sh
-tools/client-emu/scene.sh start
+CLIENT_BDS_VERSION=1.26.70.3 tools/client-emu/scene.sh start
 # The script prints the Mac LAN address and port after the add-on loads.
 tools/client-emu/scene.sh console 'scriptevent prankchest:status'
 docker logs --tail 12 prankchest-x-codex-render
 ```
 
-In Minecraft, open **Play → Servers → Add Server** and enter the printed address and port **19155**. Accept the resource pack. Capture the grant chat and hotbar, select the book, aim clear of blocks and tap the visible **Read / Читать** button. The world starts in creative mode with cheats enabled and authenticated players have Operator permissions.
+In Minecraft, open **Play → Servers** and scroll to the bottom and select **My servers → PrankRender**. If adding it for the first time, scroll to the bottom of Servers, tap **Add Server** and enter the printed Mac LAN address and port **19155**. The English client joined via **Add and play → Proceed → Trust and Join**. A separate resource-pack prompt can depend on the client cache. The tested join went directly into the game.
+
+The world starts in Creative with cheats enabled and gives authenticated players Operator permissions. Start capturing before the join completes. The add-on checks for the welcome grant 40 ticks after initial spawn and the HUD message fades. Capture the hotbar and welcome, select the book, aim clear of blocks and tap **Read / Читать**. On the tested AVD, a stationary 145 ms press (`adb -s emulator-5570 shell input swipe X Y X Y 145`, substituting the button coordinates) registered reliably. Both languages completed the [API35 walkthrough](CAPTURE.md) on 1.26.70.3.
+
+If a saved entry stops connecting, compare its address to the one printed at scene startup. A Mac LAN address can change after switching networks. To confirm that a player reached this world, send `tools/client-emu/scene.sh console list` and read its reply with `docker logs --tail 12 prankchest-x-codex-render`. Keep player names in local evidence. After joining, `scriptevent prankchest:status` reports books given and opened.
 
 For a fixed scene, console commands such as `time set day`, `gamerule dodaylightcycle false` and `weather clear` work in this world. Give the player `prankchest:prank_chest` and `minecraft:chest` to compare inventory and placement. Place each chest using the game client so the add-on sees the P-Chest placement event. Use the same camera and facing for both captures, with a gap to prevent a double chest. For subsequent navigation, `prankchest:book @a` gives a replacement book in the disposable world. That command produces a different chat message from the welcome.
 
 ```sh
 tools/client-emu/scene.sh stop
 # Select the other game language, then start again to get a fresh first grant.
-tools/client-emu/scene.sh start
+CLIENT_BDS_VERSION=1.26.70.3 tools/client-emu/scene.sh start
 ```
 
 ## Server and storage
 
-- The default is BDS 1.26.66.1, corresponding to the project's 1.26.66 client. Every run uses the cached Linux/amd64 Docker image `itzg/minecraft-bedrock-server:latest` and copies server distribution files from `tools/playtest/.data-1.26.66.1/`. It never calls the image updater. If the Mac has multiple LAN interfaces, pass the advertised IPv4 address to `scene.sh start <Mac-LAN-IP>`.
-- To try a different matching **NetherNet** build, set `CLIENT_BDS_VERSION` to the exact four-part version and `CLIENT_BDS_CACHE` to an unpacked official server cache with the same directory layout and `bedrock_server-<version>` executable. Only 1.26.66.1 was exercised here.
+- With `CLIENT_BDS_VERSION=1.26.70.3`, the script uses `tools/playtest/.data-1.26.70.3/` and the cached Linux/amd64 image `itzg/minecraft-bedrock-server:latest`. The wrapper's default is still 1.26.66.1. For another NetherNet build, set the exact four-part version. Set `CLIENT_BDS_CACHE` if the unpacked official server and `bedrock_server-<version>` are in a different directory. If the Mac has multiple LAN interfaces, pass the advertised IPv4 address as the argument after `start`.
 - Each start clones distribution files into a new `world-*` directory under the task's gitignored `artifacts/local/scenes/`. It copies the checkout's production BP/RP, creates their world assignments from the manifests and starts a fresh seeded flat world. The only container name is `prankchest-x-codex-render`, with TCP and UDP 19155. Console and stop target the saved full container ID and check its ownership label.
 - Stop sends the BDS console command `stop`, waits for shutdown, saves `server.log` in that run's directory and removes the container. To reclaim space, move completed `world-*` directories to the Trash. Keep raw logs and player identities local.
 

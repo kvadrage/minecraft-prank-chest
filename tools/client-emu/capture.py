@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Walk the retail Android P-Book using adb touch input and Vision OCR."""
 import argparse
+import ipaddress
 import json
 import re
 import shutil
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 PACKAGE = "com.mojang.minecraftpe"
@@ -22,6 +24,16 @@ def normalize(s):
     s = unicodedata.normalize("NFKC", re.sub(r"§.", "", s)).casefold().replace("ё", "е")
     s = re.sub(r"\bр(?=[-‐‑–]книга)", "p", s)
     return " ".join(re.findall(r"[^\W_]+", s))
+
+
+def navigation_text(text):
+    # Vision mixes the alphabets even within a single word in the pixel font.
+    # Keep this tolerance out of the independent verification of expected text.
+    return normalize(text).translate(str.maketrans("аесорхуктмв", "aecopxyktmb")).replace(" ", "")
+
+
+def similar(expected, observed, minimum=.76):
+    return SequenceMatcher(None, navigation_text(expected), navigation_text(observed)).ratio() >= minimum
 
 
 def language(locale):
@@ -96,7 +108,10 @@ class Capture:
         self.manifest.update(versionName=name[1], versionCode=code[1])
         if name[1] != self.profile["version_name"]:
             raise ValueError(f"Installed versionName {name[1]} differs from profile; check BDS and calibration.")
-        intent = ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE]
+        if PACKAGE + "/" in self.adb("shell", "dumpsys window | grep 'mCurrentFocus=' || true"):
+            return
+        intent = ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+                  "-n", PACKAGE + "/.MainActivity"]
         self.adb("shell", "am", "start", "-W", *intent)
 
     def observe(self):
@@ -139,32 +154,47 @@ class Capture:
         shutil.copyfile(self.current, self.args.out / filename)
         self.manifest["frames"].append({"page": page, "view": view, "file": filename})
         self.write_manifest()
+        print(f"Captured {filename}", flush=True)
 
     def write_manifest(self):
         staged = self.args.out / ".manifest.tmp"
         staged.write_text(json.dumps(self.manifest, indent=2) + "\n")
         staged.replace(self.args.out / "manifest.json")
 
-    @staticmethod
-    def label(lines, text, box=None, prefix=False):
+    def label(self, lines, text, box=None, prefix=False):
         needle = normalize(text)
         matches = []
         for line in lines:
             label = normalize(line["text"])
-            if within(line, box) and (needle == label or (prefix and label.startswith(needle + " "))):
+            if not within(line, box):
+                continue
+            if needle == label or (prefix and label.startswith(needle + " ")):
                 matches.append(line)
+            elif self.profile.get("pixel_font") and not needle.isdigit():
+                candidate = label.split()[0] if prefix and label else label
+                if similar(needle, candidate, .75) or label in self.profile.get("aliases", {}).get(text, []):
+                    matches.append(line)
         if len(matches) == 1:
             return matches[0]
         return None
 
     def tap(self, point):
-        self.adb("shell", "input", "touchscreen", "tap", *map(str, point))
+        if "press_ms" in self.profile:
+            self.adb("shell", "input", "touchscreen", "swipe", *map(str, point + point),
+                     str(self.profile["press_ms"]))
+            time.sleep(.85)
+        else:
+            self.adb("shell", "input", "touchscreen", "tap", *map(str, point))
 
     def actions(self, actions):
         # Private calibration, e.g. locale selection / saved external server / RP prompt.
         for action in actions:
-            line = self.wait(lambda ls: self.label(ls, action["label"], action.get("box")),
-                             repr(action["label"]))
+            def ready(lines):
+                for guard in action.get("require", []):
+                    if not self.label(lines, guard["label"], guard["box"]):
+                        return None
+                return self.label(lines, action["label"], action.get("box"))
+            line = self.wait(ready, repr(action["label"]))
             if action.get("back"):
                 self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
             elif "swipe" in action:
@@ -197,7 +227,52 @@ class Capture:
 
         return self.wait(settled, f"scrolling on {self.page} to settle")
 
+    def section_button(self, lines, label):
+        # Short labels such as Ores can be unreadable to OCR. Two recognized
+        # siblings must agree on the visible row, including after a scroll.
+        labels = [self.strings[f"wbw.{key}"] for key in SECTIONS] + [self.strings[BACK]]
+        target = labels.index(label)
+        estimates = []
+        for index, sibling in enumerate(labels):
+            match = self.label(lines, sibling, self.box("scroll"))
+            if match:
+                x, y = center(match)
+                if abs(x - 1280) < 50:
+                    estimates.append(y + (target - index) * 160)
+        if len(estimates) >= 2 and max(estimates) - min(estimates) < 25:
+            return 1280, round(sum(estimates) / len(estimates))
+        return None
+
+    def tap_visible_row(self, lines, find_button, prefix):
+        # The operator route visits the last row on its way back through each
+        # menu. Retain the first frame at each swipe depth on repeat visits.
+        box = self.box("scroll")
+        for view in range(17):
+            if view and not any(f["page"] == self.page and f["view"] == view
+                                for f in self.manifest["frames"]):
+                self.save(self.page, view)
+            button = self.label(lines, find_button, box, prefix)
+            point = center(button) if button else None
+            if self.page == "wbw" and not point:
+                point = self.section_button(lines, find_button)
+            if point and box[1] + 60 <= point[1] <= box[1] + box[3] - 60:
+                self.tap(point)
+                return
+            if self.page == "reset":
+                break
+            self.adb("shell", "input", "touchscreen", "swipe", *map(str, self.profile["form_swipe"]))
+            time.sleep(.6)
+            after = self.observe()
+            if self.signature(after) == self.signature(lines):
+                break
+            lines = after
+        raise ValueError(f"Button {find_button!r} absent or ambiguous on {self.page}.")
+
     def scan(self, lines, find_button=None, prefix=False):
+        if "form_swipe" in self.profile:
+            if find_button:
+                self.tap_visible_row(lines, find_button, prefix)
+            return
         last = self.signature(lines)
         if not last:
             raise ValueError(f"No OCR text in calibrated scroll pane of {self.page}.")
@@ -228,15 +303,46 @@ class Capture:
     def page_state(self, title_key, body_key, previous=None):
         part = normalize(self.strings[body_key]).split()[:3] if body_key else []
         title = self.strings[title_key]
+
         def match(lines):
             if previous and previous[0] != title and self.label(lines, *previous):
                 return None
             if self.label(lines, title, self.box("title")):
                 text = " ".join(normalize(l["text"]) for l in lines if within(l, self.box("scroll")))
-                if not part or " ".join(part) in text:
+                opening = " ".join(text.split()[:len(part)])
+                if (not part or " ".join(part) in text or
+                        (self.profile.get("pixel_font") and similar(" ".join(part), opening, .68))):
                     return lines
             return None
+
         return self.wait(match, f"the title and body of {self.page}")
+
+    def wait_for_grant(self):
+        # The command grant shares the first words. Require the distinctive explanation.
+        welcome = self.strings["book.welcome"].split("§r ")[-1].split(".")[0]
+        joined = False
+
+        def received(lines):
+            nonlocal joined
+            if self.args.scene_ip and not joined and "trust" in self.profile:
+                action = self.profile["trust"]
+                button = self.label(lines, action["label"], action["box"])
+                if button:
+                    addresses = re.findall(r"\b(?:\d+\.){3}\d+:\d+\b", " ".join(l["text"] for l in lines))
+                    if addresses != [f"{self.args.scene_ip}:19155"]:
+                        raise ValueError("Trust prompt did not show the exact scene address.")
+                    self.tap(center(button))
+                    joined = True
+                    return False
+            text = " ".join(normalize(l["text"]) for l in lines)
+            if normalize(welcome) in text:
+                return True
+            if self.profile.get("welcome_box"):
+                chat = " ".join(l["text"] for l in lines if within(l, self.profile["welcome_box"]))
+                return similar(self.strings["book.welcome"], chat, .72)
+            return False
+
+        self.wait(received, "the explanatory first-operator welcome in chat")
 
     def run(self):
         self.launch()
@@ -244,17 +350,15 @@ class Capture:
         receipt = self.profile.get("receipt", "welcome")
         short = self.strings["book.got"].split("§r ")[-1]
         if receipt == "welcome":
-            # The command grant shares the first words. Require the distinctive explanation.
-            welcome = self.strings["book.welcome"].split("§r ")[-1].split(".")[0]
-            self.wait(lambda ls: normalize(welcome) in " ".join(normalize(l["text"]) for l in ls),
-                      "the explanatory first-operator welcome in chat")
+            self.wait_for_grant()
         else:
             self.wait(lambda ls: any(normalize(l["text"]).endswith(normalize(short))
                                      and l["text"].rstrip().endswith(".") for l in ls),
                       "the shorter repeat book grant in chat")
         self.manifest["receipt"] = receipt
         self.save(receipt)
-        self.tap(self.profile["book_slot"])
+        if not self.profile.get("auto_selected"):
+            self.tap(self.profile["book_slot"])
         read = "Читать" if self.args.locale == "ru_RU" else "Read"
         button = self.wait(lambda ls: self.label(ls, read, self.profile.get("read_box")), repr(read))
         self.save("read")
@@ -296,18 +400,47 @@ class Capture:
                 self.scan(lines, self.strings[BACK])
         self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         self.wait(lambda ls: self.label(ls, read, self.profile.get("read_box")), repr(read))
+        if self.args.stage_chests:
+            self.place_chests()
         if "inspect_target" in self.profile:
             self.tap(self.profile["inspect_target"])
             self.page = "inspect"
-            lines = self.page_state("inspect.title", None)
+            lines = self.page_state("inspect.title", "inspect.prank" if self.args.stage_chests else None)
             self.save("inspect")
             self.scan(lines)
+            if self.args.stage_chests:
+                subprocess.run([Path(__file__).with_name("scene.sh"), "console", "scriptevent prankchest:status"],
+                               check=True, timeout=20)
             self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
             self.wait(lambda ls: self.label(ls, read, self.profile.get("read_box")), repr(read))
         self.actions(self.profile.get("leave", []))
         self.manifest["coverage"] = sorted(self.seen | ({"inspect"} if "inspect_target" in self.profile else set()))
         self.manifest["walkComplete"] = True
         self.manifest["complete"] = receipt == "welcome" and "inspect_target" in self.profile
+
+    def place_chests(self):
+        # Only scene.sh can direct these commands to the owned disposable world.
+        scene = Path(__file__).with_name("scene.sh")
+
+        def console(command):
+            subprocess.run([scene, "console", command], check=True, timeout=20)
+
+        for command in ("time set day", "gamerule dodaylightcycle false", "weather clear",
+                        "give @p prankchest:prank_chest 1", "give @p minecraft:chest 1"):
+            console(command)
+        for name, x, slot in [("prank", 1.5, 850), ("vanilla", 4.5, 950)]:
+            console(f"tp @p {x} -60 1.5 0 30")
+            time.sleep(1)
+            self.tap((slot, 1015))
+            self.observe()
+            self.save(name + ".item")
+            self.tap((1200, 530))
+            self.tap((1050, 1015))
+            self.observe()
+            self.save(name + ".placed")
+        console("tp @p 1.5 -60 1.5 0 30")
+        time.sleep(1)
+        self.tap(self.profile["book_slot"])
 
 
 def validate_profile(profile):
@@ -334,8 +467,21 @@ def validate_profile(profile):
             point(profile[field])
     for field in ("title", "scroll"):
         box(profile[field])
-    if "read_box" in profile:
-        box(profile["read_box"])
+    for field in ("read_box", "welcome_box"):
+        if field in profile:
+            box(profile[field])
+    if "form_swipe" in profile:
+        if [width, height] != [2400, 1080]:
+            raise ValueError("The calibrated form rows require the 2400×1080 API35 layout.")
+        swipe = profile["form_swipe"]
+        point(swipe[:2])
+        point(swipe[2:4])
+        if len(swipe) != 5 or swipe[4] <= 0:
+            raise ValueError("Expected a timed swipe between two coordinates.")
+    if "trust" in profile:
+        box(profile["trust"]["box"])
+        if not normalize(profile["trust"]["label"]):
+            raise ValueError("Supply a localized trust control.")
     for override in profile.get("overrides", {}).values():
         for field in ("title", "scroll"):
             if field in override:
@@ -349,6 +495,8 @@ def validate_profile(profile):
         if not custom["submit"]:
             raise ValueError("Set the guarded submit action for the invalid input.")
     for action in profile["join"] + profile.get("leave", []) + custom.get("submit", []):
+        for guard in action.get("require", []):
+            box(guard["box"])
         if not normalize(action["label"]):
             raise ValueError("A navigation action must identify a visible label.")
         if "box" in action:
@@ -367,12 +515,17 @@ def main():
     p.add_argument("--profile", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True, help="new private directory, one run per locale")
     p.add_argument("--timeout", type=int, default=45, help="seconds per visible state")
+    p.add_argument("--scene-ip", type=ipaddress.IPv4Address, help="exact advertised LAN IP for Trust and Join")
+    p.add_argument("--stage-chests", action="store_true",
+                   help="place both chest types in the dedicated API35 scene after the menu tour")
     args = p.parse_args()
     if not re.fullmatch(r"emulator-\d+", args.serial) or args.timeout < 1:
         p.error("Use the dedicated emulator serial and a positive timeout.")
     try:
         profile = json.loads(args.profile.read_text())
         validate_profile(profile)
+        if args.stage_chests and (profile["size"] != [2400, 1080] or "inspect_target" not in profile):
+            p.error("Chest staging requires the 2400×1080 touch profile with an inspection target.")
     except (OSError, KeyError, ValueError, TypeError) as exc:
         p.error(f"Invalid calibration profile: {exc}")
     try:

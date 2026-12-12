@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 from capture import language, normalize, walk
 
@@ -29,7 +29,7 @@ def action_layout(image):
     # Both the light panel frame and its dark scroll well must be visible.
     pixels = image.load()
     return all(near(pixels[x, y], (198, 198, 198), 8)
-               for x, y in ((660, 500), (670, 950), (700, 140))) and max(pixels[691, 161]) < 100
+               for x, y in ((669, 500), (670, 950), (700, 140))) and max(pixels[691, 161]) < 100
 
 
 def button_rows(image):
@@ -68,12 +68,29 @@ def score(expected, observed):
     return round(SequenceMatcher(None, normalize(expected), normalize(observed)).ratio(), 3)
 
 
+def compare_chests(folder):
+    # Both screenshots have the same orientation and an empty fourth slot selected.
+    # Compare the block interior and both adjacent hotbar slots in the same frame.
+    def compare(first, second):
+        delta = ImageChops.difference(first, second)
+        return {"size": first.size, "meanAbsoluteRGB": [round(v, 4) for v in ImageStat.Stat(delta).mean]}
+
+    with Image.open(folder / "prank.placed.png") as left, Image.open(folder / "vanilla.placed.png") as right:
+        if left.size != (2400, 1080) or right.size != left.size:
+            raise ValueError("Chest comparison requires the calibrated API35 layout")
+        prank, vanilla = left.convert("RGB"), right.convert("RGB")
+    block = (1075, 280, 1325, 555)
+    return {"placed": compare(prank.crop(block), vanilla.crop(block)),
+            "hotbar": compare(prank.crop((810, 978, 890, 1058)), prank.crop((910, 978, 990, 1058)))}
+
+
 def audit_frame(vision, path, locale, page, strings):
     ocr = subprocess.run([vision, "ocr", path, locale], capture_output=True, check=True,
                          text=True, timeout=180)
     lines = json.loads(ocr.stdout)["lines"]
     text = " ".join(line["text"] for line in lines)
-    raw = re.search(r"prankchest\s*[.．]", text, re.IGNORECASE) is not None
+    # Vision dropped the first dot of prankchest.item.prank_chest in the RU give receipt.
+    raw = re.search(r"prankchest\s*(?:[.．]|item[.．])", text, re.IGNORECASE) is not None
     result = {"file": path.name, "page": page, "ocrLines": len(lines), "rawKeyDetected": raw}
     with Image.open(path) as source:
         image = source.convert("RGB")
@@ -136,6 +153,8 @@ def audit_locale(root, locale, vision):
                 result["frames"].append(frame)
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 result["errors"].append(f"{name}: {exc}")
+        if "prank.placed.png" in seen and "vanilla.placed.png" in seen:
+            result["chestComparison"] = compare_chests(folder)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         result["errors"].append(str(exc))
     frames = result["frames"]

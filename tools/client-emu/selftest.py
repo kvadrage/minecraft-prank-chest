@@ -13,7 +13,7 @@ captures = work / "captures"
 refs = work / "references"
 pages = ("welcome read main how1 how2 how3 wbw wbw.ingots wbw.ores wbw.blocks wbw.food "
          "wbw.tools wbw.armor wbw.horse wbw.stone wbw.other safe tips settings reset "
-         "delay delay.custom delay.custom.invalid inspect").split()
+         "delay delay.custom delay.custom.invalid inspect prank.placed vanilla.placed").split()
 
 
 def write(path, data):
@@ -39,6 +39,11 @@ def image(label, color, path):
 
 
 def spec(locale, page, names):
+    if page in ("prank.placed", "vanilla.placed"):
+        return {"page": page, "locale": locale, "reviewed": True, "frames": [
+            {"name": name, "image": name, "golden": name, "imageOnly": True,
+             "form": [40, 105, 40, 40], "icons": [], "maxFormDifference": 0.01,
+             "maxIconDifference": 0.02} for name in names]}
     # Match the same Russian pixels against BOTH spellings, regardless of which Vision returns.
     text = "Read the guide"
     if locale == "ru_RU":
@@ -56,6 +61,8 @@ def prepare(locale, label):
     (reference / "images").mkdir(parents=True)
     base = work / f"{locale}.png"
     image(label, "red", base)
+    block = work / f"{locale}-block.png"
+    image("", "red", block)
     metadata = {"locale": locale, "versionName": "fixture.1", "versionCode": "1",
                 "size": [600, 160], "profile": "synthetic"}
     write(reference / "profile.json", metadata)
@@ -65,8 +72,9 @@ def prepare(locale, label):
         if page == "tips":
             names.append("tips.01.png")
         for name in names:
-            shutil.copyfile(base, actual / name)
-            shutil.copyfile(base, reference / "images" / name)
+            source = block if page.endswith(".placed") else base
+            shutil.copyfile(source, actual / name)
+            shutil.copyfile(source, reference / "images" / name)
             frames.append({"page": page, "file": name})
         write(reference / f"{page}.json", spec(locale, page, names))
     write(actual / "manifest.json", dict(metadata, complete=True, frames=frames))
@@ -83,6 +91,20 @@ print("PASS two locales, all required pages, multiple scroll positions, Russian 
 
 # Direct checker exercises independent faults in a single generated frame.
 actual, reference = captures / "en_US", refs / "en_US"
+block_spec = reference / "prank.placed.json"
+check_block = [vision, "check", block_spec, actual, reference / "images"]
+image("", "white", actual / "prank.placed.png")
+assert "Golden mismatch: form" in check(check_block, (1, "fail"))["frames"][0]["failures"]
+invalid = json.loads(block_spec.read_text())
+invalid["page"] = "read"
+write(block_spec, invalid)
+assert check(check_block, (2, "incomplete"))["frames"][0]["incomplete"]
+invalid["page"] = "prank.placed"
+del invalid["frames"][0]["imageOnly"]
+write(block_spec, invalid)
+assert check(check_block, (2, "incomplete"))["frames"][0]["incomplete"]
+print("PASS changed chest pixels, image-only HUD rejected, explicit opt-in required")
+
 page = spec("en_US", "main", ["main.png"])
 check_page = [vision, "check", reference / "main.json", actual, reference / "images"]
 image("prankchest.missing", "white", actual / "main.png")
@@ -93,6 +115,11 @@ for error in ("Visible raw localization key", "Expected visible text missing",
               "Text crosses reviewed bounds", "Golden mismatch: square"):
     assert any(item.startswith(error) for item in result), (error, result)
 print("PASS planted raw key, missing words, crossing bounds and removed icon")
+
+image("prankchestitem.prank_chest", "red", actual / "main.png")
+result = check(check_page, (1, "fail"))["frames"][0]["failures"]
+assert "Visible raw localization key" in result
+print("PASS raw item key when OCR drops the first dot")
 
 page = spec("en_US", "main", ["main.png"])
 page["reviewed"] = False

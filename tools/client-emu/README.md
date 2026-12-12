@@ -1,10 +1,10 @@
 # Bedrock rendering checks on macOS
 
-This prototype drives a retail Android client on an ARM64 Google Play AVD. The virtual device, touch input, framebuffer capture and an isolated Bedrock server have run on the M4 Pro. Minecraft installation, joining, the in-game walkthrough and the first reviewed images await the owner's store and game sign-ins. [Evidence and alternatives](../../docs/agents/tasks/2026-11-30-client-emulation/FINDINGS.md)
+On the M4 Pro, retail Minecraft 1.26.70.3 on an ARM64 Google Play AVD joined the matching Bedrock server with the production Prank Chest packs. Both English and Russian runs produced 32 PNGs each, including the first grant, touch control, all 20 menu forms, two chest placements and inspection. The audit found an untranslated item key in Russian console-give feedback. [Capture results and alternatives](../../docs/agents/tasks/2026-11-30-client-emulation/FINDINGS.md)
 
 ## Resume on this Mac
 
-The emulator window is **PrankChest_API35**. The owner can sign into Google Play in that window, open Mojang's Minecraft listing, check eligibility/entitlement, install it and complete Microsoft sign-in in the game. Record the title-screen version. All terminal commands below start from the repository root.
+The owner installed the retail game and signed in on **PrankChest_API35**. The title screen showed `v26.70` for Android package version `1.26.70.3` (code `972607003`). Use the package version to select the BDS cache. All commands below start from the repository root.
 
 ```sh
 private="$PWD/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local"
@@ -14,9 +14,9 @@ tools/client-emu/avd.sh start   # Only if the window is closed
 
 The wrapper selects port 5570 (adb serial `emulator-5570`) and the tested `-gpu software` configuration. It also sets `hw.keyboard=yes` in the AVD config, so the Mac keyboard types into the emulator window (read at boot only). Android saves installed apps and settings on its virtual disk across starts. It cold boots without loading a Quick Boot snapshot. If a fresh device asks about USB debugging, approve this Mac in the emulator's normal Android dialog.
 
-1. Read the game version and choose the corresponding exact BDS. Start a fresh world for each locale using `tools/client-emu/scene.sh start`. This prints the address for the game's external server entry. The checked cache is 1.26.66.1. A different client needs the matching official server. [Scene setup, commands and shutdown](SCENE.md)
-2. Select the game language and calibrate a touch profile from real images. Build Vision with `swiftc -O tools/client-emu/vision.swift -o "$private/vision"`. Use the capture runner for `en_US` and `ru_RU` in their respective worlds. Keep the actual first grant, Read button, each page and its scrolled views. [Capture command and profile fields](CAPTURE.md)
-3. Review independent reference PNGs at the same client version, renderer, GUI scale, touch scheme and size. In each locale's reference directory put a `profile.json` with the five fields `locale`, `versionName`, `versionCode`, `size` and `profile` copied from that reviewed capture's manifest, plus one `<page>.json` per captured page. The `images/` subdirectory holds the approved PNGs. Include HUD frames `welcome` and `read` and the separate `inspect` form. [Page specification and tolerances](VISION.md)
+1. Check the installed build with `adb -s emulator-5570 shell dumpsys package com.mojang.minecraftpe | rg 'versionName=|versionCode='`. For the tested build, start each locale's fresh world with `CLIENT_BDS_VERSION=1.26.70.3 tools/client-emu/scene.sh start`. Use the saved external server **PrankRender** and check that its address matches the one printed by the scene script. [Scene setup, first join and shutdown](SCENE.md)
+2. Select the game language and open the saved server details. Use the corresponding API35 profile on this setup. Build Vision with `swiftc -O tools/client-emu/vision.swift -o "$private/vision"`. Use the capture runner for `en_US` and `ru_RU` in their respective worlds. Keep the actual first grant, Read button, each page and its scrolled views. [Capture command and profile fields](CAPTURE.md)
+3. Run the [preliminary audit](VISION.md) on both manifests. For regression testing, review independent reference PNGs at the same client version, renderer, GUI scale, touch scheme and size. In each locale's reference directory put a `profile.json` with the five fields `locale`, `versionName`, `versionCode`, `size` and `profile` copied from that reviewed capture's manifest, plus one `<page>.json` per captured page. The `images/` subdirectory holds the approved PNGs. Include HUD frames `welcome` and `read` and the separate `inspect` form. [Page specification and tolerances](VISION.md)
 
 ```sh
 python3 tools/client-emu/verify.py --vision "$private/vision" \

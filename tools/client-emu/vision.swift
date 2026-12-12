@@ -69,8 +69,9 @@ struct Frame: Decodable {
     let image: String
     let golden: String
     let form: [Int]
-    let textArea: [Int]
-    let expectedText: [String]
+    let imageOnly: Bool?
+    let textArea: [Int]?
+    let expectedText: [String]?
     let icons: [Region]
     let maxFormDifference: Double
     let maxIconDifference: Double
@@ -154,11 +155,10 @@ struct Report: Encodable {
     let frames: [FrameResult]
 }
 
-func checkFrame(_ frame: Frame, locale: String, captures: URL, goldens: URL) -> FrameResult {
+func checkFrame(_ frame: Frame, page: Page, captures: URL, goldens: URL) -> FrameResult {
     var result = FrameResult(name: frame.name)
     do {
         guard !frame.name.isEmpty, !frame.image.isEmpty, !frame.golden.isEmpty,
-              !frame.expectedText.isEmpty, frame.expectedText.allSatisfy({ !words($0).isEmpty }),
               [frame.maxFormDifference, frame.maxIconDifference].allSatisfy({ (0..<1).contains($0) }),
               frame.icons.allSatisfy({ !$0.name.isEmpty && $0.name != "form" }),
               Set(frame.icons.map(\.name)).count == frame.icons.count else {
@@ -172,29 +172,39 @@ func checkFrame(_ frame: Frame, locale: String, captures: URL, goldens: URL) -> 
         let image = try loadPNG(actualURL, label: "capture")
         let screen = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         let form = try rect(frame.form, within: screen)
-        let area = try rect(frame.textArea, within: form)
+        let expectedText = frame.expectedText ?? []
+        let textArea = try frame.textArea.map { try rect($0, within: form) }
+        if frame.imageOnly == true {
+            guard ["prank.placed", "vanilla.placed"].contains(page.page), expectedText.isEmpty, textArea == nil else {
+                throw InputError("imageOnly is for placed chest pictures without text expectations")
+            }
+        } else if textArea == nil || expectedText.isEmpty || expectedText.contains(where: { words($0).isEmpty }) {
+            throw InputError("Review the text area and expected visible words")
+        }
         var regions = [("form", form, frame.maxFormDifference)]
         for icon in frame.icons {
             regions.append((icon.name, try rect(icon.rect, within: form), frame.maxIconDifference))
         }
-        let ocr = try recognize(image, locale: locale)
+        let ocr = try recognize(image, locale: page.locale)
         result.ocr = ocr
         let raw = ocr.lines.map(\.text).joined(separator: "\n")
-        if raw.range(of: #"prankchest\s*[.．]"#, options: [.caseInsensitive, .regularExpression]) != nil {
+        if raw.range(of: #"prankchest\s*(?:[.．]|item[.．])"#, options: [.caseInsensitive, .regularExpression]) != nil {
             result.failures.append("Visible raw localization key")
         }
-        let body = ocr.lines.filter { area.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
-        let tolerance = area.insetBy(dx: -1, dy: -1)
-        for line in body where !tolerance.contains(line.box) {
-            result.failures.append("Text crosses reviewed bounds: \(line.text)")
-        }
-        let visible = " " + words(body.map(\.text).joined(separator: " ")) + " "
-        var start = visible.startIndex
-        for expected in frame.expectedText {
-            if let match = visible.range(of: " " + words(expected) + " ", range: start..<visible.endIndex) {
-                start = visible.index(before: match.upperBound)
-            } else {
-                result.failures.append("Expected visible text missing or out of order: \(expected)")
+        if let area = textArea {
+            let body = ocr.lines.filter { area.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+            let tolerance = area.insetBy(dx: -1, dy: -1)
+            for line in body where !tolerance.contains(line.box) {
+                result.failures.append("Text crosses reviewed bounds: \(line.text)")
+            }
+            let visible = " " + words(body.map(\.text).joined(separator: " ")) + " "
+            var start = visible.startIndex
+            for expected in expectedText {
+                if let match = visible.range(of: " " + words(expected) + " ", range: start..<visible.endIndex) {
+                    start = visible.index(before: match.upperBound)
+                } else {
+                    result.failures.append("Expected visible text missing or out of order: \(expected)")
+                }
             }
         }
         let golden = try loadPNG(goldenURL, label: "golden")
@@ -232,7 +242,7 @@ do {
               Set(page.frames.map(\.image)).count == page.frames.count else {
             throw InputError("Expected a page identifier, supported locale and distinct viewport names and images")
         }
-        let results = page.frames.map { checkFrame($0, locale: page.locale, captures: URL(fileURLWithPath: args[2]),
+        let results = page.frames.map { checkFrame($0, page: page, captures: URL(fileURLWithPath: args[2]),
                                                  goldens: URL(fileURLWithPath: args[3])) }
         let incomplete = page.reviewed ? [] : ["Page coverage, regions, tolerances and goldens require owner review"]
         let failed = results.contains { !$0.failures.isEmpty }

@@ -1,0 +1,30 @@
+{
+  "id": "api35-2400x1080-touch-default-software",
+  "version_name": "1.26.70.3",
+  "size": [2400, 1080],
+  "join": [
+    {
+      "label": "Play",
+      "box": [1920, 175, 420, 130],
+      "require": [
+        {"label": "PrankRender", "box": [45, 315, 760, 110]},
+        {"label": "19155", "box": [850, 684, 630, 100]}
+      ]
+    }
+  ],
+  "press_ms": 145,
+  "trust": {"label": "Trust and Join", "box": [705, 630, 980, 132]},
+  "pixel_font": true,
+  "aliases": {"Read": ["fiead"], "Back": ["басk"], "Reset to defaults": ["fieset to defaults"]},
+  "book_slot": [750, 1015],
+  "auto_selected": true,
+  "welcome_box": [0, 125, 966, 300],
+  "read_box": [1070, 795, 260, 125],
+  "title": [672, 54, 1056, 94],
+  "scroll": [679, 154, 1042, 842],
+  "form_swipe": [810, 825, 810, 350, 750],
+  "overrides": {
+    "reset": {"title": [690, 108, 1010, 104], "scroll": [700, 214, 990, 710]}
+  },
+  "inspect_target": [1200, 423]
+}
