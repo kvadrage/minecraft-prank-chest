@@ -71,9 +71,35 @@ cp -R "$root/src/behavior_pack" "$scene_dir/development_behavior_packs/prank_che
 [[ ! -e "$scene_dir/resource_packs/prank_chest_rp" ]]
 cp -R "$root/src/resource_pack" "$scene_dir/resource_packs/prank_chest_rp"
 python3 - "$scene_dir" <<'PY'
-import json, pathlib, sys
+import hashlib, json, os, pathlib, sys
 scene = pathlib.Path(sys.argv[1])
-for kind, pack in (("behavior", "development_behavior_packs/prank_chest_bp"), ("resource", "resource_packs/prank_chest_rp")):
+packs = ("development_behavior_packs/prank_chest_bp", "resource_packs/prank_chest_rp")
+# The client caches a server's resource pack by uuid + version: a changed lang file under the same version shows
+# the OLD texts. So the scene's packs get the patch number SCENE_PACK_PATCH, by default one derived from their
+# content (same content -> same version, any change -> a new one). SCENE_PACK_PATCH=keep = the source versions.
+patch = os.environ.get("SCENE_PACK_PATCH", "")
+if patch != "keep":
+    if not patch:
+        digest = hashlib.sha1()
+        for pack in packs:
+            for f in sorted(p for p in (scene / pack).rglob("*") if p.is_file()):
+                digest.update(str(f.relative_to(scene / pack)).encode() + b"\0" + f.read_bytes() + b"\0")
+        patch = str(1000 + int(digest.hexdigest()[:8], 16) % 60000)
+    rp_uuid = json.loads((scene / packs[1] / "manifest.json").read_text())["header"]["uuid"]
+    for pack in packs:
+        path = scene / pack / "manifest.json"
+        m = json.loads(path.read_text())
+        version = m["header"]["version"][:2] + [int(patch)]
+        m["header"]["version"] = version
+        for module in m.get("modules", []):
+            module["version"] = version
+        for dep in m.get("dependencies", []):
+            if dep.get("uuid") == rp_uuid:
+                dep["version"] = version
+        path.write_text(json.dumps(m, indent=2))
+version = json.loads((scene / packs[0] / "manifest.json").read_text())["header"]["version"]
+(scene / "pack-version").write_text(".".join(map(str, version)) + "\n")
+for kind, pack in (("behavior", packs[0]), ("resource", packs[1])):
     header = json.loads((scene / pack / "manifest.json").read_text())["header"]
     (scene / "worlds/render" / f"world_{kind}_packs.json").write_text(json.dumps([
         {"pack_id": header["uuid"], "version": header["version"]}
@@ -109,7 +135,7 @@ id="$(owned_id)"
 for ((n=0; n<90; n++)); do
   docker logs "$id" > "$scene_dir/server.log" 2>&1
   if grep -Fq 'Server started' "$scene_dir/server.log" && grep -Eq '\[PrankChest\] v[0-9.]+ loaded' "$scene_dir/server.log"; then
-    echo "Fresh BDS $version, $lan_ip:$port (TCP+UDP), $scene_dir"
+    echo "Fresh BDS $version, packs $(cat "$scene_dir/pack-version"), $lan_ip:$port (TCP+UDP), $scene_dir"
     exit 0
   fi
   [[ "$(docker inspect --format '{{.State.Running}}' "$id")" == true ]] || break

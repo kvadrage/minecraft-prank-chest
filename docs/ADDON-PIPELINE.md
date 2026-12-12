@@ -447,11 +447,21 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 - 1.26.70 warns "IP prefixes in server-udp-ports are deprecated" (still works); the Mac's LAN interface can move
   between en0 and en1 — pass `--scene-ip` explicitly.
 - Member view: `scene.sh console 'deop @p'` on the disposable world (restore with `op @p`).
+- **The client caches the server's RP by uuid + version**: a lang fix under the same version shows the OLD texts.
+  `scene.sh` therefore versions the scene packs by content (`packs 0.5.<n>`; `SCENE_PACK_PATCH=<n>|keep`). The same
+  trap hits any device re-joining a test server after a text change — bump the version.
+- A scene restarted under a connected client → every re-join fails ("Multiplayer connection failed (NetherNet)")
+  until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
+  com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
+  lost. More quirks: `tools/client-emu/SCENE.md`.
+- **Fonts in forms**: ASCII, Latin-1 (incl. U+00A0, « », ·), Cyrillic and — … × ≤ ∙ ■ » keep the pixel font; any
+  of • → ✔ ✓ ▪ ► switches the whole body or button to a thin non-pixel font. Use `∙ ` for bullets, `»` for arrows.
 
 **Found by it in v0.5** (not visible to any headless layer): the vanilla `/give` receipt shows the raw key
-`prankchest.item.prank_chest` (the server builds that text with its own English names and has no RP lang), the grey
-"(1 in-game hour/day)" captions on the delay presets are barely readable on the light button, dark ore colours are
-hard to read on the translucent panel.
+`prankchest.item.prank_chest` (the server builds that text with its own names and has no RP lang; fix: use the English
+name itself, e.g. `P-Chest`, as the item's name key and translate that key in the RP), grey/green captions on the light preset buttons (1.4–1.8:1), dark ore colours on the
+translucent panel, a colour leaking into the next line (a `§a` line joined with a bare `\n`), the chat-mute icon used
+as "sound off", the font switch above, a "·" separator that looked like a minus at a line start.
 
 Use it before a release (and after a game update), not on every commit: it needs the owner's signed-in AVD and a
 version-matched BDS. Run it one session at a time (one emulator, one scene port).
