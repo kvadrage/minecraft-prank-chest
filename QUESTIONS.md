@@ -1,4 +1,6 @@
-# QUESTIONS — status for v0.4.0
+# QUESTIONS — status for v0.5.1 (released 2026-12-12) and v0.4.0
+
+The beta tester's pass of `docs/v0.5-BETA-TEST-ru.md` on v0.5.1: done (the owner's go-ahead to release, 2026-12-12).
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
@@ -27,13 +29,61 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 - **Look** — the item looks like a vanilla chest in the inventory and hand; placing and
   opening work like a vanilla chest.
-- **The prank itself** — placement is recognised (`itemUseOn` + `playerInteractWithBlock`
-  fire in the same tick as `playerPlaceBlock`), and after 50 s diamonds ×64 → gold ingots,
+- **The prank itself** — placement is recognised (v0.4: `itemUseOn` + `playerInteractWithBlock`
+  fire in the same tick as `playerPlaceBlock`; v0.5 uses only the latter — check V9), and after 50 s diamonds ×64 → gold ingots,
   raw gold → raw iron, iron sword → copper sword.
 - Note: the vanilla **Trapped Chest** is called «Сундук-ловушка» in Russian — it is not the
   prank chest. The prank chest is «P-сундук» and looks like a *normal* chest.
 
 ## Still needs a real game client (a headless server can't show these)
+
+### v0.5.1 (before it is released — ≈ 20–30 min on the iPad, then Windows as a *Member*)
+
+Import `PrankChest-v0.5.1.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
+
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9": simulated players + recorded forms,
+readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
+paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
+chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
+delay really used by the chest, placing from a stack down to the last one. **Real-client bots** (`run.sh --bots`,
+cheats off) also play V1–V9 as actual Minecraft clients (plus a bot-only V10: the vanilla `/give` receipt names the
+item "P-Chest", not a raw lang key): a console-op-ed host is a real Operator and gets the book,
+operator commands work without cheats while `/time set` is disabled, a Member's client gets the commands marked
+operator-only and the engine refuses them, the real forms are pressed through, the book is used in the air and on
+chests, P-chests are placed from a stack down to the last one, the break sound reaches the client. The **retail
+Android game** (1.26.70.3 in the emulator, `tools/client-emu`, 2026-12-12) went through every page in Russian and
+English: names, colours, one pixel font, icons, the `/give` receipt and the «P-сундук» item name. **Only a person
+can judge** — so these are what to look at by hand (the beta tester, `docs/v0.5-BETA-TEST-ru.md`):
+- V2/V3: how it looks — font, line breaks, icons, the «Читать» touch button, the shimmer, touch controls;
+- V5: how loud the break sound is;
+- that it is fun and nothing feels off.
+
+V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*; the bots and the retail
+    Android game in a local world did — 2026-12-12 — so on your device it is a re-check) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
+    normal written-book icon (with a shimmer) in the inventory. If not: type `/prankchest:book`. If that
+    command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
+V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
+    it too. The main page shows «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and 6 buttons with icons.
+V3. **Pages** — Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
+    coloured metals, «»» arrows), Что не трогается, Советы. Text readable, one pixel font everywhere, nothing cut off,
+    no `prankchest.…` keys. The item names in the hand: «P-сундук», «P-книга».
+V4. **Delay** — «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
+    P-сундук → copper after 10 s. «Своя…» → type `1,5` → 1.5 s; type `abc` → red error in the same form;
+    type `1:30` → 1 min 30 s. Then back to 50 s.
+V5. **Sound** — it is off by default: a downgrade makes no sound. (Reset: press «Отмена» first — nothing changes.) Настройки → «Звук поломки: вкл» → the next
+    downgrade makes the "item broke" sound (like a pickaxe breaking) at the chest — loud enough, not too loud?
+    «Сбросить настройки» asks first, then delay 50 s, sound off.
+V6. **Chest check** — tap a P-сундук with the book: «Это P-сундук», stacks waiting and when; tap a normal chest:
+    «Обычный сундук» (the chest doesn't open while you hold the book).
+V7. **Commands without cheats** — `/prankchest:delay 30`, `/prankchest:sound off`, `/prankchest:status` work.
+    (The headless tests can't prove this one: a command a script runs for a player ignores cheats and rights. The bots on
+    BDS and the retail Android game in a local world typed it with cheats off — 2026-12-12.)
+V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no book arrives; `/prankchest:…`
+    commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the 4 rule
+    chapters (no delay value, no settings, no counters), and tapping a chest with it simply opens the chest.
+    (Not on the LAN playtest server: there everyone is an operator — `deop <name>` in its console first.)
+V9. **Placement after the API update** — place a P-сундук from a stack and the **last one** of a stack: both are
+    P-сундуки (`/prankchest:scan` → `PRANK`).
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 
@@ -46,15 +96,17 @@ Still to confirm in game (v0.4.0 is released; whatever these turn up goes into t
    Move it between slots inside the chest (tap on iPad; drag with the mouse on Windows) → no
    extra downgrade. Put 5 iron onto a downgraded iron stack → a minute later only 5 turn to
    copper (in a free slot).
-1. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). If you see
-   `prankchest.item.prank_chest` instead, the resource pack wasn't applied.
+1. **Item name** — "P-Chest" (English) / "P-сундук" (Russian). v0.5: the name's lang key is "P-Chest" itself, so a
+   client without the RP shows the English name instead of a raw key. If the P-Book pages are in Russian but the item
+   says "P-Chest", the client is using an **older RP of the same version** (it keeps a server's or an imported pack by
+   uuid + version — seen on retail 1.26.70.3): remove the old pack / cached server packs, or bump the version. On a
+   dedicated server the vanilla `/give` receipt names it "P-Chest" in every language (like "Chest" for a vanilla
+   chest): the server, not the client, fills that name in.
    (The window of a placed chest still says "Chest" — the Script API can't rename block entities.)
 2. **Crafting** — the recipe works in a crafting table (planks + tripwire hook + redstone).
-3. **Sound** — the quiet click when something gets downgraded is subtle enough
-   (`random.click`, volume 0.35, pitch 1.6). There is no in-game switch yet: turning it off means
-   `playSoundOnDowngrade: false` in `scripts/main.js`, a new build with a **higher version** and
-   importing it again (a local world on a tablet ignores a re-import of the same version). An
-   in-game setting is planned for v0.5.
+3. **Sound** — v0.4: a quiet click (`random.click`, volume 0.35, pitch 1.6). v0.5 (decided by you, 2026-11-29): the
+   "item broke" sound (`random.break`, volume 0.8, pitch 1.0), **off by default**, switched in the P-Book or with
+   `/prankchest:sound on|off` — see V5.
 
 ## Design questions — answered
 

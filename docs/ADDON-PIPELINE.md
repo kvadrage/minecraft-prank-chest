@@ -1,0 +1,598 @@
+# Bedrock add-on development & test pipeline (reusable playbook)
+
+Distilled from building **Prank Chest** (v0.1 → v0.5, 2026-11). Everything here was learned the hard way and
+verified on real Bedrock Dedicated Server (BDS) builds; the referenced files in this repo are meant to be copied
+into the next add-on and adapted. Written for both people and AI coding agents.
+
+Contents
+1. Principles
+2. Repository layout and pack conventions
+3. Script API: choosing a version, 1.x → 2.x, verified API facts
+4. Code architecture patterns
+5. UI: lang keys, RawMessage, server-ui forms
+6. Slash commands, rights, cheats
+7. Settings and persistence
+8. The test pyramid (what proves what)
+9. Unit tests and static checks
+10. Headless BDS end-to-end tests (Docker)
+11. Simulated players (GameTest) — what they can and can't do
+12. The scripted player: recording forms, chat, rendering pages
+13. Real-client bots (bedrock-protocol)
+14. LAN playtest server for real devices
+15. Real rendering client (Android emulator + retail game)
+16. The final human check (beta tester)
+17. Multi-agent workflows that paid off
+18. Build, versioning, release, store
+19. Git and project hygiene
+20. Gotchas (the long list)
+21. Checklists: new add-on, new feature, release
+
+---
+
+## 1. Principles
+
+- **Verify, never assume.** v0.1 and v0.2 of Prank Chest were written "blind" and never worked in game. From v0.3
+  on, every claim about the engine was checked on a headless BDS before relying on it. Record each verified fact
+  in the project's `CLAUDE.md` ("Verified facts — do not re-litigate").
+- **Logic in pure modules, the engine at the edges.** Anything that can be a pure function (state machines,
+  tables, parsing, page content) lives in a module with **no Minecraft imports** and gets unit tests. The event
+  layer is thin.
+- **Automate everything a machine can check; leave humans only what needs eyes and ears** (looks, sounds, feel).
+- **Design doc before a feature** when the owner has decisions to make (`docs/vX.Y-DESIGN.md`): options, a
+  recommendation, the arguments against, and explicit owner decisions recorded in the doc.
+- **The owner decides product rules**; record each decision with its date in CLAUDE.md / the design doc.
+- **Keep CLAUDE.md in sync with every code change** (architecture, file map, verified facts, test commands).
+
+## 2. Repository layout and pack conventions
+
+```
+src/behavior_pack/        manifest.json, pack_icon.png, items/, recipes/, scripts/
+src/resource_pack/        manifest.json, pack_icon.png, texts/{languages.json, en_US, en_GB, ru_RU}.lang
+tests/unit/               node:test unit tests (pure modules, lang files, item JSON)
+tests/e2e/                headless BDS + GameTest + bots (see §10–13)
+tools/build-mcaddon.sh    → dist/<Name>-v<version>.mcaddon (BP + RP), with a version guard
+tools/playtest/           LAN BDS for phones/tablets (Docker)
+store/curseforge/         store page texts, images rendered from HTML, upload checklist
+docs/                     design docs, release notes, this playbook
+CLAUDE.md                 the project's living context for AI agents
+QUESTIONS.md              in-game checklist + owner decisions
+```
+
+Pack conventions that worked:
+- **Keep the BP uuid forever** — world data (dynamic properties) is tied to it. Bump `version` instead.
+- **Minecraft replaces an imported pack only if its version is HIGHER.** A changed build with the same version is
+  silently ignored on devices that already have it. → the build script refuses to build changed sources under an
+  already-released version (`tools/build-mcaddon.sh`).
+- Every place that carries the version must agree: BP header + modules, RP header + modules, BP→RP dependency,
+  `main.js` `VERSION`, `package.json`. The build script checks it.
+- **A names-only RP** is fine and useful: lang files for item names and all UI texts, no textures. If your item
+  must look exactly like a vanilla item, give it **no `minecraft:icon`** (it inherits the vanilla look via
+  `block_placer`) — never override vanilla textures in the RP (v0.2 did and repainted every chest in the world).
+- A BP item can show a **vanilla atlas icon** without any RP texture: `"minecraft:icon": {"textures": {"default":
+  "book_written"}}` (keys from vanilla `item_texture.json`).
+- `menu_category: {"category": "none"}` hides an item from the creative inventory. Caveat: on item
+  `format_version` < 1.21.120 that also breaks `/give` (MCPE-177866) — give such items from the script.
+- `minecraft:interact_button` takes a **lang key** (vanilla `action.interact.read` = «Читать» exists already).
+- `min_engine_version` = the oldest game you smoke-test on.
+- `pack_icon.png` the same in BP and RP; no watermark.
+- `metadata` in the BP manifest (authors, license, url) — store pages look for it.
+
+## 3. Script API: choosing a version, 1.x → 2.x, verified API facts
+
+**Choose the highest stable `@minecraft/server` that the oldest target game supports.** Mapping we verified
+(Nov 2026): Windows 1.26.13 → stable ≤ 2.6.0 / server-ui ≤ 2.0.0; iPad 1.26.66 → 2.11.0 / 2.3.0; `2.1.0` needs
+game 1.21.100. Check `npm view @minecraft/server versions` and the typings' doc comments.
+
+Install the exact typings as devDependencies (`--save-exact`) and typecheck plain JS with `tsc` (`checkJs`,
+`noEmit`, `tsconfig.json` lists the scripts). `tsc` catches renamed/removed APIs, but NOT code reached through
+`any` casts (components cast to any, players stored in Maps) — audit those by hand (an audit workflow, §17).
+
+1.x → 2.x breaking changes we hit:
+- `world.beforeEvents.itemUseOn` / `afterEvents.itemUseOn` are gone → use `beforeEvents.playerInteractWithBlock`
+  (fields `block, blockFace, itemStack, player, isFirstEvent, cancel`).
+- `world.afterEvents.worldInitialize` is gone → `world.afterEvents.worldLoad`; component/command registries moved
+  to `system.beforeEvents.startup` (fires in early execution).
+- **Early execution:** in 2.x the module is evaluated before the world exists. Subscribing to events,
+  `system.run/runInterval/runTimeout` are allowed; world reads (dynamic properties, `ItemStack` constructor,
+  `BlockTypes.get`) are not. → start everything from `worldLoad`, and make `init()` **fail closed**: probe
+  `world.getDynamicPropertyIds()` in a try; if it throws, don't set `ready` (never start with an empty registry or
+  default settings that would later overwrite saved ones). A tick loop that calls `init()` must return while not
+  ready.
+- `isValid()` → `isValid` (property). `GameMode.creative` → `GameMode.Creative` (all enum members PascalCase).
+- New and useful in 2.x: `player.playerPermissionLevel` (Visitor 0, Member 1, Operator 2, Custom 3),
+  `player.commandPermissionLevel` (writable), custom slash commands (`CustomCommandRegistry`, §6),
+  `ItemStack.localizationKey` (the game's own lang key for an item name), server-ui 2.0 header/label/divider.
+
+Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
+- Block inventory: `block.getComponent("minecraft:inventory").container` (chest 27 / double 54 slots).
+- Both halves of a double chest expose the same 54-slot container; the half placed first owns slots 0–26.
+- A half keeps reporting 54 slots while the other half's chunk is unloaded and right after a restart.
+- `system.currentTick` persists across server restarts.
+- The engine pairs a new chest synchronously (54 slots already in `playerPlaceBlock`).
+- Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x; a pushed block is `minecraft:moving_block` meanwhile.
+- `beforeEvents.explosion.getImpactedBlocks()` works.
+- Dynamic property strings ≤ 32767 UTF-8 bytes — measure, compact, refuse to save above a limit (warn once).
+- **Experimental items:** on 1.21.100 copper gear exists only behind an experiment — `new ItemStack(id)`
+  succeeds but the item vanishes when stored. `ItemTypes.get(id)` is undefined for those → use it to decide whether
+  an item exists in the running game.
+- `world.afterEvents.itemUse` fires for a plain custom item (no use components needed).
+
+## 4. Code architecture patterns
+
+- `main.js` = events, registry, persistence, engine glue. Pure modules: e.g. `prank_logic.js` (state machine),
+  `downgrades.js` (rules/tables), `settings.js` (options, storage format, parsing), `guide_content.js` (page model).
+  The form layer (`book.js`) gets everything through a `ctx` object (no import of main.js → no cycles).
+- **Read-only contexts:** before-events and custom-command callbacks can't write. Set `ev.cancel`, record into JS
+  Maps, and defer every write / `form.show` / `addItem` / `setDynamicProperty` with `system.run`.
+- **Markers + safety nets** for engine-driven actions: e.g. record "this player is using item X on this spot" in a
+  before-event, match it in the after-event within 1 tick; add a fallback for the cases the marker can't see
+  (still holding the item; "held exactly one a moment ago, slot empty now" = used up). Test each path separately
+  (a test-only switch that disables the marker).
+- **Spread per-object polling** over the poll interval (hash of coordinates mod N); poll every tick only while a
+  player watches; skip work when a cheap signature is unchanged.
+- **Version the persisted state** (`{"v":3,…}`), keep readers for old versions, migrate once, and protect what was
+  stored before an update (a scheme signature: when it changes, untracked items are marked as safe once).
+- Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
+
+## 5. UI: lang keys, RawMessage, server-ui forms
+
+- **All UI text in RP lang files**, referenced by key from scripts as RawMessage:
+  `{translate: key, with: {rawtext: [...]}}`, `{rawtext: [...]}`, `{text}`. Item names via
+  `{translate: new ItemStack(id).localizationKey}` — the game translates them for the reader.
+- Lang rules (all unit-tested): every key in every language; same number of `%s`; **no value starts or ends with a
+  space** (Bedrock may trim — put spaces in `{text}` parts instead); en_GB = copy of en_US; check project naming
+  rules (e.g. Russian «P-сундук», never «сундук-ловушка» — that is the vanilla Trapped Chest).
+- Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
+  copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
+  Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
+  #443A3B → #8F727D), some darker (`§i` #CECACA → #A9B3B7, `§h` #E3D4D1 → #D8CBB8) — so judge contrast only on real
+  screenshots. Measured on retail 1.26.70.3 against the form panel over the sky (#2A323A): `§j` 3.0:1, `§t` 3.5,
+  `§n` 3.75, `§q` 3.8, `§c` 4.1, `§7` 5.6, `§i` 6.1, gold 7.8, diamond 9.2, `§a` 9.9 (renders #54FF54). The panel is
+  translucent (#171C11 over grass, lighter over snow), so these are best cases.
+- **Colour codes carry across "\n" inside one form body**: «§aThis is a P-chest.\nNothing is waiting.» renders both
+  lines green. Join lines with "§r\n" (Prank Chest's `lines()`).
+- **Never put colour codes in button labels.** Buttons are light grey (#C6C6C6, text #4C4C4C = 5:1) and turn green
+  while pressed; `§7` grey on a button is 1.36:1, `§2` green 1.82:1 (unreadable on the retail client). Let labels
+  inherit the button's own colour (it follows the pressed state); mark the current choice with the button's icon.
+- **Use only glyphs the pixel font has.** One other character turns the WHOLE text element (a form body, a button
+  label, a chat line) into a smaller, thin fallback font. Tested in the retail game's chat (1.26.70.3): stay pixel —
+  ASCII, Latin-1 (incl. U+00A0, «», ·), Cyrillic, "—", "…", "×", "≤", "∙", "■", "»"; switch — "•", "→", "✔", "✓", "▪",
+  "►". So bullets "∙ ", arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank
+  Chest: a unit test on the lang files, render_forms on every rendered page).
+- **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
+  respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s".
+- **Custom item names (`minecraft:display_name`): use a lang key that reads as the English name** (`"P-Chest"`,
+  with `P-Chest=P-Chest` / `P-Chest=P-сундук` in the RP lang files). A dedicated server (BDS; Realms not checked)
+  fills item names into vanilla command feedback (`/give` …) from its own English table, which has no add-on keys,
+  and prints the key as is: «Вы получили prankchest.item.prank_chest * 1» (a vanilla chest comes out as English
+  "Chest" there too). The retail client translates the "P-Chest" key to «P-сундук» (verified 2026-12-12). A lang key
+  can't contain spaces or `=`.
+- **A client keeps a server's (and an imported) resource pack by uuid + version.** Change the content but not the
+  version, and every device that already has that version keeps showing the old texts (verified on retail 1.26.70.3).
+  Bump the version for every build that leaves your machine; delete cached/old packs on test devices otherwise.
+- The server doesn't know the reader's locale → format numbers language-neutrally ("1.5"), units as lang keys.
+- **Forms (server-ui):**
+  - Action forms: use only `title` + `body` + `button(text, iconPath)`; put all text in the body. (Mixing in
+    header/label/divider makes button indexes depend on how a client counts elements.)
+  - Modal (custom) forms: one control when possible; show a validation error by re-showing the form with the
+    error prepended to the field label and the typed text as `defaultValue`.
+  - `show()` resolves `canceled` with `cancelationReason: "UserBusy"` while the chat or another screen is open
+    (always right after a slash command on touch devices): retry every 5 ticks for up to ~60 s and send one chat
+    hint "close the chat".
+  - `MessageFormData`: `button1` → selection 0, `button2` → selection 1.
+  - Re-check rights before every write, not only when a page opens.
+  - Button icons are vanilla texture paths (not an API): verify each path against `Mojang/bedrock-samples`
+    (`textures/ui/mute` does NOT exist → `mute_on`; `textures/items/barrier` doesn't either → `blocks/barrier`).
+  - Page-turn sound for the reader only: `player.playSound("item.book.page_turn")`.
+- Make the form classes **swappable** for tests: `useFormClasses(fakes)` in the form module (§12).
+
+## 6. Slash commands, rights, cheats
+
+```js
+system.beforeEvents.startup.subscribe((ev) => {
+  const reg = ev.customCommandRegistry;
+  reg.registerEnum("ns:onoff", ["on", "off"]);              // enum names need the namespace
+  reg.registerCommand({ name: "ns:sound", description: "…",
+      permissionLevel: CommandPermissionLevel.GameDirectors, cheatsRequired: false,
+      optionalParameters: [{ name: "ns:onoff", type: CustomCommandParamType.Enum }] },   // Enum param name = enum name
+    (origin, state) => { /* read-only: system.run(() => …) for writes; return {status, message?} */ });
+});
+```
+- `CustomCommandResult.message` is a plain string → send translated chat with `player.sendMessage(RawMessage)`;
+  return an English `message` only for the server console.
+- **The command parser:** a `String` parameter can't take `30` (lexed as a number) or `1:30` (split at `:`). Use
+  `Float` + an optional unit `Enum` (`/ns:delay 2 m`), keep free-form text for form fields.
+- Command parameters can't be redefined on `/reload` (only the closure) → restart the server after changing them.
+- `CustomCommandOrigin`: `sourceEntity` (the player, or the NPC for NPC dialogue), `initiator` (the player who
+  clicked the NPC), `sourceType` Block | Entity | NPCDialogue | Server.
+- **Rights:** `isAdmin(p) = p.playerPermissionLevel === Operator || p.commandPermissionLevel >= GameDirectors`.
+  The local world's host and a Realm's owner are Operators; joiners default to Member.
+- **Script-run commands bypass rights and cheats:** `player.runCommand()` / `dimension.runCommand()` from a script
+  is held neither to that player's permission level nor to the cheats setting (verified). So: (1) commands check
+  `isAdmin` themselves for any player source (except NPC dialogue) — defense in depth; (2) "a real player can type
+  it with cheats off" can only be tested with a real client (§13).
+- With `cheatsRequired: false` and `GameDirectors`, operators use the commands with cheats off (verified with a real
+  client: `/time set` → `commands.generic.disabled`, our command works). Note: in add-on worlds achievements are
+  off anyway (any non-Marketplace add-on).
+- Keep `/scriptevent ns:*` admin commands too — the server console and tests use them (they need cheats in a world).
+
+## 7. Settings and persistence
+
+- One option registry (`settings.js` `OPTIONS`: id, type duration|bool, default, min/max, presets, label key, icon,
+  hidden) → the settings form lists every visible option; a new option = one entry + lang keys + a test.
+- Stored as one JSON world dynamic property, **v2 diff-only** (`{"v":2, …only non-defaults…, …unknown keys
+  kept…}`), older formats read, values validated and clamped on load, unreadable JSON → defaults (logged).
+- Admin entry points (commands, scriptevent) must clamp exactly like the stored value will be clamped, or the live
+  value and the saved one differ after a restart.
+- One-time world flags (e.g. "the guide book was given") are set only when the thing really happened (a full
+  inventory = pending, offered again on the next join).
+
+## 8. The test pyramid (what proves what)
+
+| Layer | Proves | Can't prove |
+|---|---|---|
+| Unit tests (node) | pure logic, tables, parsing, lang files, item JSON | anything the engine does |
+| `tsc` typecheck | API names/signatures of the pinned Script API | code behind `any` |
+| Headless BDS E2E (scripts) | engine behaviour: events, containers, pistons, explosions, chunks, restarts, persistence | client-side UI, real rights/cheats |
+| Simulated players (GameTest) | player actions in the world: place, break, use items, inventories | forms, Operator rights, real command checks |
+| Scripted player (fake forms) | every page/button/flow of the forms, chat messages, the texts as rendered | the real form serialization, looks |
+| Real-client bots (bedrock-protocol) | real rights, cheats, command visibility, real forms as sent to clients, chat/sounds as sent, client item use | how it looks/sounds on a screen |
+| Real rendering client (retail game in the Android emulator, §15) | pages as drawn, icons, wrapping, colours, touch buttons, item/block looks, both languages | sound (not captured yet), other platforms' layouts |
+| LAN playtest / beta tester | loudness, fun, iPad/Windows layouts | — |
+
+Run order: unit + typecheck (seconds) → full E2E on the played game versions (~20 min each) → smoke on the
+minimum version → `--nocheats` → `--bots` → rendering client walk (§15, both languages) → beta tester.
+
+## 9. Unit tests and static checks
+
+- `node --test tests/unit/*.test.mjs` (no deps). Test the pure modules exhaustively (state machines: moves, splits,
+  merges, swaps, size changes, serialization round trips, version migration).
+- Rules tables: expected ladders, "never an upgrade", no cycles, every entry covered by the UI.
+- **Generated UI content**: check every arrow/step the UI claims against the real rule table (a line that says
+  "A or B → C" must mean both A and B become C).
+- Lang files: all keys used in code (string literals + dynamic prefixes) exist in every language; same key sets;
+  same `%s` counts; no edge spaces; project naming rules.
+- RP stays names-only (no textures, no `item_texture.json`, the look-alike item has no icon).
+- Item JSON: identifier, icon key, stack size, glint, interact button key resolves in the vanilla lang shipped with
+  BDS (`resource_packs/vanilla/texts/*.lang`); every `display_name` is a lang key that reads as its English name.
+- Lang values use only glyphs the game's pixel font has (§5); colours used in generated pages reach a minimum contrast
+  against the measured panel colour, with a table of colours **measured on a real client** (not documented hex).
+
+## 10. Headless BDS end-to-end tests (Docker)
+
+Files to copy: `tests/e2e/{docker-compose.yml, run.sh, run-filter.sh, build_test_pack.py, enable_beta_apis.py,
+bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
+
+- Image `itzg/minecraft-bedrock-server`, **`platform: linux/amd64`** on Apple Silicon (the arm64/box64 variant
+  crashes). `VERSION=<exact BDS build>`; one data dir per version (`.data-<version>/`).
+- **Test build of the pack** (`build_test_pack.py`): the real BP + the test scripts + a dependency on
+  `@minecraft/server-gametest` `1.0.0-beta` (simulated players only exist as real `Player` objects in a pack that
+  binds gametest; world dynamic properties are per pack, so tests must live in the add-on's own pack). The entry
+  imports the real `main.js` first, then the tests. Files are rewritten in place (bind mount; `/reload` can't find
+  re-created files). Never ship it.
+- **Beta APIs experiment** for simulated players: `enable_beta_apis.py` edits a stopped world's `level.dat`
+  (8-byte header + little-endian NBT; adds the `gametest` experiment).
+- `world_behavior_packs.json` written by run.sh with the manifest's uuid + version.
+- **Console commands** (`bds-cmd.sh`): the image's `send-command` fails under Rosetta (the exe symlink points at
+  the emulator), so write to `/proc/<pid>/fd/0` of the process whose cmdline is `bedrock_server-*`. Console
+  commands work with cheats off.
+- `bds-cmd.sh` must match only the process whose command line STARTS with `./bedrock_server-` and skip its own pid:
+  a looser `*/bedrock_server-*` also matches the `bash -c` doing the search (its script text contains the pattern),
+  and the command silently goes into its own stdin — that was the "console input sometimes dropped" flake.
+- **Triggering tests:** `scriptevent ns_test:run [filter]` from the console; results are one JSON line each:
+  `PRANK_E2E {"test":…,"check":…,"pass":…,"detail":…}`; `{"done":…}` at the end. The report (python in run.sh)
+  parses them, **fails on unparsable lines and when the suite's reported failure count differs from the parsed one**.
+- Console input is sometimes dropped right after a (re)start → resend until the log shows
+  `Script event <id> has been sent` (match the id only, not the message).
+- `setupWorld()`: a ticking area over the test region (`tickingarea add … name true`), wait until loaded, lay a
+  floor, clear the air, gamerules (`doTileDrops`, no mob spawning, no daylight cycle), short delays for timers.
+- **Persistence across a restart:** phase A (build state, save expectations in a test dynamic property) →
+  `docker compose restart` → phase B (check).
+- **Chunk unloading:** separate ticking areas per chunk; remove one and wait until its blocks read `undefined`;
+  wait for leftover areas from interrupted runs to unload before re-adding (else you see the old chunk for a tick).
+- Modes: full (default), `--smoke` (builds < 1.21.120 have no world-level simulated players; script-only checks on
+  the minimum version), `--nocheats`, `--bots` (§13), `--keep`; `run-filter.sh "name,…"` hot-reloads with
+  `/reload` and runs a subset on a running server (not for new files or changed command parameters).
+- Changing env (cheats, default permission) **recreates the container → its log starts over**: compute log offsets
+  after `docker compose up -d`, or wait by timestamp (`docker logs --since`).
+- **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks.
+
+## 11. Simulated players (GameTest) — what they can and can't do
+
+- `gt.spawnSimulatedPlayer({x,y,z,dimension}, name, GameMode.Survival)`; `setItem(stack, slot, select)`,
+  `selectedSlotIndex`, `lookAtBlock`, `useItemInSlotOnBlock(slot, pos, face, faceLocation)` (fires
+  `playerInteractWithBlock` and places blocks), `useItemInSlot` (fires `afterEvents.itemUse`), `breakBlock`,
+  `teleport`, `remove()`/`disconnect()`.
+- `playerInteractWithBlock` fires for simulated players when placing/using on blocks — **not** when they "open" a
+  chest; and `isFirstEvent` is always **false** for them → treat a tap as a new press if `isFirstEvent` or no tap from
+  that player in the last ~10 ticks.
+- They are Members (`playerPermissionLevel` 1, `commandPermissionLevel` 0). `commandPermissionLevel` is writable
+  (tests set `GameDirectors`); **`/op` from a script does not make them Operators** → the Operator branch needs a
+  real client.
+- `player.runCommand()` as them bypasses rights and cheats (see §6).
+- Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch.
+
+## 12. The scripted player: recording forms, chat, rendering pages
+
+Goal: test every form flow headlessly. Pattern (see `tests/e2e/scripts/e2e_tests.js`, "Scripted player"):
+- The form module exports `useFormClasses(ui)`; the test swaps in **fakes** (`FakeAction/FakeModal/FakeMessage`)
+  whose `show()` records `{kind, player, title, body, buttons[{text, icon}], fields, b1, b2}`, logs it as
+  `PRANK_E2E {"form":…}`, and resolves from a **script of answers** (`press(langKey)`, `pressAt(i)`, `typeIn(text)`,
+  `confirmYes/No`, `busy`). Answers check the form kind; an answer that doesn't match counts as missed.
+- The fakes also **shadow-build a real server-ui form** with the same calls (never shown) → content the real
+  builders reject fails the test; `show()` probes read-only mode (a harmless `setDynamicProperty`) and passes every
+  text through `player.onScreenDisplay.setActionBar(m)` (throws on a bad RawMessage).
+- `drive(start, script)`: start the trigger (a real item use / tap by a sim), answer in order, settle > the book's
+  debounce, return the forms shown; `left` = answers not reached or missed.
+- **Chat capture:** wrap `Player.prototype.sendMessage` (SimulatedPlayer extends Player); prove it with a probe
+  message before trusting chat checks.
+- **Assertions on RawMessages, not text soup:** find the `{translate: key}` node and read its `with` arguments;
+  compare durations with units kept (`durText` → "50 s", vs the pure `durationText`), counts with the real values.
+- `render_forms.mjs <log> <vanilla texts> <out>` renders every recorded form with the RP lang + the vanilla lang
+  shipped with BDS (real item names) into `forms-ru_RU.md` / `forms-en_US.md`; **a missing key, a colour code in a button label, or a character outside the pixel font fails the run**. Send
+  that file to the owner — it is the cheapest "screenshot".
+- Each scripted test must run alone (`ensurePlayers()` spawns/ops/gives what it needs; reset settings at the start).
+
+## 13. Real-client bots (bedrock-protocol)
+
+Files: `tests/e2e/bot/{package.json, setup.sh, lib.mjs, items.mjs, run_bots.mjs}`; `run.sh --bots`.
+
+Setup:
+- `bedrock-protocol` (PrismarineJS) in its own folder, `npm install --ignore-scripts` (`raknet-native` has no
+  prebuilt binary for macOS arm64/Node 24 and needs cmake) and the pure-JS RakNet: `raknetBackend: "jsp-raknet"`.
+- **Patch jsp-raknet's RakNet protocol 10 → 11** (`setup.sh`; the server answers 0x19 "incompatible protocol 11").
+- BDS: publish UDP (`"19140:19132/udp"`; keep 19132 for the LAN playtest server), `online-mode=false`, bots use
+  `offline: true`. Map BDS → protocol: `MCPE;…;944;1.26.13` in the RakNet pong → `version: "1.26.10"`
+  (minecraft-data `protocolVersions.json`). BDS ≥ 1.26.5x defaults to NetherNet for clients — check transport.
+- A raw RakNet ping in node (`tests/e2e/bot/ping.mjs`) tells whether UDP reaches the server at all.
+
+What a bot sees and does (verified):
+- `update_abilities` → `{permission_level: member|operator, command_permission: normal|operator}`; console `op <bot>`
+  makes it a real Operator.
+- `available_commands` → every command with its `permission_level` (our commands: `gamedirectors`); a Member's
+  client hides those above its level.
+- `command_request` `{command:"/x", origin:{type:"player", uuid, request_id, player_entity_id:0n}, internal:false,
+  version:"latest"}` → `command_output` (`success_count`, `output[].message_id`: `commands.generic.error.permissions`
+  for a Member, `commands.generic.disabled` for cheat commands with cheats off; custom commands' result message).
+- `text` packets, `type: "json"`: `message` = RawMessage JSON (`{"rawtext":[{"translate":…,"with":…}]}`).
+- `modal_form_request` `{form_id, data}`: `data` JSON — action form `{type:"form", title, content, buttons|elements
+  [{text, image:{type:"path", data}}]}`, custom form `{type:"custom_form", content:[{type:"input", text,
+  placeholder, default}]}`, message form `{type:"modal", content, button1, button2}`; texts are RawMessage JSON.
+- `modal_form_response` `{form_id, has_response_data, data, has_cancel_reason, cancel_reason}` — action: data
+  `"<button index>"` (index among `type:"button"` elements), custom: `'["1,5"]'`, message: `"true"` = button1 /
+  `"false"` = button2; close: `cancel_reason: "closed"`, busy: `"busy"` (the protocol's enum names; server-ui re-shows
+  the form ~350 ms later with a new form_id); `data: "null"` → FormRejectError "malformed". form_id is server-wide.
+- **Sounds:** script sounds (`dimension.playSound`, `player.playSound`) arrive as `play_sound {name, coordinates =
+  position×8, volume, pitch}`; vanilla ones as `level_sound_event {sound_id, position, extra_data}`.
+- **A chest opening:** `container_open {window_id, window_type:"container", coordinates}`, then `inventory_content`
+  of that window; `inventory_slot` reports changes while it is open.
+- **Using items like a real client** (`tests/e2e/bot/items.mjs`, verified on BDS 1.26.13.1):
+  1. after `spawn` send `serverbound_loading_screen {type: 2}`, and stream `player_auth_input` every 50 ms (eye
+     position, yaw/pitch, `tick` from `start_game.current_tick` +1 per packet, `handled_teleport` once after a
+     `move_player` teleport) — without both, BDS ignores the hotbar selection and rejects item use (with an
+     inventory resync);
+  2. track the inventory from `item_registry` (network id → name), `inventory_content` / `inventory_slot` /
+     `inventory_transaction` (a /give or script `setItem`/`addItem` can arrive there first — on protocol 1.26.60 ONLY
+     there, as an action with `window_id: 0`, where 1.26.10 says `inventory_id: "inventory"`; empty slots are items
+     with `network_id: 0`);
+  3. select the slot: `mob_equipment {runtime_entity_id, item: inv[slot] exactly as received, slot, selected_slot,
+     window_id:"inventory"}` (the server checks `held_item` against `inv[hotbar_slot]`; scripts read the selected item);
+  4. use in the air: `inventory_transaction {transaction:{legacy:{legacy_request_id:0}, transaction_type:"item_use",
+     actions:[], transaction_data:{action_type:"click_air", trigger_type:"player_input", face:255, hotbar_slot,
+     held_item, player_pos, click_pos:{0,0,0}, block_position:{0,0,0}, block_runtime_id:0,
+     client_prediction:"success", client_cooldown_state:"off"}}}` → `world.afterEvents.itemUse`;
+  5. use on a block: `action_type:"click_block"`, `block_position` = the clicked block, `face` 0 down 1 up 2 −z 3 +z
+     4 −x 5 +x, `click_pos` on that face, and **`block_runtime_id` = the clicked block's network id** — hashed ids
+     (`block_network_ids_are_hashes`): FNV-1a 32 over the little-endian NBT `{name, states (sorted keys)}`
+     (`blockHash()` in items.mjs; e.g. stone, `minecraft:chest {cardinal_direction:north}`), or learn it from
+     `update_block`. With 0 the server rejects the click — but the add-on's `playerInteractWithBlock` still fires.
+     A placed block's facing comes from the yaw of EARLIER auth packets: look, wait ≥ 2 ticks (300 ms), then click;
+  6. don't read success from the resync packets (they come on success too) — check the outcome through the hooks.
+- Console `give <bot> <item>` fails for items with `menu_category: none` (use the add-on's own command or a hook);
+  reconnecting with the same name right after a disconnect → kick `server_id_conflict` (wait ~9 s).
+- `command_output` comes back only when the command returns a message (an engine error does, a custom command that
+  answers in chat doesn't) and BDS doesn't echo `request_id` → match outputs in order and judge commands without
+  output by their effect (state through a hook, the chat message).
+- `update_abilities` is broadcast for every player — keep only packets whose `entity_unique_id` is the bot's own
+  (`start_game.entity_id`), or a guest bot "becomes operator" when the host is op-ed.
+- BDS ≥ 1.26.5x defaults to `transport=nethernet`; the bots speak RakNet → `run.sh --bots` sets `transport=raknet`
+  (allowed value; game logic is the same — real clients on the LAN server use NetherNet).
+- Hook arguments must not reuse the request's own field names (an item `id` overwrote the request `id` → the reply
+  was never matched).
+- The research scripts that established this are in `tests/e2e/bot/research/` (r*/ver* .mjs).
+- **Bridge to set the scene and look**: the runner sends `scriptevent ns_test:bot {"id":N,"op":…}` through the
+  console, the test build answers with a log line `PRANK_BOT {"id":N,…}` (`botHook` in e2e_tests.js); the runner
+  tails `docker logs -f` and matches the id. Ops: setup, settings, player state, give, tp, open a page, place a
+  chest, read a block, stats.
+- Bots print the same `PRANK_E2E` check lines and form records → the same report and renderer.
+
+## 14. LAN playtest server for real devices
+
+`tools/playtest/start.sh` (copy it): BDS with the BP/RP mounted live from `src/`, creative flat world,
+`texturepack-required=true`, online mode on, everyone operator by default (`DEFAULT_PLAYER_PERMISSION_LEVEL=member`
+for a member view), `ALLOW_CHEATS=false` to test without cheats.
+- **BDS ≥ 1.26.5x only accepts NetherNet** (HTTP signaling on TCP 19132 + UDP): `transport=nethernet`,
+  `server-udp-ports=<host LAN IP>:19132:19132` behind Docker NAT; publish 19132/tcp and 19132/udp. RakNet is
+  rejected by current clients.
+- The client's game version must equal the server's (`BDS_VERSION`).
+- Restart (not `/reload`) after adding script files; the start script rewrites `world_*_packs.json` with the current
+  versions.
+- Device: Play → Servers → Add Server → host LAN IP, port 19132.
+
+## 15. Real rendering client (Android emulator + retail game)
+
+The one layer that sees and hears what a player does: the **retail** Bedrock client (Google Play build) in the
+official Android Emulator on the Mac, driven by `adb`, read with macOS Vision OCR. Tools: `tools/client-emu/`
+(README, CAPTURE, SCENE, VISION). Researched and built by Codex, reviewed and re-run by Claude
+(`docs/agents/tasks/2026-11-30-client-emulation/`: FINDINGS, the screenshots in `artifacts/retail/`).
+Verified 2026-12-12: retail 1.26.70.3 (Android versionCode 972607003) + BDS 1.26.70.3, Mac M4 Pro, both locales
+walked end to end without help, ~2.5 min per locale, re-run independently with the same 32 pages and counters.
+
+**What it proves**: the P-Book pages as drawn (font, wrapping, cut-off text, `§` colours, button icons, raw keys),
+the touch «Читать»/Read button, the item and block looks (P-Chest vs vanilla chest: inventory icons pixel-identical,
+placed blocks ≈ identical), the tooltip name, the Member view, both languages. **Not yet**: sound (no audio capture),
+regressions against owner-approved goldens (none approved yet; `verify.py` exits 2), iPad/Windows layouts.
+
+**One-time setup (owner + agent, ~6 GB under the gitignored `artifacts/local/`)**
+- Google's command-line SDK (no Android Studio), a portable JRE, emulator, platform-tools and the **Android 15 /
+  API 35 `google_apis_playstore` arm64** image; `tools/client-emu/avd.sh create|start|adb` (serial `emulator-5570`,
+  `hw.keyboard=yes` so the Mac keyboard types into the guest).
+- **`-gpu software`** (SwiftShader/ANGLE → GLES 3.1). Bedrock needs GLES 3.1; on Apple Silicon `-gpu host` gives 3.0
+  (black screen / Play may filter the device). `-feature GuestAngle` (GPU through Vulkan→Metal) is the faster
+  untested alternative. Software rendering is fast enough for forms and **deterministic** (the same seed, position
+  and camera give pixel-identical 3D crops).
+- The owner signs in to Google Play, installs (buys, if needed — Android is a separate purchase) Minecraft, signs in
+  to Microsoft in the game, and turns **auto-update off** for Minecraft on the AVD. Record `versionName`/
+  `versionCode` (`adb shell dumpsys package com.mojang.minecraftpe`); the BDS must be exactly that build
+  (`tools/playtest/.data-<version>` cache; `BDS_VERSION=<v> tools/playtest/start.sh` downloads it).
+- Accounts: agents can drive a signed-in Play Store through adb — prefer dedicated Google/Microsoft accounts for the
+  AVD, or at least Play's "require authentication for all purchases".
+
+**A run**
+1. `CLIENT_BDS_VERSION=<v> tools/client-emu/scene.sh start [Mac-LAN-IP]` — a fresh flat world with the production
+   BP/RP in its own container `prankchest-x-codex-render`, NetherNet on TCP+UDP 19155, creative, cheats, joiners
+   Operator. A **fresh world per locale**: the first-join book is given once per world.
+2. In the game: select the language (Settings), then Play → Servers → My servers → the saved entry (Add Server with
+   the Mac's LAN IP and 19155 the first time; LAN discovery doesn't cross the emulator NAT). Check its address
+   against the scene's (the game hides it behind Show).
+3. `python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision <vision> --locale en_US|ru_RU
+   --profile tools/client-emu/api35-<locale>.json --scene-ip <Mac-LAN-IP> --stage-chests --timeout 60
+   --out <new dir>` — joins (accepts the "Trust and Join" prompt only for that exact endpoint), waits for the welcome
+   chat line, taps Read, walks all 20 operator pages with every scroll position, places a P-Chest and a vanilla
+   chest three blocks apart (scene console: `give`, `tp`), opens the chest check. `manifest.json` `complete: true`.
+4. Save & Quit in the game, `scene.sh stop`. `tools/client-emu/audit.py` on both locales (raw keys, blank icons,
+   text near the panel edges, chest crops) → exit 1 on a finding; `selftest.sh` checks the checker itself.
+
+**Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
+- Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
+- Vision misreads the pixel font ("fiead" = Read, "What becones what", Р/P homoglyphs, a dropped first dot in
+  `prankchest.item…`): navigation matches fuzzily inside calibrated rectangles and locates short section labels by
+  their neighbours (160 px row pitch); expected-text checks normalise the same way in Python and Swift.
+- Frames of the same page differ between runs where the **translucent panel** shows the world (sky colour = time of
+  day: freeze `time`/`dodaylightcycle` at scene start before taking goldens), where the touch **focus highlight**
+  sits, and in **intermediate scroll positions** (swipe end varies): compare first/last viewports or align them, and
+  mask the focus.
+- 1.26.70 warns "IP prefixes in server-udp-ports are deprecated" (still works); the Mac's LAN interface can move
+  between en0 and en1 — pass `--scene-ip` explicitly.
+- Member view: `scene.sh console 'deop @p'` on the disposable world (restore with `op @p`).
+- **The client caches the server's RP by uuid + version**: a lang fix under the same version shows the OLD texts.
+  `scene.sh` therefore versions the scene packs by content (`packs 0.5.<n>`; `SCENE_PACK_PATCH=<n>|keep`). The same
+  trap hits any device re-joining a test server after a text change — bump the version.
+- A scene restarted under a connected client → every re-join fails ("Multiplayer connection failed (NetherNet)")
+  until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
+  com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
+  lost. More quirks: `tools/client-emu/SCENE.md`.
+- **Fonts in forms**: ASCII, Latin-1 (incl. U+00A0, « », ·), Cyrillic and — … × ≤ ∙ ■ » keep the pixel font; any
+  of • → ✔ ✓ ▪ ► switches the whole body or button to a thin non-pixel font. Use `∙ ` for bullets, `»` for arrows.
+
+**Found by it in v0.5** (not visible to any headless layer): the vanilla `/give` receipt shows the raw key
+`prankchest.item.prank_chest` (the server builds that text with its own names and has no RP lang; fix: use the English
+name itself, e.g. `P-Chest`, as the item's name key and translate that key in the RP), grey/green captions on the light preset buttons (1.4–1.8:1), dark ore colours on the
+translucent panel, a colour leaking into the next line (a `§a` line joined with a bare `\n`), the chat-mute icon used
+as "sound off", the font switch above, a "·" separator that looked like a minus at a line start.
+
+Use it before a release (and after a game update), not on every commit: it needs the owner's signed-in AVD and a
+version-matched BDS. Run it one session at a time (one emulator, one scene port).
+
+## 16. The final human check (beta tester)
+
+What the rendering client (§15) doesn't cover: sounds' loudness, "feels right", the iPad/Windows layouts — and a
+last look at the pages on the tester's own device. Write it as a 5–10 minute checklist in the tester's language (`docs/v0.5-BETA-TEST-ru.md`): what to
+tap, what should happen, "send OK or the item number + a screenshot". Ship it as a GitHub **pre-release**
+(`vX.Y.Z-beta`) so the tester installs from a link.
+
+Device notes: iOS import = Safari download → Files → Share → Minecraft (tapping the file only previews it); Gmail
+refuses `.mcaddon` attachments (scripts inside a zip) — send the release link; a duplicate import says
+«Обнаружен дубликат набора» = already installed; Russian UI names: «Наборы параметров» (behavior packs), «Наборы
+ресурсов», «Настройки мира», «Активировать».
+
+## 17. Multi-agent workflows that paid off
+
+- **API audit** for a Script API upgrade: auditors per area (main code / tests / lifecycle & execution contexts) →
+  each finding independently verified against both typings files, plus "what did the auditor miss" → reference
+  agents for new APIs (exact signatures with typings line numbers) and for item JSON / texture paths (verified
+  against bedrock-samples).
+- **Code review** after a feature: angles core logic / forms+commands / pure modules+texts / **secrecy** (can a
+  non-operator learn or change anything?) / **spec-based tests** (an agent writes tests from the spec without reading
+  the implementation) → an adversarial verifier per angle ("try to refute; default to not real").
+- **Test-coverage review** of the automation itself: "which checklist sub-points are not covered" + "which checks
+  could pass while the behaviour is broken" (vacuous checks: loose text matches, units ignored, answers consumed by
+  the wrong form, state leaking between tests, silent skips) → verified → all fixed.
+- **Research + empirical verify** against a live server (two agents, unique bot names, no restarts).
+- **Another agent (Codex) as executor** for a research/experiment task: a task folder with BRIEF / STATUS /
+  FINDINGS / QUESTIONS (`docs/agents/PROTOCOL.md`), its own branch, owner-only steps (purchases, sign-ins) asked in
+  QUESTIONS and stopped on; Claude reviews by **re-running** the key evidence and has a fresh agent look at the raw
+  output (here: all 69 screenshots, measured) — it found five more issues than the executor's report.
+- Rules: reviewers are read-only and must not use Docker while a run uses the container; give them the exact files
+  and typings paths; record what was dropped.
+
+## 18. Build, versioning, release, store
+
+- `tools/build-mcaddon.sh`: zips `PrankChest_BP` + `PrankChest_RP` into `dist/<Name>-v<ver>.mcaddon`, removes
+  `.DS_Store`, `chmod u=rwX,go=rX` (BDS on Linux runs as another user), checks version consistency and refuses a
+  same-version rebuild of changed sources once any tag names that version — `vX.Y.Z` or a pre-release `vX.Y.Z-beta`
+  (`--force` for local experiments only).
+- Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
+  still unverified).
+- GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
+  text needs the owner's OK.
+- Store kit (`store/curseforge/`): description (EN, then RU), summary, changelog per version, upload checklist,
+  images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
+  disclaimer "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT." and a contact.
+
+## 19. Git and project hygiene
+
+- Feature branches (`feat/…`, `fix/…`, `docs/…`), never commit to `main`; merge only after the in-game check passes.
+- Atomic commits with clear messages; **sign off every commit** (`git commit -s`); merges `--no-ff --signoff`.
+- CLAUDE.md updated with every code change; QUESTIONS.md holds the in-game checklist and the owner's answers.
+- `.gitignore`: `node_modules/`, `dist/`, `*.mcaddon`, logs; the E2E data dirs and `.build/` stay out of git.
+
+## 20. Gotchas (the long list)
+- **A double chest's half can read as single right after a world load** (BDS 1.26.70.3) until the other half's
+  chunk loads — during play it keeps reporting 54. Never act on 54 → 27 while a lateral neighbour is in an
+  unloaded chunk (`dimension.getBlock` → undefined); wait until it is loaded.
+
+- Same-version re-import is ignored by the game → always bump.
+- `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
+- Editing `run.sh` / `start.sh` while they run breaks the run.
+- Env change → container recreated → log restarts (use timestamps).
+- `textures/ui/mute` doesn't exist (`mute_on`); `textures/items/barrier` doesn't exist.
+- Lang values can't rely on leading/trailing spaces.
+- `menu_category: none` breaks `/give` on item formats < 1.21.120.
+- Experimental items: constructible, not storable → `ItemTypes.get`.
+- String command params: no `30`, no `1:30`.
+- Script-run commands bypass rights and cheats; `/op` from a script doesn't op a simulated player.
+- Simulated players: `isFirstEvent` always false; no `playerInteractWithBlock` when they open a chest.
+- `world.beforeEvents` handlers are read-only; so are custom command callbacks.
+- `show()` → `UserBusy` while the chat is open.
+- jsp-raknet speaks RakNet 10 → patch to 11; raknet-native won't build on macOS arm64 without cmake.
+- BDS ≥ 1.26.5x: NetherNet for real clients (LAN); check the transport for bots too.
+- Docker Desktop on Apple Silicon: amd64 image only.
+- Gmail blocks `.mcaddon`; iOS opens it only via Files → Share.
+- A look-alike item must not get an icon; never override vanilla textures in an RP.
+- Name collisions in translations (Russian «сундук-ловушка» = Trapped Chest).
+- A one-time flag set before the thing really happened → lost forever on a full inventory / quit.
+- Generated help text must be checked against the rules (a "diamond or gold → iron" line implied gold → iron).
+
+## 21. Checklists
+
+**New add-on**
+1. Copy the layout (§2), `tools/build-mcaddon.sh`, `tests/e2e/*`, `tests/unit/` lang/item tests, `tools/playtest/`.
+2. New uuids (BP header, BP modules, RP header, RP module); never change them later.
+3. Pick the Script API version (§3); install exact typings; tsconfig with the scripts.
+4. CLAUDE.md (what, version, layout, architecture, verified facts, testing, deleted-do-not-re-add), QUESTIONS.md.
+5. First E2E test: the pack loads (`<Name> vX loaded` log line), a trivial check; smoke on the minimum version.
+
+**New feature**
+1. Design doc with options, recommendation, arguments against, owner decisions.
+2. Pure module + unit tests first; then the engine glue; then E2E (sims), scripted player for forms, bots for
+   rights/commands/real forms.
+3. Multi-agent review (§17), fix confirmed findings, re-run everything.
+4. Docs: README, CLAUDE.md, QUESTIONS.md, release notes, store texts.
+
+**Release**
+1. Version bump everywhere; `npm test`, `npm run typecheck`.
+2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
+   the rendering client walk in both languages (§15) with its audit, screenshots looked at.
+3. Build; GitHub pre-release → beta tester checklist → fixes → release; merge to main (`--no-ff --signoff`).
+4. Store page + changelog; tell users how to update (higher version replaces the old one).

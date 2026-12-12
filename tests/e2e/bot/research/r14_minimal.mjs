@@ -1,0 +1,26 @@
+// Research 14: what is the minimum? variants: ls=1|2|12|none, auth=on|off — check mob_equipment + click_air (book form).
+import { connect, consoleCmd, consoleQuery, wait, selectSlot, sendItemUse, formResponse, j, until } from "./lib.mjs";
+const ls = process.argv[2] ?? "12", auth = process.argv[3] ?? "on", face = Number(process.argv[4] ?? 255);
+const name = "BotRes";
+const bot = connect({ name, log: false, loadingScreen: false, authInput: auth === "on" });
+await bot.spawnedP;
+if (ls.includes("1")) bot.c.queue("serverbound_loading_screen", { type: 1 });
+if (ls.includes("2")) bot.c.queue("serverbound_loading_screen", { type: 2 });
+await wait(1500);
+consoleCmd(`tp ${name} 88.5 -60 30.5`);
+consoleCmd(`clear ${name}`);
+consoleCmd(`give ${name} minecraft:dirt 1`);
+consoleCmd(`prankchest:book ${name}`);
+const book = await bot.waitSlot("prankchest:book");
+await wait(300);
+selectSlot(bot, book);
+await wait(500);
+const sel = await consoleQuery(`testfor @a[name=${name},hasitem={item=minecraft:dirt,location=slot.weapon.mainhand}]`);
+const f0 = bot.forms.length;
+sendItemUse(bot, { action: "click_air", face });
+const got = await until(() => bot.forms.length > f0, 3000);
+if (got) formResponse(bot, bot.forms.at(-1).id, undefined, "closed");
+console.log(`ls=${ls} auth=${auth} face=${face}: select book ok=${sel.includes("No targets")} (${sel}) | book form on click_air=${!!got}`);
+await wait(300);
+bot.close();
+process.exit(0);

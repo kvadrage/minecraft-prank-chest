@@ -1,0 +1,67 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -24,8 +24,8 @@
+ `AGENTS.md` (read by Codex automatically) + `docs/agents/PROTOCOL.md`: tasks are folders under `docs/agents/tasks/`
+ (BRIEF / STATUS / FINDINGS / QUESTIONS / artifacts), executors work on their own branch (`codex/<slug>`), shared
+ Docker containers and ports have owners, `tests/e2e/.lock` guards `run.sh`, accounts/purchases are the owner's.
+-Open task: `2026-11-30-client-emulation` — a real rendering Minecraft client under automation (Codex researches;
+-prompts for Codex and for a coordinator Claude session are in that folder).
++Done (2026-12-12): `2026-11-30-client-emulation` — the retail game in the Android emulator under automation
++(Codex built it, Claude re-ran and merged it): `tools/client-emu/`, ADDON-PIPELINE §15, FINDINGS + screenshots there.
+ 
+ ## Reusable playbook
+ `docs/ADDON-PIPELINE.md` — the whole development and test pipeline of this add-on (pack conventions, Script API
+@@ -84,6 +84,9 @@
+                                   CHECKLIST-ru.md (form values), screenshots-todo.md, images/ (rendered from src/*.html
+                                   with headless Chrome; avatar 400×400, banner titled "MCPEDL" 720×340)
+ tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh
++tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable
++                                  scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
++                                  macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
+ package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 1.16.0 typings
+ ```
+ 
+@@ -323,6 +326,18 @@
+   tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). 67/67 on BDS 1.26.13.1 and 1.26.66.1
+   (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
+   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
++- **Retail client in the Android emulator** (2026-12-12, `tools/client-emu/`, ADDON-PIPELINE §15): Minecraft
++  1.26.70.3 from Google Play (versionCode 972607003, auto-update off) on AVD `PrankChest_API35` (API 35 Play image,
++  arm64, `emulator-5570`, `-gpu software` = GLES 3.1 — Bedrock needs 3.1, `-gpu host` gives 3.0 on Apple Silicon)
++  joins a BDS 1.26.70.3 scene over NetherNet through the emulator NAT (Add Server, Mac LAN IP, one-time "Trust and
++  Join"), adb touches (a 145 ms stationary swipe — plain taps get lost) + screencap 2400×1080, macOS Vision OCR
++  (pixel-font misreads: fuzzy matching). Both languages walked end to end (32 frames each, ~2.5 min), re-run
++  independently. P-Chest and vanilla chest: inventory icons and placed block pixel-identical, only the tooltip name
++  differs. Software rendering is deterministic for 3D crops; form frames differ by the world behind the translucent
++  panel, the touch focus highlight and intermediate scroll positions. A scene restarted under a connected client →
++  re-joins fail until the game is restarted (`am force-stop` / `am start -n com.mojang.minecraftpe/.MainActivity`).
++  The AVD, SDK and the owner's Google/Microsoft sign-ins live in the gitignored
++  `docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/` (paths baked into avd.sh/scene.sh).
+ - **Item names in vanilla command feedback come from the server:** BDS fills them into `/give` receipts etc. from its own
+   English table, which has no add-on keys, and prints the `display_name` value as is (retail 1.26.70.3 on BDS 1.26.70.3:
+   «Вы получили prankchest.item.prank_chest * 1», and «Вы получили Chest * 1» for a vanilla chest). So the item names'
+@@ -331,8 +346,8 @@
+   downloaded again (retail 1.26.70.3: with RP 0.5.0 cached from an earlier build, the item read "P-Chest" in Russian on a
+   server sending the fixed 0.5.0; with version 0.5.143 it read «P-сундук»). Any device that has seen a build keeps it
+   until the version changes or the cached pack is deleted — bump the version for every build handed out; for local
+-  experiments `SCENE_PACK_PATCH=<n> tools/client-emu/scene.sh start` (client-emulation tooling) gives the scene's packs
+-  0.5.<n>.
++  experiments `tools/client-emu/scene.sh start` gives the scene's packs 0.5.<n> derived from their content (any change →
++  a new version; `SCENE_PACK_PATCH=<n>` pins it, `=keep` keeps the source versions).
+ - **Pixel font (retail 1.26.70.3, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «», ·), Cyrillic,
+   "—", "…", "×", "≤", "∙", "■", "»"; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►".
+   The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").
+@@ -362,8 +377,11 @@
+ - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
+ - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
+   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).
+-Things a headless server cannot check (icon look, crafting UI, sounds, forms — they can't be clicked) are listed in
+-`QUESTIONS.md`.
++- `tools/client-emu/` — the retail game in the Android emulator walks the P-Book in both languages, places a P-Chest
++  next to a vanilla chest and opens the chest check (before a release / after a game update; needs the owner's
++  signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
++  Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
++Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the iPad/Windows layouts.
+ 
+ ## Deleted (do not re-add)
+ - v0.1 entity/custom-block files (`blocks/`, `entities/`, `loot_tables/`, RP entity/animation/model/render files)

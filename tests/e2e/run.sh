@@ -4,7 +4,9 @@
 #   tests/e2e/run.sh                 # BDS 1.26.13.1 (default), full suite + restart test
 #   BDS_VERSION=1.26.66.1 tests/e2e/run.sh
 #   tests/e2e/run.sh --keep          # leave the server running afterwards
-#   BDS_VERSION=1.21.50.10 tests/e2e/run.sh --smoke   # oldest supported game: load + script-only checks
+#   BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # oldest supported game (Script API 2.1.0): load + script-only checks
+#   tests/e2e/run.sh --nocheats      # cheats OFF: the players' /prankchest: commands (V1, V7) must still work
+#   tests/e2e/run.sh --bots          # cheats OFF, REAL clients (bedrock-protocol bots, tests/e2e/bot): V1–V9
 #
 # Requires Docker. First run downloads the itzg/minecraft-bedrock-server image and the
 # BDS build (accepts the Minecraft EULA via EULA=TRUE in docker-compose.yml).
@@ -15,10 +17,15 @@ cd "$(dirname "$0")"
 export BDS_VERSION="${BDS_VERSION:-1.26.13.1}"
 KEEP=0
 SMOKE=0
+NOCHEATS=0
+BOTS=0
 for a in "$@"; do
+  [[ "$a" == "--bots" ]] && BOTS=1 && NOCHEATS=1
   [[ "$a" == "--keep" ]] && KEEP=1
   [[ "$a" == "--smoke" ]] && SMOKE=1   # script-only checks, for BDS builds without world-level simulated players (< 1.21.120)
+  [[ "$a" == "--nocheats" ]] && NOCHEATS=1
 done
+if [[ $NOCHEATS == 1 ]]; then export ALLOW_CHEATS=false; else export ALLOW_CHEATS=true; fi
 C=prankchest-bds
 DATA=".data-$BDS_VERSION"
 WORLD="$DATA/worlds/prank-e2e"
@@ -55,6 +62,10 @@ then
   docker compose stop >/dev/null 2>&1 || true
   python3 -I enable_beta_apis.py "$WORLD/level.dat"
 fi
+if [[ $BOTS == 1 && -f "$DATA/server.properties" ]]; then
+  # the bots speak RakNet (jsp-raknet); BDS >= 1.26.5x defaults to NetherNet but still offers RakNet
+  if grep -q '^transport=' "$DATA/server.properties"; then sed -i '' 's/^transport=.*/transport=raknet/' "$DATA/server.properties"; fi
+fi
 python3 - "$WORLD" <<'EOF'
 import json, sys, pathlib
 m = json.loads(pathlib.Path(".build/prank_chest_bp/manifest.json").read_text())
@@ -76,7 +87,7 @@ run_event() { # <scriptevent id> <done-regex> <timeout>
   local sent=0
   for attempt in 1 2 3 4 5 6; do
     ./bds-cmd.sh "scriptevent $1"
-    if wait_for "$s" "Script event $1 has been sent" 10 2>/dev/null; then sent=1; break; fi
+    if wait_for "$s" "Script event ${1%% *} has been sent" 10 2>/dev/null; then sent=1; break; fi
   done
   [[ $sent == 1 ]] || { echo "server never acknowledged scriptevent $1" >&2; return 1; }
   wait_for "$s" "$2" "$3"
@@ -87,6 +98,16 @@ run_event() { # <scriptevent id> <done-regex> <timeout>
 if [[ $SMOKE == 1 ]]; then
   echo "== smoke test"
   run_event prankchest_test:smoke '"phase":"smoke"' 300
+elif [[ $BOTS == 1 ]]; then
+  echo "== real-client bots (cheats off)"
+  bot/setup.sh >/dev/null
+  # protocol of the bots' client: BDS 1.26.13.x = 1.26.10 (944), 1.26.66.x = 1.26.60
+  case "$BDS_VERSION" in 1.26.6*) export BOT_PROTOCOL=1.26.60;; 1.26.1*) export BOT_PROTOCOL=1.26.10;; esac
+  node bot/run_bots.mjs >> "$LOG_OUT" 2>&1 || true
+  grep -E 'PRANK_E2E \{"done"' "$LOG_OUT" | tail -1 || true
+elif [[ $NOCHEATS == 1 ]]; then
+  echo "== cheats off: the players' commands"
+  run_event "prankchest_test:run #nocheats player V1,player V7" 'PRANK_E2E \{"done"' 600
 else
 echo "== running suite"
 run_event prankchest_test:run 'PRANK_E2E \{"done"' 1500
@@ -103,28 +124,46 @@ fi
 
 [[ $KEEP == 1 ]] || docker compose stop >/dev/null
 
+# ── the P-Book pages the scripted players saw, as readable text (RU + EN) ──
+RENDER_OK=1
+node render_forms.mjs "$LOG_OUT" "$DATA/resource_packs/vanilla/texts" .build || RENDER_OK=0
+
 # ── report ──
-python3 - "$LOG_OUT" "$BDS_VERSION" "$LOAD_ERRORS" <<'EOF'
+python3 - "$LOG_OUT" "$BDS_VERSION" "$LOAD_ERRORS" "$RENDER_OK" <<'EOF'
 import json, re, sys
-path, version, load_errors = sys.argv[1], sys.argv[2], sys.argv[3]
-checks = []
+path, version, load_errors, render_ok = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+checks, bad, dones = [], [], []
 for line in open(path, encoding="utf-8", errors="replace"):
-    m = re.search(r"PRANK_E2E (\{.*\})\s*$", line)
-    if not m:
+    if "PRANK_E2E {" not in line:
         continue
+    m = re.search(r"PRANK_E2E (\{.*\})\s*$", line)
     try:
-        o = json.loads(m.group(1))
+        o = json.loads(m.group(1)) if m else None
     except ValueError:
+        o = None
+    if o is None:
+        bad.append(line.strip()[:200])
         continue
     if "check" in o:
         checks.append(o)
+    if o.get("done"):
+        dones.append(o)
 failed = [c for c in checks if not c["pass"]]
+if bad:
+    print(f"{len(bad)} PRANK_E2E line(s) could not be parsed — a check may be missing:")
+    for b in bad[:5]:
+        print("   ", b)
+reported = sum(d.get("failed", 0) for d in dones)
+if reported != len(failed):
+    print(f"the suite reported {reported} failure(s), the log has {len(failed)}")
 for c in checks:
     print(("  PASS " if c["pass"] else "  FAIL ") + f'{c["test"]} :: {c["check"]}' +
           ("" if c["pass"] else f'   detail={json.dumps(c.get("detail"))[:300]}'))
 print()
 if load_errors.strip():
     print("Content-log errors while loading:\n" + load_errors)
+if not render_ok:
+    print("P-Book pages: render_forms failed — missing lang keys, coloured button labels or characters outside the pixel font (see above)")
 print(f"BDS {version}: {len(checks) - len(failed)}/{len(checks)} checks passed")
-sys.exit(1 if failed or load_errors.strip() or not checks else 0)
+sys.exit(1 if failed or load_errors.strip() or not checks or not render_ok or bad or reported != len(failed) else 0)
 EOF

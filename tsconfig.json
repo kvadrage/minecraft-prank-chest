@@ -6,13 +6,20 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "node",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "types": [],
     "skipLibCheck": true
   },
   "files": [
     "src/behavior_pack/scripts/main.js",
     "src/behavior_pack/scripts/prank_logic.js",
+    "src/behavior_pack/scripts/downgrades.js",
+    "src/behavior_pack/scripts/settings.js",
+    "src/behavior_pack/scripts/guide_content.js",
+    "src/behavior_pack/scripts/book.js",
+    "src/behavior_pack/scripts/commands.js",
     "tools/console.d.ts"
   ]
 }

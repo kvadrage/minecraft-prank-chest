@@ -1,0 +1,36 @@
+import { createClient } from "bedrock-protocol";
+import { execFileSync } from "node:child_process";
+const name = process.argv[2] ?? "BotOp";
+const consoleCmd = (c) => execFileSync("../bds-cmd.sh", [c], { env: { ...process.env, BDS_CONTAINER: "prankchest-bds" } });
+const c = createClient({ host: "127.0.0.1", port: 19140, username: name, offline: true, version: "1.26.10", raknetBackend: "jsp-raknet", skipPing: true });
+c.on("error", (e) => console.log("ERROR", String(e)));
+c.on("available_commands", (p) => {
+  const pc = p.command_data.filter((x) => x.name.startsWith("prankchest:"));
+  console.log("AVAILABLE prank:", JSON.stringify(pc.map((x) => ({ n: x.name, perm: x.permission_level, flags: x.flags }))).slice(0, 500));
+  const time = p.command_data.find((x) => x.name === "time");
+  console.log("AVAILABLE time:", JSON.stringify(time && { perm: time.permission_level, flags: time.flags }));
+});
+c.on("update_abilities", (p) => console.log("ABILITIES", JSON.stringify({ perm: p.permission_level, cmd: p.command_permission })));
+c.on("text", (p) => console.log("TEXT", JSON.stringify(p).slice(0, 400)));
+c.on("command_output", (p) => console.log("CMDOUT", JSON.stringify(p.output).slice(0, 300), "count", p.success_count));
+c.on("modal_form_request", (p) => console.log("FORM", JSON.stringify(p).slice(0, 800)));
+const send = (cmd) => c.queue("command_request", { command: cmd, origin: { type: "player", uuid: c.profile.uuid, request_id: "", player_entity_id: 0n }, internal: false, version: "latest" });
+c.on("spawn", async () => {
+  console.log("SPAWNED as", name);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1500);
+  consoleCmd(`op ${name}`);
+  await wait(1500);
+  send("/prankchest:status");
+  await wait(800);
+  send("/prankchest:delay 30");
+  await wait(800);
+  send("/time set 1000");
+  await wait(800);
+  send("/prankchest:settings");
+  await wait(2500);
+  send("/prankchest:delay 50");
+  await wait(800);
+  c.close(); process.exit(0);
+});
+setTimeout(() => process.exit(1), 40000);

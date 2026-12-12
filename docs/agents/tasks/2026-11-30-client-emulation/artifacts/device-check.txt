@@ -1,0 +1,56 @@
+2026-11-30 UTC, Mac host and dedicated Android guest
+Selected read-only output and actions, before owner sign-in. Local IPs and key material omitted.
+
+sw_vers -productVersion; uname -m; sysctl -n machdep.cpu.brand_string
+27.2.1 / arm64 / Apple M4 Pro
+hw.memsize: 25769803776; kern.hv_support: 1; df -h: 335 GiB available before provisioning.
+Initial checks found no adb/emulator on PATH, no ~/Library/Android/sdk or ~/.android/avd,
+no Android Studio/Parallels/UTM app in the inspected locations. xcode-select points to CommandLineTools.
+
+Official archives (bytes, excluding transfer overhead):
+  156083281  commandlinetools-mac_arm64-15859902_latest.zip (22.0)
+   47946379  OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13.1_2.tar.gz
+ 1789211399  arm64-v8a-35_r09.zip (Google Play image)
+  420629851  emulator-darwin_aarch64-16970787.zip (37.3.10)
+   16597626  platform-tools_r37.0.3-darwin.zip
+First two values from local file sizes, last three from Google's SDK repository metadata.
+First two SHA-256 values checked against Google and Adoptium respectively, before execution:
+835b62a26162b229b441d1f6d4680383815a270809eb33522c0d480fa5002c4e
+848feb1906c7de79de4f8391636042193fbd46eff86e26299506c4656f62c260
+du -sh after boot: sdk 3.6G, avds 1.8G, jre 151M, retained downloads 207M.
+
+emulator -accel-check: accel 0, Hypervisor.Framework OS X Version 27.2
+avdmanager create avd: Pixel 6; google_apis_playstore; arm64-v8a; API 35 r9.
+avdmanager warned about an absent optional devices.xml. The generated config had
+PlayStore.enabled=no. advancedFeatures.ini in the image says PlayStoreImage=on.
+On the running guest, pm path com.android.vending -> /product/priv-app/Phonesky/Phonesky.apk.
+
+Cold boot with -gpu host:
+  pm list features -> feature:reqGlEsVersion=0x30000
+  dumpsys SurfaceFlinger -> Android Emulator OpenGL ES Translator (Apple M4 Pro), OpenGL ES 3.0
+Cold boot with -gpu software:
+  pm list features -> feature:reqGlEsVersion=0x30001
+  dumpsys SurfaceFlinger -> Android Emulator OpenGL ES Translator (ANGLE ... SwiftShader ...),
+    OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc))
+  ro.build.version.release=15, API=35, arm64-v8a, sys.boot_completed=1, shell UID=2000.
+  wm size -> Physical size: 1080x2400; wm density -> Physical density: 420.
+
+adb initially reported unauthorized. Accepted the normal USB debugging dialog on this
+fresh AVD; adb get-state returned device and ordinary shell input and screencap worked.
+From the launcher, input touchscreen tap 168 1525 opened com.android.vending.
+Opening market://details?id=com.mojang.minecraftpe resolved to the Play deep-link activity.
+adb exec-out screencap -p supplied the guest PNG; macOS Vision read "Google Play" and "Sign in".
+pm list packages com.mojang.minecraftpe produced no package before the owner handoff.
+macOS window list included an on-screen qemu-system-aarch64 window (350 x 802 points).
+
+From Android: nc -w 3 ADDRESS 19132 with GET / HTTP/1.0
+  10.0.2.2 (host loopback alias) -> HTTP/1.1 404 Not Found
+  advertised Mac LAN IPv4       -> HTTP/1.1 404 Not Found
+This proves TCP connectivity to the NetherNet listener, not an authenticated UDP game session.
+Read-only inspection of prankchest-play: healthy, TCP+UDP 19132, BDS 1.26.66.1,
+[PrankChest] v0.5.0, online mode, required RP, default operator, transport=nethernet.
+
+Separate fresh scene: prankchest-x-codex-render, TCP+UDP 19155, BDS 1.26.66.1.
+Production BP initialized; BP/RP assigned; status counters reported books given 0, opened 0.
+Normal console shutdown -> Quit correctly; test container removed. See tools/client-emu/SCENE.md.
+No Minecraft frames, game account details or audio are in this evidence.

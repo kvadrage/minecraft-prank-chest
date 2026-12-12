@@ -19,3 +19,4 @@ Thumbs.db
 
 # Build output
 dist/
+tests/e2e/.lock/
