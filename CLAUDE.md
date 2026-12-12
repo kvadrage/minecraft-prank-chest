@@ -18,8 +18,10 @@ New work: a feature branch off `main`; commits with `git commit -s` (the user wa
 **In progress: v0.5.1** on branch `feat/v0.5-book-settings` (design `docs/v0.5-DESIGN.md`, all 4 owner decisions taken
 2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules pages for anyone holding it, delay/settings/counters/
 chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
-2026-12-12 (devices that saw 0.5.0 keep it otherwise). Beta: GitHub pre-release v0.5.1-beta (owner's OK first), then
-the beta tester's pass (`docs/v0.5-BETA-TEST-ru.md`); not merged until then.
+2026-12-12 (devices that saw 0.5.0 keep it otherwise). **Beta published 2026-12-12** at the owner's OK: GitHub pre-release
+`v0.5.1-beta` (tag on 2533668, asset `PrankChest-v0.5.1.mcaddon`, sha256 15bf1c1e…; v0.4.0 stays Latest). Next: the beta
+tester's pass (`docs/v0.5-BETA-TEST-ru.md`); then v0.5.1 as Latest from the SAME sources (the build guard refuses a
+changed src/ under 0.5.1 — any fix becomes 0.5.2) and the merge to `main`.
 
 ## Other agents (Codex …)
 `AGENTS.md` (read by Codex automatically) + `docs/agents/PROTOCOL.md`: tasks are folders under `docs/agents/tasks/`
