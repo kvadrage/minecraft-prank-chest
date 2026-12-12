@@ -119,7 +119,7 @@ export function durText(m) {
         if (typeof x.translate === "string" && x.translate.startsWith("prankchest.unit.")) return x.translate.slice("prankchest.unit.".length);
         return (x.text ?? "") + (Array.isArray(x.rawtext) ? x.rawtext.map(walk).join("") : "");
     };
-    return walk(m).replace(/§./g, "").replace("✔", "").trim();
+    return walk(m).replace(/§./g, "").replace("✔", "").replace(/\u00a0/g, " ").trim(); // no-break space in durations
 }
 export const argOf = (m, key, i) => textOf(nodeOf(m, key)?.with?.rawtext?.[i]);
 export const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);

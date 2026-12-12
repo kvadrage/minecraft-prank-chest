@@ -260,11 +260,18 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   (`chainOf`/`sectionLines`), so they always match the rules: a line stops at a random choice whose items go different
   ways ("netherite → diamond or gold"; the diamond tier has its own root), and a unit test checks every arrow against
   the table. `show()` waits up to 60 s while `UserBusy` (chat still open after a command) and says once "close the chat". Icon paths verified against bedrock-samples
-  **No colour codes in button labels** (light grey #C6C6C6, green while pressed: §7 grey was 1.36:1, §2 green 1.82:1 on the
-  retail client) — `render_forms.mjs` fails the E2E run on one; the current delay preset = check icon + ✔. Material colours
-  on the dark panel (#2A323A) must reach 3:1 with the colours the retail client really renders (unit test, `RENDERED`):
-  emerald is `§a` (§q rendered #13A045, 3.8:1, green on the grass behind the panel).
-  (`textures/ui/mute` does NOT exist → `mute_on`; `textures/items/barrier` doesn't either).
+  (`textures/ui/mute` does NOT exist; `textures/items/barrier` doesn't either). Sound off = `textures/ui/sound_glyph_2x`
+  (white speaker; `mute_on` is the crossed-out chat bubble), "what isn't touched" = `textures/ui/icon_lock`.
+- Looks checked on the retail client (2026-12-12, fixes from the client-emulation run): **no colour codes in button
+  labels** (light grey #C6C6C6, green while pressed: §7 grey was 1.36:1, §2 green 1.82:1) — `render_forms.mjs` fails the
+  E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙ ", `ARROW` "»"
+  in guide_content.js; no "•", "→", "✔"): one other glyph turns the whole element into a thin fallback font — unit test
+  on the lang files + render_forms on the rendered pages. `lines()` joins with "§r\n" (a colour code carries across a
+  newline in a form body: the chest check's 2nd line came out green). Durations put a no-break space between number and
+  unit (`durationRaw`; the game wrapped "delay: 50 / s"). Stats line uses commas ("·" looks like a minus in the pixel
+  font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
+  test `RENDERED`; the panel is translucent, so over snow it is less): emerald is `§a` (§q was #13A045, green on the
+  grass behind the panel); netherite §j 3.0:1 and lapis §t 3.5:1 are the lowest kept.
 - Commands (`commands.js`, registered in `system.beforeEvents.startup`): `/prankchest:book [player]`, `:settings`,
   `:delay [Float] [enum prankchest:unit s|sec|m|min|h]`, `:sound [on|off]` (enum `prankchest:onoff`), `:status`,
   `:scan [radius]` — `GameDirectors`,
@@ -319,6 +326,15 @@ counts a player's items without removing them.
   English table, which has no add-on keys, and prints the `display_name` value as is (retail 1.26.70.3 on BDS 1.26.70.3:
   «Вы получили prankchest.item.prank_chest * 1», and «Вы получили Chest * 1» for a vanilla chest). So the item names'
   lang keys ARE the English names (`P-Chest`, `P-Book`; unit-tested, bot test V10 reads the receipt's parameters).
+- **A client keeps a server's (or an imported) RP by uuid + version:** a changed RP with the SAME version is not
+  downloaded again (retail 1.26.70.3: with RP 0.5.0 cached from an earlier build, the item read "P-Chest" in Russian on a
+  server sending the fixed 0.5.0; with version 0.5.143 it read «P-сундук»). Any device that has seen a build keeps it
+  until the version changes or the cached pack is deleted — bump the version for every build handed out; for local
+  experiments `SCENE_PACK_PATCH=<n> tools/client-emu/scene.sh start` (client-emulation tooling) gives the scene's packs
+  0.5.<n>.
+- **Pixel font (retail 1.26.70.3, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «», ·), Cyrillic,
+  "—", "…", "×", "≤", "∙", "■", "»"; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►".
+  The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.

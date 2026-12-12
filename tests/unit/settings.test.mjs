@@ -138,7 +138,7 @@ test("durationParts / durationText", () => {
 
 test("durationRaw is a RawMessage with unit keys", () => {
     assert.deepEqual(durationRaw(1800), { rawtext: [
-        { text: "1 " }, { translate: "prankchest.unit.min" }, { text: " 30 " }, { translate: "prankchest.unit.s" },
+        { text: "1\u00a0" }, { translate: "prankchest.unit.min" }, { text: " 30\u00a0" }, { translate: "prankchest.unit.s" },
     ] });
 });
 

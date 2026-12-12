@@ -142,18 +142,33 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
   space** (Bedrock may trim — put spaces in `{text}` parts instead); en_GB = copy of en_US; check project naming
   rules (e.g. Russian «P-сундук», never «сундук-ловушка» — that is the vanilla Trapped Chest).
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
-  copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§c` red, `§7` grey, `§r` reset.
-  Material codes render brighter than their documented hex (retail 1.26.70.3: `§t` #21497B → #577BFE, `§j`
-  #443A3B → #8F727D, `§q` → #13A045), so judge contrast on real screenshots: on the dark form panel (#2A323A)
-  `§j` 3.0:1, `§t` 3.5, `§n` 3.75, `§q` 3.8, `§c` 4.1, `§7` ≈ 6, `§a` ≈ 9.7, gold/diamond 8–9.
+  copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
+  Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
+  #443A3B → #8F727D), some darker (`§i` #CECACA → #A9B3B7, `§h` #E3D4D1 → #D8CBB8) — so judge contrast only on real
+  screenshots. Measured on retail 1.26.70.3 against the form panel over the sky (#2A323A): `§j` 3.0:1, `§t` 3.5,
+  `§n` 3.75, `§q` 3.8, `§c` 4.1, `§7` 5.6, `§i` 6.1, gold 7.8, diamond 9.2, `§a` 9.9 (renders #54FF54). The panel is
+  translucent (#171C11 over grass, lighter over snow), so these are best cases.
+- **Colour codes carry across "\n" inside one form body**: «§aThis is a P-chest.\nNothing is waiting.» renders both
+  lines green. Join lines with "§r\n" (Prank Chest's `lines()`).
 - **Never put colour codes in button labels.** Buttons are light grey (#C6C6C6, text #4C4C4C = 5:1) and turn green
   while pressed; `§7` grey on a button is 1.36:1, `§2` green 1.82:1 (unreadable on the retail client). Let labels
-  inherit the button's own colour (it follows the pressed state); mark the current choice with the icon and a ✔.
+  inherit the button's own colour (it follows the pressed state); mark the current choice with the button's icon.
+- **Use only glyphs the pixel font has.** One other character turns the WHOLE text element (a form body, a button
+  label, a chat line) into a smaller, thin fallback font. Tested in the retail game's chat (1.26.70.3): stay pixel —
+  ASCII, Latin-1 (incl. U+00A0, «», ·), Cyrillic, "—", "…", "×", "≤", "∙", "■", "»"; switch — "•", "→", "✔", "✓", "▪",
+  "►". So bullets "∙ ", arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank
+  Chest: a unit test on the lang files, render_forms on every rendered page).
+- **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
+  respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s".
 - **Custom item names (`minecraft:display_name`): use a lang key that reads as the English name** (`"P-Chest"`,
-  with `P-Chest=P-Chest` / `P-Chest=P-сундук` in the RP lang files). A dedicated server (BDS, Realms) fills item
-  names into vanilla command feedback (`/give` …) from its own English table, which has no add-on keys, and prints
-  the key as is: «Вы получили prankchest.item.prank_chest * 1» (a vanilla chest comes out as English "Chest"
-  there too). Clients still translate the item itself. A lang key can't contain spaces or `=`.
+  with `P-Chest=P-Chest` / `P-Chest=P-сундук` in the RP lang files). A dedicated server (BDS; Realms not checked)
+  fills item names into vanilla command feedback (`/give` …) from its own English table, which has no add-on keys,
+  and prints the key as is: «Вы получили prankchest.item.prank_chest * 1» (a vanilla chest comes out as English
+  "Chest" there too). The retail client translates the "P-Chest" key to «P-сундук» (verified 2026-12-12). A lang key
+  can't contain spaces or `=`.
+- **A client keeps a server's (and an imported) resource pack by uuid + version.** Change the content but not the
+  version, and every device that already has that version keeps showing the old texts (verified on retail 1.26.70.3).
+  Bump the version for every build that leaves your machine; delete cached/old packs on test devices otherwise.
 - The server doesn't know the reader's locale → format numbers language-neutrally ("1.5"), units as lang keys.
 - **Forms (server-ui):**
   - Action forms: use only `title` + `body` + `button(text, iconPath)`; put all text in the body. (Mixing in
@@ -237,7 +252,9 @@ minimum version → `--nocheats` → `--bots` → beta tester.
   same `%s` counts; no edge spaces; project naming rules.
 - RP stays names-only (no textures, no `item_texture.json`, the look-alike item has no icon).
 - Item JSON: identifier, icon key, stack size, glint, interact button key resolves in the vanilla lang shipped with
-  BDS (`resource_packs/vanilla/texts/*.lang`).
+  BDS (`resource_packs/vanilla/texts/*.lang`); every `display_name` is a lang key that reads as its English name.
+- Lang values use only glyphs the game's pixel font has (§5); colours used in generated pages reach a minimum contrast
+  against the measured panel colour, with a table of colours **measured on a real client** (not documented hex).
 
 ## 10. Headless BDS end-to-end tests (Docker)
 
@@ -310,7 +327,7 @@ Goal: test every form flow headlessly. Pattern (see `tests/e2e/scripts/e2e_tests
 - **Assertions on RawMessages, not text soup:** find the `{translate: key}` node and read its `with` arguments;
   compare durations with units kept (`durText` → "50 s", vs the pure `durationText`), counts with the real values.
 - `render_forms.mjs <log> <vanilla texts> <out>` renders every recorded form with the RP lang + the vanilla lang
-  shipped with BDS (real item names) into `forms-ru_RU.md` / `forms-en_US.md`; **a missing key fails the run**. Send
+  shipped with BDS (real item names) into `forms-ru_RU.md` / `forms-en_US.md`; **a missing key, a colour code in a button label, or a character outside the pixel font fails the run**. Send
   that file to the owner — it is the cheapest "screenshot".
 - Each scripted test must run alone (`ensurePlayers()` spawns/ops/gives what it needs; reset settings at the start).
 

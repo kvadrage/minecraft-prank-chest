@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { buildTable, targetsFor, TOOL_TYPES, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
 import {
-    chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines,
+    chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines, BULLET, ARROW,
 } from "../../src/behavior_pack/scripts/guide_content.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -32,12 +32,12 @@ test("netherite sword: diamond or gold — the line stops there (they go differe
     const c = chainOf("netherite_sword", table, targets);
     assert.deepEqual(c.steps, [[mc("netherite_sword")], [mc("diamond_sword"), mc("golden_sword")]]);
     assert.equal(c.end, null);
-    assert.equal(flat(chainRaw(c, nameOf)).replace(/§./g, ""), "netherite_sword → diamond_sword <prankchest.wbw.or> golden_sword");
+    assert.equal(flat(chainRaw(c, nameOf)).replace(/§./g, ""), "netherite_sword » diamond_sword <prankchest.wbw.or> golden_sword");
     const d = chainOf("diamond_sword", table, targets);
     assert.deepEqual(d.steps.map((s) => s[0].replace("minecraft:", "")),
         ["diamond_sword", "iron_sword", "copper_sword", "stone_sword", "wooden_sword", "stick"]);
     assert.equal(d.end, "vanish");
-    assert.equal(flat(chainRaw(d, nameOf)).replace(/§./g, ""), "diamond_sword → iron_sword → copper_sword → stone_sword → wooden_sword → stick → <prankchest.wbw.vanish>");
+    assert.equal(flat(chainRaw(d, nameOf)).replace(/§./g, ""), "diamond_sword » iron_sword » copper_sword » stone_sword » wooden_sword » stick » <prankchest.wbw.vanish>");
 });
 
 test("a choice whose items go the same way continues (nautilus armor: both vanish)", () => {
@@ -110,11 +110,12 @@ test("every section has lines; 'other' is a note only", () => {
 });
 
 // Text colours as retail Minecraft 1.26.70.3 (Android) rendered them in the P-Book forms, measured on the
-// 2026-12-12 screenshots (client-emulation task): the form panel is #2A323A (a flat world behind it), a
-// button #C6C6C6 with #4C4C4C text. Material codes render brighter than their documented values (§t
-// #21497B → #577BFE, §j #443A3B → #8F727D), so only measured colours count here.
+// 2026-12-12 screenshots (client-emulation task): the translucent form panel is #2A323A over the sky
+// (#171C11 over grass; a bright backdrop like snow makes it lighter), a button #C6C6C6 with #4C4C4C text.
+// Material codes render differently from their documented hex — some brighter (§t #21497B → #577BFE,
+// §j #443A3B → #8F727D), some darker (§i #CECACA → #A9B3B7) — so only measured colours count here.
 const RENDERED = { "§p": "#FEBE1E", "§s": "#5FEBFE", "§n": "#C77363", "§j": "#8F727D", "§c": "#FE5454", "§i": "#A9B3B7",
-    "§t": "#577BFE", "§h": "#D8CBB8", "§7": "#AAAAAA", "§a": "#55FF55", "§q": "#13A045", "§2": "#00AA00" };
+    "§t": "#577BFE", "§h": "#D8CBB8", "§7": "#AAAAAA", "§a": "#54FF54", "§q": "#13A045", "§2": "#00AA00" };
 const PANEL = "#2A323A", BUTTON = "#C6C6C6";
 function contrast(a, b) {
     const lum = (hex) => {
@@ -126,13 +127,13 @@ function contrast(a, b) {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-test("the measured contrast: what the retail run found unreadable is below 3:1, button text is not", () => {
+test("calibration: the formula reproduces what the retail run found (grey caption 1.36:1, button text 5:1)", () => {
     assert.ok(contrast(RENDERED["§7"], BUTTON) < 1.5, "grey caption on a button (the old delay presets)");
     assert.ok(contrast(RENDERED["§2"], BUTTON) < 2, "green tick on a button");
     assert.ok(contrast("#4C4C4C", BUTTON) > 4.5, "default button text");
 });
 
-test("every colour in the 'what becomes what' pages is readable on the form panel (≥ 3:1, large text)", () => {
+test("every colour in the 'what becomes what' pages reaches 3:1 on the sky-backed panel (a minimum, not a guarantee)", () => {
     const codes = new Set(["§7", "§c"]); // arrows and "vanishes"
     for (const id of shownIds(table, targets)) if (colourOf(id)) codes.add(colourOf(id));
     for (const s of WBW_SECTIONS) if (s.note) codes.add("§7");
@@ -141,6 +142,24 @@ test("every colour in the 'what becomes what' pages is readable on the form pane
         assert.ok(contrast(RENDERED[c], PANEL) >= 3, `${c} ${RENDERED[c]}: ${contrast(RENDERED[c], PANEL).toFixed(2)}:1`);
     }
     assert.equal(colourOf(mc("emerald")), "§a", "emerald: bright green, not §q");
+});
+
+// Glyphs tested in the retail game's chat (1.26.70.3): a text element with one character its pixel font lacks
+// is drawn entirely in a thin fallback font. These stayed pixel; "•", "→", "✔", "✓", "▪", "►" did not.
+const PIXEL_EXTRA = new Set(["—", "…", "×", "≤", "∙", "■", "«", "»", "·"]);
+const pixelOk = (ch) => ch.charCodeAt(0) < 0x7f || (ch.charCodeAt(0) >= 0xa0 && ch.charCodeAt(0) <= 0xff) ||
+    (ch.charCodeAt(0) >= 0x400 && ch.charCodeAt(0) <= 0x4ff) || PIXEL_EXTRA.has(ch);
+
+test("texts use only characters the game's pixel font has (one other glyph turns a whole page into a thin font)", () => {
+    for (const code of LANGS) {
+        for (const [k, v] of readLang(code)) {
+            const bad = [...v].filter((ch) => !pixelOk(ch));
+            assert.deepEqual(bad, [], `${code} ${k}`);
+        }
+    }
+    for (const g of [BULLET, ARROW]) assert.ok([...g].every(pixelOk), JSON.stringify(g));
+    assert.equal(BULLET, "∙ ");
+    assert.equal(ARROW, "»");
 });
 
 test("material colours", () => {
@@ -155,7 +174,8 @@ test("RawMessage helpers", () => {
     assert.deepEqual(tr("a"), { translate: "a" });
     assert.deepEqual(tr("a", "x", { translate: "b" }), { translate: "a", with: { rawtext: [{ text: "x" }, { translate: "b" }] } });
     assert.deepEqual(cat("a", undefined, "", { text: "b" }), { rawtext: [{ text: "a" }, { text: "b" }] });
-    assert.deepEqual(lines("a", "b"), { rawtext: [{ text: "a" }, { text: "\n" }, { text: "b" }] });
+    // every line break resets the formatting (a colour code keeps going across "\n" in a form body)
+    assert.deepEqual(lines("a", "b"), { rawtext: [{ text: "a" }, { text: "§r\n" }, { text: "b" }] });
 });
 
 // ── Lang files ─────────────────────────────────────────────────────────────────

@@ -1337,7 +1337,7 @@ function durText(m) {
         if (typeof x.translate === "string" && x.translate.startsWith("prankchest.unit.")) return x.translate.slice("prankchest.unit.".length);
         return (x.text ?? "") + (Array.isArray(x.rawtext) ? x.rawtext.map(walk).join("") : "");
     };
-    return walk(m).trim();
+    return walk(m).replace(/\u00a0/g, " ").trim(); // durations use a no-break space between number and unit
 }
 /** Duration argument i of the translate node `key` inside m, as "50 s". */
 const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);
@@ -1661,13 +1661,15 @@ test("player V4: delay presets and Custom… — and the chest follows the new d
     const delayPage = titled(r.shown, "prankchest.delay.title")[0];
     check("V4 delay page: 7 presets + Custom… + Back", delayPage?.buttons?.length === 9, delayPage?.buttons?.length);
     const presetText = (f, i) => textOf(f?.buttons?.[i]?.text).replace(/§./g, "");
-    // the whole label without colours, the tick and the in-game-time note ("§2✔ 50 s §7…§r" → "50 s")
-    const presetDur = (f, i) => durText(f?.buttons?.[i]?.text).replace(/§./g, "").replace("✔", "").trim();
+    // the duration without the in-game-time note ("50 s (1 in-game hour)" → "50 s"); labels carry no colour
+    // codes and no "✔" (not in the pixel font): the check icon marks the current preset
+    const presetDur = (f, i) => durText(f?.buttons?.[i]?.text).replace(/§./g, "").trim();
+    const ticked = (f) => (f?.buttons ?? []).slice(0, 7).flatMap((b, i) => (b.icon === "textures/ui/check" ? [i] : []));
     check("V4 presets read 10 s · 30 s · 50 s · 2 · 5 · 10 · 20 min", [200, 600, 1000, 2400, 6000, 12000, 24000].every((t, i) => presetDur(delayPage, i) === durationText(t)),
         [0, 1, 2, 3, 4, 5, 6].map((i) => presetDur(delayPage, i)));
-    check("V4 the current delay (50 s) is ticked, with '1 in-game hour'; 20 min says '1 in-game day'", presetText(delayPage, 2).includes("✔") &&
-        delayPage.buttons[2].icon === "textures/ui/check" && hasKey(delayPage.buttons[2].text, "prankchest.delay.game_hour") &&
-        hasKey(delayPage.buttons[6].text, "prankchest.delay.game_day") && [0, 1, 3, 4, 5, 6].every((i) => !presetText(delayPage, i).includes("✔")),
+    check("V4 the current delay (50 s) has the check icon, with '1 in-game hour'; 20 min says '1 in-game day'; no ✔ glyph",
+        JSON.stringify(ticked(delayPage)) === "[2]" && hasKey(delayPage.buttons[2].text, "prankchest.delay.game_hour") &&
+        hasKey(delayPage.buttons[6].text, "prankchest.delay.game_day") && [0, 1, 2, 3, 4, 5, 6].every((i) => !presetText(delayPage, i).includes("✔")),
         delayPage?.buttons?.map((b) => textOf(b.text)));
     check("V4 tap «10 с» → delay 10 s, saved", PC.settings.delay === 200 && storedSettings().delay === 200, PC.settings.delay);
     if (CHAT.ok) check("V4 chat: «Задержка: 10 с»", chatWith(c0, "pc_host", "prankchest.delay.set").some((c) => durArg(c.message, "prankchest.delay.set", 0) === "10 s"), chats.slice(c0));
@@ -1685,7 +1687,7 @@ test("player V4: delay presets and Custom… — and the chest follows the new d
     }
     r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), press("prankchest.delay.custom"), typeIn("1,5")]);
     const page10 = titled(r.shown, "prankchest.delay.title")[0];
-    check("V4 after choosing 10 s, «10 с» is the ticked one", presetText(page10, 0).includes("✔") && page10.buttons[0].icon === "textures/ui/check" && !presetText(page10, 2).includes("✔"),
+    check("V4 after choosing 10 s, «10 с» has the check icon", JSON.stringify(ticked(page10)) === "[0]",
         page10?.buttons?.map((b) => textOf(b.text)));
     const modal = r.shown.find((f) => f.kind === "modal");
     check("V4 Custom…: one text field, prefilled with the current delay", modal?.fields?.length === 1 && modal.fields[0].def === "10", modal?.fields);

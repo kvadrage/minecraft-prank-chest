@@ -146,7 +146,8 @@ async function main() {
         f = await form(host);
         host.press(f, "prankchest.book.btn.delay");
         let dp = await form(host);
-        check("V4 the delay page: 7 presets + Custom… + Back; 50 s ticked", dp?.buttons?.length === 9 && textOf(dp.buttons[2].text).includes("✔") && dp.buttons[2].icon === "textures/ui/check", dp?.buttons?.map((b) => durText(b.text)));
+        check("V4 the delay page: 7 presets + Custom… + Back; only 50 s has the check icon, no ✔ glyph", dp?.buttons?.length === 9 &&
+            dp.buttons.slice(0, 7).every((b, i) => (b.icon === "textures/ui/check") === (i === 2) && !textOf(b.text).includes("✔")), dp?.buttons?.map((b) => [durText(b.text), b.icon]));
         const c2 = host.chat.length;
         host.answer(dp, 0); // «10 с»
         f = await form(host);
@@ -332,24 +333,25 @@ async function main() {
         // a lang key that reads as the English name, so the server prints "P-Chest" while clients still translate
         // the item itself. (The P-Book can't be given with /give at all: item format < 1.21.120 + menu_category
         // none = "Syntax error", MCPE-177866 — the add-on gives it.)
-        const receipt = async (id) => {
+        // `expect` matches the item's name in this receipt only, so a late receipt of the previous give can't count
+        const receipt = async (id, expect) => {
             const from = guest.chat.length, logFrom = serverLog.lines.length;
             consoleCmd(`give ${guest.name} ${id} 1`);
             // the client gets it as rawtext JSON (BDS 1.26.13.1): {"translate":"commands.give.successRecipient",
             // "with":{"rawtext":[{"text":"P-Chest"},{"text":"1"}]}} — the item name is plain text the server filled in
             const KEY = "commands.give.successRecipient";
-            let got = [], gave;
-            for (let i = 0; i < 50 && (!got.length || !gave); i++) {
-                await sleep(100);
-                got = guest.chat.slice(from).filter((c) => hasKey(c.message, KEY) || String(c.message).includes(KEY));
-                gave = serverLog.lines.slice(logFrom).find((l) => /Gave .* to /.test(l));
-            }
             const name = (c) => (typeof c.message === "object" ? argOf(c.message, KEY, 0) : String(c.parameters?.[0] ?? ""));
+            let got = [], gave;
+            for (let i = 0; i < 150 && (!got.length || !gave); i++) { // up to 15 s, like the other log waits
+                await sleep(100);
+                got = guest.chat.slice(from).filter((c) => (hasKey(c.message, KEY) || String(c.message).includes(KEY)) && expect.test(name(c)));
+                gave = serverLog.lines.slice(logFrom).find((l) => new RegExp(`Gave (${expect.source}) \\* 1 to ${guest.name}`).test(l));
+            }
             const chat = guest.chat.slice(from).map((c) => ({ type: c.type, message: c.message, parameters: (c.parameters ?? []).map(String) }));
             return { client: got.map(name), console: gave?.replace(/^.*INFO\] /, "").trim(), chat };
         };
-        info("V10 a vanilla chest for comparison (the server names it in English)", await receipt("minecraft:chest"));
-        const pr = await receipt(PCHEST);
+        info("V10 a vanilla chest for comparison (the server names it in English)", await receipt("minecraft:chest", /Chest/));
+        const pr = await receipt(PCHEST, /P-Chest|prankchest\.\S+/);
         check("V10 the console's receipt: \"Gave P-Chest * 1 to …\"", /^Gave P-Chest \* 1 to /.test(pr.console ?? ""), pr);
         check("V10 the receipt the client gets names it \"P-Chest\", no raw lang key", pr.client.includes("P-Chest") && !pr.client.some((x) => /prankchest\./.test(x)), pr);
         for (const id of [PCHEST, "minecraft:chest"]) consoleCmd(`clear ${guest.name} ${id}`);

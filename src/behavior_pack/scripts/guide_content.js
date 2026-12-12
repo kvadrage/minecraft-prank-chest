@@ -21,22 +21,32 @@ export const txt = (text) => ({ text });
 export function cat(...parts) {
     return { rawtext: parts.filter((p) => p !== undefined && p !== null && p !== "").map(asRaw) };
 }
-/** Lines joined with newlines. */
+/**
+ * Lines joined with newlines. Each break resets the formatting ("§r\n"): a colour code keeps going across a
+ * newline in a form body (retail 1.26.70.3: the chest check's second line came out green after "§aЭто P-сундук.").
+ */
 export function lines(...parts) {
     const out = [];
     parts.filter(Boolean).forEach((p, i) => {
-        if (i) out.push({ text: "\n" });
+        if (i) out.push({ text: "§r\n" });
         out.push(asRaw(p));
     });
     return { rawtext: out };
 }
+
+// ── Glyphs the game's pixel font has ───────────────────────────────────────────
+// A text element with one character the pixel font lacks is drawn entirely in a thin fallback font (retail
+// 1.26.70.3, tested in chat): "•", "→", "✔", "✓", "▪", "►" switch; "∙", "»", "—", "…", "×", "≤", "«", "■" don't.
+// Unit test: lang values only use characters known to stay in the pixel font.
+export const BULLET = "∙ ";
+export const ARROW = "»";
 
 // ── Icons (vanilla texture paths; not an API — a missing one only loses the picture) ──
 export const ICON = {
     delay: "textures/items/clock_item",
     how: "textures/items/book_writable",
     wbw: "textures/items/diamond",
-    safe: "textures/blocks/shulker_top_purple",
+    safe: "textures/ui/icon_lock",
     tips: "textures/items/paper",
     settings: "textures/ui/settings_glyph_color_2x",
     back: "textures/ui/arrow_left",
@@ -44,7 +54,7 @@ export const ICON = {
     check: "textures/ui/check",
     custom: "textures/items/book_written",
     soundOn: "textures/ui/sound_glyph_color_2x",
-    soundOff: "textures/ui/mute_on",
+    soundOff: "textures/ui/sound_glyph_2x",
     reset: "textures/ui/refresh_light",
 };
 
@@ -137,7 +147,7 @@ export function chainOf(root, table, targetsOf) {
 }
 
 /**
- * One chain as a RawMessage: "§jNetherite Sword§r → §sDiamond Sword§r or §pGolden Sword§r → … → vanishes".
+ * One chain as a RawMessage: "§jNetherite Sword§r » §sDiamond Sword§r or §pGolden Sword§r » … » vanishes".
  * @param {{ steps: string[][], end: string | null }} c
  * @param {(id: string) => any} nameOf item id → RawMessage of its name (main.js: localizationKey)
  */
@@ -148,14 +158,14 @@ export function chainRaw(c, nameOf) {
         return col ? cat(col, nameOf(id), "§r") : nameOf(id);
     };
     c.steps.forEach((ids, i) => {
-        if (i) parts.push(" §7→§r ");
+        if (i) parts.push(` §7${ARROW}§r `);
         ids.forEach((id, j) => {
             if (j) parts.push(" ", tr("prankchest.wbw.or"), " "); // lang values can't start/end with a space
             parts.push(name(id));
         });
     });
     if (c.end) {
-        parts.push(" §7→§r ");
+        parts.push(` §7${ARROW}§r `);
         if (c.end === "vanish") parts.push(cat("§c", tr("prankchest.wbw.vanish"), "§r"));
         else if (c.end === "grass") parts.push(name(GRASS));
         else parts.push(tr(`prankchest.wbw.any_${c.end === "logs" ? "log" : "dirt"}`));
