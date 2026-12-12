@@ -12,6 +12,8 @@ swiftc -O tools/client-emu/vision.swift -o /tmp/prankchest-vision
 
 ## Page specification
 
+To check the verifier offline on macOS, run `tools/client-emu/selftest.sh` from the repository root. It builds Vision in a temporary directory, renders small bilingual SVG fixtures to PNG with macOS `sips`, and exercises both `vision check` and `verify.py`. It tests a passing two-locale manifest, planted text and icon errors, an incomplete scroll sequence, a build mismatch, and missing or unreviewed inputs. The Russian fixture exercises the Cyrillic/Latin P ambiguity in «P-книга». Both matching implementations strip Bedrock colour codes and normalize this spelling before comparing words.
+
 Use one JSON specification per page, language, device profile and GUI scale. Include a frame for each scroll position needed to see the entire page. Frame image paths are relative to the captures directory. Golden paths are relative to a separate directory containing explicitly reviewed PNGs. A PNG must have the same dimensions as its golden.
 
 This copyable example describes an **invented 800 × 420 fixture** with two lines and a red square. Its text, geometry and thresholds serve only to illustrate the format. For the game, use readable localized strings from the add-on and reviewed game images.
@@ -53,3 +55,18 @@ This copyable example describes an **invented 800 × 420 fixture** with two line
 A detected failure takes precedence when some checks are also incomplete. Read the `failures`, `incomplete`, per-region scores and OCR boxes in the JSON. A pass covers only the specified viewports and content. Compare the capture manifest with the planned page inventory for each locale before accepting a full run.
 
 The checker scans full-screen OCR for a literal `prankchest.`, ignoring case and allowing whitespace before the period. The OCR engine may confuse letters, skip a clipped line or misread a small period. It records confidence for inspection. Expected text is matched sequentially within `textArea` after normalizing case, punctuation and whitespace. The checker flags recognized lines whose centers fall inside this area and whose boxes extend outside it by more than one pixel. Missing text and form/icon differences provide additional signals where OCR misses a line altogether. New fonts, dynamic labels, scrolling and partial glyphs still need a human look when calibrating a baseline or investigating a failure.
+
+## First retail capture audit
+
+Use `audit.py` to triage frames before selecting goldens. It reads both locale manifests, including interrupted captures, and requires Pillow and the compiled Vision executable. Write its JSON to the private artifacts directory. On the task Mac Pillow is available under `$private/pylibs`.
+
+```sh
+PYTHONPATH="$private/pylibs" python3 tools/client-emu/audit.py \
+  --vision "$private/vision" --captures "$private/captures" > "$private/first-audit.json"
+```
+
+Each frame records the number of OCR lines and any literal raw-key match. The report compares a recognized title or Read label to the intended localization and counts recognized Cyrillic and Latin letters in the form region. A low similarity or an absent welcome phrase warrants inspection. Minecraft's pixel font can produce confident OCR mistakes. Keep the report private because an incorrectly recognized form can include unrelated on-screen text.
+
+On the calibrated 2400×1080 action form, the audit detects fully visible gray and green button rows and samples the pixels to their left. A nearly uniform icon region is flagged when fewer than 2.5% of samples differ from that row's background by more than 45/255 in any RGB channel. A nonempty region can still contain the wrong icon. Inspect lines near the horizontal bounds and scroll edges in adjoining viewports. The pixel checks skip modals and layouts whose geometry differs. Use the reviewed specifications and goldens for image regression checks.
+
+Exit 1 indicates a raw-key match or possible blank icon. Exit 2 indicates an input error or incomplete capture. Exit 0 means the preliminary checks ran across the required pages without either flag. Goldens and clipping still need separate review.

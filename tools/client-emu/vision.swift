@@ -124,8 +124,13 @@ func difference(_ actual: CGImage, _ golden: CGImage, at box: CGRect) throws -> 
 }
 
 func words(_ text: String) -> String {
-    text.lowercased().precomposedStringWithCanonicalMapping
-        .replacingOccurrences(of: #"[^\p{L}\p{N}\p{M}]+"#, with: " ", options: .regularExpression)
+    // Match capture.py normalize(), including the Latin P in the Russian book title.
+    text.replacingOccurrences(of: #"§."#, with: "", options: .regularExpression)
+        .precomposedStringWithCompatibilityMapping
+        .folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+        .replacingOccurrences(of: "ё", with: "е")
+        .replacingOccurrences(of: #"\bр(?=[-‐‑–]книга)"#, with: "p", options: .regularExpression)
+        .replacingOccurrences(of: #"[^\p{L}\p{N}]+"#, with: " ", options: .regularExpression)
         .trimmingCharacters(in: .whitespaces)
 }
 
