@@ -80,7 +80,7 @@ tests/unit/                     ← node:test unit tests: prank_logic, downgrade
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
                                   versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
-                                  from the released tag of that version (`--force` = local experiment only)
+                                  from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta (`--force` = local experiment only)
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown), summary.txt, changelog,
                                   CHECKLIST-ru.md (form values), screenshots-todo.md, images/ (rendered from src/*.html
                                   with headless Chrome; avatar 400×400, banner titled "MCPEDL" 720×340)
@@ -88,7 +88,7 @@ tools/playtest/                 ← LAN Bedrock server (Docker) to join from a p
 tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
-package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 1.16.0 typings
+package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
 ## Architecture (v0.3–v0.5)
@@ -304,9 +304,13 @@ counts a player's items without removing them.
 - `beforeEvents.explosion.getImpactedBlocks()` works in 1.16.0.
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x.
 - Simulated players only work in a pack that imports `@minecraft/server-gametest` (hence the test build).
-- A half of a double chest keeps reporting **54 slots** while the other half's chunk is unloaded, and right after a
-  server restart (BDS 1.26.66.1, chunk-border tests at x 1023|1024, z 1000): a transient 54→27 that would drop the
-  other half's state does not happen there (review finding B1, 2026-11-29 — not reproducible, no code change).
+- A half of a double chest keeps reporting **54 slots** while the other half's chunk unloads during play (BDS 1.26.66.1
+  and 1.26.70.3, chunk-border tests at x 1023|1024, z 1000). **Right after a world load BDS 1.26.70.3 can report the
+  loaded half as single (27) until the other half's chunk loads** (seen 2 of 4 full runs on 2026-12-12 — load-order
+  dependent; 1.26.66.1 never did, review finding B1). Taking that for "the other half is gone" shifted the state
+  ({sz 54, half 1, slots [0,30]} → {sz 27, half 0, [3]}) and would re-prank protected items once paired again. So
+  `processChest` waits while the container is smaller than recorded and a lateral neighbour's chunk is unloaded
+  (`lateralNeighbourUnloaded`); E2E "chunk border: a half that reads as single…" simulates it deterministically.
 - Minecraft replaces an imported pack only if its version is higher; a changed build with the same version is ignored.
 - Gmail refuses `.mcaddon` attachments ("executables and archives" policy) — share the release link instead; on iOS
   the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
@@ -315,12 +319,14 @@ counts a player's items without removing them.
 - **Script-run commands bypass player rights:** `player.runCommand(...)` (and `dimension.runCommand`) from a script is
   held neither to that player's permission level nor to the cheats setting (BDS 1.26.13.1, 2026-11-30: a Member's
   `runCommand("prankchest:delay 5")` and, with cheats off, `runCommand("time set 1000")` both went through). So
-  commands.js checks `isAdmin` itself for any player source (except NPC dialogue), and whether a REAL player can type
-  `/prankchest:…` with cheats off can only be confirmed with a real client. `tests/e2e/run.sh --nocheats` runs V1+V7
+  commands.js checks `isAdmin` itself for any player source (except NPC dialogue). A REAL player typing `/prankchest:…`
+  with cheats off: the real-client bots on BDS, and the retail Android game in a local world (2026-12-12: the imported
+  0.5.1 `.mcaddon`, a new creative world with cheats off — the host got the P-Book and the operator view, and
+  `/prankchest:delay 30` typed in chat answered "[P-Chest] Delay: 30 s."). `tests/e2e/run.sh --nocheats` runs V1+V7
   on a cheats-off server (shows the commands register and run there). Likewise `op <name>` run by a script does not
   make a simulated player an Operator (its playerPermissionLevel stays Member): the E2E operators get
   `commandPermissionLevel = GameDirectors`, and isAdmin's `playerPermissionLevel === Operator` branch (a real host)
-  is only checked by hand (QUESTIONS V1) — or by the real-client bots (below).
+  is checked by the real-client bots (below) and by the retail game's local-world host (above).
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,

@@ -27,7 +27,7 @@ This add-on **changes and removes items on purpose**:
   - added to a stack that is already there → only the added items are downgraded.
 - Names, lore, compatible enchantments and wear are kept: a *Sharpness V* netherite sword can become a *Sharpness V* diamond sword.
 - Breaking or blowing up a prank chest drops a prank chest (not a normal one). Pistons can push it and it stays a prank chest.
-- **P-Book** (Russian: **P-книга**) — an in-game guide with the vanilla written-book look: how it works, what becomes what (generated from the rules of your game version, in your language), what is never touched, tips. The world's host gets it automatically; operators can give it to anyone with `/prankchest:book <player>`. No recipe, not in the creative inventory.
+- **P-Book** (Russian: **P-книга**) — an in-game guide with the vanilla written-book look: how it works, what becomes what (generated from the rules of your game version; texts in English or Russian, item names in your game's language), what is never touched, tips. The world's host gets it automatically; operators can give it to anyone with `/prankchest:book <player>`. No recipe, not in the creative inventory.
 - **Settings in the game, operators only:** the delay (one-tap presets 10 s · 30 s · 50 s · 2 · 5 · 10 · 20 min, or your own value from 1 s to 24 h) and the downgrade sound (the "item broke" sound, off by default) — from the P-Book or with `/prankchest:` commands, **no cheats needed**. Operators also see a **chest check**: tap a chest with the book to see whether it is a prank chest and when the next change comes. For everyone else the book says nothing about chests.
 
 ## What becomes what
@@ -68,7 +68,7 @@ The **P-Book** is not crafted: the host of the world (the first operator to join
 
 ## Install
 
-Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.100 or newer** (tested on 1.26.13 and 1.26.66; for 1.21.50–1.21.9x use v0.4.0). **No experiments, no cheats.**
+Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.100 or newer** (tested on 1.26.13, 1.26.66 and 1.26.70; for 1.21.50–1.21.9x use [v0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0)). **No experiments, no cheats.**
 
 - **Windows, Android:** open the `.mcaddon` file — Minecraft imports it.
 - **iPhone/iPad:** download the file, open it in the **Files** app (Downloads), tap **Share → Minecraft** (tapping the file alone only shows a preview).
@@ -77,7 +77,7 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.100
 - **Realms:** activate the add-on in a local world, back up your Realm, then *Realm settings → Replace World* with that world.
 - **Dedicated server:** the `.mcaddon` is a zip — extract it, copy `PrankChest_BP` to `behavior_packs/` and `PrankChest_RP` to `resource_packs/`, add them to the world's `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, `[0, 5, 1]`) and `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 5, 1]`), and set `texturepack-required=true`. Operators get the P-Book and the settings.
 
-**Uninstall:** deactivate the behavior pack. Placed prank chests become normal chests; items keep what they turned into; P-Chest items in inventories disappear.
+**Uninstall:** deactivate the behavior pack. Placed prank chests become normal chests; items keep what they turned into; P-Chest items and P-Books in inventories disappear. If you activate it again later, those chests are prank chests again — empty them first.
 
 ## Admin commands
 
@@ -114,9 +114,9 @@ With cheats (also from a server console):
 - Ставьте его только там, где все в курсе шутки (или в копии мира), — не для того, чтобы портить вещи тем, кто на это не соглашался.
 - В мире с аддоном **достижения отключаются навсегда** — пробуйте в новом мире или копии.
 - Поставленный P-сундук не отличить от обычного — пометьте свой.
-- **P-книга**: инструкция в игре (как это работает, что во что превращается, что не трогается, советы). Хозяин мира получает её автоматически, операторы выдают командой `/prankchest:book <игрок>`. Только операторы видят настройки — задержку (10 с … 20 мин или своя, от 1 с до 24 ч) и звук ломания предмета при порче (по умолчанию выключен) — и проверку сундука (тапни книгой по сундуку). Команды `/prankchest:…` работают без читов.
+- **P-книга**: инструкция в игре (как это работает, что во что превращается, что не трогается, советы). Хозяин мира получает её автоматически, операторы выдают командой `/prankchest:book <игрок>`. Только операторы видят настройки — задержку (10 с … 20 мин или своя, от 1 с до 24 ч) и «Звук поломки» (по умолчанию выключен) — и проверку сундука (тапни книгой по сундуку). Команды `/prankchest:…` (только для операторов) работают без читов.
 
-**Установка:** скачайте `.mcaddon` во вкладке Files и откройте файл (на iPhone/iPad — в приложении «Файлы» → «Поделиться» → Minecraft), затем «Настройки мира» → «Наборы параметров» → Prank Chest → «Активировать». Эксперименты и читы не нужны, Bedrock 1.21.100+ (для 1.21.50–1.21.9x — версия 0.4.0). На консолях — через Realm или мир друга.
+**Установка:** скачайте `.mcaddon` во вкладке Files и откройте файл (на iPhone/iPad — в приложении «Файлы» → «Поделиться» → Minecraft), затем «Настройки мира» → «Наборы параметров» → Prank Chest → «Активировать». Эксперименты и читы не нужны, Bedrock 1.21.100+ (для 1.21.50–1.21.9x — [версия 0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0)). На консолях — через Realm или мир друга.
 
 НЕ ЯВЛЯЕТСЯ ОФИЦИАЛЬНЫМ ПРОДУКТОМ MINECRAFT. НЕ ОДОБРЕН MOJANG ИЛИ MICROSOFT И НЕ СВЯЗАН С НИМИ. Связь: kvadrage@gmail.com
 

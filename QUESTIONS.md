@@ -1,4 +1,4 @@
-# QUESTIONS — status for v0.4.0
+# QUESTIONS — status for v0.4.0 (released) and v0.5.1 (beta)
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
@@ -56,8 +56,8 @@ can judge** — so these are what to look at by hand (the beta tester, `docs/v0.
 - V5: how loud the break sound is;
 - that it is fun and nothing feels off.
 
-V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*, so this is the only
-    check of the host's own rights) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
+V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*; the bots and the retail
+    Android game in a local world did — 2026-12-12 — so on your device it is a re-check) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
     normal written-book icon (with a shimmer) in the inventory. If not: type `/prankchest:book`. If that
     command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
@@ -74,7 +74,8 @@ V5. **Sound** — it is off by default: a downgrade makes no sound. (Reset: pres
 V6. **Chest check** — tap a P-сундук with the book: «Это P-сундук», stacks waiting and when; tap a normal chest:
     «Обычный сундук» (the chest doesn't open while you hold the book).
 V7. **Commands without cheats** — `/prankchest:delay 30`, `/prankchest:sound off`, `/prankchest:status` work.
-    (The headless tests can't prove this one: a command a script runs for a player ignores cheats and rights.)
+    (The headless tests can't prove this one: a command a script runs for a player ignores cheats and rights. The bots on
+    BDS and the retail Android game in a local world typed it with cheats off — 2026-12-12.)
 V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no book arrives; `/prankchest:…`
     commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the 4 rule
     chapters (no delay value, no settings, no counters), and tapping a chest with it simply opens the chest.

@@ -6,14 +6,17 @@
 |---|---|
 | `summary.txt` | поле **Summary** |
 | `description.md` | поле **Description** (режим **Markdown**) |
-| `changelog-v0.4.0.md` | поле **Changelog** при загрузке файла |
+| `changelog-v0.5.1.md` | поле **Changelog** при загрузке файла |
 | `images/avatar-400x400.png` | **Avatar / Logo** |
 | `images/gallery-*.png` | вкладка **Images** |
 | `images/mcpedl-banner-720x340.png` | вкладка **Images**, название картинки строго `MCPEDL` |
 | `screenshots-todo.md` | какие скриншоты снять в игре перед загрузкой |
 
-Файл аддона: `PrankChest-v0.4.0.mcaddon` — из релиза
-https://github.com/kvadrage/minecraft-prank-chest/releases/latest (или `dist/` после `npm run build`).
+Файл аддона: `PrankChest-v0.5.1.mcaddon` — из пре-релиза
+https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1-beta (или `dist/` после `npm run build`).
+Ссылка `/releases/latest` пре-релизы пропускает и ведёт на v0.4.0. Для игр 1.21.50–1.21.9x можно отдельным файлом
+выложить `PrankChest-v0.4.0.mcaddon` (релиз https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0) с
+версиями только 1.21.50–1.21.90.
 
 ## 0. До начала (10–15 минут в игре)
 
@@ -49,11 +52,11 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 | Поле | Значение |
 |---|---|
-| File | `PrankChest-v0.4.0.mcaddon` |
-| Display Name | `Prank Chest 0.4.0` |
-| Release Type | **Release** |
-| Supported Versions | все от **1.21.50** до **26.60** (проверено на 26.13 и 1.26.66 ≈ 26.60; на 1.21.50 — запуск и базовые проверки) |
-| Changelog | вставить `changelog-v0.4.0.md` |
+| File | `PrankChest-v0.5.1.mcaddon` |
+| Display Name | `Prank Chest 0.5.1 (beta)` (после бета-теста — `Prank Chest 0.5.1`) |
+| Release Type | **Beta**, пока идёт бета-тест; потом **Release** |
+| Supported Versions | все от **1.21.100** до **26.70** (проверено на 1.26.13, 1.26.66 и 1.26.70 — в том числе в настоящей игре Android 1.26.70.3; на 1.21.100 — запуск и базовые проверки). Ниже 1.21.100 v0.5 не загружается (Script API 2.1.0) |
+| Changelog | вставить `changelog-v0.5.1.md` |
 | Related Projects | ничего |
 | Release Options | публиковать автоматически после модерации |
 

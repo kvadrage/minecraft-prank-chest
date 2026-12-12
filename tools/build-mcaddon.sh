@@ -39,17 +39,19 @@ EOF
 VERSION=$(python3 -c 'import json;print(".".join(map(str,json.load(open("src/behavior_pack/manifest.json"))["header"]["version"])))')
 OUT="dist/PrankChest-v$VERSION.mcaddon"
 
-if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-  if ! git diff --quiet "v$VERSION" -- src/ || [[ -n "$(git ls-files --others --exclude-standard -- src/)" ]]; then
+# A version is handed out once any tag names it — the release v0.5.1 or a pre-release like v0.5.1-beta. Devices keep
+# a pack of the same version (imported or sent by a server), so changed sources need a new version.
+for TAG in $(git tag -l "v$VERSION" "v$VERSION-*"); do
+  if ! git diff --quiet "$TAG" -- src/ || [[ -n "$(git ls-files --others --exclude-standard -- src/)" ]]; then
     if [[ $FORCE != 1 ]]; then
-      echo "error: src/ differs from the released tag v$VERSION, but the version is still $VERSION." >&2
+      echo "error: src/ differs from tag $TAG, but the version is still $VERSION." >&2
       echo "       Bump the version (manifests, main.js VERSION, package.json) — devices ignore a" >&2
       echo "       re-import of the same version. Use --force only for a local experiment." >&2
       exit 1
     fi
-    echo "warning: --force: building $VERSION from sources that differ from tag v$VERSION" >&2
+    echo "warning: --force: building $VERSION from sources that differ from tag $TAG" >&2
   fi
-fi
+done
 
 mkdir -p dist
 rm -f "$OUT"

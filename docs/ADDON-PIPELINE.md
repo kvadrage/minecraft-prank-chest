@@ -530,7 +530,8 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 
 - `tools/build-mcaddon.sh`: zips `PrankChest_BP` + `PrankChest_RP` into `dist/<Name>-v<ver>.mcaddon`, removes
   `.DS_Store`, `chmod u=rwX,go=rX` (BDS on Linux runs as another user), checks version consistency and refuses a
-  same-version rebuild of changed sources (`--force` for local experiments only).
+  same-version rebuild of changed sources once any tag names that version — `vX.Y.Z` or a pre-release `vX.Y.Z-beta`
+  (`--force` for local experiments only).
 - Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
   still unverified).
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
@@ -547,6 +548,9 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 - `.gitignore`: `node_modules/`, `dist/`, `*.mcaddon`, logs; the E2E data dirs and `.build/` stay out of git.
 
 ## 20. Gotchas (the long list)
+- **A double chest's half can read as single right after a world load** (BDS 1.26.70.3) until the other half's
+  chunk loads — during play it keeps reporting 54. Never act on 54 → 27 while a lateral neighbour is in an
+  unloaded chunk (`dimension.getBlock` → undefined); wait until it is loaded.
 
 - Same-version re-import is ignored by the game → always bump.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.

@@ -103,9 +103,10 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-Download `PrankChest-v<version>.mcaddon` from the
-[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
-(or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`). v0.5 requires Bedrock
+**v0.5.1 is in beta:** download `PrankChest-v0.5.1.mcaddon` from the
+[v0.5.1-beta pre-release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1-beta). The
+[latest stable release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) is v0.4.0 (no P-Book).
+Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`. v0.5 requires Bedrock
 **1.21.100** or newer (v0.4.0: 1.21.50+). No experiments, no cheats.
 
 - **Windows, Android, ChromeOS:** open the `.mcaddon` file — Minecraft imports it.
@@ -220,7 +221,7 @@ Contact: kvadrage@gmail.com — bugs and ideas welcome in
 Prank Chest → «Активировать»; на консолях — через Realm или мир друга. v0.5 нужна игра 1.21.100 или новее.
 **P-книга (v0.5):** хозяин мира (первый вошедший оператор) получает её автоматически, операторы выдают
 командой `/prankchest:book [игрок]`. В книге — «Как это работает», «Что во что превращается», «Что не
-трогается», «Советы»; операторы ещё видят настройки (задержка: 10 с … 20 мин или своя; звук ломания предмета при порче — по умолчанию выключен),
+трогается», «Советы»; операторы ещё видят настройки (задержка: 10 с … 20 мин или своя; «Звук поломки» — по умолчанию выключен),
 счётчики и проверку сундука (тапни книгой по сундуку). Команды `/prankchest:…` работают без читов,
 только у операторов. Не является официальным продуктом
 Minecraft и не связан с Mojang или Microsoft. Связь: kvadrage@gmail.com
