@@ -75,7 +75,7 @@ Download the `.mcaddon` file from the **Files** tab. Requires Bedrock **1.21.100
 - Then *World settings → Behavior packs → Prank Chest → Activate* (the resource pack comes with it). If the import says *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch:** the simplest way is to join a world hosted on a PC/phone/tablet that has the add-on, or a Realm — the packs download automatically.
 - **Realms:** activate the add-on in a local world, back up your Realm, then *Realm settings → Replace World* with that world.
-- **Dedicated server:** the `.mcaddon` is a zip — extract it, copy `PrankChest_BP` to `behavior_packs/` and `PrankChest_RP` to `resource_packs/`, add them to the world's `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, `[0, 5, 0]`) and `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 5, 0]`), and set `texturepack-required=true`. Operators get the P-Book and the settings.
+- **Dedicated server:** the `.mcaddon` is a zip — extract it, copy `PrankChest_BP` to `behavior_packs/` and `PrankChest_RP` to `resource_packs/`, add them to the world's `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, `[0, 5, 1]`) and `world_resource_packs.json` (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, `[0, 5, 1]`), and set `texturepack-required=true`. Operators get the P-Book and the settings.
 
 **Uninstall:** deactivate the behavior pack. Placed prank chests become normal chests; items keep what they turned into; P-Chest items in inventories disappear.
 

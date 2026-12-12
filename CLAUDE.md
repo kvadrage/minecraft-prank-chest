@@ -15,10 +15,11 @@ MOJANG OR MICROSOFT." and the public contact kvadrage@gmail.com (given by the us
 (user kept the recommendation). Planned channels: CurseForge (→ MCPEDL); Marketplace is partners-only.
 Notes: `docs/v0.4.0-RN.md` (v0.4), `docs/v0.3.0-RN.md` (v0.3.0–v0.3.3).
 New work: a feature branch off `main`; commits with `git commit -s` (the user wants Signed-off-by on everything pushed).
-**In progress: v0.5.0** on branch `feat/v0.5-book-settings` (design `docs/v0.5-DESIGN.md`, all 4 owner decisions taken
+**In progress: v0.5.1** on branch `feat/v0.5-book-settings` (design `docs/v0.5-DESIGN.md`, all 4 owner decisions taken
 2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules pages for anyone holding it, delay/settings/counters/
-chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.0-RN.md`. Not merged
-until the in-game pass on a real client (iPad, Windows).
+chest check for operators only; vanilla written-book icon; delay presets + custom). Notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
+2026-12-12 (devices that saw 0.5.0 keep it otherwise). Beta: GitHub pre-release v0.5.1-beta (owner's OK first), then
+the beta tester's pass (`docs/v0.5-BETA-TEST-ru.md`); not merged until then.
 
 ## Other agents (Codex …)
 `AGENTS.md` (read by Codex automatically) + `docs/agents/PROTOCOL.md`: tasks are folders under `docs/agents/tasks/`
@@ -56,7 +57,7 @@ the pipeline changes.
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.5.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
+  manifest.json                 ← v0.5.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
   pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way)
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
                                   that reads as the English name — see Verified facts: BDS prints it as is in /give feedback)
@@ -72,7 +73,7 @@ src/behavior_pack/
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
 src/resource_pack/
-  manifest.json                 ← v0.5.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.5.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/{en_US,en_GB,ru_RU}.lang ← item names (keys `P-Chest` → P-Chest / P-сундук, `P-Book` → P-Book / P-книга) + all P-Book/settings texts
                                   (en_GB = copy of en_US; no value may start/end with a space; same keys and %s everywhere)
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content + lang files (npm test)

@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.5.0
+// Prank Chest — main.js  v0.5.1
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -24,7 +24,7 @@ import { tr } from "./guide_content.js";
 import { createBook } from "./book.js";
 import { registerCommands } from "./commands.js";
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.5.1";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {

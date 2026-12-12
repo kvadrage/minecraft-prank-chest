@@ -35,9 +35,9 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 ## Still needs a real game client (a headless server can't show these)
 
-### v0.5.0 (before it is released — ≈ 20–30 min on the iPad, then Windows as a *Member*)
+### v0.5.1 (before it is released — ≈ 20–30 min on the iPad, then Windows as a *Member*)
 
-Import `PrankChest-v0.5.0.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
+Import `PrankChest-v0.5.1.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
 
 **Already covered by the scripted player** (E2E tests "player V1"…"player V9": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'

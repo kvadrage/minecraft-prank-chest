@@ -123,7 +123,7 @@ Download `PrankChest-v<version>.mcaddon` from the
 - **Dedicated server (BDS):** copy `PrankChest_BP` to `development_behavior_packs/` (or
   `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
-  `manifest.json`, e.g. `[0, 5, 0]`) and `world_resource_packs.json`
+  `manifest.json`, e.g. `[0, 5, 1]`) and `world_resource_packs.json`
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
@@ -191,7 +191,7 @@ store/curseforge/         store page texts, images and the upload checklist
 
 `npm install` once for the type definitions, then `npm run typecheck`.
 Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
-[docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md); release notes: [docs/v0.5.0-RN.md](docs/v0.5.0-RN.md),
+[docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md); release notes: [docs/v0.5.1-RN.md](docs/v0.5.1-RN.md),
 [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 
 ## License, disclaimer, contact
