@@ -10,6 +10,7 @@ blocked_on: none
 ---
 
 ## Log (newest first)
+- 2026-12-12 — Claude: removed `claude-md.patch` — all 24 lines it added are in CLAUDE.md since commit a7871f1 (checked by the coordinator session).
 - 2026-12-12 — Claude: final review (English walk re-run 32/32, self-test, audit replay, independent screenshot review); accepted, merged into feat/v0.5-book-settings with ADDON-PIPELINE §15. Done.
 - 2026-12-12 09:16 UTC — Ready for review. [Findings](FINDINGS.md) and [evidence](artifacts/README.md) cover 64 operator PNGs and five Russian Member screenshots. Both automated captures exited 0. Replaying the preliminary audit on the handoff PNGs returned 1 for the raw item key in three Russian HUD frames, reproducing the local JSON byte for byte. The golden comparison returned 2 pending approved references. Unit tests (98), typecheck and the expanded 54-viewport self-test passed.
 - 2026-12-12 09:10–09:13 UTC — Russian tour completed with 32 frames. Checked the Member view with deop in the disposable world, restored op, quit and released TCP+UDP 19155. The two opaque inventory icons were pixel-identical. Restored English (US), disabled Minecraft auto-update on this AVD per Q2, verified the unchecked setting and returned to the title screen.
