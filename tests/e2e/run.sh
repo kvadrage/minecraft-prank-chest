@@ -5,7 +5,7 @@
 #   BDS_VERSION=1.26.66.1 tests/e2e/run.sh
 #   tests/e2e/run.sh --keep          # leave the server running afterwards
 #   BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # oldest supported game (Script API 2.1.0): load + script-only checks
-#   tests/e2e/run.sh --nocheats      # cheats OFF: the players' /prankchest: commands (V1, V7) must still work
+#   tests/e2e/run.sh --nocheats      # cheats OFF: the tests tagged { nocheats: true } (the players' /prankchest: commands)
 #   tests/e2e/run.sh --bots          # cheats OFF, REAL clients (bedrock-protocol bots, tests/e2e/bot): V1–V9
 #
 # Requires Docker. First run downloads the itzg/minecraft-bedrock-server image and the
@@ -26,6 +26,14 @@ for a in "$@"; do
   [[ "$a" == "--nocheats" ]] && NOCHEATS=1
 done
 if [[ $NOCHEATS == 1 ]]; then export ALLOW_CHEATS=false; else export ALLOW_CHEATS=true; fi
+if [[ $BOTS == 1 && -z "${BOT_PROTOCOL:-}" ]]; then
+  # protocol of the bots' client (bedrock-protocol 3.61.0 knows up to 1.26.60): BDS 1.26.13.x = 1.26.10 (944), 1.26.66.x = 1.26.60
+  case "$BDS_VERSION" in
+    1.26.6*) export BOT_PROTOCOL=1.26.60;;
+    1.26.1*) export BOT_PROTOCOL=1.26.10;;
+    *) echo "run.sh --bots: no bot protocol known for BDS $BDS_VERSION (verified: 1.26.13.x, 1.26.66.x); set BOT_PROTOCOL=<x.y.z> to try one" >&2; exit 2;;
+  esac
+fi
 C=prankchest-bds
 DATA=".data-$BDS_VERSION"
 WORLD="$DATA/worlds/prank-e2e"
@@ -101,13 +109,12 @@ if [[ $SMOKE == 1 ]]; then
 elif [[ $BOTS == 1 ]]; then
   echo "== real-client bots (cheats off)"
   bot/setup.sh >/dev/null
-  # protocol of the bots' client: BDS 1.26.13.x = 1.26.10 (944), 1.26.66.x = 1.26.60
-  case "$BDS_VERSION" in 1.26.6*) export BOT_PROTOCOL=1.26.60;; 1.26.1*) export BOT_PROTOCOL=1.26.10;; esac
+  # BOT_PROTOCOL: chosen (or refused) at the top of this script
   node bot/run_bots.mjs >> "$LOG_OUT" 2>&1 || true
   grep -E 'PRANK_E2E \{"done"' "$LOG_OUT" | tail -1 || true
 elif [[ $NOCHEATS == 1 ]]; then
   echo "== cheats off: the players' commands"
-  run_event "prankchest_test:run #nocheats player V1,player V7" 'PRANK_E2E \{"done"' 600
+  run_event "prankchest_test:run #nocheats" 'PRANK_E2E \{"done"' 600
 else
 echo "== running suite"
 run_event prankchest_test:run 'PRANK_E2E \{"done"' 1500

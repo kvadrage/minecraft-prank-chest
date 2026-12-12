@@ -13,6 +13,9 @@ export BDS_VERSION="${BDS_VERSION:-1.26.66.1}"
 C=prankchest-play
 DATA=".data-$BDS_VERSION"
 if [[ "${1:-}" == "stop" ]]; then docker compose down; exit 0; fi
+# 19132 is Bedrock's default port; other add-on projects' LAN servers on this Mac use it too — only one can run.
+other=$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E ':19132->' | grep -v "^$C " | cut -d' ' -f1 || true)
+[[ -z "$other" ]] || { echo "Port 19132 is taken by container '$other' (another project's playtest?): stop it there first (tools/playtest/start.sh stop)." >&2; exit 1; }
 
 # wait_log <regex> <timeout-s> <since>: since = a docker timestamp (the container may be recreated, so line numbers don't work)
 wait_log() { for ((i = 0; i < $2; i += 2)); do docker logs --since "$3" "$C" 2>&1 | grep -qE "$1" && return 0; sleep 2; done; return 1; }

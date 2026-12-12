@@ -29,14 +29,20 @@ New work: a feature branch off `main`; commits with `git commit -s` (the user wa
 `AGENTS.md` (read by Codex automatically) + `docs/agents/PROTOCOL.md`: tasks are folders under `docs/agents/tasks/`
 (BRIEF / STATUS / FINDINGS / QUESTIONS / artifacts), executors work on their own branch (`codex/<slug>`), shared
 Docker containers and ports have owners, `tests/e2e/.lock` guards `run.sh`, accounts/purchases are the owner's.
+Other add-on repos on this Mac (the next one is scaffolded from the skill) share the emulator and port 19132: an emulator
+session holds the machine-wide lock `/tmp/bedrock-locks/emulator-5570`; their containers are `<ns>-bds` / `<ns>-play` under
+their own compose project names (`<ns>-e2e`, `<ns>-playtest`) — ours are still the legacy `e2e` / `playtest`.
 Done (2026-12-12): `2026-11-30-client-emulation` — the retail game in the Android emulator under automation
 (Codex built it, Claude re-ran and merged it): `tools/client-emu/`, ADDON-PIPELINE §15, FINDINGS + screenshots there.
 
 ## Reusable playbook
 `docs/ADDON-PIPELINE.md` — the whole development and test pipeline of this add-on (pack conventions, Script API
 facts, architecture and UI patterns, unit/E2E/simulated players/scripted player/real-client bots/LAN playtest/beta
-tester, multi-agent reviews, release, gotchas, checklists) written for reuse in other add-ons. Keep it updated when
-the pipeline changes.
+tester, multi-agent reviews, release, gotchas, checklists) written for reuse in other add-ons. Since 2026-12-12 the
+canonical copy is the skill `bedrock-addon-pipeline` (`~/.claude/skills/bedrock-addon-pipeline/references/pipeline.md`):
+lessons from any add-on repo go there, this file mirrors it. The skill's `scripts/sync_from_prank_chest.sh` copies our
+tooling into its templates and examples and takes this playbook only when it is newer than the skill's copy. The skill
+also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflows (`~/.claude/workflows/addon-*.js`).
 
 ## Git workflow
 - **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
@@ -84,11 +90,13 @@ tests/unit/                     ← node:test unit tests: prank_logic, downgrade
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
                                   versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
-                                  from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta (`--force` = local experiment only)
+                                  from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
+                                  without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only)
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown), summary.txt, changelog,
                                   CHECKLIST-ru.md (form values), screenshots-todo.md, images/ (rendered from src/*.html
                                   with headless Chrome; avatar 400×400, banner titled "MCPEDL" 720×340)
-tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh
+tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
+                                  another container holds port 19132 — e.g. another add-on's play server)
 tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
@@ -326,15 +334,17 @@ counts a player's items without removing them.
   commands.js checks `isAdmin` itself for any player source (except NPC dialogue). A REAL player typing `/prankchest:…`
   with cheats off: the real-client bots on BDS, and the retail Android game in a local world (2026-12-12: the imported
   0.5.1 `.mcaddon`, a new creative world with cheats off — the host got the P-Book and the operator view, and
-  `/prankchest:delay 30` typed in chat answered "[P-Chest] Delay: 30 s."). `tests/e2e/run.sh --nocheats` runs V1+V7
-  on a cheats-off server (shows the commands register and run there). Likewise `op <name>` run by a script does not
+  `/prankchest:delay 30` typed in chat answered "[P-Chest] Delay: 30 s."). `tests/e2e/run.sh --nocheats` runs the tests
+  tagged `{ nocheats: true }` (V1, V7) on a cheats-off server (shows the commands register and run there); a selection
+  that matches no test fails. Likewise `op <name>` run by a script does not
   make a simulated player an Operator (its playerPermissionLevel stays Member): the E2E operators get
   `commandPermissionLevel = GameDirectors`, and isAdmin's `playerPermissionLevel === Operator` branch (a real host)
   is checked by the real-client bots (below) and by the retail game's local-world host (above).
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). 67/67 on BDS 1.26.13.1 and 1.26.66.1
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). 67/67 on BDS 1.26.13.1 and 1.26.66.1;
+  `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Retail client in the Android emulator** (2026-12-12, `tools/client-emu/`, ADDON-PIPELINE §15): Minecraft

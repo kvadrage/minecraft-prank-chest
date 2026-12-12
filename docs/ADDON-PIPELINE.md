@@ -1,8 +1,9 @@
 # Bedrock add-on development & test pipeline (reusable playbook)
 
-Distilled from building **Prank Chest** (v0.1 → v0.5, 2026-11). Everything here was learned the hard way and
+Distilled from building **Prank Chest** (v0.1 → v0.5.1, 2026-11/12). Everything here was learned the hard way and
 verified on real Bedrock Dedicated Server (BDS) builds; the referenced files in this repo are meant to be copied
 into the next add-on and adapted. Written for both people and AI coding agents.
+The same text is the `bedrock-addon-pipeline` skill's `references/pipeline.md` (§19: which copy is canonical).
 
 Contents
 1. Principles
@@ -40,6 +41,14 @@ Contents
 - **Automate everything a machine can check; leave humans only what needs eyes and ears** (looks, sounds, feel).
 - **Design doc before a feature** when the owner has decisions to make (`docs/vX.Y-DESIGN.md`): options, a
   recommendation, the arguments against, and explicit owner decisions recorded in the doc.
+- **Stage 0: spike what the design relies on.** A feature that rests on unverified engine or client behaviour first
+  gets a throwaway pack and a short spike on BDS — anything visual or touch also the rendering client (§15) or 20
+  minutes on the owner's device. Give every risk a named fallback (Prank Chest v0.5: is a local world's host an
+  Operator without cheats? Fallback: a `/prankchest:claim` command). The design is final only after that.
+- **A visual add-on gets looked at early and often:** the rendering-client walk (§15) at every milestone, not only
+  before a release. In Prank Chest it came last and still found seven defects no headless layer could see.
+- **Diagnose before changing code:** when someone reports a failure, run the add-on's diagnostic commands (§6) on the
+  server first. Prank Chest's one "it doesn't work" report was the tester holding the vanilla trapped chest.
 - **The owner decides product rules**; record each decision with its date in CLAUDE.md / the design doc.
 - **Keep CLAUDE.md in sync with every code change** (architecture, file map, verified facts, test commands).
 
@@ -65,9 +74,11 @@ Pack conventions that worked:
   already-released version (`tools/build-mcaddon.sh`).
 - Every place that carries the version must agree: BP header + modules, RP header + modules, BP→RP dependency,
   `main.js` `VERSION`, `package.json`. The build script checks it.
-- **A names-only RP** is fine and useful: lang files for item names and all UI texts, no textures. If your item
-  must look exactly like a vanilla item, give it **no `minecraft:icon`** (it inherits the vanilla look via
-  `block_placer`) — never override vanilla textures in the RP (v0.2 did and repainted every chest in the world).
+- **A names-only RP** is fine and useful when the add-on reuses vanilla looks (Prank Chest: lang files for item
+  names and all UI texts, no textures). If your item must look exactly like a vanilla item, give it **no
+  `minecraft:icon`** (it inherits the vanilla look via `block_placer`). **Never put a file at a vanilla texture path**
+  (v0.2 did and repainted every chest in every world); your own textures go under your namespace
+  (`textures/blocks/<ns>/…`).
 - A BP item can show a **vanilla atlas icon** without any RP texture: `"minecraft:icon": {"textures": {"default":
   "book_written"}}` (keys from vanilla `item_texture.json`).
 - `menu_category: {"category": "none"}` hides an item from the creative inventory. Caveat: on item
@@ -77,11 +88,38 @@ Pack conventions that worked:
 - `pack_icon.png` the same in BP and RP; no watermark.
 - `metadata` in the BP manifest (authors, license, url) — store pages look for it.
 
+**Custom blocks, textures, geometry, entities: unverified territory.** Prank Chest never shipped any; v0.1 tried a
+custom entity plus a block, written blind, and its v0.1.1 fixes were never confirmed in game. So:
+- Spike them first in a throwaway pack (stage 0, §1). BP JSON errors show in the content log and the E2E report fails
+  on load errors (v0.1's block `format_version` 1.21.40 was rejected: "Unexpected version for the loaded data").
+  Resource-pack visuals (textures, geometry, UV, icons — v0.1's entity rendered semi-transparent, its block icon showed
+  oak planks) only show on a client: walk them on the rendering client (§15).
+- Don't emulate a vanilla block with an entity (v0.1: 6+ critical bugs — container UI, animations, sounds,
+  explosions), and don't cancel a vanilla action to re-implement it (v0.2: placement, opening, facing and drops all
+  broke). Prefer engine-native behaviour (`block_placer`, the vanilla break) with a thin script layer. Trade-off: a
+  vanilla block keeps its vanilla UI title (scripts can't rename block entities: the window still says "Chest").
+- Names: `minecraft:display_name` with a key that reads as the English name (§5); v0.2's `item.<ns>:<id>.name` key
+  showed raw. Verify a custom block's name on BDS and on the client.
+- To withdraw a broken RP from devices, ship a fixed pack under the same uuid with a higher version.
+
+**Recipes and the creative inventory**
+- Check a recipe pattern against the vanilla recipes: v0.1's "8 planks + redstone in the centre" was the note block's.
+- Use item tags (`{"tag": "minecraft:planks"}`), `"tags": ["crafting_table"]` and an `unlock` list (Prank Chest:
+  format 1.20.10) so the recipe shows in the recipe book. The crafting UI itself stays a manual check.
+- `menu_category: {"category": "items", "group": "itemGroup.name.chest"}` puts the item next to that vanilla group;
+  the creative search finds it by its translated name.
+
 ## 3. Script API: choosing a version, 1.x → 2.x, verified API facts
 
 **Choose the highest stable `@minecraft/server` that the oldest target game supports.** Mapping we verified
 (Nov 2026): Windows 1.26.13 → stable ≤ 2.6.0 / server-ui ≤ 2.0.0; iPad 1.26.66 → 2.11.0 / 2.3.0; `2.1.0` needs
 game 1.21.100. Check `npm view @minecraft/server versions` and the typings' doc comments.
+Re-check the devices' versions before each feature — they auto-update (the Windows Store package 1.26.1301.0 = game
+1.26.13; the title screen shows "v26.70" for 1.26.70.x). **What the ceiling rules out** (server ≤ 2.6.0, server-ui
+2.0.0): DDUI (data-driven UI) forms, images inside forms other than button icons, pack settings
+(`world.getPackSettings`: API 2.8.0 / game 1.26.30+). Researched 2026-11-29, not verified in game: JSON-UI reskins of
+`server_form.json` break with game updates and clash with other add-ons; font glyph images clash between packs; a
+vanilla written book is text-only (256 characters a page, readable by anyone); "How to Play" pages are visible to all.
 
 Install the exact typings as devDependencies (`--save-exact`) and typecheck plain JS with `tsc` (`checkJs`,
 `noEmit`, `tsconfig.json` lists the scripts). `tsc` catches renamed/removed APIs, but NOT code reached through
@@ -103,10 +141,12 @@ Install the exact typings as devDependencies (`--save-exact`) and typecheck plai
   `player.commandPermissionLevel` (writable), custom slash commands (`CustomCommandRegistry`, §6),
   `ItemStack.localizationKey` (the game's own lang key for an item name), server-ui 2.0 header/label/divider.
 
-Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
+Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - Block inventory: `block.getComponent("minecraft:inventory").container` (chest 27 / double 54 slots).
 - Both halves of a double chest expose the same 54-slot container; the half placed first owns slots 0–26.
-- A half keeps reporting 54 slots while the other half's chunk is unloaded and right after a restart.
+- A half keeps reporting 54 slots while the other half's chunk unloads during play (1.26.66.1, 1.26.70.3). But
+  right after a world load BDS 1.26.70.3 can report the loaded half as a single 27-slot chest until the other half's
+  chunk loads (2 of 4 runs, load-order dependent; never seen on 1.26.66.1) → the general rule in §20.
 - `system.currentTick` persists across server restarts.
 - The engine pairs a new chest synchronously (54 slots already in `playerPlaceBlock`).
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x; a pushed block is `minecraft:moving_block` meanwhile.
@@ -132,6 +172,31 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
   player watches; skip work when a cheap signature is unchanged.
 - **Version the persisted state** (`{"v":3,…}`), keep readers for old versions, migrate once, and protect what was
   stored before an update (a scheme signature: when it changes, untracked items are marked as safe once).
+- **Blocks the add-on tracks** (P-chests; cameras and monitors next):
+  - one world dynamic property per object, id `<ns>:<kind>|<dimension.id>|x|y|z` (`dimension.id` =
+    `minecraft:overworld`), value = versioned JSON — not one big JSON (v0.2's single property capped out at ~160);
+  - catch every removal path: player break (`beforeEvents.playerBreakBlock` for survival/adventure + the after-event),
+    explosions (`beforeEvents.explosion` `getImpactedBlocks()` + `afterEvents.blockExplode`), pistons
+    (`afterEvents.pistonActivate`: re-key at once, push vector from `facing_direction`, negated on retract; skip the
+    cell while it is `minecraft:moving_block` or the piston arm — on 1.26.66 the arm replaced the block before the
+    after-event), everything else (`/setblock`, `/fill`) by the poll;
+  - unregister only if the block is still gone ≥ 3 ticks later; an unloaded chunk means skip, never "gone"; `/clone`
+    and structures copy the block without its registration;
+  - an item that places a vanilla block (`block_placer`) drops the vanilla item when broken: don't cancel the break,
+    swap the drop in `afterEvents.entitySpawn` (the nearest such item entity within 1.5 blocks for a break, 2.5 for an
+    explosion, only once the block is really gone, a fallback scan 2 ticks later, nothing when `doTileDrops` is off).
+- **Items that open a UI** (the P-Book; a portable viewer next):
+  - use in the air and the touch interact button fire `world.afterEvents.itemUse`; tapping a block with the item fires
+    `beforeEvents.playerInteractWithBlock` instead (never `itemUse`) → handle both, and cancel the block interaction or
+    the block's own UI opens / something gets placed;
+  - a tap is a new press only if `isFirstEvent` or ≥ 10 ticks since that player's last tap (held taps repeat; simulated
+    players always send `isFirstEvent: false`);
+  - decide per block and per right level whether the item takes over (Prank Chest: an operator tapping a chest gets the
+    chest check; anyone else's tap opens the chest and the book reveals nothing), and tell testers to put the item away
+    before normal interactions;
+  - delivery: on `afterEvents.playerSpawn` with `initialSpawn`, 40 ticks later; `keepOnDeath`; a full inventory →
+    pending in memory, retried every 40 ticks; the "given" world flag only once it is really in the inventory;
+  - ask what an ambiguous wish means: «не выпадает» meant "always delivered", not `lockMode`.
 - Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
 
 ## 5. UI: lang keys, RawMessage, server-ui forms
@@ -142,6 +207,12 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
 - Lang rules (all unit-tested): every key in every language; same number of `%s`; **no value starts or ends with a
   space** (Bedrock may trim — put spaces in `{text}` parts instead); en_GB = copy of en_US; check project naming
   rules (e.g. Russian «P-сундук», never «сундук-ловушка» — that is the vanilla Trapped Chest).
+- **Check every planned name against the game before naming:** grep the name and each of its words in the vanilla
+  lang of the BDS cache (`tests/e2e/.data-<v>/resource_packs/vanilla/texts/{en_US,ru_RU}.lang`) and unit-test that no
+  add-on value equals a vanilla one. For security cameras 1.26.70.3 already has Camera «Камера» (`item.camera.name`,
+  `tile.camera.name`), Tripod Camera «Камера со штативом», Observer «Наблюдатель» (also the spectator game mode),
+  Spectator Mode «Режим наблюдателя», Spyglass «Подзорная труба». Give items a distinctive prefix (P-Chest /
+  «P-сундук»); the owner picks the names; tester instructions say exactly which item to take.
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
   Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
@@ -149,6 +220,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
   screenshots. Measured on retail 1.26.70.3 against the form panel over the sky (#2A323A): `§j` 3.0:1, `§t` 3.5,
   `§n` 3.75, `§q` 3.8, `§c` 4.1, `§7` 5.6, `§i` 6.1, gold 7.8, diamond 9.2, `§a` 9.9 (renders #54FF54). The panel is
   translucent (#171C11 over grass, lighter over snow), so these are best cases.
+  A material code is not automatically a good colour: `§q` (emerald) renders #13A045, which read as the grass behind
+  the panel, so Prank Chest uses `§a` for emerald. Use only codes measured on a real client that reach ≥ 3:1 on
+  #2A323A (a unit test fails on an unmeasured code); over snow the panel is lighter (netherite `§j` ≈ 2.7:1). Keep a
+  form page to about six short lines for tablets.
 - **Colour codes carry across "\n" inside one form body**: «§aThis is a P-chest.\nNothing is waiting.» renders both
   lines green. Join lines with "§r\n" (Prank Chest's `lines()`).
 - **Never put colour codes in button labels.** Buttons are light grey (#C6C6C6, text #4C4C4C = 5:1) and turn green
@@ -179,10 +254,14 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1):
   - `show()` resolves `canceled` with `cancelationReason: "UserBusy"` while the chat or another screen is open
     (always right after a slash command on touch devices): retry every 5 ticks for up to ~60 s and send one chat
     hint "close the chat".
-  - `MessageFormData`: `button1` → selection 0, `button2` → selection 1.
+  - `MessageFormData`: `button1` → selection 0, `button2` → selection 1. Its body is drawn in the game's smooth
+    (non-pixel) font whatever the text — expected, not a bug.
   - Re-check rights before every write, not only when a page opens.
   - Button icons are vanilla texture paths (not an API): verify each path against `Mojang/bedrock-samples`
-    (`textures/ui/mute` does NOT exist → `mute_on`; `textures/items/barrier` doesn't either → `blocks/barrier`).
+    (`textures/ui/mute` does NOT exist; `textures/ui/mute_on` does, but it is the crossed-out chat bubble of "mute
+    chat" — "sound off" is `textures/ui/sound_glyph_2x`, a white speaker; "protected" `textures/ui/icon_lock`;
+    `textures/items/barrier` doesn't exist → `blocks/barrier`). A path that exists can still show the wrong thing or
+    read badly at button size: judge icons on the rendering client (§15).
   - Page-turn sound for the reader only: `player.playSound("item.book.page_turn")`.
 - Make the form classes **swappable** for tests: `useFormClasses(fakes)` in the form module (§12).
 
@@ -215,6 +294,11 @@ system.beforeEvents.startup.subscribe((ev) => {
   client: `/time set` → `commands.generic.disabled`, our command works). Note: in add-on worlds achievements are
   off anyway (any non-Marketplace add-on).
 - Keep `/scriptevent ns:*` admin commands too — the server console and tests use them (they need cheats in a world).
+- **Ship diagnostics from day one:** `ns:status` (counters: objects, timers, actions since load, items given),
+  `ns:scan [radius]` (nearby objects, the add-on's marked; from the console around every player), `ns:debug on|off`
+  (log every event on the fragile path: tick, cells, held item, marker). On the LAN server
+  `BDS_CONTAINER=<ns>-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0` counts a player's items without
+  removing them. Run them first when someone reports a failure (§1).
 
 ## 7. Settings and persistence
 
@@ -252,7 +336,11 @@ minimum version → `--nocheats` → `--bots` → rendering client walk (§15, b
   "A or B → C" must mean both A and B become C).
 - Lang files: all keys used in code (string literals + dynamic prefixes) exist in every language; same key sets;
   same `%s` counts; no edge spaces; project naming rules.
-- RP stays names-only (no textures, no `item_texture.json`, the look-alike item has no icon).
+- RP assets: no file at a vanilla texture path unless intended. Prank Chest's RP stays names-only (no textures, no
+  `item_texture.json`, the look-alike item has no icon). With your own textures and models (the scaffold's
+  `tests/unit/assets.test.mjs`): every atlas entry resolves to a file under your namespace folder, every item icon /
+  block `material_instances` key is in your atlas or the vanilla one, every geometry id exists, pack icons equal.
+- No add-on display value equals a vanilla lang value (name collisions, §5).
 - Item JSON: identifier, icon key, stack size, glint, interact button key resolves in the vanilla lang shipped with
   BDS (`resource_packs/vanilla/texts/*.lang`); every `display_name` is a lang key that reads as its English name.
 - Lang values use only glyphs the game's pixel font has (§5); colours used in generated pages reach a minimum contrast
@@ -265,6 +353,9 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 
 - Image `itzg/minecraft-bedrock-server`, **`platform: linux/amd64`** on Apple Silicon (the arm64/box64 variant
   crashes). `VERSION=<exact BDS build>`; one data dir per version (`.data-<version>/`).
+- **Give every compose file a project name** (top-level `name: <ns>-e2e`, `name: <ns>-playtest`; the scaffold does):
+  compose names a project after its folder, `e2e` / `playtest` in every repo, so `compose up` in one add-on would
+  recreate — remove — another add-on's container. Prank Chest's are still the legacy `e2e` / `playtest`.
 - **Test build of the pack** (`build_test_pack.py`): the real BP + the test scripts + a dependency on
   `@minecraft/server-gametest` `1.0.0-beta` (simulated players only exist as real `Player` objects in a pack that
   binds gametest; world dynamic properties are per pack, so tests must live in the add-on's own pack). The entry
@@ -291,11 +382,18 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - **Chunk unloading:** separate ticking areas per chunk; remove one and wait until its blocks read `undefined`;
   wait for leftover areas from interrupted runs to unload before re-adding (else you see the old chunk for a tick).
 - Modes: full (default), `--smoke` (builds < 1.21.120 have no world-level simulated players; script-only checks on
-  the minimum version), `--nocheats`, `--bots` (§13), `--keep`; `run-filter.sh "name,…"` hot-reloads with
+  the minimum version), `--nocheats` (only the tests tagged `{ nocheats: true }`), `--bots` (§13), `--keep`; a
+  selection that matches no test fails instead of passing as 0/0; `run-filter.sh "name,…"` hot-reloads with
   `/reload` and runs a subset on a running server (not for new files or changed command parameters).
 - Changing env (cheats, default permission) **recreates the container → its log starts over**: compute log offsets
   after `docker compose up -d`, or wait by timestamp (`docker logs --since`).
 - **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks.
+- **A throwaway world in ~5 s** (render scenes, spikes) without the image's entry script: clone the cached
+  distribution (`cp -Rc` of `bedrock_server-<v>`, `behavior_packs`, `resource_packs`, `config/default`, `data`,
+  `definitions`, …), write `server.properties` and `world_*_packs.json` yourself, then `docker run --pull=never
+  --platform linux/amd64 --entrypoint /bin/bash -e LD_LIBRARY_PATH=. … -c 'mkfifo /tmp/c && exec 3<>/tmp/c && exec
+  ./bedrock_server-<v> <&3'`. A FIFO on stdin is what makes console commands answer (a pseudo-terminal only echoed
+  them). Label the container with its owner and folder; stop it with the console `stop` (`tools/client-emu/scene.sh`).
 
 ## 11. Simulated players (GameTest) — what they can and can't do
 
@@ -332,6 +430,9 @@ Goal: test every form flow headlessly. Pattern (see `tests/e2e/scripts/e2e_tests
   shipped with BDS (real item names) into `forms-ru_RU.md` / `forms-en_US.md`; **a missing key, a colour code in a button label, or a character outside the pixel font fails the run**. Send
   that file to the owner — it is the cheapest "screenshot".
 - Each scripted test must run alone (`ensurePlayers()` spawns/ops/gives what it needs; reset settings at the start).
+- **Name tests after the checklist:** number the in-game checklist items (V1…Vn in QUESTIONS.md) and call the
+  scripted-player and bot tests after them ("player V4", bot "V10"). The checklist then says per item: covered by the
+  scripted player / the bots / the rendering client, or still needs a person — the beta checklist keeps only that.
 
 ## 13. Real-client bots (bedrock-protocol)
 
@@ -345,6 +446,12 @@ Setup:
   `offline: true`. Map BDS → protocol: `MCPE;…;944;1.26.13` in the RakNet pong → `version: "1.26.10"`
   (minecraft-data `protocolVersions.json`). BDS ≥ 1.26.5x defaults to NetherNet for clients — check transport.
 - A raw RakNet ping in node (`tests/e2e/bot/ping.mjs`) tells whether UDP reaches the server at all.
+- **The bots lag the game.** bedrock-protocol 3.61.0 speaks up to 1.26.60, so `--bots` runs on BDS 1.26.13.x
+  (protocol 1.26.10) and 1.26.66.x (1.26.60), not on 1.26.70.x. `run.sh` maps the BDS build to the bots' protocol
+  before the server starts and refuses an unknown build (`BOT_PROTOCOL=<x.y.z>` to try one). A newer protocol needs a
+  newer bedrock-protocol (an npm download: ask the owner) and a re-check of the packet details below (1.26.60 already
+  moved inventory updates into `inventory_transaction`). Until then the newest build's real-client coverage is the
+  rendering client (§15).
 
 What a bot sees and does (verified):
 - `update_abilities` → `{permission_level: member|operator, command_permission: normal|operator}`; console `op <bot>`
@@ -418,6 +525,12 @@ for a member view), `ALLOW_CHEATS=false` to test without cheats.
 - Restart (not `/reload`) after adding script files; the start script rewrites `world_*_packs.json` with the current
   versions.
 - Device: Play → Servers → Add Server → host LAN IP, port 19132.
+- **Every device that joins caches the pack version**: the server mounts `src/` live under the manifest's version, so
+  after a text or RP change bump the patch before a device rejoins (or port `scene.sh`'s content-derived pack version,
+  §15). Internal builds (LAN, emulator) are `0.X.0`, the public build bumps the patch (Prank Chest: 0.5.0 internal →
+  0.5.1 public). The build guard only knows git tags: tag an internal handout (`v0.6.0-internal`) to protect it.
+- Port 19132 is Bedrock's default and every add-on's LAN server uses it: one at a time on a Mac (`start.sh` names the
+  container that holds it). Never stop another project's play server — a tester may be on it.
 
 ## 15. Real rendering client (Android emulator + retail game)
 
@@ -463,6 +576,34 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 4. Save & Quit in the game, `scene.sh stop`. `tools/client-emu/audit.py` on both locales (raw keys, blank icons,
    text near the panel edges, chest crops) → exit 1 on a finding; `selftest.sh` checks the checker itself.
 
+**Beta-flow rehearsal** (before the tester gets a build): `adb -s emulator-5570 push dist/<Name>-vX.Y.Z.mcaddon
+/sdcard/Download/` → open it in the Files app → Minecraft imports it → a new world: creative, cheats OFF, the BP
+activated (its RP comes along) → walk the tester's checklist as written (first-join item and operator view for the
+host, a slash command typed in chat without cheats, the main feature end to end). This is the only automated proof for
+a local world's host (bots join a dedicated server). The import stays on the AVD: any changed build needs a higher
+version.
+
+**Reusing the kit from another repo or worktree** (one signed-in device for every add-on on this Mac):
+- The SDK, JRE and the AVD `PrankChest_API35` (the owner's Google and Microsoft sign-ins, Minecraft 1.26.70.3,
+  auto-update off) live in `~/Dev/minecraft-prank-chest/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/`.
+  Never move, copy or delete that folder: `avds/PrankChest_API35.ini` stores an absolute path, and losing it loses
+  sign-ins only the owner can redo.
+- From another repo: `CLIENT_EMU_LOCAL=<that dir>` (read by `avd.sh`), `PATH=$CLIENT_EMU_LOCAL/sdk/platform-tools:$PATH`
+  (or `capture.py --adb …`), `--vision $CLIENT_EMU_LOCAL/vision` (compiled) and `PYTHONPATH=$CLIENT_EMU_LOCAL/pylibs`
+  (Pillow for `audit.py`), `CLIENT_BDS_CACHE=~/Dev/minecraft-prank-chest/tools/playtest/.data-1.26.70.3` with
+  `CLIENT_BDS_VERSION=1.26.70.3`.
+- Keep the device name `PrankChest_API35` and the serial `emulator-5570` when copying the kit (a namespace replace
+  would rename the device = a new AVD without sign-ins). Adapt per add-on: `scene.sh`'s base dir (the new repo's
+  ignored `artifacts/local`), container name and labels (`<ns>-x-render`), the `[<Pascal>] vX loaded` log regex, the
+  pack dir names. `capture.py`'s walk and `api35-*.json` are P-Book specific: write a new walk and recalibrate.
+- The game's saved server entry "PrankRender" = `<Mac LAN IP>:19155`: keep port 19155 for any scene and it works as is
+  (check the IP first: en0/en1 can change).
+- One emulator and one scene port for all repos: hold the machine-wide lock `/tmp/bedrock-locks/emulator-5570`
+  (atomic `mkdir`, owner + date inside) for the whole session, remove it after `scene.sh stop`, and leave the game as
+  found (language, settings).
+- Frames can show the owner's gamertag and chat: raw frames stay in the ignored `artifacts/local/`; commit only
+  reviewed images ≤ 1 MB.
+
 **Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
 - Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
 - Vision misreads the pixel font ("fiead" = Read, "What becones what", Р/P homoglyphs, a dropped first dot in
@@ -491,8 +632,8 @@ name itself, e.g. `P-Chest`, as the item's name key and translate that key in th
 translucent panel, a colour leaking into the next line (a `§a` line joined with a bare `\n`), the chat-mute icon used
 as "sound off", the font switch above, a "·" separator that looked like a minus at a line start.
 
-Use it before a release (and after a game update), not on every commit: it needs the owner's signed-in AVD and a
-version-matched BDS. Run it one session at a time (one emulator, one scene port).
+Use it before a release and after a game update — for a visual add-on at every milestone (§1). It needs the owner's
+signed-in AVD and a version-matched BDS; one session at a time (one emulator, one scene port).
 
 ## 16. The final human check (beta tester)
 
@@ -501,10 +642,21 @@ last look at the pages on the tester's own device. Write it as a 5–10 minute c
 tap, what should happen, "send OK or the item number + a screenshot". Ship it as a GitHub **pre-release**
 (`vX.Y.Z-beta`) so the tester installs from a link.
 
-Device notes: iOS import = Safari download → Files → Share → Minecraft (tapping the file only previews it); Gmail
-refuses `.mcaddon` attachments (scripts inside a zip) — send the release link; a duplicate import says
-«Обнаружен дубликат набора» = already installed; Russian UI names: «Наборы параметров» (behavior packs), «Наборы
-ресурсов», «Настройки мира», «Активировать».
+Device notes:
+- iOS import = Safari download → Files → Share → Minecraft (tapping the file only previews it; More if Minecraft isn't
+  in the Share sheet).
+- Gmail: the API accepts a `.mcaddon` attachment, then mailer-daemon bounces it within seconds ("executables and
+  archives"; renaming doesn't help, Gmail looks inside the zip) — check for a bounce, send the public asset link instead
+  (`https://github.com/<owner>/<repo>/releases/download/v<ver>/<Name>-v<ver>.mcaddon`). The tester's address is personal
+  data: project memory only, never the repo or the skill. Every send needs the owner's OK.
+- Take Russian UI names from Mojang's `ru_RU.lang` (the BDS cache's vanilla lang), never translate them yourself:
+  behavior packs = «Наборы параметров» (not «Наборы параметров поведения»), «Доступные/Активные наборы параметров»,
+  «Наборы ресурсов», «Настройки мира», «Активировать», «Режим игры по умолчанию» («Выживание», «Творческий»),
+  Settings → «Хранилище» (delete packs); import toasts «Импорт запущен...», «Успешный импорт: «%s»»; «Не удалось
+  импортировать «%s»» + «Обнаружен дубликат набора» = already installed.
+- Checklist facts: enabling the BP enables the RP it depends on; a world with an add-on warns that achievements will be
+  off (confirm); to replace a same-version build: «Хранилище» → delete the BP and the RP (and cached server packs),
+  import again; ask the tester for the version at the bottom of the main screen ("26.70" for 1.26.70.x).
 
 ## 17. Multi-agent workflows that paid off
 
@@ -523,15 +675,39 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
   FINDINGS / QUESTIONS (`docs/agents/PROTOCOL.md`), its own branch, owner-only steps (purchases, sign-ins) asked in
   QUESTIONS and stopped on; Claude reviews by **re-running** the key evidence and has a fresh agent look at the raw
   output (here: all 69 screenshots, measured) — it found five more issues than the executor's report.
+- **Release-time lenses** (read-only, in parallel, then one adversarial verifier per lens). Before a beta: version
+  consistency (manifests, BP→RP dependency, `VERSION`, `package.json`, README links, release-note claims vs code, no
+  links to renamed docs, `unzip -l` of the dist = the src packs); the tester checklist (every quoted UI string found
+  word for word in the RP lang or the vanilla lang, every step doable as written); the store page vs the code and the
+  store's policies; release hygiene (debug off, no test switches, permission levels, no API above the declared
+  version). After a fix commit: platform correctness, test validity (would each new test fail on the parent commit?),
+  docs accuracy.
 - Rules: reviewers are read-only and must not use Docker while a run uses the container; give them the exact files
-  and typings paths; record what was dropped.
+  and typings paths; record what was dropped. Every reviewer prompt carries the facts already verified and the owner's
+  decisions (do not re-litigate), the read-only rules and why (other sessions own Docker and the emulator), a severity
+  scale tied to player impact, and "an empty list is fine".
+- **Ready-made Workflow scripts** for these recipes ship with the skill (`assets/workflows/`, installed in
+  `~/.claude/workflows/`): `addon-research-verify`, `addon-design-critique`, `addon-api-audit`,
+  `addon-feature-review`, `addon-change-review`, `addon-test-coverage-review`, `addon-prerelease-review` (their README:
+  args, agent counts, return shapes).
+- **The protocol for several agents and add-ons on one Mac** (`AGENTS.md` + `docs/agents/PROTOCOL.md`; the kit is the
+  skill's `assets/agents/`, `new_addon.py` writes it into a new repo): roles, one folder per task (BRIEF, STATUS with
+  front matter, QUESTIONS with options + a recommendation + a default, FINDINGS, `artifacts/local/` gitignored),
+  executors in their own worktree and branch, owner-only steps asked and stopped on, the owner's answers quoted word
+  for word (no agent's message counts as approval), shared files changed only as proposals unless the brief allows,
+  Claude never polls. Shared resources: each project its own containers (`<ns>-bds`, `<ns>-play`, `<ns>-x-*`) and E2E
+  bot port (Prank Chest UDP 19140; experiments 19150–19199); LAN play (TCP+UDP 19132) and the emulator with its scene
+  port 19155 are Mac-wide, one user at a time (locks in `/tmp/bedrock-locks/`); never stop another project's
+  containers. NetherNet works on any port as long as `server-port`, `server-udp-ports=<LAN IP>:<p>:<p>` and the
+  published TCP+UDP ports match (verified with the scene on 19155).
 
 ## 18. Build, versioning, release, store
 
 - `tools/build-mcaddon.sh`: zips `PrankChest_BP` + `PrankChest_RP` into `dist/<Name>-v<ver>.mcaddon`, removes
   `.DS_Store`, `chmod u=rwX,go=rX` (BDS on Linux runs as another user), checks version consistency and refuses a
   same-version rebuild of changed sources once any tag names that version — `vX.Y.Z` or a pre-release `vX.Y.Z-beta`
-  (`--force` for local experiments only).
+  (`--force` for local experiments only). It also refuses outside a git repository (the guard needs the tags),
+  without both pack icons, and with scaffold placeholders left in the manifests or README.
 - Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
   still unverified).
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
@@ -539,24 +715,56 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 - Store kit (`store/curseforge/`): description (EN, then RU), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
   disclaimer "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT." and a contact.
+- **Channels:** CurseForge (Minecraft Bedrock → Addons) syncs to MCPEDL; the Marketplace is partners-only; Planet
+  Minecraft optional. CurseForge form: name without "Minecraft"/"addon"/a version; summary = one sentence; description
+  in Markdown, English first; avatar PNG (not webp); **Project Distribution ON** (else no MCPEDL), **Experimental
+  OFF** (else no search, no sync); file Release Type Beta during the beta, Supported Versions = what was tested; the
+  720×340 banner's image title exactly "MCPEDL" (only the first 20 images reach MCPEDL); label infographics
+  "Illustration, not a game screenshot" and disclose AI-made art; no external download links. The moderation risk is
+  the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,
+  never delete and re-upload.
+- GitHub `/releases/latest` skips pre-releases: during a beta link the `vX.Y.Z-beta` tag.
+- **The player README:** a "Read this first" warning for irreversible effects; install per platform (Windows/Android/
+  ChromeOS open the file; iOS Safari → Files → Share → Minecraft; consoles join a host or a Realm; Realms —
+  researched, not verified: activate in a local world, back up, Realm settings → Replace World; BDS: packs into
+  `development_behavior_packs/` and `resource_packs/`, uuids and versions in `world_*_packs.json`,
+  `texturepack-required=true`); achievements are off in add-on worlds; uninstall (deactivating the BP removes the
+  custom items from inventories); upgrade notes name any cleanup of old versions (e.g. `/kill @e[type=<ns>:…]`).
 
 ## 19. Git and project hygiene
 
 - Feature branches (`feat/…`, `fix/…`, `docs/…`), never commit to `main`; merge only after the in-game check passes.
 - Atomic commits with clear messages; **sign off every commit** (`git commit -s`); merges `--no-ff --signoff`.
 - CLAUDE.md updated with every code change; QUESTIONS.md holds the in-game checklist and the owner's answers.
-- `.gitignore`: `node_modules/`, `dist/`, `*.mcaddon`, logs; the E2E data dirs and `.build/` stay out of git.
+- `.gitignore`: `node_modules/`, `dist/`, `*.mcaddon`, logs; the BDS data dirs (`tests/e2e/.data-*`,
+  `tools/playtest/.data-*`, ~300 MB each), `.build/`, locks and `docs/agents/tasks/*/artifacts/local/` stay out of git.
+- **The owner's conventions live in the repo, not in memory:** Claude Code's auto-memory is per project folder, so a
+  new repo starts without it. The scaffolded CLAUDE.md carries the conventions (language, sign-off, what needs an OK,
+  releases); copy the facts a new add-on inherits into its CLAUDE.md.
+- **A parallel session gets its own worktree:** `git worktree add -b fix/<x> ../<repo>-fix origin/<base>`, then
+  APFS-clone (`cp -cR`: seconds, no downloads) `node_modules`, `tests/e2e/bot/node_modules` and `tests/e2e/.data-<v>`
+  into it; for the emulator kit point `CLIENT_EMU_LOCAL` / `CLIENT_BDS_CACHE` at the main checkout. Worktrees of one
+  repo share its container names: one checkout runs E2E at a time. `git worktree remove` after merging.
+- **One canonical copy of this playbook:** the skill's `references/pipeline.md`. Each add-on keeps its own facts in
+  its CLAUDE.md and links the skill; a generic lesson found in any repo goes into the skill in the same session (and
+  into Prank Chest's `docs/ADDON-PIPELINE.md` while that mirror exists). The skill's sync script refreshes templates
+  and examples from a repo and refuses to overwrite a playbook copy that is newer than the one it would copy.
 
 ## 20. Gotchas (the long list)
 - **A double chest's half can read as single right after a world load** (BDS 1.26.70.3) until the other half's
   chunk loads — during play it keeps reporting 54. Never act on 54 → 27 while a lateral neighbour is in an
-  unloaded chunk (`dimension.getBlock` → undefined); wait until it is loaded.
-
-- Same-version re-import is ignored by the game → always bump.
+  unloaded chunk (`dimension.getBlock` → undefined); wait until it is loaded. **The general rule** for anything that
+  spans or links blocks (double chests, multi-block machines, block-to-block links such as a camera and its monitor):
+  never act on a size or shape change, or a "gone" reading, while a neighbour's chunk is unloaded; reproduce that load
+  order deterministically in E2E.
+- Same-version re-import is ignored by the game → always bump; a LAN server mounting `src/` live hands every device
+  one version too.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
 - Editing `run.sh` / `start.sh` while they run breaks the run.
 - Env change → container recreated → log restarts (use timestamps).
-- `textures/ui/mute` doesn't exist (`mute_on`); `textures/items/barrier` doesn't exist.
+- Compose project name = the folder name: two repos' `tests/e2e` would share one project → a top-level `name:`.
+- `textures/ui/mute` doesn't exist and `mute_on` is the chat-mute bubble (sound off = `sound_glyph_2x`);
+  `textures/items/barrier` doesn't exist.
 - Lang values can't rely on leading/trailing spaces.
 - `menu_category: none` breaks `/give` on item formats < 1.21.120.
 - Experimental items: constructible, not storable → `ItemTypes.get`.
@@ -565,23 +773,33 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 - Simulated players: `isFirstEvent` always false; no `playerInteractWithBlock` when they open a chest.
 - `world.beforeEvents` handlers are read-only; so are custom command callbacks.
 - `show()` → `UserBusy` while the chat is open.
-- jsp-raknet speaks RakNet 10 → patch to 11; raknet-native won't build on macOS arm64 without cmake.
+- jsp-raknet speaks RakNet 10 → patch to 11; raknet-native won't build on macOS arm64 without cmake; the bots'
+  bedrock-protocol lags the game (3.61.0: up to 1.26.60).
 - BDS ≥ 1.26.5x: NetherNet for real clients (LAN); check the transport for bots too.
 - Docker Desktop on Apple Silicon: amd64 image only.
 - Gmail blocks `.mcaddon`; iOS opens it only via Files → Share.
 - A look-alike item must not get an icon; never override vanilla textures in an RP.
-- Name collisions in translations (Russian «сундук-ловушка» = Trapped Chest).
+- Name collisions in translations (Russian «сундук-ловушка» = Trapped Chest; «Камера», «Наблюдатель» exist too):
+  grep the vanilla lang before naming.
 - A one-time flag set before the thing really happened → lost forever on a full inventory / quit.
 - Generated help text must be checked against the rules (a "diamond or gold → iron" line implied gold → iron).
 
 ## 21. Checklists
 
 **New add-on**
-1. Copy the layout (§2), `tools/build-mcaddon.sh`, `tests/e2e/*`, `tests/unit/` lang/item tests, `tools/playtest/`.
-2. New uuids (BP header, BP modules, RP header, RP module); never change them later.
-3. Pick the Script API version (§3); install exact typings; tsconfig with the scripts.
-4. CLAUDE.md (what, version, layout, architecture, verified facts, testing, deleted-do-not-re-add), QUESTIONS.md.
-5. First E2E test: the pack loads (`<Name> vX loaded` log line), a trivial check; smoke on the minimum version.
+1. Scaffold it (`python3 <skill>/scripts/new_addon.py --dest ~/Dev/<repo> --ns <ns> --name "<Name>" --author …
+   --url … --contact …`): layout (§2), fresh uuids, build guard, E2E harness, bots, playtest, the client-emu hookup,
+   CLAUDE.md with the owner's conventions and inherited facts, AGENTS.md + the protocol, stubs. Read its WARNING lines.
+2. On a Mac that already ran the pipeline, clone instead of downloading (APFS clones are instant): `node_modules`,
+   `tests/e2e/bot/node_modules` (jsp-raknet already patched), `tests/e2e/.data-<v>` and `tools/playtest/.data-<v>`;
+   in each copied `.data-*` delete `worlds/*` and the old add-on's mount dirs. The first run's log must show no
+   download. A new BDS build, Script API or bedrock-protocol needs the owner's OK.
+3. Script API version (§3); exact typings; tsconfig with the scripts. Never change the uuids later.
+4. Check every planned name against the vanilla lang (§5); the owner picks the names.
+5. Stage-0 spikes for what the design relies on (§1); the design doc with the owner's decisions.
+6. CLAUDE.md (what, version, layout, architecture, verified facts, testing, deleted-do-not-re-add), QUESTIONS.md.
+7. First E2E: the pack loads (`<Name> vX loaded` log line), a trivial check; smoke on the minimum version;
+   `--nocheats`; `--bots`.
 
 **New feature**
 1. Design doc with options, recommendation, arguments against, owner decisions.
@@ -594,5 +812,6 @@ refuses `.mcaddon` attachments (scripts inside a zip) — send the release link;
 1. Version bump everywhere; `npm test`, `npm run typecheck`.
 2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
    the rendering client walk in both languages (§15) with its audit, screenshots looked at.
-3. Build; GitHub pre-release → beta tester checklist → fixes → release; merge to main (`--no-ff --signoff`).
+3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`
+   (§15); GitHub pre-release → beta tester checklist → fixes → release; merge to main (`--no-ff --signoff`).
 4. Store page + changelog; tell users how to update (higher version replaces the old one).
