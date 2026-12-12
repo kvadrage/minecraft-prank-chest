@@ -1,9 +1,9 @@
-prankchest.item.prank_chest=P-Chest
-prankchest.item.book=P-Book
+P-Chest=P-Chest
+P-Book=P-Book
 
 prankchest.book.title=P-Book
 prankchest.book.intro=A chest that looks and works like any other chest — but quietly makes what you put in it worse.
-prankchest.book.stats=P-chests: %s · stacks waiting: %s · delay: %s
+prankchest.book.stats=P-chests: %s, stacks waiting: %s, delay: %s
 prankchest.book.btn.delay=Delay: %s
 prankchest.book.btn.how=How it works
 prankchest.book.btn.wbw=What becomes what
@@ -51,10 +51,10 @@ prankchest.wbw.or=or
 prankchest.wbw.vanish=vanishes
 prankchest.wbw.any_log=any log
 prankchest.wbw.any_dirt=any kind of dirt
-prankchest.wbw.tools.note=Axes, shovels and hoes go like the pickaxe; spears like the sword (a golden spear → stick). Enchantments and wear are kept where they fit.
+prankchest.wbw.tools.note=Axes, shovels and hoes go like the pickaxe; spears like the sword (a golden spear » stick). Enchantments and wear are kept where they fit.
 prankchest.wbw.armor.note=The same for leggings and boots; helmets skip chainmail.
-prankchest.wbw.stone.note=Full stone blocks (stone, cobblestone, deepslate, granite, sandstone…) → any log; logs, wood and planks → any kind of dirt (stairs, slabs and other shapes → grass block); buckets of water, lava, milk or powder snow → stick.
-prankchest.wbw.other.note=Any other block → grass block. Any other item (food, potions, books, elytra, totems, bundles with what's in them…) vanishes.
+prankchest.wbw.stone.note=Full stone blocks (stone, cobblestone, deepslate, granite, sandstone…) » any log; logs, wood and planks » any kind of dirt (stairs, slabs and other shapes » grass block); buckets of water, lava, milk or powder snow » stick.
+prankchest.wbw.other.note=Any other block » grass block. Any other item (food, potions, books, elytra, totems, bundles with what's in them…) vanishes.
 
 prankchest.safe.title=Never touched
 prankchest.safe.shulker=Shulker boxes, with everything in them.

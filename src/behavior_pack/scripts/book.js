@@ -10,7 +10,7 @@
 
 import { system } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { tr, cat, lines, ICON, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES } from "./guide_content.js";
+import { tr, cat, lines, ICON, BULLET, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES } from "./guide_content.js";
 import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SECOND } from "./settings.js";
 
 /**
@@ -130,7 +130,7 @@ export function createBook(ctx) {
         const buttons = [];
         if (i + 1 < HOW_PAGES.length) buttons.push({ label: tr("prankchest.book.btn.next"), icon: ICON.next, go: () => openHow(player, i + 1) });
         buttons.push(back(() => (i ? openHow(player, i - 1) : openMain(player))));
-        await menu(player, `how${i + 1}`, tr("prankchest.how.title"), lines(...text.map((t) => cat("• ", t)).slice(0, -1), text[text.length - 1]), buttons);
+        await menu(player, `how${i + 1}`, tr("prankchest.how.title"), lines(...text.map((t) => cat(BULLET, t)).slice(0, -1), text[text.length - 1]), buttons);
     }
 
     // ── What becomes what ──────────────────────────────────────────────────────
@@ -142,17 +142,17 @@ export function createBook(ctx) {
 
     async function openSection(player, s) {
         const ls = sectionLines(s, ctx.table(), ctx.targets, ctx.nameOf);
-        await menu(player, `wbw.${s.id}`, tr(`prankchest.wbw.${s.id}`), lines(...ls.map((l) => cat("• ", l))), [back(() => openWbw(player))]);
+        await menu(player, `wbw.${s.id}`, tr(`prankchest.wbw.${s.id}`), lines(...ls.map((l) => cat(BULLET, l))), [back(() => openWbw(player))]);
     }
 
     // ── Never touched / tips ───────────────────────────────────────────────────
     async function openSafe(player) {
-        await menu(player, "safe", tr("prankchest.safe.title"), lines(...SAFE_LINES.map((k) => cat("• ", tr(k)))), [back(() => openMain(player))]);
+        await menu(player, "safe", tr("prankchest.safe.title"), lines(...SAFE_LINES.map((k) => cat(BULLET, tr(k)))), [back(() => openMain(player))]);
     }
 
     async function openTips(player) {
         const admin = ctx.isAdmin(player);
-        const ls = TIP_LINES.filter((t) => admin || !t.admin).map((t) => cat("• ", tr(t.key)));
+        const ls = TIP_LINES.filter((t) => admin || !t.admin).map((t) => cat(BULLET, tr(t.key)));
         await menu(player, "tips", tr("prankchest.tips.title"), lines(...ls), [back(() => openMain(player))]);
     }
 
@@ -209,7 +209,11 @@ export function createBook(ctx) {
         const buttons = [];
         for (const ticks of opt?.presets ?? []) {
             const g = gameTimeName(ticks);
-            const label = cat(ticks === cur ? "§2✔ " : "", durationRaw(ticks), g ? cat(" §7", tr(`prankchest.delay.game_${g}`), "§r") : "");
+            // No colour codes on buttons: they are light grey (#C6C6C6) and turn green while pressed, and a
+            // coloured caption is unreadable on one of them (retail 1.26.70.3: §7 grey was 1.4:1, §2 green 1.8:1).
+            // No "✔" either: it isn't in the pixel font, so that label was drawn small and thin. The check icon
+            // marks the current preset.
+            const label = cat(durationRaw(ticks), g ? cat(" ", tr(`prankchest.delay.game_${g}`)) : "");
             buttons.push({ label, icon: ticks === cur ? ICON.check : ICON.delay, go: () => setDelay(player, ticks, up) });
         }
         buttons.push({ label: tr("prankchest.delay.custom"), icon: ICON.custom, go: () => customDelay(player, up) });

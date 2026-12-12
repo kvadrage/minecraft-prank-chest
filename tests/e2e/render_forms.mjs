@@ -6,7 +6,8 @@
 //   node tests/e2e/render_forms.mjs <e2e log> <BDS vanilla texts dir> <out dir>
 //
 // Writes <out dir>/forms-ru_RU.md and forms-en_US.md (each different page once, in the order it
-// was first shown) and exits 1 if any lang key on any page has no text in either language.
+// was first shown) and exits 1 if any lang key on any page has no text in either language, if a button
+// label carries a colour code, or if a page uses a character the game's pixel font lacks.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -110,6 +111,31 @@ for (const lang of ["ru_RU", "en_US"]) {
         const page = { test: f.test, text, shown: new Set([who]) };
         seen.set(text, page);
         pages.push(page);
+    }
+    // Buttons are light grey and turn green while pressed: a coloured label is unreadable on one of them
+    // (retail 1.26.70.3: §7 grey on a button was 1.4:1). Only §r/§l/§o may appear in a button label.
+    const coloured = new Set();
+    for (const f of forms) {
+        const labels = f.kind === "action" ? (f.buttons ?? []).map((b) => b.text) : f.kind === "message" ? [f.b1, f.b2] : [];
+        for (const t of labels) if (/§[0-9a-jmnpqstuv]/i.test(render(t))) coloured.add(render(t));
+    }
+    if (coloured.size) {
+        console.log(`render_forms: coloured button labels in ${lang}: ${[...coloured].join(" | ")}`);
+        failed = true;
+    }
+    // A text element with one character the pixel font lacks is drawn entirely in a thin fallback font
+    // (retail 1.26.70.3, tested in chat: "•", "→", "✔", "✓", "▪", "►" switch it). Allowed: ASCII, Latin-1,
+    // Cyrillic and the extra glyphs seen staying pixel. Anything else: check it in the real game first.
+    const PIXEL_EXTRA = new Set(["—", "…", "×", "≤", "∙", "■", "«", "»", "·"]);
+    const pixelOk = (ch) => { const c = ch.codePointAt(0); return c < 0x7f || (c >= 0xa0 && c <= 0xff) || (c >= 0x400 && c <= 0x4ff) || PIXEL_EXTRA.has(ch); };
+    const glyphs = new Set();
+    for (const f of forms) {
+        const texts = [f.title, f.body, f.b1, f.b2, ...(f.buttons ?? []).map((b) => b.text), ...(f.fields ?? []).flatMap((fl) => [fl.label, fl.placeholder])];
+        for (const t of texts) for (const ch of plain(t)) if (ch !== "\n" && !pixelOk(ch)) glyphs.add(`${ch} U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+    }
+    if (glyphs.size) {
+        console.log(`render_forms: characters outside the pixel font in ${lang}: ${[...glyphs].join(", ")}`);
+        failed = true;
     }
     const longest = Math.max(...forms.flatMap((f) => (f.buttons ?? []).map((b) => plain(b.text).length)));
     const head = [

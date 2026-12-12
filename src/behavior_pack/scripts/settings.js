@@ -228,8 +228,10 @@ export function durationParts(ticks) {
  */
 export function durationRaw(ticks) {
     const rawtext = [];
+    // a no-break space keeps the number with its unit when the game wraps a line (retail 1.26.70.3 split
+    // "delay: 50 / s"); vanilla lang does the same ("%s\u00a0%%")
     durationParts(ticks).forEach(([n, unit], i) => {
-        rawtext.push({ text: `${i ? " " : ""}${n} ` }, { translate: `prankchest.unit.${unit}` });
+        rawtext.push({ text: `${i ? " " : ""}${n}\u00a0` }, { translate: `prankchest.unit.${unit}` });
     });
     return { rawtext };
 }

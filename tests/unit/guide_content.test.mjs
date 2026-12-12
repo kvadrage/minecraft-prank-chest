@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { buildTable, targetsFor, TOOL_TYPES, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
 import {
-    chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines,
+    chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines, BULLET, ARROW,
 } from "../../src/behavior_pack/scripts/guide_content.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -32,12 +32,12 @@ test("netherite sword: diamond or gold — the line stops there (they go differe
     const c = chainOf("netherite_sword", table, targets);
     assert.deepEqual(c.steps, [[mc("netherite_sword")], [mc("diamond_sword"), mc("golden_sword")]]);
     assert.equal(c.end, null);
-    assert.equal(flat(chainRaw(c, nameOf)).replace(/§./g, ""), "netherite_sword → diamond_sword <prankchest.wbw.or> golden_sword");
+    assert.equal(flat(chainRaw(c, nameOf)).replace(/§./g, ""), "netherite_sword » diamond_sword <prankchest.wbw.or> golden_sword");
     const d = chainOf("diamond_sword", table, targets);
     assert.deepEqual(d.steps.map((s) => s[0].replace("minecraft:", "")),
         ["diamond_sword", "iron_sword", "copper_sword", "stone_sword", "wooden_sword", "stick"]);
     assert.equal(d.end, "vanish");
-    assert.equal(flat(chainRaw(d, nameOf)).replace(/§./g, ""), "diamond_sword → iron_sword → copper_sword → stone_sword → wooden_sword → stick → <prankchest.wbw.vanish>");
+    assert.equal(flat(chainRaw(d, nameOf)).replace(/§./g, ""), "diamond_sword » iron_sword » copper_sword » stone_sword » wooden_sword » stick » <prankchest.wbw.vanish>");
 });
 
 test("a choice whose items go the same way continues (nautilus armor: both vanish)", () => {
@@ -109,6 +109,59 @@ test("every section has lines; 'other' is a note only", () => {
     }
 });
 
+// Text colours as retail Minecraft 1.26.70.3 (Android) rendered them in the P-Book forms, measured on the
+// 2026-12-12 screenshots (client-emulation task): the translucent form panel is #2A323A over the sky
+// (#171C11 over grass; a bright backdrop like snow makes it lighter), a button #C6C6C6 with #4C4C4C text.
+// Material codes render differently from their documented hex — some brighter (§t #21497B → #577BFE,
+// §j #443A3B → #8F727D), some darker (§i #CECACA → #A9B3B7) — so only measured colours count here.
+const RENDERED = { "§p": "#FEBE1E", "§s": "#5FEBFE", "§n": "#C77363", "§j": "#8F727D", "§c": "#FE5454", "§i": "#A9B3B7",
+    "§t": "#577BFE", "§h": "#D8CBB8", "§7": "#AAAAAA", "§a": "#54FF54", "§q": "#13A045", "§2": "#00AA00" };
+const PANEL = "#2A323A", BUTTON = "#C6C6C6";
+function contrast(a, b) {
+    const lum = (hex) => {
+        const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+test("calibration: the formula reproduces what the retail run found (grey caption 1.36:1, button text 5:1)", () => {
+    assert.ok(contrast(RENDERED["§7"], BUTTON) < 1.5, "grey caption on a button (the old delay presets)");
+    assert.ok(contrast(RENDERED["§2"], BUTTON) < 2, "green tick on a button");
+    assert.ok(contrast("#4C4C4C", BUTTON) > 4.5, "default button text");
+});
+
+test("every colour in the 'what becomes what' pages reaches 3:1 on the sky-backed panel (a minimum, not a guarantee)", () => {
+    const codes = new Set(["§7", "§c"]); // arrows and "vanishes"
+    for (const id of shownIds(table, targets)) if (colourOf(id)) codes.add(colourOf(id));
+    for (const s of WBW_SECTIONS) if (s.note) codes.add("§7");
+    for (const c of codes) {
+        assert.ok(RENDERED[c], `${c}: not measured on a real client — check it there before using it`);
+        assert.ok(contrast(RENDERED[c], PANEL) >= 3, `${c} ${RENDERED[c]}: ${contrast(RENDERED[c], PANEL).toFixed(2)}:1`);
+    }
+    assert.equal(colourOf(mc("emerald")), "§a", "emerald: bright green, not §q");
+});
+
+// Glyphs tested in the retail game's chat (1.26.70.3): a text element with one character its pixel font lacks
+// is drawn entirely in a thin fallback font. These stayed pixel; "•", "→", "✔", "✓", "▪", "►" did not.
+const PIXEL_EXTRA = new Set(["—", "…", "×", "≤", "∙", "■", "«", "»", "·"]);
+const pixelOk = (ch) => ch.charCodeAt(0) < 0x7f || (ch.charCodeAt(0) >= 0xa0 && ch.charCodeAt(0) <= 0xff) ||
+    (ch.charCodeAt(0) >= 0x400 && ch.charCodeAt(0) <= 0x4ff) || PIXEL_EXTRA.has(ch);
+
+test("texts use only characters the game's pixel font has (one other glyph turns a whole page into a thin font)", () => {
+    for (const code of LANGS) {
+        for (const [k, v] of readLang(code)) {
+            const bad = [...v].filter((ch) => !pixelOk(ch));
+            assert.deepEqual(bad, [], `${code} ${k}`);
+        }
+    }
+    for (const g of [BULLET, ARROW]) assert.ok([...g].every(pixelOk), JSON.stringify(g));
+    assert.equal(BULLET, "∙ ");
+    assert.equal(ARROW, "»");
+});
+
 test("material colours", () => {
     assert.equal(colourOf(mc("netherite_ingot")), "§j");
     assert.equal(colourOf(mc("diamond_sword")), "§s");
@@ -121,7 +174,8 @@ test("RawMessage helpers", () => {
     assert.deepEqual(tr("a"), { translate: "a" });
     assert.deepEqual(tr("a", "x", { translate: "b" }), { translate: "a", with: { rawtext: [{ text: "x" }, { translate: "b" }] } });
     assert.deepEqual(cat("a", undefined, "", { text: "b" }), { rawtext: [{ text: "a" }, { text: "b" }] });
-    assert.deepEqual(lines("a", "b"), { rawtext: [{ text: "a" }, { text: "\n" }, { text: "b" }] });
+    // every line break resets the formatting (a colour code keeps going across "\n" in a form body)
+    assert.deepEqual(lines("a", "b"), { rawtext: [{ text: "a" }, { text: "§r\n" }, { text: "b" }] });
 });
 
 // ── Lang files ─────────────────────────────────────────────────────────────────
@@ -220,13 +274,34 @@ test("the resource pack stays names-only: no textures, no item_texture.json, no 
     assert.equal(chest["minecraft:item"].components["minecraft:icon"], undefined, "the P-chest must keep the vanilla chest icon");
 });
 
+test("item names are lang keys that read as the English name: a dedicated server shows the key itself", () => {
+    // BDS fills item names into vanilla command feedback (/give, …) from its own English table, which has no
+    // add-on keys, so it prints the display_name value as is. Retail 1.26.70.3 on BDS 1.26.70.3 showed
+    // «Вы получили prankchest.item.prank_chest * 1» (and «Вы получили Chest * 1» for a vanilla chest).
+    // With the English name as the key, the server prints "P-Chest"; clients still translate it from the RP.
+    const dir = join(ROOT, "src/behavior_pack/items");
+    const en = readLang("en_US");
+    const named = [];
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
+        const key = JSON.parse(readFileSync(join(dir, f), "utf8"))["minecraft:item"].components["minecraft:display_name"]?.value;
+        if (key === undefined) continue;
+        named.push(key);
+        assert.equal(en.get(key), key, `${f}: the key "${key}" must read as its English name`);
+        assert.ok(!/\s|=/.test(key), `${f}: a lang key can't hold spaces or '='`);
+        for (const code of LANGS) assert.ok(readLang(code).get(key), `${code}: ${key}`);
+    }
+    assert.deepEqual(named.sort(), ["P-Book", "P-Chest"]);
+    assert.equal(readLang("ru_RU").get("P-Chest"), "P-сундук");
+    assert.equal(readLang("ru_RU").get("P-Book"), "P-книга");
+});
+
 test("the P-Book item: vanilla written-book icon, hidden from the creative inventory, one per stack", () => {
     const b = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/items/prank_book.json"), "utf8"))["minecraft:item"];
     assert.equal(b.description.identifier, "prankchest:book");
     assert.equal(b.description.menu_category.category, "none");
     assert.equal(b.components["minecraft:icon"].textures.default, "book_written");
     assert.equal(b.components["minecraft:max_stack_size"], 1);
-    assert.equal(b.components["minecraft:display_name"].value, "prankchest.item.book");
+    assert.equal(b.components["minecraft:display_name"].value, "P-Book");
     assert.equal(b.components["minecraft:glint"], true, "the shimmer of a written book");
     assert.equal(b.components["minecraft:interact_button"], "action.interact.read", "touch button «Читать» / Read");
     // the vanilla lang shipped with the E2E server (if downloaded) must know that key

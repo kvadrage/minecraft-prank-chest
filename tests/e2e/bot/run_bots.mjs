@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The in-game checklist (QUESTIONS.md V1–V9) played by REAL clients (bedrock-protocol bots) on the test
+// The in-game checklist (QUESTIONS.md V1–V9, plus V10: vanilla /give feedback) played by REAL clients (bedrock-protocol bots) on the test
 // BDS: started by tests/e2e/run.sh --bots (cheats OFF, joiners are Members, the bot host is op-ed from the
 // console like a real server owner would). Prints `PRANK_E2E {...}` lines like the in-server suite.
 //
@@ -146,7 +146,8 @@ async function main() {
         f = await form(host);
         host.press(f, "prankchest.book.btn.delay");
         let dp = await form(host);
-        check("V4 the delay page: 7 presets + Custom… + Back; 50 s ticked", dp?.buttons?.length === 9 && textOf(dp.buttons[2].text).includes("✔") && dp.buttons[2].icon === "textures/ui/check", dp?.buttons?.map((b) => durText(b.text)));
+        check("V4 the delay page: 7 presets + Custom… + Back; only 50 s has the check icon, no ✔ glyph", dp?.buttons?.length === 9 &&
+            dp.buttons.slice(0, 7).every((b, i) => (b.icon === "textures/ui/check") === (i === 2) && !textOf(b.text).includes("✔")), dp?.buttons?.map((b) => [durText(b.text), b.icon]));
         const c2 = host.chat.length;
         host.answer(dp, 0); // «10 с»
         f = await form(host);
@@ -323,6 +324,37 @@ async function main() {
         r = await host.cmd("/prankchest:scan 6");
         check("V9 /prankchest:scan (typed) lists both as PRANK", r.ok && r.ids.some((t) => t.includes(`chest 70,${Y},${Z} PRANK`) && t.includes(`chest 74,${Y},${Z} PRANK`)), r.ids);
         await hook("clear", { at: [[70, Z], [74, Z], [78, Z], [82, Z], [86, Z], [90, Z]] });
+
+        // ── V10 ─────────────────────────────────────────────────────────────
+        T("bot V10: vanilla /give feedback names the P-Chest");
+        // A dedicated server fills item names into command feedback from its own English table, which has no
+        // add-on keys: retail 1.26.70.3 showed «Вы получили prankchest.item.prank_chest * 1» (and «… Chest * 1»
+        // for a vanilla chest); the console said "Gave prankchest.item.prank_chest * 1 to …". The display name is
+        // a lang key that reads as the English name, so the server prints "P-Chest" while clients still translate
+        // the item itself. (The P-Book can't be given with /give at all: item format < 1.21.120 + menu_category
+        // none = "Syntax error", MCPE-177866 — the add-on gives it.)
+        // `expect` matches the item's name in this receipt only, so a late receipt of the previous give can't count
+        const receipt = async (id, expect) => {
+            const from = guest.chat.length, logFrom = serverLog.lines.length;
+            consoleCmd(`give ${guest.name} ${id} 1`);
+            // the client gets it as rawtext JSON (BDS 1.26.13.1): {"translate":"commands.give.successRecipient",
+            // "with":{"rawtext":[{"text":"P-Chest"},{"text":"1"}]}} — the item name is plain text the server filled in
+            const KEY = "commands.give.successRecipient";
+            const name = (c) => (typeof c.message === "object" ? argOf(c.message, KEY, 0) : String(c.parameters?.[0] ?? ""));
+            let got = [], gave;
+            for (let i = 0; i < 150 && (!got.length || !gave); i++) { // up to 15 s, like the other log waits
+                await sleep(100);
+                got = guest.chat.slice(from).filter((c) => (hasKey(c.message, KEY) || String(c.message).includes(KEY)) && expect.test(name(c)));
+                gave = serverLog.lines.slice(logFrom).find((l) => new RegExp(`Gave (${expect.source}) \\* 1 to ${guest.name}`).test(l));
+            }
+            const chat = guest.chat.slice(from).map((c) => ({ type: c.type, message: c.message, parameters: (c.parameters ?? []).map(String) }));
+            return { client: got.map(name), console: gave?.replace(/^.*INFO\] /, "").trim(), chat };
+        };
+        info("V10 a vanilla chest for comparison (the server names it in English)", await receipt("minecraft:chest", /Chest/));
+        const pr = await receipt(PCHEST, /P-Chest|prankchest\.\S+/);
+        check("V10 the console's receipt: \"Gave P-Chest * 1 to …\"", /^Gave P-Chest \* 1 to /.test(pr.console ?? ""), pr);
+        check("V10 the receipt the client gets names it \"P-Chest\", no raw lang key", pr.client.includes("P-Chest") && !pr.client.some((x) => /prankchest\./.test(x)), pr);
+        for (const id of [PCHEST, "minecraft:chest"]) consoleCmd(`clear ${guest.name} ${id}`);
     } catch (e) {
         check("no exception", false, `${e}\n${e?.stack ?? ""}`);
     } finally {
