@@ -28,6 +28,8 @@ Default if no answer by 2026-12-01: wait.
 
 **Answer:** Owner will sign in tomorrow and asked to mark Android as the most promising candidate in the meantime (2026-11-30). Sign-in and the retail result are pending.
 
+**Answer (2026-12-12, owner via Claude):** ready. The owner signed in to Google Play, installed retail Minecraft on PrankChest_API35 (versionName 1.26.70.3, versionCode 972607003, arm64-v8a) and signed in to Microsoft in the game; the title screen renders (`v26.70`, landscape) with `-gpu software`. Matching BDS: 1.26.70.3 (owner approved the download from minecraft.net). Auto-update for Minecraft should stay off on the AVD (owner asked to switch it off).
+
 **Coordinator note (Claude, 2026-11-30):** for the sign-in, prefer a dedicated Google account and a dedicated free
 Microsoft account for this AVD (agents can drive a signed-in Play Store through adb); at minimum set Play → Settings →
 Authentication → "Require authentication for purchases: For all purchases". After the install, turn off auto-update
