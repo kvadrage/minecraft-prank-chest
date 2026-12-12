@@ -17,6 +17,8 @@ case "${1:-}" in
       --package 'system-images;android-35;google_apis_playstore;arm64-v8a' </dev/null
     ;;
   start)
+    # Let the Mac keyboard type into the guest (command-line AVDs are created with hw.keyboard=no).
+    sed -i '' 's/^hw.keyboard=no$/hw.keyboard=yes/' "$ANDROID_AVD_HOME/$device.avd/config.ini" 2>/dev/null || true
     "$adb" start-server
     exec "$ANDROID_HOME/emulator/emulator" -avd "$device" -port "$port" \
       -gpu "${CLIENT_EMU_GPU:-software}" -memory 4096 -cores 4 -no-snapshot \

@@ -12,7 +12,7 @@ export PATH="$private/sdk/platform-tools:$PATH"
 tools/client-emu/avd.sh start   # Only if the window is closed
 ```
 
-The wrapper selects port 5570 (adb serial `emulator-5570`) and the tested `-gpu software` configuration. Android saves installed apps and settings on its virtual disk across starts. It cold boots without loading a Quick Boot snapshot. If a fresh device asks about USB debugging, approve this Mac in the emulator's normal Android dialog.
+The wrapper selects port 5570 (adb serial `emulator-5570`) and the tested `-gpu software` configuration. It also sets `hw.keyboard=yes` in the AVD config, so the Mac keyboard types into the emulator window (read at boot only). Android saves installed apps and settings on its virtual disk across starts. It cold boots without loading a Quick Boot snapshot. If a fresh device asks about USB debugging, approve this Mac in the emulator's normal Android dialog.
 
 1. Read the game version and choose the corresponding exact BDS. Start a fresh world for each locale using `tools/client-emu/scene.sh start`. This prints the address for the game's external server entry. The checked cache is 1.26.66.1. A different client needs the matching official server. [Scene setup, commands and shutdown](SCENE.md)
 2. Select the game language and calibrate a touch profile from real images. Build Vision with `swiftc -O tools/client-emu/vision.swift -o "$private/vision"`. Use the capture runner for `en_US` and `ru_RU` in their respective worlds. Keep the actual first grant, Read button, each page and its scrolled views. [Capture command and profile fields](CAPTURE.md)

@@ -10,6 +10,7 @@ blocked_on: Q2 (owner)
 ---
 
 ## Log (newest first)
+- 2026-12-12 — Claude: the Mac keyboard did not type into the AVD (`hw.keyboard=no` from avdmanager). Set `hw.keyboard=yes`, restarted the AVD (Android now reports an alphabetic keyboard); `avd.sh start` now enforces it. Opened Play → Sign in for the owner (skipped the phone-number lookup) and typed the owner's email at their request; the password and the rest are the owner's.
 - 2026-12-12 — Claude: restarted PrankChest_API35 at the owner's request (`tools/client-emu/avd.sh start`, detached; emulator-5570, booted in ~10 s, home screen, no Google account, Minecraft not installed). Still blocked on Q2: the owner signs in to Play and Minecraft in that window.
 - 2026-11-30 — Claude: interim review appended to FINDINGS.md (evidence re-checked, approach A accepted to try first, R1–R8 for the first real run). Not integrated until the retail run; still blocked on Q2.
 - 2026-11-30 08:30 UTC — Owner deferred sign-in until tomorrow. Android is the recommended route. Research, scene preparation, capture code and offline verification are available for handoff; retail testing awaits Q2.
