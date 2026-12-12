@@ -47,7 +47,8 @@ the pipeline changes.
   2.x vs 1.x: no `beforeEvents.itemUseOn`, `worldInitialize` → `afterEvents.worldLoad`, `isValid` is a property,
   `GameMode.Creative`, the module runs in *early execution* (world reads throw until the world is loaded).
 - Target: Bedrock 1.21.100+ (`min_engine_version` 1.21.100, item `format_version` 1.21.50).
-  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1 and 1.26.66.1; load + smoke test on 1.21.100.7.
+  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1 and 1.26.70.3; load + smoke test on 1.21.100.7.
+  Retail Android 1.26.70.3 (Google Play, emulator) walked through the whole P-Book in both languages (2026-12-12).
 - Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
   the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
   so importing v0.3.x replaces the old texture-overriding pack.
@@ -319,7 +320,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast. 65/65 on BDS 1.26.13.1
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). 67/67 on BDS 1.26.13.1 and 1.26.66.1
   (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Item names in vanilla command feedback come from the server:** BDS fills them into `/give` receipts etc. from its own
