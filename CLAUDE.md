@@ -13,7 +13,11 @@ tag on the merge commit of `feat/v0.5-book-settings` into `main`, `--no-ff --sig
 pages for anyone holding it, delay/settings/counters/chest check for operators only; vanilla written-book icon; delay
 presets + custom), notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
 2026-12-12 (devices that saw 0.5.0 keep it otherwise). Any fix now becomes 0.5.2 (the build guard refuses a changed src/
-under a tagged version). Next: the CurseForge upload (the owner's account; `store/curseforge/CHECKLIST-ru.md`).
+under a tagged version). **CurseForge:** project "Prank Chest" (id 1871047, slug `prank-chest`, Addons → Multiplayer +
+Vanilla+, Survival, Apache-2.0, distribution to 3rd party allowed for MCPEDL) created 2026-12-12 at the owner's OK; the
+file "Prank Chest 0.5.1" (the same sha256 15bf1c1e…, Release, game versions 1.21.100 … 26.70) and 9 real-game images
+submitted for moderation, auto-publish once approved. The page texts and images are `store/curseforge/` (checked for
+facts and the Anti-Griefing rule). Next: approval, then the owner links CurseForge on mcpedl.com (Connected Accounts).
 
 **v0.4.0** — the first working version: tag `v0.4.0-beta` (GitHub pre-release) and then tag `v0.4.0`
 (GitHub release marked **Latest**, with publish fixes: README warning/install guide, Mojang disclaimer, contact
@@ -92,9 +96,10 @@ tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon wi
                                   versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
                                   without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only)
-store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown), summary.txt, changelog,
-                                  CHECKLIST-ru.md (form values), screenshots-todo.md, images/ (rendered from src/*.html
-                                  with headless Chrome; avatar 400×400, banner titled "MCPEDL" 720×340)
+store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown; the disclaimer is its last line),
+                                  summary.txt, changelog, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
+                                  frames (2026-12-12) composed by src/make_store_images.py (no AI art on the page; avatar 400×400,
+                                  banner titled "MCPEDL" 720×340); texts checked for facts and the CurseForge Anti-Griefing rule
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
                                   another container holds port 19132 — e.g. another add-on's play server)
 tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable

@@ -8,9 +8,9 @@
 | `description.md` | поле **Description** (режим **Markdown**) |
 | `changelog-v0.5.1.md` | поле **Changelog** при загрузке файла |
 | `images/avatar-400x400.png` | **Avatar / Logo** |
-| `images/gallery-*.png` | вкладка **Images** |
+| `images/gallery-*.png` | вкладка **Images** (подписи — в разделе 3) |
 | `images/mcpedl-banner-720x340.png` | вкладка **Images**, название картинки строго `MCPEDL` |
-| `screenshots-todo.md` | какие скриншоты снять в игре перед загрузкой |
+| `src/make_store_images.py` | как собраны картинки (из кадров настоящей игры) |
 
 Файл аддона: `PrankChest-v0.5.1.mcaddon` — из релиза
 https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1 (тот же файл, что прошёл бета-тест; сборка
@@ -18,10 +18,13 @@ https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1 (тот ж
 выложить `PrankChest-v0.4.0.mcaddon` (релиз https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0) с
 версиями только 1.21.50–1.21.90.
 
-## 0. До начала (10–15 минут в игре)
+## 0. Картинки уже готовы
 
-Снять 3–6 скриншотов по `screenshots-todo.md`. Без них MCPEDL может не принять страницу,
-да и на CurseForge настоящие кадры игры важнее любой инфографики.
+Все картинки сняты 2026-12-12 в настоящей игре (Android 1.26.70.3, эмулятор, `tools/client-emu`) и собраны
+скриптом `src/make_store_images.py`. Исходные кадры лежат в
+`docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12/` и в git не входят.
+Сгенерированных ИИ картинок на странице нет, поэтому пометка про ИИ не нужна. Правило CurseForge «AI Misleading
+Content Disclosure» касается только ИИ-картинок в витрине.
 
 ## 1. Создать проект
 
@@ -62,15 +65,20 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 ## 3. Картинки
 
-Вкладка **Images** — в таком порядке (первые 20 уйдут на MCPEDL):
-1. скриншот «До» (обложка), 2. «После»,
-3. `gallery-1-how-it-works.png`, 4. `gallery-2-what-becomes-what.png`, 5. `gallery-3-read-first.png`,
-6. рецепт, креатив, «найди отличие»,
-7. `mcpedl-banner-720x340.png` — **Title: `MCPEDL`** (ровно так, иначе не сработает).
+Вкладка **Images**, в таком порядке. Первые 20 уходят на MCPEDL. В колонке справа — название картинки, его вписывать
+при загрузке:
 
-Подписи — по-английски, коротко. Инфографика уже подписана «Illustration, not a game
-screenshot», а в конце описания сказано, что иконка нарисована с помощью ИИ — это требование
-CurseForge про ИИ-картинки (AI Misleading Content Disclosure).
+| # | Файл | Title |
+|---|---|---|
+| 1 | `gallery-01-before-after.png` (обложка) | Before and 50 seconds later. The bread didn't make it. |
+| 2 | `gallery-04-which-one.png` | Everyone knows one is a P-Chest. Which one? That's the game. |
+| 3 | `gallery-05-pbook.png` | The P-Book: the rules for everyone, settings for operators |
+| 4 | `gallery-06-what-becomes-what.png` | What becomes what, right in the book. No wiki needed. |
+| 5 | `gallery-07-delay.png` | Operators pick the delay: a preset, or anything up to 24 h |
+| 6 | `gallery-08-chest-check.png` | Operators tap a chest with the book: "This is a P-chest." |
+| 7 | `gallery-09-recipe.png` | Recipe: planks, a tripwire hook, redstone. It's a trap. |
+| 8 | `gallery-10-creative.png` | P-Chest hides among the normal chests in creative |
+| 9 | `mcpedl-banner-720x340.png` | **MCPEDL** (ровно так, иначе синхронизация не подхватит баннер) |
 
 ## 4. MCPEDL
 
@@ -99,6 +107,9 @@ CurseForge про ИИ-картинки (AI Misleading Content Disclosure).
   (PayPal, Payoneer, подарочные карты). Для нишевого аддона доход, скорее всего, около нуля.
 - **Видео** 20–30 секунд на YouTube — вставить в описание (видео разрешены, ссылки на
   скачивание — нет).
+- **Тексты страницы** проверены 2026-12-12 на правдивость и на правило Anti-Griefing. Ревьюеры: модератор
+  CurseForge, модератор MCPEDL, родитель/игрок, разбор одобренных похожих аддонов. Не возвращайте фразы, которые
+  обещают, что P-сундук никто не отличит: операторы отличают его книгой и `/prankchest:scan`.
 - **Planet Minecraft** — второй канал: раздел Mods, тег Bedrock; текст и картинки те же.
 
 ## 7. Следующие версии
