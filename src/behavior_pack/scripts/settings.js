@@ -6,14 +6,15 @@
 //   v2 (v0.5+):  {"v":2, …only the values that differ from the defaults…, …unknown keys kept…}
 // v0.4 reads a v2 string fine (it only looks at `delay` and `debug`).
 //
-// Adding an option = one OPTIONS entry + its lang keys (+ a test). The settings form in
-// book.js lists every OPTIONS entry that isn't `hidden`.
+// Adding an option = one OPTIONS entry + its lang keys + its button in book.js openSettings (+ tests).
 
 export const TICKS_PER_SECOND = 20;
 /** Shortest / longest delay the book and the slash commands accept (1 s … 24 h). */
 export const MIN_DELAY = 1 * TICKS_PER_SECOND;
 export const MAX_DELAY = 24 * 3600 * TICKS_PER_SECOND;
 export const DEFAULT_DELAY = 1000; // 50 s = 1 in-game hour
+/** Not a setting: the mark of a running check for older versions (versions.js); left behind if the world closed then. */
+export const PROBE_KEY = "probe";
 
 /**
  * @typedef {{
@@ -98,7 +99,7 @@ export function parseStored(raw) {
     }
     if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { values, extra, ok: false };
     for (const [k, v] of Object.entries(obj)) {
-        if (k === "v") continue;
+        if (k === "v" || k === PROBE_KEY) continue;
         const opt = BY_ID.get(k);
         if (!opt) {
             extra[k] = v;
@@ -127,19 +128,26 @@ export function serializeSettings(values, extra = {}) {
 }
 
 // ── Durations ──────────────────────────────────────────────────────────────────
-const UNIT_SECONDS = {
-    h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600, ч: 3600, час: 3600, часа: 3600, часов: 3600,
-    m: 60, min: 60, mins: 60, minute: 60, minutes: 60, м: 60, мин: 60, минута: 60, минуты: 60, минут: 60,
-    s: 1, sec: 1, secs: 1, second: 1, seconds: 1, с: 1, сек: 1, секунда: 1, секунды: 1, секунд: 1,
+/** What players type, in every language the add-on speaks — at least the units the book itself shows (unit-tested). */
+const UNIT_WORDS = {
+    3600: "h hr hrs hour hours ч час часа часов год година години годин hora horas heure heures std stunde stunden ora ore " +
+        "godz godzina godziny godzin sa saat jam 時間 小时 小時 시간",
+    60: "m min mins minute minutes м мин минута минуты минут хв хвилина хвилини хвилин minuto minutos minuten minuti " +
+        "minuta minuty minut dk dakika menit mnt 分 分钟 分鐘 분",
+    1: "s sec secs second seconds с сек секунда секунды секунд секунди seg segundo segundos seconde secondes sek sekunde sekunden " +
+        "secondo secondi sekunda sekundy sekund sn saniye detik dtk 秒 秒钟 秒鐘 초",
 };
+/** @type {Map<string, number>} */
+const UNIT_SECONDS = new Map(Object.entries(UNIT_WORDS).flatMap(([n, words]) => words.split(" ").map((w) => /** @type {[string, number]} */ ([w, Number(n)]))));
 
 /**
- * Seconds in what a player typed: `90`, `1,5`, `1.5`, `1:30`, `1:02:03`, `2m`, `1m30s`, `1 мин 30 с`,
+ * Seconds in what a player typed: `90`, `1,5`, `1.5`, `1:30`, `1:02:03`, `2m`, `1m30s`, `1 мин 30 с`, `1分30秒`,
  * `1h`, `1.5h`. undefined = not a duration.
  * @param {string} text
  */
 export function parseSeconds(text) {
-    const t = String(text ?? "").trim().toLowerCase().replace(/,/g, ".").replace(/\s+/g, " ");
+    // NFKC: the wide digits and colons of East Asian keyboards; \u0307: what is left of a Turkish İ in lower case
+    const t = String(text ?? "").normalize("NFKC").trim().toLowerCase().replace(/\u0307/g, "").replace(/,/g, ".").replace(/\s+/g, " ");
     if (!t) return undefined;
     if (/^\d+(\.\d+)?$/.test(t) || /^\.\d+$/.test(t)) return Number(t);
     let m = /^(\d+):([0-5]?\d)$/.exec(t);
@@ -147,14 +155,14 @@ export function parseSeconds(text) {
     m = /^(\d+):([0-5]?\d):([0-5]?\d)$/.exec(t);
     if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
     // "1h 30m", "1m30s", "2 мин", "1.5h" — every number needs a unit, each unit once, big → small
-    const re = /(\d+(?:\.\d+)?|\.\d+)\s*([a-zа-яё]+)\.?\s*/gy;
+    const re = /(\d+(?:\.\d+)?|\.\d+)\s*(\p{L}+)\.?\s*/gyu;
     let total = 0, last = Infinity, pos = 0, any = false;
     re.lastIndex = 0;
     while (pos < t.length) {
         re.lastIndex = pos;
         const g = re.exec(t);
         if (!g) return undefined;
-        const unit = UNIT_SECONDS[g[2]];
+        const unit = UNIT_SECONDS.get(g[2]);
         if (!unit || unit >= last) return undefined;
         last = unit;
         total += Number(g[1]) * unit;

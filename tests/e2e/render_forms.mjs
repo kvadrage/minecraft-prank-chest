@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Turns the P-Book forms recorded by the scripted-player E2E tests (`PRANK_E2E {"form":…}` lines in
-// the server log) into readable pages, in Russian and English, using the add-on's lang files plus
+// the server log) into readable pages, in every language of the add-on, using its lang files plus
 // the game's own (BDS ships them: resource_packs/vanilla/texts), so item names are the real ones.
 //
 //   node tests/e2e/render_forms.mjs <e2e log> <BDS vanilla texts dir> <out dir>
 //
-// Writes <out dir>/forms-ru_RU.md and forms-en_US.md (each different page once, in the order it
-// was first shown) and exits 1 if any lang key on any page has no text in either language, if a button
-// label carries a colour code, or if a page uses a character the game's pixel font lacks.
+// Writes <out dir>/forms-<language>.md (each different page once, in the order it was first shown) and
+// exits 1 if a lang key on any page has no text in one of the languages, if a button label carries a
+// colour code, or if a page uses a character the game's pixel font lacks.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,8 +59,9 @@ if (!forms.length) {
 }
 
 let failed = false;
-for (const lang of ["ru_RU", "en_US"]) {
-    const L = new Map([...readLang(join(vanillaDir, `${lang}.lang`)), ...readLang(join(ROOT, "src/resource_pack/texts", `${lang}.lang`))]);
+const TEXTS = join(ROOT, "src/resource_pack/texts");
+for (const lang of JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"))) {
+    const L = new Map([...readLang(join(vanillaDir, `${lang}.lang`)), ...readLang(join(TEXTS, `${lang}.lang`))]);
     const missing = new Set();
     const render = (m) => {
         if (m === undefined || m === null) return "";
@@ -124,10 +125,12 @@ for (const lang of ["ru_RU", "en_US"]) {
         failed = true;
     }
     // A text element with one character the pixel font lacks is drawn entirely in a thin fallback font
-    // (retail 1.26.70.3, tested in chat: "•", "→", "✔", "✓", "▪", "►" switch it). Allowed: ASCII, Latin-1,
-    // Cyrillic and the extra glyphs seen staying pixel. Anything else: check it in the real game first.
-    const PIXEL_EXTRA = new Set(["—", "…", "×", "≤", "∙", "■", "«", "»", "·"]);
-    const pixelOk = (ch) => { const c = ch.codePointAt(0); return c < 0x7f || (c >= 0xa0 && c <= 0xff) || (c >= 0x400 && c <= 0x4ff) || PIXEL_EXTRA.has(ch); };
+    // (retail 1.26.70.3 and 1.26.71.1, tested in chat: "•", "→", "✔", "✓", "▪", "►", Ù Ò Ì, Romanian ș ț switch
+    // it). Allowed: ASCII, Latin-1, Cyrillic, Greek and what was seen staying pixel. Anything else: check it in the
+    // real game first. In Japanese, Korean and Chinese the game draws its own texts in that font too.
+    const PIXEL_EXTRA = new Set("—–…×≤∙■’“”„œŒĄĆĘŁŃŚŹŻąćęłńśźżĞİŞğışěščřžůďťňĚŠČŘŽŮĎŤŇőűŐŰ");
+    const fallbackFont = /^(ja|ko|zh)_/.test(lang);
+    const pixelOk = (ch) => { const c = ch.codePointAt(0); return fallbackFont || c < 0x7f || (c >= 0xa0 && c <= 0xff && !"ÙÒÌ".includes(ch)) || (c >= 0x386 && c <= 0x3ce) || (c >= 0x400 && c <= 0x4ff) || PIXEL_EXTRA.has(ch); };
     const glyphs = new Set();
     for (const f of forms) {
         const texts = [f.title, f.body, f.b1, f.b2, ...(f.buttons ?? []).map((b) => b.text), ...(f.fields ?? []).flatMap((fl) => [fl.label, fl.placeholder])];

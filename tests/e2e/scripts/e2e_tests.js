@@ -3,7 +3,7 @@
 //                              scriptevent prankchest_test:persist_a   (then restart)
 //                              scriptevent prankchest_test:persist_b
 // Every result is printed as one line:  PRANK_E2E {...json...}
-import { world, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType, CommandPermissionLevel, PlayerPermissionLevel, Player } from "@minecraft/server";
+import { world, World, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType, CommandPermissionLevel, PlayerPermissionLevel, Player } from "@minecraft/server";
 import { ActionFormData as RealActionFormData, ModalFormData as RealModalFormData, MessageFormData as RealMessageFormData } from "@minecraft/server-ui";
 import * as gt from "@minecraft/server-gametest";
 import { __internals as PC, stats } from "./main.js";
@@ -2254,7 +2254,146 @@ async function botHook(req) {
     }
 }
 
+// ── Two versions of the add-on in one world (tests/e2e/two_versions.mjs) ─────────
+// This test build is one of them, the others are releases without any hooks. They share the world's saved data, so
+// this copy can put items in and look around even while it sleeps. `scriptevent prankchest_test:two {"id":1,"op":…}`
+// → `PRANK_TWO {"id":1,…}`.
+const twoReply = (id, obj) => console.warn("PRANK_TWO " + JSON.stringify({ id, ...obj }));
+const TWO = { x: 8, z: 28, placed: 14 };
+const DURING_PROP = "prankchest_test:during"; // change the settings while the next load checks for an older version
+const chestProps = () => world.getDynamicPropertyIds().filter((id) => id.startsWith("prankchest:chest|")).sort();
+const rawSettings = () => world.getDynamicProperty("prankchest:settings") ?? null;
+let duringSaw;
+/** Every hello and probe that reached this copy: [event, source type, message]. */
+const signals = [];
+/** What this copy wrote into the world's saved data, and in which state: "working prankchest:settings" → how often. */
+const writes = {};
+const setProperty = World.prototype.setDynamicProperty;
+World.prototype.setDynamicProperty = function (id, value) {
+    if (!id.startsWith("prankchest_test:")) {
+        const k = `${PC.guard.role()} ${id}`;
+        writes[k] = (writes[k] ?? 0) + 1;
+    }
+    return setProperty.call(this, id, value);
+};
+const KEEP = { x: 26, items: [PRANK, "prankchest:book", "minecraft:diamond"] };
+
+async function twoHook(req) {
+    dim = world.getDimension("overworld");
+    const c = () => container(TWO.x, Y, TWO.z);
+    switch (req.op) {
+        case "state":
+            return { role: PC.guard.role(), why: PC.guard.why(), ready: PC.isReady(), known: PC.registry.size, chests: chestProps(),
+                settings: rawSettings(), delay: PC.settings.delay, sound: PC.settings.sound, during: duringSaw, signals, writes, tick: system.currentTick };
+        case "keepsake": { // a normal chest with our items in it
+            await waitFor(() => container(KEEP.x, Y, TWO.z), 200, 5);
+            const k = container(KEEP.x, Y, TWO.z);
+            return { items: KEEP.items.map((_, i) => k?.getItem(i)?.typeId ?? null) };
+        }
+        case "setup": { // this copy is alone and works
+            await setupWorld();
+            block(TWO.x, Y, TWO.z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+            PC.registerChest(block(TWO.x, Y, TWO.z));
+            Object.assign(PC.settings, { delay: req.delay, sound: true, debug: req.debug === true });
+            PC.saveSettings();
+            block(KEEP.x, Y, TWO.z).setType(CHEST);
+            KEEP.items.forEach((id, i) => container(KEEP.x, Y, TWO.z).setItem(i, new ItemStack(id, 1)));
+            world.setDynamicProperty("prankchest:version", undefined); // like a world that knew only older versions
+            return { chests: chestProps(), settings: rawSettings() };
+        }
+        case "during":
+            world.setDynamicProperty(DURING_PROP, req.delay);
+            return { ok: true };
+        case "put": { // one iron sword goes in: write down everything that happens to it
+            await waitFor(() => c(), 200, 5);
+            for (let i = 0; i < 27; i++) c().setItem(i, undefined);
+            await sleep(25); // every copy has seen the empty chest
+            c().setItem(0, new ItemStack("minecraft:iron_sword", 1));
+            const from = system.currentTick;
+            const seen = ["iron_sword@0"];
+            let last = "minecraft:iron_sword";
+            while (system.currentTick < from + req.ticks) {
+                await sleep(1);
+                const id = slotInfo(c(), 0)?.id ?? "nothing";
+                if (id !== last) seen.push(`${id.replace("minecraft:", "")}@${system.currentTick - from}`);
+                last = id;
+            }
+            return { seen };
+        }
+        case "operator": { // joins, and gets what every copy has to say to an operator
+            scriptedStart();
+            const c0 = chats.length, f0 = forms.length;
+            const p = spawnSim(req.name, 20, 12, 0);
+            p.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+            proveChat(p);
+            await sleep(req.ticks ?? 90);
+            return { chatWorks: CHAT.ok, chat: chats.slice(c0).filter((m) => m.player === p.name).map((m) => m.message.translate), forms: forms.slice(f0).map((f) => f.title?.translate),
+                buttons: forms.slice(f0).map((f) => f.buttons?.length), errors: formErrors, books: invCount(p, PC.BOOK_ITEM) };
+        }
+        case "member": {
+            scriptedStart();
+            const c0 = chats.length, f0 = forms.length;
+            const p = spawnSim("two_member", 24, 12, 0);
+            await sleep(90);
+            const r = { chat: chats.slice(c0).filter((m) => m.player === p.name).map((m) => m.message.translate), forms: forms.length - f0 };
+            dropSim("two_member");
+            return r;
+        }
+        case "command": { // the same player types a command: the copy that has it answers
+            const c0 = chats.length, f0 = forms.length;
+            const n = runAs(sims.find((s) => s.name === "two_op"), req.command);
+            await sleep(10);
+            return { n, chat: chats.slice(c0).map((m) => m.message.translate ?? m.message), forms: forms.slice(f0).map((f) => f.title?.translate) };
+        }
+        case "place": { // and places a P-chest, breaks it again
+            const before = chestProps();
+            const x = TWO.placed, z = TWO.z;
+            const p = sims.find((s) => s.name === "two_op");
+            p.teleport({ x: x + 0.5, y: Y, z: z - 1.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+            p.setItem(new ItemStack(PRANK, 1), 0, true);
+            await useOnFloor(p, 0, x, z);
+            await sleep(25);
+            const added = chestProps().filter((id) => !before.includes(id));
+            const known = PC.registry.size;
+            if (req.keep) return { added, known, block: block(x, Y, z)?.typeId };
+            clearItemsNear(x, Y, z);
+            p.breakBlock({ x, y: Y, z }, Direction.North);
+            await waitFor(() => block(x, Y, z)?.typeId !== CHEST, 100);
+            await sleep(12);
+            const near = itemsNear(x, Y, z).counts; // on the ground, or picked up already
+            return { added, known, left: chestProps().filter((id) => !before.includes(id)),
+                drops: (near[PRANK] ?? 0) + invCount(p, PRANK), normal: (near[CHEST] ?? 0) + invCount(p, CHEST) };
+        }
+        case "leave":
+            for (const s of [...sims]) dropSim(s.name);
+            scriptedEnd();
+            await sleep(5);
+            return { ok: true };
+        default:
+            return { error: `unknown op ${req.op}` };
+    }
+}
+
+world.afterEvents.worldLoad.subscribe(() => {
+    // as if something had happened to every P-chest in the first tick: only a copy that works may write it down
+    system.runTimeout(() => {
+        for (const st of PC.registry.values()) st.dirty = true;
+    }, 1);
+    const delay = world.getDynamicProperty(DURING_PROP);
+    if (typeof delay !== "number") return;
+    world.setDynamicProperty(DURING_PROP, undefined);
+    const run = system.runInterval(() => {
+        if (!PC.guard.probing()) return;
+        system.clearRun(run);
+        const before = rawSettings();
+        PC.settings.delay = delay;
+        PC.saveSettings();
+        duringSaw = { tick: system.currentTick, before, after: rawSettings() };
+    }, 1);
+});
+
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
+    if (ev.id === "prankchest:hello" || ev.id === "prankchest:debug") signals.push([ev.id, String(ev.sourceType), ev.message]);
     if (ev.id === "prankchest_test:bot") {
         let req;
         try {
@@ -2264,6 +2403,11 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
             return;
         }
         botHook(req).then((r) => botReply(req.id, r)).catch((e) => botReply(req.id, { error: String(e), stack: e?.stack }));
+        return;
+    }
+    if (ev.id === "prankchest_test:two") {
+        const req = JSON.parse(ev.message);
+        twoHook(req).then((r) => twoReply(req.id, r)).catch((e) => twoReply(req.id, { error: String(e), stack: e?.stack }));
         return;
     }
     if (ev.id === "prankchest_test:run") runAll(ev.message?.trim() || undefined);

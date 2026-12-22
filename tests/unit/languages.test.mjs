@@ -1,0 +1,115 @@
+// The add-on's texts in every language: complete, showable by the game, and in the game's own words.
+// (Whether they read well is for people: docs/v0.5.2-DESIGN.md §5.)
+// Run: node --test tests/unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseDelay, OPTIONS, durationParts } from "../../src/behavior_pack/scripts/settings.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const TEXTS = join(HERE, "../../src/resource_pack/texts");
+const LANGS = JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"));
+const WORDS = JSON.parse(readFileSync(join(HERE, "game_words.json"), "utf8"));
+/** What the game's language list has (1.26.71.1). */
+const GAME = ["en_US", "en_GB", "de_DE", "es_ES", "es_MX", "fr_FR", "fr_CA", "it_IT", "ja_JP", "ko_KR", "pt_BR", "pt_PT", "ru_RU", "zh_CN", "zh_TW",
+    "nl_NL", "bg_BG", "cs_CZ", "da_DK", "el_GR", "fi_FI", "hu_HU", "id_ID", "nb_NO", "pl_PL", "sk_SK", "sv_SE", "tr_TR", "uk_UA"];
+/** Shown in the game's thin fallback font, as all of the game's own texts are in these languages. */
+const EAST_ASIAN = ["ja_JP", "ko_KR", "zh_CN", "zh_TW"];
+
+function readLang(code) {
+    const out = new Map();
+    for (const line of readFileSync(join(TEXTS, `${code}.lang`), "utf8").split("\n")) {
+        if (!line.trim() || line.startsWith("##")) continue;
+        const i = line.indexOf("=");
+        assert.ok(i > 0, `${code}: bad line ${line}`);
+        assert.ok(!out.has(line.slice(0, i)), `${code}: ${line.slice(0, i)} twice`);
+        out.set(line.slice(0, i), line.slice(i + 1));
+    }
+    return out;
+}
+const EN = readLang("en_US");
+const each = (fn) => { for (const code of LANGS) fn(code, readLang(code), WORDS[code]); };
+const all = (text, re) => text.match(re) ?? [];
+
+test("languages.json names every file there is, and only languages the game has", () => {
+    assert.deepEqual(readdirSync(TEXTS).filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5)).sort(), [...LANGS].sort());
+    assert.deepEqual(LANGS.filter((c) => !GAME.includes(c)), []);
+    assert.deepEqual(LANGS.filter((c) => !WORDS[c]), [], "add the language to game_words.json");
+});
+
+test("every text exists in every language, with the same placeholders and colour codes", () => {
+    each((code, lang) => {
+        assert.deepEqual([...lang.keys()], [...EN.keys()], `${code}: the same keys in the same order as en_US`);
+        for (const [k, en] of EN) {
+            const v = lang.get(k);
+            assert.ok(v, `${code} ${k}: empty`);
+            // the values come in the order of the English text; a language that needs another order has to be reworded
+            assert.deepEqual(all(v, /%[^ ]?/g).map((p) => p.slice(0, 2)), all(en, /%[^ ]?/g).map((p) => p.slice(0, 2)), `${code} ${k}: placeholders`);
+            assert.deepEqual(all(v, /§./g), all(en, /§./g), `${code} ${k}: colour codes`);
+            assert.deepEqual(all(v, /\/prankchest:\w+/g), all(en, /\/prankchest:\w+/g), `${code} ${k}: commands`);
+        }
+    });
+});
+
+test("nothing the game would cut off or show wrong", () => {
+    // the pixel font (seen on retail 1.26.70.3 and 1.26.71.1); one character it lacks puts the whole text into the thin
+    // fallback font. Missing: Ù Ò Ì, "•", "→", "✔", ș ț. Not tried: anything not in this list.
+    const pixel = /^[\x20-\x7e\u00a0¡§«»¿×ÀÁÂÃÄÇÈÉÊËÍÎÏÑÓÔÕÖÚÛÜßàáâãäæçèéêëìíîïñòóôõöùúûüÿœŒĄĆĘŁŃŚŹŻąćęłńśźżĞİŞğışА-Яа-яЁёҐЄІЇґєії—–…≤∙’“”„]*$/u;
+    each((code, lang) => {
+        for (const [k, v] of lang) {
+            const at = `${code} ${k}: ${v}`;
+            assert.equal(v, v.trim(), at);
+            assert.ok(!/ {2}|\t|#|\u200b|\ufeff/.test(v), at);
+            assert.equal(v, v.normalize("NFC"), `${at} (letters and accents must be one character)`);
+            if (!EAST_ASIAN.includes(code)) assert.ok(pixel.test(v), `${at}: ${[...v].filter((c) => !pixel.test(c))}`);
+        }
+    });
+});
+
+test("the items are called P- and the game's word, everywhere, and never like the vanilla trapped chest", () => {
+    each((code, lang, w) => {
+        assert.equal(lang.get("P-Chest").toLowerCase(), `p-${w.chest}`.toLowerCase(), code);
+        assert.equal(lang.get("P-Book").toLowerCase(), `p-${w.book}`.toLowerCase(), code);
+        assert.equal(lang.get("prankchest.book.title"), lang.get("P-Book"), code);
+        for (const [k, v] of lang) {
+            const at = `${code} ${k}: ${v}`;
+            if (EN.get(k).startsWith("§7[P-Chest]§r ")) assert.ok(v.startsWith(`§7[${lang.get("P-Chest")}]§r `), at);
+            assert.ok(!v.toLowerCase().includes(w.trappedChest.toLowerCase()), at);
+        }
+    });
+});
+
+test("the update steps name tabs and buttons exactly as the game does", () => {
+    const uses = {
+        "prankchest.version.step2": ["behaviorPacks", "available", "addAnyway"], "prankchest.version.step3": ["active", "justContinue"],
+        "prankchest.two.step2": ["behaviorPacks", "active"], "prankchest.two.step3": ["justContinue"],
+        "prankchest.two.chat": ["behaviorPacks", "active"], "prankchest.two.newer": ["behaviorPacks", "active"],
+    };
+    each((code, lang, w) => {
+        for (const [k, words] of Object.entries(uses)) {
+            for (const n of words) assert.ok(lang.get(k).includes(w[n]), `${code} ${k}: "${w[n]}" is missing in: ${lang.get(k)}`);
+        }
+        for (const k of ["prankchest.version.step2", "prankchest.two.step2", "prankchest.two.chat"]) assert.ok(lang.get(k).includes("Prank Chest"), `${code} ${k}`);
+        for (const k of [...lang.keys()].filter((x) => /\.step\d$/.test(x))) assert.ok(lang.get(k).startsWith(`${k.at(-1)}.`), `${code} ${k}: starts with its number`);
+        for (const n of ["CurseForge", "MCPEDL"]) assert.ok(lang.get("prankchest.version.where").includes(n), `${code}: ${n}`);
+    });
+});
+
+test("what the book shows as a delay can be typed into its own field, in every language", () => {
+    each((code, lang) => {
+        const unit = { s: lang.get("prankchest.unit.s"), min: lang.get("prankchest.unit.min"), h: lang.get("prankchest.unit.h") };
+        for (const ticks of [...OPTIONS.find((o) => o.id === "delay").presets, 1800, 72000, 78000]) {
+            for (const gap of ["\u00a0", " ", ""]) {
+                const shown = durationParts(ticks).map(([n, u]) => `${n}${gap}${unit[u]}`).join(" ");
+                assert.deepEqual(parseDelay(shown), { ticks }, `${code}: "${shown}"`);
+            }
+        }
+        if (/^(en|ru)_/.test(code)) return; // have their own examples, tested with the parser
+        for (const example of ["1:30", "2m", "1m30s", "1h"]) assert.ok(lang.get("prankchest.delay.custom.label").includes(example), `${code}: ${example}`);
+        for (const example of ["90", "1:30", "2m"]) assert.ok(lang.get("prankchest.delay.error.format").includes(example), `${code}: ${example}`);
+        for (const example of ["2 m", "1.5 h"]) assert.ok(lang.get("prankchest.delay.usage").includes(example), `${code}: ${example}`); // the command's own units
+        assert.ok(all(lang.get("prankchest.delay.custom.label"), /\d+/g).includes("24"), `${code}: up to 24 h`);
+    });
+});

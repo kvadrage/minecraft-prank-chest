@@ -115,5 +115,24 @@ prankchest.inspect.none_waiting=Ничего не ждёт порчи.
 prankchest.inspect.settled=Стопок, которые больше не изменятся: %s.
 prankchest.inspect.unloaded=§7Состояние сундука ещё не загружено — попробуй через секунду.
 
+prankchest.version.title=Версия %s
+prankchest.version.where=Новые версии выходят на CurseForge и MCPEDL.
+prankchest.version.how=Как обновить:
+prankchest.version.step1=1. Открой новый файл в Minecraft.
+prankchest.version.step2=2. Настройки мира > Наборы параметров > Доступные: включи новый Prank Chest. Если игра спросит, выбери «Все равно добавить».
+prankchest.version.step3=3. Активные: удали тот, у которого номер меньше. Если игра спросит, выбери «Продолжить без копирования».
+prankchest.version.step4=4. Вернись в мир. P-сундуки, их таймеры и настройки останутся.
+prankchest.version.works=§7[P-сундук]§r В этом мире работает версия %s.
+
+prankchest.two.title=Prank Chest %s ждёт
+prankchest.two.intro=В этом мире ещё включена старая версия аддона. Работать может только одна, поэтому новая ждёт.
+prankchest.two.step1=1. Выйди из мира и открой его настройки (карандаш).
+prankchest.two.step2=2. Наборы параметров > Активные: удали все наборы «Prank Chest» без номера.
+prankchest.two.step3=3. Игра предупредит о потере данных. Выбери «Продолжить без копирования»: P-сундуки и настройки останутся.
+prankchest.two.step4=4. Вернись в мир. В чате появится, что работает версия %s.
+prankchest.two.ok=Понятно
+prankchest.two.chat=§7[P-сундук]§r Версия %s ждёт: в этом мире ещё включена старая версия аддона. Удали её: настройки мира > Наборы параметров > Активные > «Prank Chest» без номера.
+prankchest.two.newer=§7[P-сундук]§r Эта версия (%s) ничего не делает: в этом мире работает версия %s. Удали ту, у которой номер меньше: настройки мира > Наборы параметров > Активные.
+
 prankchest.cmd.player_only=Эту команду нужно выполнить от лица игрока.
 prankchest.cmd.no_access=§cЭто могут только операторы.

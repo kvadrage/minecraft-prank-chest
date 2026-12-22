@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.5.1
+// Prank Chest — main.js  v0.5.2
 //
 // The placed object is a REAL vanilla `minecraft:chest`.
 //
@@ -13,18 +13,20 @@
 //  * Breaking / explosions: vanilla (contents, tool durability, creative all unchanged).
 //    The single `minecraft:chest` item vanilla drops is swapped for a prank chest item.
 //  * Persistence: one world dynamic property per prank chest.
+//  * Two versions of the add-on in one world: only one copy works (versions.js).
 //
 // Script API: @minecraft/server 2.1.0 (stable). Bedrock 1.21.100+.
 
-import { world, system, ItemStack, ItemTypes, GameMode, BlockTypes, PlayerPermissionLevel, CommandPermissionLevel } from "@minecraft/server";
+import { world, system, ItemStack, ItemTypes, GameMode, BlockTypes, PlayerPermissionLevel, CommandPermissionLevel, ScriptEventSource } from "@minecraft/server";
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
 import { buildTable, schemeSignature, targetsFor } from "./downgrades.js";
 import { defaults as settingDefaults, parseStored, serializeSettings, delayFromAmount, COMMAND_UNITS, durationRaw, durationText, validValue, optionById } from "./settings.js";
 import { tr } from "./guide_content.js";
 import { createBook } from "./book.js";
 import { registerCommands } from "./commands.js";
+import { createGuard, isProbe, EVENT_HELLO } from "./versions.js";
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.5.2";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
@@ -51,6 +53,7 @@ const PROP_CHEST_PREFIX = "prankchest:chest|"; // + key → serialized slot stat
 const PROP_SETTINGS = "prankchest:settings";   // JSON, see settings.js
 const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
 const PROP_BOOK_GIVEN = "prankchest:book_given";    // true once the P-Book was given out automatically
+const PROP_VERSION = "prankchest:version";          // the version that worked here last (from 0.5.2 on)
 
 // ── Downgrade table (scheme in downgrades.js) ──────────────────────────────────
 /** @type {Map<string, string[]>} explicit part: typeId → possible downgraded typeIds */
@@ -120,7 +123,13 @@ function loadSettings() {
     settingsExtra = extra;
 }
 
+/** Settings changed while they must not be written: saved as soon as they may be. */
+let saveWaits = false;
+
 function saveSettings() {
+    // only the copy that works writes, and not while the stored settings carry the mark of a check
+    saveWaits = guard.role() !== "working" || guard.probing();
+    if (saveWaits) return;
     try {
         world.setDynamicProperty(PROP_SETTINGS, serializeSettings(settings, settingsExtra));
     } catch (e) {
@@ -130,6 +139,93 @@ function saveSettings() {
 
 function debug(msg) {
     if (settings.debug) console.warn(`${LOG} ${msg}`);
+}
+
+// ── Another version of the add-on in this world? (versions.js) ──────────────────
+// Only a copy that is "working" changes chests and writes the world's data. While it is still checking (the first
+// second after a load) it keeps its changes in memory; if it falls asleep it forgets them: the other copy has them too.
+const guard = createGuard({
+    version: VERSION,
+    id: Math.floor(Math.random() * 0x7fffffff).toString(36),
+    after: (ticks, fn) => system.runTimeout(fn, ticks),
+    send: (event, message) => system.sendScriptEvent(event, message),
+    read: () => world.getDynamicProperty(PROP_SETTINGS),
+    write: (raw) => world.setDynamicProperty(PROP_SETTINGS, raw),
+    onRole: (role) => (role === "asleep" ? fallAsleep() : startWorking()),
+    onProbeOver: () => {
+        if (saveWaits) saveSettings();
+    },
+});
+
+/** Chests that went away while this copy was checking. */
+const goneKeys = new Set();
+
+/** No other copy is in charge here. Write down what happened while this one was checking. */
+function startWorking() {
+    migrateLegacyRegistry();
+    for (const key of goneKeys) if (!registry.has(key)) forgetSaved(key);
+    goneKeys.clear();
+    flushDirty();
+    if (saveWaits) saveSettings();
+    noteVersion();
+}
+
+/**
+ * Another copy works in this world: forget everything and do nothing until the next load. Its events, timers and saved
+ * chests are its own from here on; what this copy still does is to answer a hello and to explain itself to operators.
+ */
+function fallAsleep() {
+    ready = false;
+    saveWaits = false;
+    registry.clear();
+    pendingDrops.length = 0;
+    for (const m of [goneKeys, prankUse, lastPrankHeld, viewers, pendingBooks]) m.clear();
+    const why = guard.why();
+    if (why?.kind === "newer") {
+        console.log(`${LOG} v${VERSION} does nothing: v${why.version} works in this world.`);
+        return;
+    }
+    console.warn(`${LOG} ${oldVersionText()}`);
+    for (const p of world.getAllPlayers()) tellOldVersion(p); // found late: they are in the world already
+}
+
+/** For the server console: English, with the file to edit. */
+function oldVersionText() {
+    return `An older version of Prank Chest is active in this world too, so v${VERSION} does nothing: together they would ruin what is in P-chests. ` +
+        "Remove every older one from the world's behavior packs (on a server: worlds/<world>/world_behavior_packs.json) and load the world again.";
+}
+
+/** The window is for one person per load, the first operator there (in a local world its host): it gives the chests away. */
+let told = false;
+async function tellOldVersion(player) {
+    if (told || guard.why()?.kind !== "old" || !isAdmin(player)) return;
+    told = true;
+    const seen = await book.openTwoVersions(player);
+    if (seen) return;
+    try {
+        player.sendMessage(tr("prankchest.two.chat", VERSION)); // busy for a minute: at least a line in the chat
+    } catch {
+        told = false; // left before seeing it: the next one, then
+    }
+}
+
+/** After an update the first operator reads once that the new version works (this is how they know that it did). */
+let versionIsNew = false;
+function noteVersion() {
+    try {
+        const last = world.getDynamicProperty(PROP_VERSION);
+        if (last === VERSION) return;
+        versionIsNew = last !== undefined || registry.size > 0 || bookGiven() || world.getDynamicProperty(PROP_SETTINGS) !== undefined;
+        if (!versionIsNew) world.setDynamicProperty(PROP_VERSION, VERSION); // the add-on is new here itself
+    } catch (e) {
+        debug(`Could not note the version: ${e}`);
+    }
+}
+function confirmVersion(player) {
+    if (!versionIsNew || !isAdmin(player)) return;
+    versionIsNew = false;
+    world.setDynamicProperty(PROP_VERSION, VERSION);
+    player.sendMessage(tr("prankchest.version.works", VERSION));
 }
 
 // ── Registry ───────────────────────────────────────────────────────────────────
@@ -248,7 +344,6 @@ function loadRegistry() {
         st.half = half;
         registry.set(key, st);
     }
-    migrateLegacyRegistry();
 }
 
 /** v0.2.0 stored all chests in one JSON map keyed "x,y,z,dimId". Convert once. */
@@ -285,6 +380,7 @@ function migrateLegacyRegistry() {
 }
 
 function flushDirty() {
+    if (guard.role() !== "working") return;
     for (const st of registry.values()) if (st.dirty) saveState(st);
 }
 
@@ -334,12 +430,17 @@ function touchNeighbours(dimId, x, y, z) {
 
 function unregisterChest(key, reason) {
     if (!registry.delete(key)) return;
+    if (guard.role() === "working") forgetSaved(key);
+    else goneKeys.add(key);
+    debug(`Unregistered ${key} (${reason})`);
+}
+
+function forgetSaved(key) {
     try {
         world.setDynamicProperty(PROP_CHEST_PREFIX + key, undefined);
     } catch (e) {
         console.warn(`${LOG} Could not delete state for ${key}: ${e}`);
     }
-    debug(`Unregistered ${key} (${reason})`);
 }
 
 // ── Small helpers ──────────────────────────────────────────────────────────────
@@ -1149,6 +1250,7 @@ function adoptState(st, from) {
  *   watchers = players who have it open
  */
 function processChest(st, now, ctx = { regular: true }) {
+    if (guard.role() !== "working") return; // another version may be at work on it (the first second after a load)
     const block = getBlockAt(st.dimId, st.x, st.y, st.z);
     if (!block) return; // chunk not loaded — try again later
     const type = block.typeId;
@@ -1280,6 +1382,10 @@ function reply(ev, msg) {
 
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (!ev.id.startsWith("prankchest:")) return;
+    if (ev.id === EVENT_HELLO) {
+        if (ev.sourceType === ScriptEventSource.Server) guard.heard(ev.message); // from a script, not typed by a player
+        return;
+    }
     if (!ready) init();
     if (!ready) return;
     const cmd = ev.id.slice("prankchest:".length);
@@ -1294,6 +1400,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         saveSettings();
         reply(ev, `delay set to ${settings.delay} ticks (${durationText(settings.delay)})`);
     } else if (cmd === "debug") {
+        if (isProbe(ev.message)) return; // meant for copies before 0.5.2
         settings.debug = arg === "on" || arg === "true" || arg === "1";
         saveSettings();
         reply(ev, `debug ${settings.debug ? "on" : "off"}`);
@@ -1392,6 +1499,8 @@ function nameOf(id) {
 
 const book = createBook({
     settings, saveSettings, isAdmin, summary, nameOf,
+    version: VERSION,
+    asleep: () => guard.role() === "asleep",
     table: () => DOWNGRADES,
     targets,
     log: (m) => debug(m),
@@ -1463,15 +1572,23 @@ function autoGiveBook(player) {
     return true;
 }
 
+/** Two seconds after a player joined (later if this copy doesn't know yet whether it works). */
+function welcome(player) {
+    if (!ready) init();
+    try {
+        if (!player.isValid) return;
+        if (guard.role() === "checking") system.runTimeout(() => welcome(player), 10);
+        else if (guard.role() === "asleep") tellOldVersion(player);
+        else if (ready) {
+            autoGiveBook(player);
+            confirmVersion(player);
+        }
+    } catch { /* player left */ }
+}
+
 world.afterEvents.playerSpawn.subscribe((ev) => {
     if (!ev.initialSpawn) return;
-    const p = ev.player;
-    system.runTimeout(() => {
-        if (!ready) init();
-        try {
-            if (ready && p.isValid) autoGiveBook(p);
-        } catch { /* player left */ }
-    }, 40);
+    system.runTimeout(() => welcome(ev.player), 40);
 });
 
 /** The book was used in the air (touch: the "Read" button). */
@@ -1551,7 +1668,16 @@ function inspectInfo(block) {
 
 system.beforeEvents.startup.subscribe((ev) => {
     try {
-        registerCommands(ev.customCommandRegistry, {
+        const failed = registerCommands(ev.customCommandRegistry, {
+            asleep: () => guard.role() === "asleep",
+            asleepText: () => {
+                const why = guard.why();
+                return why?.kind === "newer" ? `v${VERSION} does nothing: v${why.version} works in this world. Remove v${VERSION}.` : oldVersionText();
+            },
+            tellAsleep: (p) => {
+                const why = guard.why();
+                p.sendMessage(why?.kind === "newer" ? tr("prankchest.two.newer", VERSION, why.version) : tr("prankchest.two.chat", VERSION));
+            },
             giveBook: (p, by) => giveBook(p, by),
             openSettings: (p) => {
                 stats.bookOpens++;
@@ -1579,6 +1705,8 @@ system.beforeEvents.startup.subscribe((ev) => {
             errorMessage: (p, k) => p.sendMessage(tr(k)),
             isAdmin,
         });
+        // with two versions in a world the upper one in the list has them
+        if (failed.length) console.warn(`${LOG} ${failed.length} of the /prankchest: commands not registered: ${failed[0]}`);
     } catch (e) {
         console.warn(`${LOG} Could not register the /prankchest: commands: ${e}`);
     }
@@ -1586,7 +1714,7 @@ system.beforeEvents.startup.subscribe((ev) => {
 
 // ── Init ───────────────────────────────────────────────────────────────────────
 function init() {
-    if (ready) return;
+    if (ready || guard.role() === "asleep") return;
     // Fail closed: in Script API 2.x early execution (before worldLoad) world reads throw; never
     // start with an empty registry or default settings that would later overwrite saved ones.
     try {
@@ -1600,6 +1728,7 @@ function init() {
     ready = true;
     // console.log = info level: not shown as a warning in the player's content log.
     console.log(`${LOG} v${VERSION} loaded — ${registry.size} prank chest(s), delay ${settings.delay} ticks`);
+    guard.start(); // no chest changes before it says so
 }
 
 // Script API 2.x runs this module before the world exists ("early execution"): subscribing and
@@ -1611,6 +1740,7 @@ system.runInterval(tick, 1);
 export const __internals = {
     registry, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
+    guard,
     setMarkersEnabled: (on) => { markersEnabled = on; },
     isAdmin, giveBook, autoGiveBook, inspectInfo, summary, nameOf, book, statusText, scanText,
     lastSound: () => lastSound,

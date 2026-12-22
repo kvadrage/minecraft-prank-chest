@@ -14,6 +14,9 @@
 // /scriptevent prankchest:* stays as well (server console, tests; needs cheats in a world).
 // Parameters: the command parser splits text at ":" and reads "30" as a number, so a String
 // parameter can't take "1:30" or "30" — the delay is a Float plus an optional unit enum.
+//
+// Two versions of the add-on in one world: the upper one in the list gets the commands, and it may be the one that
+// does nothing (versions.js). Then every command explains that instead.
 
 import { system, CommandPermissionLevel, CustomCommandParamType, CustomCommandStatus, CustomCommandSource } from "@minecraft/server";
 
@@ -34,6 +37,9 @@ import { system, CommandPermissionLevel, CustomCommandParamType, CustomCommandSt
  *   currentSound: () => boolean,
  *   errorMessage: (player: any, key: string) => void,
  *   isAdmin: (player: any) => boolean,
+ *   asleep: () => boolean,
+ *   asleepText: () => string,
+ *   tellAsleep: (player: any) => void,
  * }} CommandHandlers
  */
 
@@ -60,23 +66,37 @@ function playerOf(origin) {
 /**
  * @param {any} registry StartupEvent.customCommandRegistry
  * @param {CommandHandlers} h
+ * @returns {string[]} what could not be registered (another version of the add-on has it)
  */
 export function registerCommands(registry, h) {
-    registry.registerEnum(ONOFF, ["on", "off"]);
-    registry.registerEnum(UNIT, h.units);
+    /** @type {string[]} */
+    const failed = [];
+    const attempt = (what, fn) => {
+        try {
+            fn();
+        } catch (e) {
+            failed.push(`${what}: ${e}`);
+        }
+    };
+    attempt(ONOFF, () => registry.registerEnum(ONOFF, ["on", "off"]));
+    attempt(UNIT, () => registry.registerEnum(UNIT, h.units));
     const base = { permissionLevel: CommandPermissionLevel.GameDirectors, cheatsRequired: false };
     // Our own check on top of permissionLevel: a command a script runs "as" a player is not held to
     // that player's level (E2E: a Member's Entity.runCommand went through). Only commands with a
     // player as the source are checked; consoles, command blocks and NPC buttons set up by
     // operators pass.
-    const register = (def, cb) => (REGISTERED.push(def), registry.registerCommand(def, (origin, ...args) => {
+    const register = (def, cb) => attempt(def.name, () => (REGISTERED.push(def), registry.registerCommand(def, (origin, ...args) => {
         const p = origin.sourceType === CustomCommandSource.NPCDialogue ? undefined : playerOf(origin);
         if (p && !h.isAdmin(p)) {
             system.run(() => h.errorMessage(p, "prankchest.cmd.no_access"));
             return fail(undefined);
         }
+        if (h.asleep()) {
+            if (p) system.run(() => h.tellAsleep(p));
+            return fail(p ? undefined : h.asleepText());
+        }
         return cb(origin, ...args);
-    }));
+    })));
 
     register(
         { ...base, name: `${NS}:book`, description: "Give the P-Book (Prank Chest guide and settings)",
@@ -150,4 +170,5 @@ export function registerCommands(registry, h) {
             return ok(h.scan(p, Math.min(16, Math.max(1, Number.isInteger(radius) ? radius : 8))));
         },
     );
+    return failed;
 }

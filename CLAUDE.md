@@ -6,6 +6,12 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
+**v0.5.2** — in work on `feat/v0.5.2-safe-update`, not released (the release, the live CurseForge page and other public
+GitHub texts need the owner's OK). Approved 2026-12-21: two versions in one world do no harm any more, the version in the
+packs' names and descriptions, update steps in the P-Book, 16 new language files; GitHub and store texts in English only,
+listing the in-game languages; the pack icon stays and is the store avatar too. Design and **rules every later version
+must keep**: `docs/v0.5.2-DESIGN.md` (§6); notes `docs/v0.5.2-RN.md`.
+
 **v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (**Latest**;
 tag on the merge commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon`
 = the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design
@@ -15,9 +21,9 @@ presets + custom), notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build;
 2026-12-12 (devices that saw 0.5.0 keep it otherwise). Any fix now becomes 0.5.2 (the build guard refuses a changed src/
 under a tagged version). **CurseForge:** project "Prank Chest" (id 1871047, slug `prank-chest`, Addons → Multiplayer +
 Vanilla+, Survival, Apache-2.0, distribution to 3rd party allowed for MCPEDL) created 2026-12-12 at the owner's OK; the
-file "Prank Chest 0.5.1" (the same sha256 15bf1c1e…, Release, game versions 1.21.100 … 26.70) and 9 real-game images
-submitted for moderation, auto-publish once approved. The page texts and images are `store/curseforge/` (checked for
-facts and the Anti-Griefing rule). Next: approval, then the owner links CurseForge on mcpedl.com (Connected Accounts).
+file "Prank Chest 0.5.1" (the same sha256 15bf1c1e…, Release, game versions 1.21.100 … 26.70) and 9 real-game images;
+approved and live, also on MCPEDL (mcpedl.com/prank-chest/). The page texts and images are `store/curseforge/` (checked
+for facts and the Anti-Griefing rule).
 
 **v0.4.0** — the first working version: tag `v0.4.0-beta` (GitHub pre-release) and then tag `v0.4.0`
 (GitHub release marked **Latest**, with publish fixes: README warning/install guide, Mojang disclaimer, contact
@@ -54,25 +60,28 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 - Merge to `main` only after in-game testing passes
 - Keep commits atomic with clear messages
 - Sign off every commit (`git commit -s`); releases are GitHub releases with the built `.mcaddon` attached
+- README, release notes and the store page are in **English only** and list the in-game languages (owner, 2026-12-21);
+  internal working papers may stay Russian
 
 ## Tech stack
 - `@minecraft/server` **stable 2.1.0** + `@minecraft/server-ui` **2.0.0** (v0.5; v0.4 was 1.16.0). Don't go above
   2.6.0 / server-ui 2.0.0: the user's Windows game (1.26.13) supports stable up to that (iPad 1.26.66: server 2.11.0,
   server-ui 2.3.0) — so no DDUI, no pack settings (`getPackSettings` 2.8.0), no form images yet.
+  (Since 2026-12-21 the owner has no Windows device: Android, iPad on 26.71, PS5. The minimum 1.21.100 stays for now.)
   2.x vs 1.x: no `beforeEvents.itemUseOn`, `worldInitialize` → `afterEvents.worldLoad`, `isValid` is a property,
   `GameMode.Creative`, the module runs in *early execution* (world reads throw until the world is loaded).
 - Target: Bedrock 1.21.100+ (`min_engine_version` 1.21.100, item `format_version` 1.21.50).
-  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1 and 1.26.70.3; load + smoke test on 1.21.100.7.
+  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; load + smoke test on 1.21.100.7.
   Retail Android 1.26.70.3 (Google Play, emulator) walked through the whole P-Book in both languages (2026-12-12).
-- Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
-  the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
-  so importing v0.3.x replaces the old texture-overriding pack.
+- Behavior pack + a **name-only resource pack** (lang files; no textures, no icon — the item must look exactly like a
+  vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid.
 
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.5.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
-  pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way)
+  manifest.json                 ← v0.5.2, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
+                                  ends with the version and the description names it (the game's pack list shows only icon + name)
+  pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way); the owner's choice, also the store avatar
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
                                   that reads as the English name — see Verified facts: BDS prints it as is in /give feedback)
   items/prank_book.json         ← P-Book (display_name `P-Book`): vanilla atlas icon book_written (from the BP item, no RP texture), menu_category
@@ -86,20 +95,24 @@ src/behavior_pack/
   scripts/commands.js           ← /prankchest:… custom commands (GameDirectors, cheatsRequired:false)
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
+  scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
 src/resource_pack/
-  manifest.json                 ← v0.5.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
-  texts/{en_US,en_GB,ru_RU}.lang ← item names (keys `P-Chest` → P-Chest / P-сундук, `P-Book` → P-Book / P-книга) + all P-Book/settings texts
-                                  (en_GB = copy of en_US; no value may start/end with a space; same keys and %s everywhere)
-tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content + lang files (npm test)
-tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
+  manifest.json                 ← v0.5.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  texts/<19 languages>.lang     ← item names (keys `P-Chest`, `P-Book`: "P-" + the game's word) + all P-Book/settings texts; en_US is
+                                  the master: same keys in the same order, same %s; no value may start/end with a space. **Never
+                                  change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys)
+tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages
+                                  (npm test); game_words.json = the retail client's own words per language
+tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
+                                  two_versions.mjs = this source together with the released versions
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
-                                  versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
+                                  versions disagree (manifests, names, descriptions, BP→RP dep, main.js VERSION, package.json) or if src/ differs
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
                                   without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only)
-store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown; the disclaimer is its last line),
-                                  summary.txt, changelog, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
-                                  frames (2026-12-12) composed by src/make_store_images.py (no AI art on the page; avatar 400×400,
-                                  banner titled "MCPEDL" 720×340); texts checked for facts and the CurseForge Anti-Griefing rule
+store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
+                                  summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
+                                  frames (2026-12-12) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
+                                  400×400 = cut out of pack_icon.png; texts checked for facts and the CurseForge Anti-Griefing rule
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
                                   another container holds port 19132 — e.g. another add-on's play server)
 tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable
@@ -306,6 +319,18 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   Member (1), commandPermissionLevel Any (0) and it is writable (tests set GameDirectors); `afterEvents.itemUse` fires for
   the plain custom item.
 
+### Two versions in one world (v0.5.2, `versions.js`; design and reasons: docs/v0.5.2-DESIGN.md)
+- Importing a new version keeps the old one, and both behavior packs can be on in a world: both scripts run, share the
+  world properties, and ruin items together (0.4.0 + 0.5.1: iron sword → gone in 2 min). Only one copy may work.
+- `guard` in main.js: `checking` (about 1 s after the load) → `working` | `asleep`. Copies from 0.5.2 on say
+  `prankchest:hello {"v","id"}`: the newest works. For 0.4.0–0.5.1 the newest talking copy leaves a mark (`probe`) in
+  `prankchest:settings` and sends `prankchest:debug` with the value already set: an old copy rewrites the settings from
+  memory, the mark is gone → this copy sleeps and the first operator per load gets a window (book.js `openTwoVersions`).
+- **Only a `working` copy changes chests or writes world properties** (`flushDirty`, `saveSettings`, `forgetSaved`, the
+  version, the book); while checking, changes wait in memory. Any new write must follow this rule.
+- `prankchest:version` = the version that worked last; after an update the first operator reads
+  `prankchest.version.works` once.
+
 ### Admin commands (cheats/operator)
 `/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
 `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
@@ -328,7 +353,16 @@ counts a player's items without removing them.
   ({sz 54, half 1, slots [0,30]} → {sz 27, half 0, [3]}) and would re-prank protected items once paired again. So
   `processChest` waits while the container is smaller than recorded and a lateral neighbour's chunk is unloaded
   (`lateralNeighbourUnloaded`); E2E "chunk border: a half that reads as single…" simulates it deterministically.
-- Minecraft replaces an imported pack only if its version is higher; a changed build with the same version is ignored.
+- **Importing a higher version keeps the old one beside it**, and a world stays on the version it has until somebody
+  switches it (retail 1.26.71.1); a changed build with the same version is ignored. In a world both can be active: the
+  behavior pack activated last is the upper one, with resource packs the *old* one stays on top (its texts win for the
+  keys it has). Two packs whose script *module* has the same uuid and version: BDS runs only one of them.
+  Update order in every text: activate the new pack ("Add the pack anyway"), then remove the old one ("Just continue").
+- **A world loaded once without the add-on loses P-Chest items and P-Books**, in chests as well as in inventories (BDS
+  1.26.71.1, `two_versions.mjs` C5/C6); world properties and placed chests stay.
+- `system.sendScriptEvent` reaches every script of the world, the sender too, with `sourceType` Server (like the server's
+  console; a player's `/scriptevent` is Entity). A no-break space at the end of the message arrives.
+- A language without a lang file in the pack shows the en_US texts (retail 1.26.71.1, Danish).
 - Gmail refuses `.mcaddon` attachments ("executables and archives" policy) — share the release link instead; on iOS
   the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
 - A pack depending on `@minecraft/server` 2.1.0 + `server-ui` 2.0.0 + `server-gametest` 1.0.0-beta loads and runs the
@@ -374,8 +408,10 @@ counts a player's items without removing them.
   until the version changes or the cached pack is deleted — bump the version for every build handed out; for local
   experiments `tools/client-emu/scene.sh start` gives the scene's packs 0.5.<n> derived from their content (any change →
   a new version; `SCENE_PACK_PATCH=<n>` pins it, `=keep` keeps the source versions).
-- **Pixel font (retail 1.26.70.3, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «», ·), Cyrillic,
-  "—", "…", "×", "≤", "∙", "■", "»"; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►".
+- **Pixel font (retail 1.26.70.3 and 1.26.71.1, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «»,
+  ·) except Ù Ò Ì, Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
+  "∙", "■", ’ “ ” „; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►", Romanian ș ț.
+  Japanese, Korean and Chinese are drawn in that font by the game itself.
   The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
@@ -397,9 +433,13 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"player V9" = QUESTIONS.md
   checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
   builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
-  forms into `tests/e2e/.build/forms-{ru_RU,en_US}.md` (RP + BDS vanilla lang; a missing key fails the run); `--smoke` for builds older than 1.21.120 (no world-level simulated
+  forms into `tests/e2e/.build/forms-<language>.md`, every language (RP + BDS vanilla lang; a missing key fails the run);
+  `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABC]` — this source, the real 0.5.1 and 0.4.0 (from their tags) and a
+  stand-in for a later version together in one world, both orders, with and without cheats; also the control case that
+  the test sees the defect (two old versions). Before every release, on every supported build.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).
@@ -416,6 +456,5 @@ Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the i
 - BP `texts/` (item names live in the RP)
 
 ## Migration (v0.2 → v0.3)
-Same BP uuid, version bumped → re-import replaces it; the v0.2 registry is migrated automatically.
-The RP keeps the old "Prank Chest Resources" uuid, so re-importing replaces it (now names only).
+The v0.2 registry is migrated automatically once the new version is active in the world and the old one removed.
 v0.1.x → v0.3: `/kill @e[type=prankchest:prank_chest]` first (old entity chests).

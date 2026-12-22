@@ -10,11 +10,13 @@
 
 import { system } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { tr, cat, lines, ICON, BULLET, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES } from "./guide_content.js";
+import { tr, cat, lines, ICON, BULLET, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES, UPDATE_STEPS, TWO_VERSIONS_STEPS } from "./guide_content.js";
 import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SECOND } from "./settings.js";
 
 /**
  * @typedef {{
+ *   version: string,
+ *   asleep: () => boolean,
  *   settings: { delay: number, sound: boolean, debug: boolean },
  *   saveSettings: () => void,
  *   isAdmin: (player: any) => boolean,
@@ -55,7 +57,7 @@ export function createBook(ctx) {
                 return undefined; // player left, server stopping, …
             }
             if (r.canceled && r.cancelationReason === FormCancelationReason.UserBusy) {
-                if (i === BUSY_HINT_AFTER) {
+                if (i === BUSY_HINT_AFTER && page !== "two") {
                     try {
                         player.sendMessage(tr("prankchest.book.close_chat"));
                     } catch { /* player left */ }
@@ -63,6 +65,8 @@ export function createBook(ctx) {
                 await sleep(5);
                 continue;
             }
+            // this copy fell asleep while the form was open (another version works here): the answer must not do anything
+            if (ctx.asleep() && page !== "two") return undefined;
             return r;
         }
         return undefined;
@@ -181,8 +185,29 @@ export function createBook(ctx) {
             }
         }
         buttons.push({ label: tr("prankchest.settings.btn.reset"), icon: ICON.reset, go: () => confirmReset(player, up) });
+        buttons.push({ label: tr("prankchest.version.title", ctx.version), icon: ICON.version, go: () => openVersion(player, up) });
         if (up) buttons.push(back(up));
         await menu(player, "settings", tr("prankchest.settings.title"), tr("prankchest.settings.body"), buttons);
+    }
+
+    /** Which version runs here and how to update it: the game keeps the old one switched on. */
+    async function openVersion(player, up) {
+        if (!ctx.isAdmin(player)) return;
+        await menu(player, "version", tr("prankchest.version.title", ctx.version),
+            lines(tr("prankchest.version.where"), cat("\n", tr("prankchest.version.how")), ...UPDATE_STEPS.map((k) => tr(k))),
+            [back(() => openSettings(player, up))]);
+    }
+
+    /**
+     * An older version is active in this world as well, so this one does nothing: say which to remove, and where.
+     * @returns {Promise<boolean>} whether the player has seen it
+     */
+    async function openTwoVersions(player) {
+        const f = new UI.ActionFormData()
+            .title(tr("prankchest.two.title", ctx.version))
+            .body(lines(tr("prankchest.two.intro", ctx.version), ...TWO_VERSIONS_STEPS.map((k, i) => cat(i ? "" : "\n", tr(k, ctx.version)))))
+            .button(tr("prankchest.two.ok"), ICON.check);
+        return !!(await show(f, player, "two"));
     }
 
     async function confirmReset(player, up) {
@@ -268,5 +293,5 @@ export function createBook(ctx) {
         ]);
     }
 
-    return { openMain, openSettings, openDelay, openInspect };
+    return { openMain, openSettings, openDelay, openInspect, openVersion, openTwoVersions };
 }

@@ -91,6 +91,15 @@ test("parseSeconds: the formats the book promises", () => {
     for (const [t, want] of Object.entries(cases)) assert.equal(parseSeconds(t), want, t);
 });
 
+test("parseSeconds: units of the other languages, wide digits, Turkish capitals", () => {
+    const cases = {
+        "2 хв": 120, "1 год 30 хв": 5400, "30 sn": 30, "2 dk": 120, "2 DAKİKA": 120, "1 saat": 3600, "30秒": 30, "1分30秒": 90, "1時間": 3600,
+        "2分钟": 120, "1小时": 3600, "2 分鐘": 120, "30초": 30, "1시간 30분": 5400, "1 Std. 5 Min.": 3900, "2 minuty": 120, "1 godz.": 3600,
+        "2 menit": 120, "10 detik": 10, "1 ora": 3600, "５０": 50, "１：３０": 90, "１，５": 1.5, "２ｍ": 120,
+    };
+    for (const [text, seconds] of Object.entries(cases)) assert.equal(parseSeconds(text), seconds, text);
+});
+
 test("parseSeconds: rejects what isn't a duration", () => {
     for (const t of ["", "  ", "abc", "1:", ":30", "1:60", "30s 1m", "1m1m", "1h30", "-5", "5x", "1..5", "1:2:3:4", "m"]) {
         assert.equal(parseSeconds(t), undefined, JSON.stringify(t));

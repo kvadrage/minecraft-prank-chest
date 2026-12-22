@@ -115,5 +115,24 @@ prankchest.inspect.none_waiting=Nothing is waiting.
 prankchest.inspect.settled=Stacks that won't change again: %s.
 prankchest.inspect.unloaded=§7The chest's state isn't loaded yet — try again in a moment.
 
+prankchest.version.title=Version %s
+prankchest.version.where=New versions come out on CurseForge and MCPEDL.
+prankchest.version.how=How to update:
+prankchest.version.step1=1. Open the new file with Minecraft.
+prankchest.version.step2=2. The world's settings > Behavior packs > Available: activate the new Prank Chest. If the game asks, choose "Add the pack anyway".
+prankchest.version.step3=3. Active: remove the one with the lower number. If the game asks, choose "Just continue".
+prankchest.version.step4=4. Come back. Your P-chests, their timers and your settings stay.
+prankchest.version.works=§7[P-Chest]§r Version %s works in this world.
+
+prankchest.two.title=Prank Chest %s is waiting
+prankchest.two.intro=An older version of this add-on is still on in this world. Only one can work, so the new one waits.
+prankchest.two.step1=1. Leave the world and open its settings (the pencil).
+prankchest.two.step2=2. Behavior packs > Active: remove every pack called "Prank Chest" without a number.
+prankchest.two.step3=3. The game warns about lost data. Choose "Just continue": your P-chests and settings stay.
+prankchest.two.step4=4. Come back. The chat will say that version %s works.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-Chest]§r Version %s waits: an older version of this add-on is still on. Remove it: the world's settings > Behavior packs > Active > "Prank Chest" without a number.
+prankchest.two.newer=§7[P-Chest]§r This version (%s) does nothing: version %s works in this world. Remove the one with the lower number: the world's settings > Behavior packs > Active.
+
 prankchest.cmd.player_only=Run this command as a player.
 prankchest.cmd.no_access=§cOnly operators can do that.

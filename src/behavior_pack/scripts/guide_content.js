@@ -56,6 +56,7 @@ export const ICON = {
     soundOn: "textures/ui/sound_glyph_color_2x",
     soundOff: "textures/ui/sound_glyph_2x",
     reset: "textures/ui/refresh_light",
+    version: "textures/items/name_tag",
 };
 
 // ── Material colours (Bedrock formatting codes) ─────────────────────────────────
@@ -225,6 +226,11 @@ export const TIP_LINES = [
     { key: "prankchest.tips.shulker" },
 ];
 
+/** Settings → Version: how to update (the game keeps the old version switched on until it is removed). */
+export const UPDATE_STEPS = ["prankchest.version.step1", "prankchest.version.step2", "prankchest.version.step3", "prankchest.version.step4"];
+/** The window an operator gets when a version before 0.5.2 is active in the world too. */
+export const TWO_VERSIONS_STEPS = ["prankchest.two.step1", "prankchest.two.step2", "prankchest.two.step3", "prankchest.two.step4"];
+
 /** Every lang key this module can produce (dynamic ones included) — for the lang-file test. */
 export function langKeys() {
     const keys = new Set(["prankchest.wbw.or", "prankchest.wbw.vanish", "prankchest.wbw.any_log", "prankchest.wbw.any_dirt"]);
@@ -238,5 +244,6 @@ export function langKeys() {
     }
     for (const k of SAFE_LINES) keys.add(k);
     for (const t of TIP_LINES) keys.add(t.key);
+    for (const k of [...UPDATE_STEPS, ...TWO_VERSIONS_STEPS]) keys.add(k);
     return keys;
 }

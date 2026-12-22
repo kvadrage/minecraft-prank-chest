@@ -6,8 +6,9 @@
 #                                    # changed since the tag of this version was released
 #   tools/build-mcaddon.sh --force   # build anyway (local experiments only — never ship that)
 #
-# Minecraft replaces an imported pack only when the new version is HIGHER: a changed build that
-# keeps the old version number is silently ignored on devices that already have it.
+# Minecraft keeps every imported version of a pack side by side; one with a version it already has is refused
+# ("duplicate pack"). So a changed build needs a new version number, and the number is part of the pack's name:
+# the list in the world's settings shows only the icon and the name.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FORCE=0
@@ -37,6 +38,9 @@ js = re.search(r'export const VERSION = "([^"]+)"', open("src/behavior_pack/scri
 if not js or js.group(1) != s: bad.append(f'main.js VERSION: {js and js.group(1)}')
 pkg = json.load(open("package.json"))["version"]
 if pkg != s: bad.append(f'package.json: {pkg}')
+for kind, m in (("BP", bp), ("RP", rp)):
+    if not m["header"]["name"].endswith(" " + s): bad.append(f'{kind} name must end with the version: {m["header"]["name"]!r}')
+    if re.findall(r"\d+\.\d+\.\d+", m["header"]["description"]) != [s]: bad.append(f'{kind} description must name the version once: {m["header"]["description"]!r}')
 if bad:
     sys.exit("error: version mismatch (BP header is %s):\n  " % s + "\n  ".join(bad))
 EOF
