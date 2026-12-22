@@ -144,20 +144,9 @@ test("every colour in the 'what becomes what' pages reaches 3:1 on the sky-backe
     assert.equal(colourOf(mc("emerald")), "§a", "emerald: bright green, not §q");
 });
 
-// Glyphs tested in the retail game's chat (1.26.70.3): a text element with one character its pixel font lacks
-// is drawn entirely in a thin fallback font. These stayed pixel; "•", "→", "✔", "✓", "▪", "►" did not.
-const PIXEL_EXTRA = new Set(["—", "…", "×", "≤", "∙", "■", "«", "»", "·"]);
-const pixelOk = (ch) => ch.charCodeAt(0) < 0x7f || (ch.charCodeAt(0) >= 0xa0 && ch.charCodeAt(0) <= 0xff) ||
-    (ch.charCodeAt(0) >= 0x400 && ch.charCodeAt(0) <= 0x4ff) || PIXEL_EXTRA.has(ch);
-
-test("texts use only characters the game's pixel font has (one other glyph turns a whole page into a thin font)", () => {
-    for (const code of LANGS) {
-        for (const [k, v] of readLang(code)) {
-            const bad = [...v].filter((ch) => !pixelOk(ch));
-            assert.deepEqual(bad, [], `${code} ${k}`);
-        }
-    }
-    for (const g of [BULLET, ARROW]) assert.ok([...g].every(pixelOk), JSON.stringify(g));
+test("the signs the code itself puts into the book are in the game's pixel font", () => {
+    // one character the font lacks puts the whole page into a thin fallback font; "•", "→", "✔" are such characters.
+    // The lang files are checked in languages.test.mjs.
     assert.equal(BULLET, "∙ ");
     assert.equal(ARROW, "»");
 });

@@ -6,7 +6,7 @@
 import { world, World, system, ItemStack, ItemTypes, GameMode, Direction, BlockPermutation, EnchantmentType, CommandPermissionLevel, PlayerPermissionLevel, Player } from "@minecraft/server";
 import { ActionFormData as RealActionFormData, ModalFormData as RealModalFormData, MessageFormData as RealMessageFormData } from "@minecraft/server-ui";
 import * as gt from "@minecraft/server-gametest";
-import { __internals as PC, stats } from "./main.js";
+import { __internals as PC, stats, VERSION } from "./main.js";
 import { useFormClasses } from "./book.js";
 import { REGISTERED as COMMAND_DEFS } from "./commands.js";
 import { durationText } from "./settings.js";

@@ -57,10 +57,16 @@ function pack(name) {
         const tar = execFileSync("git", ["-C", ROOT, "archive", `v${name}`, "src/behavior_pack"], { maxBuffer: 1 << 28 });
         execFileSync("tar", ["-x", "-C", dir, "--strip-components=2"], { input: tar });
     }
-    // the resource pack isn't needed on a server without players; nothing else is touched
+    // Two changes, neither in what the add-on does: the resource pack isn't needed on a server without players, and on
+    // some builds (1.26.13) a script without the test module gets `undefined` for a simulated player
     const file = join(dir, "manifest.json");
     const m = JSON.parse(readFileSync(file, "utf8"));
     m.dependencies = m.dependencies.filter((d) => !d.uuid);
+    if (name !== "now") {
+        const js = join(dir, "scripts/main.js");
+        writeFileSync(js, `import "@minecraft/server-gametest";\n${readFileSync(js, "utf8")}`);
+        m.dependencies.push({ module_name: "@minecraft/server-gametest", version: "1.0.0-beta" });
+    }
     // like a real release: with the same version of the script module the game runs only one of the two
     if (name === "next") for (const x of [m.header, ...m.modules]) x.version = NEXT.split(".").map(Number);
     writeFileSync(file, JSON.stringify(m));
