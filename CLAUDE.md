@@ -418,10 +418,13 @@ counts a player's items without removing them.
   experiments `tools/client-emu/scene.sh start` gives the scene's packs 0.5.<n> derived from their content (any change →
   a new version; `SCENE_PACK_PATCH=<n>` pins it, `=keep` keeps the source versions).
 - **Pixel font (retail 1.26.70.3 and 1.26.71.1, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «»,
-  ·) except Ù Ò Ì (º ª not settled), Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
+  ·, º ª) except Ù Ò Ì, Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
   "∙", "■", ’ “ ” „; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►", Romanian ș ț.
   Japanese, Korean and Chinese are drawn in that font by the game itself.
   The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").
+- **A chat line that reaches the client while its loading screen is still up is shown twice** (retail 1.26.71.1 joining a
+  server, 2026-12-21: `say` from the console and the game's own "server is slow" line too; the next line once; in a local
+  world once). So a doubled "You got the P-Book" right after joining isn't sent twice — the log's `books given 1` tells.
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.
