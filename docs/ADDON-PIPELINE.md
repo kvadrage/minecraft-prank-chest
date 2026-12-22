@@ -819,6 +819,36 @@ as "sound off", the font switch above, a "·" separator that looked like a minus
 Use it before a release and after a game update — for a visual add-on at every milestone (§1). It needs the owner's
 signed-in AVD and a version-matched BDS; one session at a time (one emulator, one scene port).
 
+**On a Realm** (tried 2026-12-21/22 on the owner's Realm 26.71.1 with the retail client 1.26.71.1 in the emulator, one run
+per case). Ask the owner first: the test takes the place of the Realm's world for a while and throws out whoever plays.
+- Scripts, forms, world properties and commands with `cheatsRequired: false` work there, with cheats off too. The owner
+  is an Operator.
+- **The Realm's screens know only the newest version of a pack that this device has.** An older one that is on there is
+  invisible and works all the same: the hub says "Active packs (0)", *Edit world* "No active behavior packs". What is
+  really on: *Saves* → *Save active world*, expand that save (packs by name), and the add-on's own status command. The
+  settings of a local world list every version.
+- **Update in place:** *Realm Hub* → *World* → *Edit world* → *Behavior packs* → *Available* → *Activate* → "Add the pack
+  anyway" → back → *Save changes*. The new version replaces the old one together with its resource pack; there is nothing
+  to remove; items, world properties and running timers stay. *Save changes* soon after leaving the world can fail
+  ("There was a problem"): the change stays on the screen, save again.
+- **Don't *Save changes* while a pack is hidden like that**, unless you have just activated its new version: by a report
+  (REALMS-14390) the list as shown is what gets saved, and the hidden pack is really gone; a world loaded without its
+  behavior pack loses the custom items. The question comes up after merely looking through the tabs: *Discard changes*.
+- *Replace World* with a world that has **both** versions on: only the upper behavior pack runs, but with the *old*
+  resource pack, so every new text shows as its raw key. Repair: remove the pack and activate it again in one visit, then
+  save (the resource pack alone is refused: "Required dependency"). On a dedicated server with both resource packs on (one
+  uuid, old above new) a guest gets the texts of both.
+- **After *Replace World* make sure that you are in the new world.** The hub showed it at once, but a session one minute
+  after the last one still ran in the world from before: a counter that starts at 0 with every load of the scripts had
+  gone on, and a line due once per world didn't come. Wait a few minutes (three were enough) and look for something that
+  only the new world has.
+- **The way there and back:** *Save active world* and three dots → *Download World* (don't open that copy) → pictures of
+  every settings page → *Replace World* with the test world → test → *Saves* → *Manual* → that save → *Restore* → compare
+  every page. *Restore* brought back the world and its packs and switched **Shared packs off** (REALMS-13820 reports other
+  options too). Switch it on again in the same save that activates a pack's new version, not alone (see above). The card
+  in the list of Realms keeps the test world's name for a while.
+- Not checked: a second player, a joiner without the pack while *Shared packs* is off, consoles.
+
 ## 16. The final human check (beta tester)
 
 What the rendering client (§15) doesn't cover: sounds' loudness, "feels right", the iPad/Windows layouts — and a
@@ -950,8 +980,8 @@ Device notes:
   never delete and re-upload.
 - GitHub `/releases/latest` skips pre-releases: during a beta link the `vX.Y.Z-beta` tag.
 - **The player README:** a "Read this first" warning for irreversible effects; install per platform (Windows/Android/
-  ChromeOS open the file; iOS Safari → Files → Share → Minecraft; consoles join a host or a Realm; Realms —
-  researched, not verified: activate in a local world, back up, Realm settings → Replace World; BDS: packs into
+  ChromeOS open the file; iOS Safari → Files → Share → Minecraft; consoles join a host or a Realm; on a
+  Realm activate it right there in *Edit world* and switch *Shared packs* on (§15); BDS: packs into
   `development_behavior_packs/` and `resource_packs/`, uuids and versions in `world_*_packs.json`,
   `texturepack-required=true`); achievements are off in add-on worlds; uninstall (deactivating the BP removes the
   custom items from inventories and chests, for good at the first load without it); upgrade notes name any cleanup of old versions (e.g. `/kill @e[type=<ns>:…]`).
@@ -1039,7 +1069,8 @@ Device notes:
 2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
    the rendering client walk in both languages (§15) with its audit, screenshots looked at.
 3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`,
-   including the UPDATE of a world made with the previous public build (§15); GitHub pre-release → beta tester
+   including the UPDATE of a world made with the previous public build, locally and, with the owner's OK, on their Realm
+   (§15); GitHub pre-release → beta tester
    checklist → fixes → release; merge to main (`--no-ff --signoff`). A build that somebody else has is never changed
    under its version: fix → a new version. One that only the rehearsal device has: delete it there, import, and use new worlds (§15).
 4. Store page + changelog; tell users how to update: the import adds the new version beside the old one, and a world

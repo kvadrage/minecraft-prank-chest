@@ -1,10 +1,15 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.5.2** (in work): checked on servers and in the real game on Android, see `docs/v0.5.2-DESIGN.md` §8. Open:
+**v0.5.2** (in work): checked on servers, in the real game on Android and on the owner's Realm, see
+`docs/v0.5.2-DESIGN.md` §8. Open:
 - an iPad on 26.71: the update of a world that has 0.5.1, step by step as in the README; the window about the old version
   (switch both on once); do the pages of the P-Book fit the screen?
 - a PS5, joining a friend's world: does the item have its name, does the book open for an operator?
-- Realms, Windows, the sounds and how loud they are;
+- a second player on the Realm: does the game ask about the packs (*Shared packs* on and off), are the names and the book's
+  texts there?
+- a local world updated by the README's steps and then put on a Realm (*Replace World*): are the texts right? Look at least
+  three minutes after anybody has played there;
+- Windows, the sounds and how loud they are;
 - the 12 new languages: no native speaker has read them.
 
 **v0.5.1** (released 2026-12-12): the beta tester's pass of `docs/v0.5-BETA-TEST-ru.md` is done (the owner's go-ahead).

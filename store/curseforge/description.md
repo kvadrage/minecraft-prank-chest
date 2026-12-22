@@ -78,6 +78,8 @@ Minecraft keeps the old version when you import a new one, and your world stays 
 
 Do it in this order. If you open the world without any Prank Chest in between, P-Chest items and P-Books disappear from inventories and chests.
 
+On a Realm: Realm Hub → World → Edit world → Behavior packs → Available, activate the new version, then Save changes. It takes the old one's place, so there's nothing to remove.
+
 From 0.5.2 on, two versions in one world do no harm. Only one works, and if it's the old one, the host reads what to remove.
 
 ## Languages

@@ -147,8 +147,11 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 - **Xbox, PlayStation, Switch** can't open the file. Join a world that has the add-on: a friend's (on a PC, phone or
   tablet) or a Realm. Both need the same version of Minecraft, you need a Microsoft account, and when the game asks
   about the packs, accept them.
-- **Realms:** activate the add-on in a local world, back up the Realm, then replace the Realm's world with that local
-  world.
+- **Realms:** import the file on the owner's device, then *Realm Hub* → *World* → *Edit world* → *Behavior packs* →
+  *Available* → **Prank Chest 0.5.2** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
+  problem", save once more. Switch *Shared packs* on (same screen, *Resource packs*), so that everyone who joins gets the
+  item names and the P-Book's texts. A whole local world goes there with the three dots → *Replace World*; save the
+  Realm's old world first (*Saves* → *Save active world*).
 - **Dedicated server (BDS):** copy `PrankChest_BP` to `development_behavior_packs/` (or
   `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
@@ -182,6 +185,19 @@ inventories and chests disappear (placed P-Chests stay, as normal chests, until 
 
 Never leave two versions **older than 0.5.2** switched on in one world: both work at once, and what is in the chests
 gets worse until it is gone.
+
+**On a Realm** switch it right there, and there is nothing to remove. First keep a copy: *Realm Hub* → *World* → *Saves* →
+*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.5.2** → *Activate*, **Add the
+pack anyway**, go back, *Save changes*. The new version takes the place of the old one; your P-Chests, their timers and
+the settings stay.
+
+- Before that, the Realm's screens can say "No active behavior packs" although the old version works. They don't show a
+  version older than the one on your device. Until the new one is activated, don't save any other change there (choose
+  *Discard changes*): that could switch the old one off.
+- If you put a whole local world there instead (*Replace World*), switch the old version off in it first. With both on, the
+  Realm runs the new version with the texts of the old one, and you read things like `prankchest.time.s`. If you ever see
+  that: *Edit world* → *Behavior packs* → *Active*, remove Prank Chest 0.5.2, activate it again right away under
+  *Available*, *Save changes*.
 
 On a dedicated server: stop it, replace both folders, and change the version in both lists.
 From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chests).

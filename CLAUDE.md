@@ -377,6 +377,16 @@ counts a player's items without removing them.
   *module* has the same uuid and version: BDS runs only one of them. Settings → Storage → Behavior packs / Resource packs →
   *Manage* shows the number of every stored version and deletes one; worlds that had it on open as before.
   Update order in every text: activate the new pack ("Add the pack anyway"), then remove the old one ("Just continue").
+- **Realms** (the owner's Realm 26.71.1, retail Android 1.26.71.1, 2026-12-21/22, one run per case; how to test there:
+  ADDON-PIPELINE §15): the add-on works, `/prankchest:` commands with cheats off too. The Realm's screens show only the
+  newest version of a pack that the device has: with 0.5.1 on there and 0.5.2 on the device they say "Active packs (0)" and
+  "No active behavior packs", and 0.5.1 works. Activating 0.5.2 in *Edit world* + *Save changes* replaces 0.5.1 by itself
+  (chests, timers, settings stay; no window, the line once). *Save changes* with a hidden older version and nothing
+  activated may really switch it off (a report, REALMS-14390): *Discard changes*. A world uploaded with both behavior packs
+  on runs 0.5.2 alone but with the resource pack of 0.5.1 (`prankchest.time.s` on the screen); removing 0.5.2 and
+  activating it again in one visit repairs it. Not settled: a world updated by our steps and then uploaded (a minute after
+  the session before, the Realm still ran the old world; three minutes were enough in another case). *Restore* from a
+  save switches *Shared packs* off.
 - **The creative search matches the name in the game's language**: "P-Chest" finds the item only in an English game,
   "P-" in every one (retail 1.26.71.1, English and German; of the 29 vanilla languages only Danish and Norwegian have an
   item name with "p-", one pottery sherd each). So README and store page say: type **P-**.
