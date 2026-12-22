@@ -12,6 +12,8 @@ rehearsal on retail 1.26.71.1). Two versions in one world do no harm any more, t
 descriptions, update steps in the P-Book, 16 new language files; GitHub and store texts in English only, listing the
 in-game languages; the pack icon stays and is the store avatar too. Design and **rules every later version must keep**:
 `docs/v0.5.2-DESIGN.md` (§6); notes `docs/v0.5.2-RN.md`. Any fix now becomes 0.5.3.
+**CurseForge:** the same file (id 10520755) was approved within about 5 minutes and is live since that night, with the new
+description and avatar; MCPEDL offers it too and shows the changelog as "Latest changes".
 
 **v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (tag on the merge
 commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon` = the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design

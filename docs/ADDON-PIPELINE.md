@@ -977,8 +977,10 @@ Device notes:
   720×340 banner's image title exactly "MCPEDL" (only the first 20 images reach MCPEDL); label infographics
   "Illustration, not a game screenshot"; an AI-made showcase picture needs a note when it may mislead (the rule doesn't
   name the avatar); no external download links, and links to GitHub only at the bottom of the description. While
-  a new file waits for moderation the page still offers the old one: mark what is new with "from x.y.z on". The moderation risk is
-  the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,
+  a new file waits for moderation the page still offers the old one: mark what is new with "from x.y.z on". (Prank Chest:
+  the first file waited about 3 days, the update 5 minutes. MCPEDL had the new file minutes later and shows its changelog
+  as "Latest changes", so write that for players; its description still was the old one that night.) The moderation risk
+  is the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,
   never delete and re-upload.
 - GitHub `/releases/latest` skips pre-releases: during a beta link the `vX.Y.Z-beta` tag.
 - **The player README:** a "Read this first" warning for irreversible effects; install per platform (Windows/Android/
