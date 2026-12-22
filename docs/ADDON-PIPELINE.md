@@ -164,6 +164,34 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   succeeds but the item vanishes when stored. `ItemTypes.get(id)` is undefined for those → use it to decide whether
   an item exists in the running game.
 - `world.afterEvents.itemUse` fires for a plain custom item (no use components needed).
+- **Whose slots in a double chest** stay as they are after a restart, whichever half was placed first and across a chunk
+  border; without the first half the second has its own things in 0–26, and with a new neighbour it is the first.
+- A dynamic property on a *player* is still there after leaving, a restart and a higher pack version (bots, 1.21.100.7 to
+  1.26.66.1).
+
+**Taps** (`beforeEvents.playerInteractWithBlock`; 1.21.100.7, 1.26.13.1, 1.26.66.1 with bots, retail 1.26.71.1; December 2026):
+- A cancelled tap on a chest: no lid, no window, nothing in the hand is used (an ender pearl isn't thrown). A cancelled
+  *placement*: no block, nothing used up, and the server sends the blocks again, but not the inventory. The player's game has
+  already counted one less, so write the held stack back once (what a real client shows without that: not looked at yet).
+- **Several packs**: if a pack above ours cancels, our handler isn't called at all. If one below ours cancels, ours ran before
+  it and saw `cancel: false`. So "let through" never proves that the block's window opened.
+- A button held down comes again and again (about 10 taps in 2 s), only the first with `isFirstEvent`; also 2, 4, 6 and 8
+  ticks after the tap that opened a window. Give one press one verdict.
+- **Sneaking, on a chest**: an empty hand or an axe opens it; with a sword, food, a bone or an ender pearl nothing happens; a
+  block, a torch or a water bucket is placed in front of it. Never promise "sneak, and it opens".
+- Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
+- `blockContainerOpened/Closed` exist from 1.26.30 on, also for a pack that declares 2.1.0; the closing event doesn't come
+  in time after a death or a disconnect.
+
+**Hurting, looking, moving items** (same builds):
+- `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the picture tilts and flashes, the hearts
+  never move. `contact`, `none`, `entityAttack` wear every piece of armour, `magic` and `override` don't. With half a heart
+  left it kills; golden hearts lose half of one. No push comes with it; `applyKnockback` 0.9/0.3 moves a standing player 1.5
+  to 1.7 blocks (and may do nothing in some worlds, MCPE-182886).
+- `Dimension.getBlockFromRay`: `maxDistance` counts whole blocks (something 1.5 away needs 2), and on a block's East, Up and
+  South side `faceLocation` is 0 instead of 1.
+- `Container.swapItems` loses nothing (enchanted, named, full shulker boxes and bundles); **`moveItem` onto an occupied slot
+  destroys that item**. Reading the `container` of a *bundle* that a player has seen crashes BDS 1.26.13.1 and 1.26.66.1.
 
 ## 4. Code architecture patterns
 
@@ -232,6 +260,18 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   - test with a timer that runs over the load, something placed in the first tick, and a mutation (take the guard out:
     the test must fail);
   - what a later version must never change (event ids, fields, the mark) stands in the source as KEEP FOREVER.
+- **A picture over a vanilla block** (an own entity that covers a chest, so that the block can "do" something; retail Android
+  1.26.71.1, BDS 1.21.100.7 to 1.26.66.1; working example: Prank Chest `drafts/v0.6/`):
+  - own geometry with the game's texture by reference (`textures/entity/chest/normal`; never copy it) plus an own one on top;
+    a hair bigger than the block, and it covers it completely. For a double chest a second, wide one in the middle;
+  - collision box 0×0: taps and tools go through to the block, hoppers work, the window opens under it. But nobody can build
+    in that cell while it stands there: remove it after the show and look for left-over ones after a load;
+  - `AddActor` carries the *defaults* of the properties, the real values follow in the same tick: the default must draw nothing;
+  - a one-shot animation needs `"loop": "hold_on_last_frame"`, or its last frame jumps back; a chest's lid opens with negative x;
+  - glow with `entity_emissive_alpha`: alpha 3 = full glow, 255 = normal light, 0 with black = no pixel. An eye that follows
+    each viewer: `query.rotation_to_camera`. A texture set for Vibrant Visuals needs min engine 1.21.120;
+  - `is_summonable: true` or the script can't spawn it. Entity format 1.21.40 or later for `minecraft:transient` (never
+    saved with the world), but below 1.26.10 while you need `pushable` (not read from there on).
 - Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
 
 ## 5. UI: lang keys, RawMessage, server-ui forms
@@ -399,8 +439,9 @@ system.beforeEvents.startup.subscribe((ev) => {
 | Real rendering client (retail game in the Android emulator, §15) | pages as drawn, icons, wrapping, colours, touch buttons, item/block looks, both languages | sound (not captured yet), other platforms' layouts |
 | LAN playtest / beta tester | loudness, fun, iPad/Windows layouts | — |
 
-Run order: unit + typecheck (seconds) → full E2E on the played game versions (~20 min each) → smoke on the
-minimum version → `--nocheats` → `--bots` → rendering client walk (§15, both languages) → beta tester.
+Run order: unit + typecheck (seconds) → `tests/e2e/all.mjs` = full E2E on the played game versions (~10 min each), smoke on
+the minimum version, `--nocheats` and `--bots`, all side by side (§10) → rendering client walk (§15, both languages) → beta
+tester.
 
 ## 9. Unit tests and static checks
 
@@ -420,10 +461,17 @@ minimum version → `--nocheats` → `--bots` → rendering client walk (§15, b
   BDS (`resource_packs/vanilla/texts/*.lang`); every `display_name` is a lang key that reads as its English name.
 - Lang values use only glyphs the game's pixel font has (§5); colours used in generated pages reach a minimum contrast
   against the measured panel colour, with a table of colours **measured on a real client** (not documented hex).
+- **A rebuild that must change nothing** (a common base before a new feature): let the released scripts (`git archive <tag>`)
+  and the new ones live through the same random worlds in a small stand-in for the game's modules, and compare everything they
+  do there, line for line (skill `assets/examples/tests/{same_as_released.test.mjs, model/}`, 300 lines). 40 worlds of 1500
+  actions take five seconds, reach branches no end-to-end test had (a chest placed without a marker, two chests in a row on a
+  piston) and noticed all nine planted mistakes that a player could have seen. Not a proof of what the engine does: a
+  comparison. `registerHooks` (Node 22.15+) puts the stand-in in place of `@minecraft/server`; a query on the import
+  (`main.js?n=2`) starts the scripts afresh, which plays a restart of the world.
 
 ## 10. Headless BDS end-to-end tests (Docker)
 
-Files to copy: `tests/e2e/{docker-compose.yml, run.sh, run-filter.sh, build_test_pack.py, enable_beta_apis.py,
+Files to copy: `tests/e2e/{docker-compose.yml, all.mjs, run.sh, run-filter.sh, build_test_pack.py, enable_beta_apis.py,
 bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 
 - Image `itzg/minecraft-bedrock-server`, **`platform: linux/amd64`** on Apple Silicon (the arm64/box64 variant
@@ -462,7 +510,19 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   `/reload` and runs a subset on a running server (not for new files or changed command parameters).
 - Changing env (cheats, default permission) **recreates the container → its log starts over**: compute log offsets
   after `docker compose up -d`, or wait by timestamp (`docker logs --since`).
-- **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks.
+- **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks (a new file moved over it
+  with `mv` is fine: the running bash keeps the old one).
+- **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 12 runs on four game versions, among
+  them two full suites of 9 minutes each, in about ten minutes instead of an hour; `all.mjs release` adds the other
+  combinations (25 runs, about half an hour). A server mostly waits for ticks (5–8 % of a core), what counts is
+  memory: 0.5 to 0.9 GB each, look at `docker stats` for the others' first. `E2E_RUN=<name>` gives a run its own container,
+  compose project, free port, build folder and an APFS clone of `.data-<version>` (never clone one that a server is using);
+  `E2E_SOURCE` is a copy of the source from the start, so that all runs test the same while you go on editing. What its review
+  found, for the next runner of this kind: **one at a time** (a lock file with the process id: a second start had replaced the
+  first one's source, and half of its runs tested something else); **count what really passed**, not what didn't fail
+  (`SERVERS=0` said "12 of 12 runs passed" without playing anything); save `docker logs` *before* the container goes, or a run
+  that hangs leaves no trace; stopped from outside, stop the children's process groups, so that they tidy up; whatever installs
+  something (`bot/setup.sh`) runs once before the queue.
 - **A throwaway world in ~5 s** (render scenes, spikes) without the image's entry script: clone the cached
   distribution (`cp -Rc` of `bedrock_server-<v>`, `behavior_packs`, `resource_packs`, `config/default`, `data`,
   `definitions`, …), write `server.properties` and `world_*_packs.json` yourself, then `docker run --pull=never
@@ -487,6 +547,10 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   gets `undefined` for a simulated player (`ev.player`, entries of `getAllPlayers()`); 1.26.71.1 gives it the object.
   Tests with a released pack next to the test pack: add the import and the dependency to the released one.
 - Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch.
+- `import * as gametest from "@minecraft/server-gametest"`: before 1.21.120 there is no `spawnSimulatedPlayer`, and a named
+  import of it stops the whole script. A player sees what a sim holds only after the slot has changed (`selectedSlotIndex`).
+- Things a script can't make (a filled bundle, a map, a shulker box with things in it): `loot insert`, breaking a filled
+  shulker box, or a structure file (`structure load`).
 
 ## 12. The scripted player: recording forms, chat, rendering pages
 
@@ -521,7 +585,7 @@ Setup:
 - `bedrock-protocol` (PrismarineJS) in its own folder, `npm install --ignore-scripts` (`raknet-native` has no
   prebuilt binary for macOS arm64/Node 24 and needs cmake) and the pure-JS RakNet: `raknetBackend: "jsp-raknet"`.
 - **Patch jsp-raknet's RakNet protocol 10 → 11** (`setup.sh`; the server answers 0x19 "incompatible protocol 11").
-- BDS: publish UDP (`"19140:19132/udp"`; keep 19132 for the LAN playtest server), `online-mode=false`, bots use
+- BDS: publish UDP (`"127.0.0.1:19140:19132/udp"`; keep 19132 for the LAN playtest server), `online-mode=false`, bots use
   `offline: true`. Map BDS → protocol: `MCPE;…;944;1.26.13` in the RakNet pong → `version: "1.26.10"`
   (minecraft-data `protocolVersions.json`). BDS ≥ 1.26.5x defaults to NetherNet for clients — check transport.
 - A raw RakNet ping in node (`tests/e2e/bot/ping.mjs`) tells whether UDP reaches the server at all.
@@ -591,6 +655,13 @@ What a bot sees and does (verified):
   tails `docker logs -f` and matches the id. Ops: setup, settings, player state, give, tp, open a page, place a
   chest, read a block, stats.
 - Bots print the same `PRANK_E2E` check lines and form records → the same report and renderer.
+- **Differences by protocol**: 1.21.100 works for a BDS 1.21.100.7. On 1.26.60 `player_auth_input.input_data` is a *list* of
+  flag names, and every action in `item_stack_request` needs `legacy_type_id`. Sneaking is `sneaking`, `sneak_down` and
+  `sneak_current_raw` in every packet, with `start_sneaking` and `sneak_pressed_raw` in the first.
+- The device a script sees (`player.clientSystemInfo.platformType`) is `PlatformType` of the login's skin data: 0 desktop, 1
+  mobile, 2 console. The same player again after leaving: the same name (we also kept `SelfSignedId` and `ClientRandomId`),
+  and not before the server has logged "Player disconnected".
+- BDS ignores a tap on a chest while that player has another window open: close it first (`container_close`).
 
 ## 14. LAN playtest server for real devices
 
@@ -752,7 +823,9 @@ version on open as before, without a word about it.
   (check the IP first: en0/en1 can change).
 - One emulator and one scene port for all repos: hold the machine-wide lock `/tmp/bedrock-locks/emulator-5570`
   (atomic `mkdir`, owner + date inside) for the whole session, remove it after `scene.sh stop`, and leave the game as
-  found (language, settings).
+  found (language, settings), at its title screen and **in the background** (`input keyevent KEYCODE_HOME`): in front, the
+  idle title screen alone keeps seven of the Mac's twelve cores busy (software rendering), in the background a quarter of
+  one. `am start -n com.mojang.minecraftpe/.MainActivity` brings it back as it was.
 - Frames can show the owner's gamertag and chat: raw frames stay in the ignored `artifacts/local/`; commit only
   reviewed images ≤ 1 MB.
 
@@ -782,6 +855,15 @@ version on open as before, without a word about it.
   lost. More quirks: `tools/client-emu/SCENE.md`.
 - **Fonts in forms**: one glyph outside the pixel font (• → ✔ ✓ ▪ ► Ù Ò Ì ș ț …) switches the whole body or button to a
   thin non-pixel font. Use `∙` (+ U+00A0) for bullets, `»` for arrows; the full list of what stays pixel is in §5.
+- **Filming**: `adb shell wm size 540x1200` (a quarter of the pixels, the game renders much more smoothly), `wm size reset`
+  afterwards. `player.camera.setCamera("minecraft:free")` for the picture; a hidden HUD also takes away the touch controls,
+  so the player can't turn. A swipe from the bottom edge is Android's home gesture. On a carpet teleport to y + 0.1, not
+  into it.
+- **The chest window**: the layout "Pocket" shows as many columns as fit (6 at 2400×1080, six rows in sight: the first 36
+  slots of a double chest; 8 at 1200×540), "Classic" 9. Chat and action bar can't be seen while a window is open; the lines
+  are there right after it closes.
+- *My servers* stands at the very end of the list under Play → Servers: about 45 swipes along the right edge. Look at a
+  screenshot there, the text recognition misreads the names.
 - **Timing from a screen recording**: on this AVD `adb shell screenrecord` delivers frames in pairs about every 0.2 s
   (5 Hz), so a latency read from it carries ±0.2 s ("tap → toast 0.45–0.50 s" was really 0.24–0.65 s, and "slower than
   on BDS" could not be shown); a burst of full-resolution screencaps gives one frame per ~0.45 s. State the precision
@@ -1003,7 +1085,8 @@ Device notes:
 - **A parallel session gets its own worktree:** `git worktree add -b fix/<x> ../<repo>-fix origin/<base>`, then
   APFS-clone (`cp -cR`: seconds, no downloads) `node_modules`, `tests/e2e/bot/node_modules` and `tests/e2e/.data-<v>`
   into it; for the emulator kit point `CLIENT_EMU_LOCAL` / `CLIENT_BDS_CACHE` at the main checkout. Worktrees of one
-  repo share its container names: one checkout runs E2E at a time. `git worktree remove` after merging.
+  repo share its container names: an ordinary `run.sh` and `all.mjs` run in one checkout at a time, runs with a name of their
+  own (`E2E_RUN=<name>`) beside them. `git worktree remove` after merging.
 - **One canonical copy of this playbook:** the skill's `references/pipeline.md`. Each add-on keeps its own facts in
   its CLAUDE.md and links the skill; a generic lesson found in any repo goes into the skill in the same session (and
   into Prank Chest's `docs/ADDON-PIPELINE.md` while that mirror exists). The skill's sync script refreshes templates
@@ -1070,7 +1153,8 @@ Device notes:
 
 **Release**
 1. Version bump everywhere; `npm test`, `npm run typecheck`.
-2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
+2. `node tests/e2e/all.mjs release`: `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`,
+   `two_versions.mjs`; `forms-*.md` reviewed (in `.build/run-full-<version>/`);
    the rendering client walk in both languages (§15) with its audit, screenshots looked at.
 3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`,
    including the UPDATE of a world made with the previous public build, locally and, with the owner's OK, on their Realm

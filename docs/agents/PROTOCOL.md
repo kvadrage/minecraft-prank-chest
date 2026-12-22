@@ -75,7 +75,7 @@ Default if no answer by <date>: A / wait.
 | container `prankchest-play`, TCP+UDP 19132 (LAN playtest for devices) | the owner / Claude | never stop it; read-only use (join it) is fine |
 | ports 19150–19199, containers `prankchest-x-<agent>-*` | free for experiments | pick unused ones, list them in STATUS.md, remove them when done |
 | `tests/e2e/.data-*`, `tests/e2e/.build` | E2E runs | don't edit by hand while a run is going |
-| the client-emu AVD `PrankChest_API35` (`emulator-5570`, the owner's sign-ins) + its scene port TCP+UDP 19155 | one session at a time, **shared with every add-on repo on this Mac** | hold `/tmp/bedrock-locks/emulator-5570` (same `mkdir` lock, owner + date inside) for the whole session; never move or delete `docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/`; leave the game as found |
+| the client-emu AVD `PrankChest_API35` (`emulator-5570`, the owner's sign-ins) + its scene port TCP+UDP 19155 | one session at a time, **shared with every add-on repo on this Mac** | hold `/tmp/bedrock-locks/emulator-5570` (same `mkdir` lock, owner + date inside) for the whole session; never move or delete `docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/`; leave the game as found, at its title screen and in the background (HOME): in front it takes seven cores even when idle |
 | other add-on repos' containers (`<ns>-bds`, `<ns>-play`, `<ns>-x-*`) | their own sessions | never stop or reconfigure them; port 19132 is one play server at a time on this Mac |
 
 **E2E lock** (atomic `mkdir`, same machine):
