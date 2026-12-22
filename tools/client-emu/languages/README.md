@@ -7,6 +7,7 @@ the other, while the game stays in whatever language it is in. Buttons the game 
 
 ```sh
 # 1. The pages: what the scripted players of a full E2E run saw, in every language of the add-on
+#    (after all.mjs the log is tests/e2e/.build/run-full-1.26.71.1/e2e-1.26.71.1.log)
 node tools/client-emu/languages/pages.mjs tests/e2e/.build/e2e-1.26.71.1.log \
   tests/e2e/.data-1.26.71.1/resource_packs/vanilla/texts            # … de_DE,ja_JP for some languages only
 # 2. A scene with the viewer pack; join it on the emulator (../SCENE.md) and stand still

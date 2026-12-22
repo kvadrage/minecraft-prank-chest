@@ -265,6 +265,37 @@ test("place the last prank chest of a stack", async () => {
     for (const name of ["pc_last1", "pc_last2", "pc_last3"]) dropSim(name);
 });
 
+test("place without a marker from a stack, then a normal chest in the same spot", async () => {
+    const x = 70, z = 10, k = key(x, Y, z);
+    const before = { ...stats };
+    const s = spawnSim("pc_held", x, z - 2, 0);
+    s.setItem(new ItemStack(PRANK, 2), 0, true);
+    PC.setMarkersEnabled(false);
+    try {
+        await useOnFloor(s, 0, x, z);
+        await waitFor(() => block(x, Y, z)?.typeId === CHEST, 20);
+    } finally {
+        PC.setMarkersEnabled(true);
+    }
+    check("no marker: the P-Chest still in the hand tells what was placed", PC.registry.has(k) && stats.placedByHeldItem - before.placedByHeldItem === 1,
+        { byHeldItem: stats.placedByHeldItem - before.placedByHeldItem });
+    // The P-chest goes without an event (a script, /setblock) and a normal one is placed there before a look at the block
+    // could notice: nothing of the old one may stay.
+    s.setItem(new ItemStack(CHEST, 2), 1, true);
+    await sleep(3);
+    block(x, Y, z).setType("minecraft:air");
+    const t = system.currentTick;
+    s.useItemInSlotOnBlock(1, { x, y: FLOOR_Y, z }, Direction.Up, { x: 0.5, y: 1, z: 0.5 });
+    const known = PC.registry.has(k);
+    await waitFor(() => block(x, Y, z)?.typeId === CHEST, 20, 1);
+    const ticks = system.currentTick - t;
+    await sleep(2); // the event of the placement comes after the block
+    check("a normal chest where a P-chest has just vanished is a normal chest", known && ticks <= 2 && block(x, Y, z)?.typeId === CHEST &&
+        !PC.registry.has(k) && !chestProps().includes(savedKey(x, z)), { known, ticks, registered: PC.registry.has(k) });
+    dropSim("pc_held");
+    cmd(`setblock ${x} ${Y} ${z} air`);
+});
+
 /** Remove a simulated player by name and forget it. */
 function dropSim(name) {
     const i = sims.findIndex((s) => { try { return s.name === name; } catch { return false; } });
@@ -629,6 +660,34 @@ test("piston pushes a prank chest", async () => {
     block(px, FLOOR_Y, z).setType("minecraft:stone");
 });
 const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+test("a sticky piston pushes two prank chests in a row and pulls one back", async () => {
+    const x = 74, z = 4; // the piston; the chests south of it face north, so they don't become a double chest
+    const at = (d) => key(x, Y, z + d);
+    for (const d of [2, 1]) {
+        const { ok } = await placePrank("pc_row", x, z + d);
+        dropSim("pc_row");
+        if (!check(`fixture ${d} placed`, ok)) return;
+        container(x, Y, z + d).setItem(0, new ItemStack(d === 1 ? "minecraft:diamond_ore" : "minecraft:gold_ore", d));
+    }
+    await sleep(22);
+    const seen = () => [1, 2, 3].map((d) => PC.registry.get(at(d))?.slots.get(0)?.id.slice(10) ?? "-").join(" ");
+    const saved = () => [1, 2, 3].filter((d) => chestProps().includes(savedKey(x, z + d))).join(" ");
+    check("both are known", seen() === "diamond_ore gold_ore -" && saved() === "1 2", [seen(), saved()]);
+    block(x, Y, z).setPermutation(BlockPermutation.resolve("minecraft:sticky_piston", { facing_direction: 2 })); // → south
+    block(x, FLOOR_Y, z).setType("minecraft:redstone_block");
+    const pushed = await waitFor(() => block(x, Y, z + 2)?.typeId === CHEST && block(x, Y, z + 3)?.typeId === CHEST, 30);
+    await sleep(8);
+    check("both were pushed, each with what it knows", pushed && seen() === "- diamond_ore gold_ore" && saved() === "2 3", [pushed, seen(), saved()]);
+    block(x, FLOOR_Y, z).setType("minecraft:stone");
+    const pulled = await waitFor(() => block(x, Y, z + 1)?.typeId === CHEST, 30);
+    await sleep(8);
+    check("the near one was pulled back, the other stays", pulled && seen() === "diamond_ore - gold_ore" && saved() === "1 3", [pulled, seen(), saved()]);
+    await sleep(2 * TEST_DELAY + 45);
+    const things = [1, 3].map((d) => slotInfo(container(x, Y, z + d), 0));
+    check("both downgraded their things, once", JSON.stringify(things) === '[{"id":"minecraft:gold_ore","n":1},{"id":"minecraft:iron_ore","n":2}]', things);
+    cmd(`fill ${x} ${Y} ${z} ${x} ${Y} ${z + 3} air`);
+});
 
 
 test("prank chest joins a normal chest that already holds items", async () => {
@@ -2162,6 +2221,7 @@ async function persistB() {
     if (!check("phase A data present", saved)) return;
     const { x, z } = saved;
     await waitFor(() => PC.isReady() && PC.guard.role() === "working" && block(x, Y, z), 400, 10);
+    await waitFor(() => PAIRS.every((p) => [p.first, p.second].every(([px, pz]) => container(px, Y, pz)?.size === 54)), 400, 5); // both chunks are there
     info("ticks", { before: saved.tick, now: system.currentTick });
     const { boom, push, z: lz } = LOSE;
     check("a P-chest blown up and one pushed while the version check runs: noticed at once, not written yet", lostEarly?.noticed && lostEarly.roles.every((r) => r === "checking") &&

@@ -767,7 +767,7 @@ world.afterEvents.playerPlaceBlock.subscribe(
         const marked = i >= 0 ? list?.[i].kind : undefined, inHand = kindOfItem(held);
         const lastOne = !marked && !inHand && ev.player ? usedUpLastPrankItem(ev.player) : undefined;
         if (settings.debug) {
-            debug(`playerPlaceBlock chest ${key} tick ${system.currentTick} held ${held} marker ${i} last ${lastOne} ` +
+            debug(`playerPlaceBlock chest ${key} tick ${system.currentTick} held ${held} marker ${i} last ${lastOne ?? "no"} ` +
                 `uses ${JSON.stringify(list ?? [])}`);
         }
         const kind = marked ?? inHand ?? lastOne;

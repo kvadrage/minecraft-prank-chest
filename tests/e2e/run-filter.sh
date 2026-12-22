@@ -2,9 +2,11 @@
 # Usage: ./run-filter.sh ["name1,name2"]
 # Rebuilds the test pack, hot-reloads scripts in the running test server and runs the
 # E2E tests whose names contain one of the given substrings (all tests if omitted).
+# E2E_RUN=<name> ./run-filter.sh …   for the server of a run with a name (E2E_RUN=<name> ./run.sh --keep)
 set -euo pipefail
 cd "$(dirname "$0")"
-C="${BDS_CONTAINER:-prankchest-bds}"
+C="prankchest-bds${E2E_RUN:+-$E2E_RUN}"
+export BDS_CONTAINER="$C" E2E_BUILD="./.build/${E2E_RUN:+run-$E2E_RUN/}prank_chest_bp" # the pack this server looks at
 python3 build_test_pack.py >/dev/null
 START=$(( $(docker logs "$C" 2>&1 | wc -l) + 1 ))
 ./bds-cmd.sh reload

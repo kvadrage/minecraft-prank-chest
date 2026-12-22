@@ -22,6 +22,7 @@ const SOURCE = process.env.E2E_SOURCE ?? ROOT;
 const RUN = process.env.E2E_RUN; // a name lets it run beside other runs (all.mjs)
 const WORK = join(HERE, RUN ? `.build/run-${RUN}` : ".build/two");
 const BUILD = join(HERE, RUN ? `.build/run-${RUN}/prank_chest_bp` : ".build/prank_chest_bp");
+const NAME = RUN ? `prankchest-bds-${RUN}` : "prankchest-two"; // of its servers; build and chain come after it
 const IMAGE = "itzg/minecraft-bedrock-server:latest";
 const NOW = JSON.parse(readFileSync(join(SOURCE, "src/behavior_pack/manifest.json"), "utf8")).header.version.join(".");
 const NEXT = "0.9.9";
@@ -54,6 +55,11 @@ const wrong = [...builds.filter((b) => !existsSync(level(b))).map((b) => `no ser
     ...(only === undefined ? [] : [...(only || "-")].filter((c) => !(c in CHAINS)).map((c) => `no chain "${c}": there are ${Object.keys(CHAINS).join(", ")}`))];
 if (wrong.length) {
     console.error(wrong.join("\n"));
+    process.exit(2);
+}
+const going = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" }).split("\n").filter((n) => n.startsWith(`${NAME}-`));
+if (going.length) {
+    console.error(`the same test is going on: ${going.join(", ")}`);
     process.exit(2);
 }
 
@@ -91,10 +97,17 @@ function pack(name) {
 const header = (name) => JSON.parse(readFileSync(join(pack(name), "manifest.json"), "utf8")).header;
 
 // ── a server ───────────────────────────────────────────────────────────────────
+const servers = new Set();
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => { // stopped from outside: leave no server behind
+    for (const x of servers) x.remove();
+    process.exit(1);
+});
+
 class Server {
     constructor(build, chain) {
+        servers.add(this);
         this.build = build;
-        this.name = `prankchest-${RUN ?? "two"}-${build}-${chain}`;
+        this.name = `${NAME}-${build}-${chain}`;
         this.dir = join(WORK, `${build}-${chain}`);
         const cache = join(HERE, `.data-${build}`);
         rmSync(this.dir, { recursive: true, force: true });
@@ -175,6 +188,7 @@ class Server {
     remove() {
         try { execFileSync("docker", ["rm", "-f", this.name], { stdio: "ignore" }); } catch { /* gone */ }
         rmSync(this.dir, { recursive: true, force: true });
+        servers.delete(this);
     }
 }
 

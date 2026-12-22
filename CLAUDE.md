@@ -114,10 +114,12 @@ src/resource_pack/
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
                                   **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
                                   test against the release tags; the ones only 0.4.0/0.5.1 use stand at the end)
-tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds
-                                  (npm test); game_words.json = the retail client's own words per language
+tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
+                                  same_as_released (npm test); game_words.json = the retail client's own words per language
+tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs) and life.mjs, the
+                                  random life of a world: for comparing two versions of the scripts
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
-                                  two_versions.mjs = this source together with the released versions
+                                  two_versions.mjs = this source together with the released versions; all.mjs = all runs side by side
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
                                   versions disagree (manifests, names, descriptions, BP→RP dep, main.js VERSION, package.json) or if src/ differs
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
@@ -388,6 +390,15 @@ counts a player's items without removing them.
   ({sz 54, half 1, slots [0,30]} → {sz 27, half 0, [3]}) and would re-prank protected items once paired again. So
   `processChest` waits while the container is smaller than recorded and a lateral neighbour's chunk is unloaded
   (`lateralNeighbourUnloaded`); E2E "chunk border: a half that reads as single…" simulates it deterministically.
+- **The half placed first has slots 0–26 also after a restart** (restart test of `run.sh`: eight pairs, every facing, either
+  half first, over chunk borders). When it goes, the second one has its own things in 0–26, and with a new
+  neighbour it is the first.
+- **A placement refused with `ev.cancel` in `playerInteractWithBlock`** (bots on 1.21.100.7, 1.26.13.1 and 1.26.66.1,
+  2026-12-22): no chest, nothing used up. The server sends the blocks again but nothing about the inventory, so a client
+  that has already counted one item less may keep showing that: write the held stack back once.
+- **Another pack that cancels the same tap** (same three builds): a pack above ours → our handler isn't called at all; one
+  below ours → ours runs first and sees `cancel: false`. So "nobody refused this tap" is only known a tick later.
+- A dynamic property on a *player* survives leaving, a restart of the server and a higher version of the pack (same builds).
 - **Importing a higher version keeps the old one beside it**, and a world stays on the version it has until somebody
   switches it (retail 1.26.71.1); a changed build with the same version is ignored. *Available* lists first the packs this
   world has used before, then the others in the order of their import: the new version is the last one, below an old
@@ -515,11 +526,15 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
+  `same_as_released.test.mjs`: the scripts of the released version (`RELEASED`, from its tag) and these live through the
+  same 40 random worlds in a stand-in for the game (`tests/model/`), and everything they do there must be the same, line for
+  line (5 s): P-Chests don't change while other kinds are built around them. Where they are meant to, say so there. It is a
+  model: a comparison, no proof of what the engine does.
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
   border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11" = QUESTIONS.md
   checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
   builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
-  forms into `tests/e2e/.build/forms-<language>.md`, every language (RP + BDS vanilla lang; a missing key or a missing value fails the run);
+  forms into `forms-<language>.md` beside the log, every language (RP + BDS vanilla lang; a missing key or a missing value fails the run);
   `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
@@ -528,9 +543,13 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs. The first load after 0.5.1
   is a check of "player V1" in run.sh. Before every release, on every supported build.
-- **Everything at once: `node tests/e2e/all.mjs [words …]`** — the full suite on 1.26.71.1 and 1.26.13.1, cheats off, bots,
-  smoke and `two_versions.mjs`, side by side, each on a server of its own (`E2E_RUN=<name>`: own container, port, build and
-  a copy of `.data-<build>`; nothing stays but the logs `.build/run-<name>*`). `SERVERS=<n>` at a time.
+- **After every change: `node tests/e2e/all.mjs`** (12 runs, about 10 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
+  off on three builds, bots on two, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
+  release`** (25 runs, about half an hour) — also the full suite on 1.26.66.1 and `two_versions.mjs` on 1.26.66.1, 1.26.13.1
+  and 1.21.100.7. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
+  own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
+  `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
+  (`/tmp/bedrock-locks/prankchest-all`), and no ordinary `run.sh` of the same build beside it.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).

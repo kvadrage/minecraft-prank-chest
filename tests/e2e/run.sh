@@ -58,8 +58,9 @@ fi
 export BDS_CONTAINER="$C" E2E_BUILD="./$BUILD/prank_chest_bp"
 WORLD="$DATA/worlds/prank-e2e"
 LOG_OUT="$(pwd)/$BUILD/e2e-$BDS_VERSION.log"
-finish() { # leave nothing behind from a run with a name, however it ends
+finish() { # a run with a name tidies up, however it ends: only logs, pages and the test pack stay
   [[ $KEEP == 1 || -z "${E2E_RUN:-}" ]] && return
+  docker logs "$C" > "$BUILD/server.log" 2>&1 || true # all of it: when something hangs, the reason stands only here
   docker compose down --timeout 5 >/dev/null 2>&1 || true
   rm -rf "$DATA"
 }

@@ -247,6 +247,7 @@ src/behavior_pack/        the add-on
   items/prank_book.json   the P-Book (vanilla written-book icon)
   recipes/                crafting recipe
   scripts/main.js         events, registry, downgrade, drops, pistons, P-Book wiring
+  scripts/kinds.js        the kinds of chests and the item of each (pure JS)
   scripts/downgrades.js   the downgrade scheme (pure JS)
   scripts/prank_logic.js  slot/timer state machine (pure JS)
   scripts/settings.js     settings: options, storage, delay parsing (pure JS)
@@ -256,8 +257,10 @@ src/behavior_pack/        the add-on
   scripts/versions.js     two versions in one world: which one works (pure JS)
 src/resource_pack/        texts only (item names, the P-Book; 19 language files) — no textures
 tests/unit/               Node unit tests (timer logic, scheme, languages …) → npm test
+tests/model/              a stand-in for the game: this source and the released one in the same random worlds
 tests/e2e/                Bedrock Dedicated Server + simulated players in Docker → npm run e2e
   two_versions.mjs        old and new releases together in one world
+  all.mjs                 all of these runs side by side
 tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run build
 store/curseforge/         store page texts, images and the upload checklist
 ```

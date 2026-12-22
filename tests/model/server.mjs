@@ -1,0 +1,206 @@
+// A stand-in for @minecraft/server: as much of a world as main.js needs for its chests (single and double ones, items,
+// players' hands and cursors, events, timers, saved properties). It writes down everything the scripts do to that world.
+// A model, not the game: what it knows about the engine is what the end-to-end tests have shown. Only for comparing two
+// versions of the scripts (life.mjs, tests/unit/same_as_released.test.mjs).
+export const log = [];
+/** One line of the log. */
+export const rec = (...a) => log.push(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "));
+
+class Signal {
+    constructor(name) { this.name = name; this.subs = []; }
+    subscribe(fn, opts) { this.subs.push({ fn, opts }); return fn; }
+    fire(ev) { for (const s of [...this.subs]) s.fn(ev); }
+    clear() { this.subs.length = 0; }
+}
+const signals = (names) => Object.fromEntries(names.map((n) => [n, new Signal(n)]));
+
+const TOOLS = /_(sword|pickaxe|axe|shovel|hoe|spear|helmet|chestplate|leggings|boots)$/;
+export class ItemStack {
+    constructor(typeId, amount = 1) {
+        if (typeof typeId !== "string" || !/^[a-z_]+:[a-z0-9_]+$/.test(typeId)) throw new Error(`bad item ${typeId}`);
+        this.typeId = typeId; this.amount = amount; this.nameTag = undefined; this.lore = []; this.damage = 0; this.keepOnDeath = false;
+    }
+    get maxAmount() { return TOOLS.test(this.typeId) || this.typeId === "prankchest:book" ? 1 : 64; }
+    get localizationKey() { return `item.${this.typeId}`; }
+    getLore() { return [...this.lore]; }
+    setLore(l) { this.lore = [...(l ?? [])]; }
+    clone() { return Object.assign(new ItemStack(this.typeId, this.amount), { nameTag: this.nameTag, lore: [...this.lore], damage: this.damage, keepOnDeath: this.keepOnDeath }); }
+    isStackableWith(o) { return this.maxAmount > 1 && o.typeId === this.typeId && o.nameTag === this.nameTag && o.lore.join() === this.lore.join(); }
+    getComponent(id) {
+        if (id === "minecraft:durability" && TOOLS.test(this.typeId)) {
+            const it = this;
+            return { maxDurability: 100, get damage() { return it.damage; }, set damage(v) { it.damage = v; } };
+        }
+        return undefined;
+    }
+}
+export const show = (it) => (it ? `${it.typeId}*${it.amount}${it.nameTag ? `"${it.nameTag}"` : ""}${it.damage ? `~${it.damage}` : ""}` : "-");
+
+/** 27 slots of one block; a double chest is two of them, the block placed first in front. */
+class Half { constructor() { this.slots = Array(27).fill(undefined); } }
+class Container {
+    constructor(halves, name) { this.halves = halves; this.name = name; }
+    get size() { return 27 * this.halves.length; }
+    get emptySlotsCount() { let n = 0; for (let i = 0; i < this.size; i++) if (!this.raw(i)) n++; return n; }
+    raw(i) { return this.halves[Math.floor(i / 27)].slots[i % 27]; }
+    getItem(i) { return this.raw(i)?.clone(); }
+    setItem(i, it) {
+        if (this.name && it?.typeId !== "minecraft:barrier" && this.raw(i)?.typeId !== "minecraft:barrier") rec("setItem", this.name, i, show(it));
+        this.halves[Math.floor(i / 27)].slots[i % 27] = it?.clone();
+    }
+    addItem(it) {
+        for (let i = 0; i < this.size; i++) if (!this.raw(i)) { this.setItem(i, it); return undefined; }
+        return it;
+    }
+}
+
+let nextOrder = 1;
+export const blocks = new Map(); // "dim|x|y|z" → { type, facing, order, half, mate, states }; anything else is air
+const bk = (d, x, y, z) => `${d}|${x}|${y}|${z}`;
+/** Chunks that aren't there: "dim|cx|cz". */
+export const unloaded = new Set();
+
+export class Block {
+    constructor(dimension, x, y, z) { this.dimension = dimension; this.location = { x, y, z }; }
+    get key() { return bk(this.dimension.id, this.location.x, this.location.y, this.location.z); }
+    get data() { return blocks.get(this.key); }
+    get typeId() { return this.data?.type ?? "minecraft:air"; }
+    get permutation() { const d = this.data; return { type: { id: this.typeId }, getState: (s) => (s === "minecraft:cardinal_direction" ? d?.facing : d?.states?.[s]) }; }
+    getComponent(id) {
+        const d = this.data;
+        if (id !== "minecraft:inventory" || d?.type !== "minecraft:chest") return undefined;
+        const mate = d.mate ? blocks.get(d.mate) : undefined;
+        if (!mate) return { container: new Container([d.half], this.key) };
+        const [a, b] = d.order < mate.order ? [d, mate] : [mate, d];
+        return { container: new Container([a.half, b.half], d.order < mate.order ? this.key : d.mate) };
+    }
+}
+export function putChest(dimId, x, y, z, facing = "north") {
+    const k = bk(dimId, x, y, z);
+    removeBlock(dimId, x, y, z);
+    const d = { type: "minecraft:chest", facing, order: nextOrder++, half: new Half(), mate: undefined };
+    blocks.set(k, d);
+    for (const [dx, dz] of facing === "north" || facing === "south" ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]) {
+        const nk = bk(dimId, x + dx, y, z + dz), n = blocks.get(nk);
+        if (n?.type === "minecraft:chest" && n.facing === facing && !n.mate) { d.mate = nk; n.mate = k; break; }
+    }
+    return d;
+}
+/** @returns the items that were in this block's half */
+export function removeBlock(dimId, x, y, z) {
+    const k = bk(dimId, x, y, z), d = blocks.get(k);
+    if (!d) return [];
+    if (d.mate) { const m = blocks.get(d.mate); if (m) m.mate = undefined; }
+    blocks.delete(k);
+    return d.half ? d.half.slots.filter(Boolean) : [];
+}
+export function setBlock(dimId, x, y, z, type, states) { removeBlock(dimId, x, y, z); if (type !== "minecraft:air") blocks.set(bk(dimId, x, y, z), { type, states }); }
+/** Push chests: they keep their contents; mates that move together stay together. */
+export function moveChests(dimId, cells, v) {
+    const ds = cells.map(([x, y, z]) => [[x, y, z], blocks.get(bk(dimId, x, y, z))]).filter(([, d]) => d);
+    for (const [[x, y, z], d] of ds) { if (d.mate) { const m = blocks.get(d.mate); if (m) m.mate = undefined; d.mate = undefined; } blocks.delete(bk(dimId, x, y, z)); }
+    for (const [[x, y, z], d] of ds) {
+        const k = bk(dimId, x + v[0], y + v[1], z + v[2]);
+        blocks.set(k, d);
+        if (d.type !== "minecraft:chest") continue;
+        for (const [dx, dz] of d.facing === "north" || d.facing === "south" ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]) {
+            const nk = bk(dimId, x + v[0] + dx, y + v[1], z + v[2] + dz), n = blocks.get(nk);
+            if (n?.type === "minecraft:chest" && n.facing === d.facing && !n.mate) { d.mate = nk; n.mate = k; break; }
+        }
+    }
+}
+
+export const entities = new Set();
+class ItemEntity {
+    constructor(dim, stack, loc) { this.typeId = "minecraft:item"; this.dimension = dim; this.stack = stack; this.location = loc; this.alive = true; }
+    getComponent(id) { return id === "minecraft:item" && this.alive ? { itemStack: this.stack.clone() } : undefined; }
+    remove() { if (!this.alive) throw new Error("already removed"); this.alive = false; entities.delete(this); rec("entity.remove", show(this.stack), this.location); }
+}
+class Dimension {
+    constructor(id) { this.id = id; }
+    getBlock({ x, y, z }) {
+        if (unloaded.has(`${this.id}|${x >> 4}|${z >> 4}`)) return undefined;
+        return new Block(this, x, y, z);
+    }
+    getEntities(q) {
+        return [...entities].filter((e) => e.dimension === this && (!q.type || e.typeId === q.type) &&
+            Math.hypot(e.location.x - q.location.x, e.location.y - q.location.y, e.location.z - q.location.z) <= q.maxDistance);
+    }
+    spawnItem(stack, loc) {
+        rec("spawnItem", show(stack), loc);
+        const e = new ItemEntity(this, stack.clone(), { ...loc });
+        entities.add(e);
+        world.afterEvents.entitySpawn.fire({ entity: e });
+        return e;
+    }
+    playSound(id, loc, o) { rec("playSound", id, loc, o); }
+    spawnParticle(id, loc) { rec("spawnParticle", id, loc); }
+}
+const dims = new Map(["minecraft:overworld", "minecraft:nether"].map((d) => [d, new Dimension(d)]));
+
+export const GameMode = { Survival: "Survival", Creative: "Creative", Adventure: "Adventure", Spectator: "Spectator" };
+export const PlayerPermissionLevel = { Visitor: 0, Member: 1, Operator: 2, Custom: 3 };
+export const CommandPermissionLevel = { Any: 0, GameDirectors: 1, Admin: 2, Host: 3, Owner: 4 };
+export const ScriptEventSource = { Block: "Block", Entity: "Entity", NPCDialogue: "NPCDialogue", Server: "Server" };
+export const CustomCommandParamType = { PlayerSelector: "PlayerSelector", Float: "Float", Enum: "Enum", Integer: "Integer" };
+export const CustomCommandStatus = { Success: 0, Failure: 1 };
+export const CustomCommandSource = { Block: "Block", Entity: "Entity", NPCDialogue: "NPCDialogue", Server: "Server" };
+
+export class Player {
+    constructor(id, dimId, loc) {
+        this.id = id; this.name = id; this.typeId = "minecraft:player"; this.dimension = dims.get(dimId); this.location = loc; this.isValid = true;
+        this.selectedSlotIndex = 0; this.mode = GameMode.Survival; this.playerPermissionLevel = 1; this.commandPermissionLevel = 0;
+        this.half = [new Half(), new Half()]; this.cursor = undefined;
+    }
+    getGameMode() { return this.mode; }
+    get inv() { return new Container(this.half, undefined); }
+    getComponent(id) {
+        if (id === "minecraft:inventory") return { container: this.inv };
+        if (id === "minecraft:cursor_inventory") return { item: this.cursor?.clone() };
+        return undefined;
+    }
+    sendMessage(m) { rec("chat", this.id, m); }
+    playSound(id) { rec("playerSound", this.id, id); }
+}
+export const players = [];
+
+export const props = new Map();
+export const world = {
+    getDynamicProperty: (k) => props.get(k),
+    setDynamicProperty: (k, v) => { rec("prop", k, v === undefined ? "undefined" : String(v)); if (v === undefined) props.delete(k); else props.set(k, v); },
+    getDynamicPropertyIds: () => [...props.keys()],
+    getDimension: (id) => { const d = dims.get(id); if (!d) throw new Error(`no dimension ${id}`); return d; },
+    getAllPlayers: () => players.filter((p) => p.isValid),
+    getPlayers: () => players.filter((p) => p.isValid),
+    gameRules: { doTileDrops: true },
+    beforeEvents: signals(["playerInteractWithBlock", "playerBreakBlock", "explosion"]),
+    afterEvents: signals(["playerPlaceBlock", "entitySpawn", "playerBreakBlock", "blockExplode", "pistonActivate", "playerSpawn", "itemUse", "worldLoad"]),
+};
+let timers = [];
+export const system = {
+    currentTick: 1000,
+    runTimeout: (fn, t = 1) => { timers.push({ at: system.currentTick + Math.max(1, t), fn }); return timers.length; },
+    run: (fn) => system.runTimeout(fn, 1),
+    runInterval: (fn, t = 1) => { intervals.push({ fn, t }); return intervals.length; },
+    sendScriptEvent: (id, message) => { rec("scriptEvent", id, message); system.runTimeout(() => system.afterEvents.scriptEventReceive.fire({ id, message, sourceType: "Server" }), 1); },
+    afterEvents: signals(["scriptEventReceive"]),
+    beforeEvents: signals(["startup"]),
+};
+const intervals = [];
+export function step() {
+    system.currentTick++;
+    const due = timers.filter((t) => t.at <= system.currentTick);
+    timers = timers.filter((t) => t.at > system.currentTick);
+    for (const t of due) t.fn();
+    for (const i of intervals) if (system.currentTick % i.t === 0) i.fn();
+}
+/** The world closes: scripts are gone, blocks, entities and properties stay. */
+export function closeWorld() {
+    timers = []; intervals.length = 0;
+    for (const s of [...Object.values(world.beforeEvents), ...Object.values(world.afterEvents), ...Object.values(system.afterEvents), ...Object.values(system.beforeEvents)]) s.clear();
+}
+const known = /^(minecraft|prankchest):/;
+// two things are missing, as copper gear is in the oldest game
+export const ItemTypes = { get: (id) => (known.test(id) && !/copper_(sword|pickaxe)/.test(id) ? { id } : undefined), getAll: () => [] };
+export const BlockTypes = { get: (id) => (/(_ore|_block|_log|stone|dirt|chest|planks|grass|glass|sand)$/.test(id) ? { id } : undefined) };
+export const dimOf = (id) => dims.get(id);

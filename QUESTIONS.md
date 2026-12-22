@@ -55,7 +55,7 @@ Import the new `.mcaddon`, open a world where you are the host, cheats **off**. 
 activate the new pack, then remove the old one; the import alone replaces nothing.)
 
 **Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11": simulated players + recorded forms,
-readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
+readable pages in `tests/e2e/.build/forms-ru_RU.md`, after `all.mjs` in `.build/run-full-<version>/`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
 delay really used by the chest, placing from a stack down to the last one. **Real-client bots** (`run.sh --bots`,

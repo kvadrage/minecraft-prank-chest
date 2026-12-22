@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// Every end-to-end test, side by side: each run has a server of its own (run.sh with E2E_RUN), so they can't disturb
-// each other. Needs the server files of every build (.data-<build>, made by one ordinary run.sh each).
+// The end-to-end tests side by side: each run has a server of its own (run.sh with E2E_RUN), so they can't disturb each
+// other. Needs the server files of every build (.data-<build>, made by one ordinary run.sh each).
 //
-//   node tests/e2e/all.mjs                  # everything
+//   node tests/e2e/all.mjs                    # what every change needs (about ten minutes)
+//   node tests/e2e/all.mjs release            # what a release needs: the rest on the other builds too (half an hour)
 //   node tests/e2e/all.mjs full bots-1.26.66  # only the runs whose name contains one of these words
-//   SERVERS=2 node tests/e2e/all.mjs        # servers at a time (4 if not said; each takes up to a gigabyte)
+//   SERVERS=2 node tests/e2e/all.mjs          # servers at a time (4 if not said; each takes up to a gigabyte)
 //
-// All of them test the source as it is now, whatever is edited meanwhile (a copy, .build/all); only the test programs
-// themselves (run.sh, bot/ …) are read when a run starts. The output of each run is in .build/run-<name>.txt.
-// Exit code 0 = everything passed.
-import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, createWriteStream, readFileSync, rmSync } from "node:fs";
+// All of them test src/ and scripts/ as they are now, whatever is edited meanwhile (a copy, .build/all). The programs around
+// them aren't copied: don't edit run.sh, *.mjs, docker-compose.yml or bot/ in place while it runs. One all.mjs at a time on
+// this computer, a second one says so and stops. Each run leaves its output in .build/run-<name>.txt, its log and the pages
+// in .build/run-<name>/. Exit code 0 = everything asked for was played and passed.
+import { execFileSync, spawn } from "node:child_process";
+import { cpSync, createWriteStream, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,7 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const run = (build, ...args) => ({ cmd: "./run.sh", args, env: { BDS_VERSION: build } });
 const two = (build, chain) => ({ cmd: "node", args: ["two_versions.mjs", build, `--only=${chain}`], env: {} });
 
-/** The longest first: then nothing is left running alone at the end. */
+/** What every change needs. The longest first, here and below: then nothing is left running alone at the end. */
 const RUNS = {
     "full-1.26.71.1": run("1.26.71.1"),
     "full-1.26.13.1": run("1.26.13.1"),
@@ -33,48 +35,97 @@ const RUNS = {
     "nocheats-1.26.13.1": run("1.26.13.1", "--nocheats"),
     "smoke-1.21.100.7": run("1.21.100.7", "--smoke"), // the oldest game: no simulated players there
 };
+/** What a release needs besides. */
+const RELEASE = {
+    "full-1.26.66.1": run("1.26.66.1"),
+    "two-1.26.66.1-a": two("1.26.66.1", "A"),
+    "two-1.26.13.1-a": two("1.26.13.1", "A"),
+    "two-1.26.66.1-b": two("1.26.66.1", "B"),
+    "two-1.26.13.1-b": two("1.26.13.1", "B"),
+    "two-1.21.100.7-a": two("1.21.100.7", "A"),
+    "two-1.21.100.7-b": two("1.21.100.7", "B"),
+    "two-1.26.66.1-c": two("1.26.66.1", "C"),
+    "two-1.26.13.1-c": two("1.26.13.1", "C"),
+    "two-1.26.66.1-d": two("1.26.66.1", "D"),
+    "two-1.26.13.1-d": two("1.26.13.1", "D"),
+    "two-1.21.100.7-c": two("1.21.100.7", "C"),
+    "two-1.21.100.7-d": two("1.21.100.7", "D"),
+};
+const ALL = { ...RELEASE, ...RUNS };
 
+const stop = (why) => { console.error(why); process.exit(2); };
 const words = process.argv.slice(2);
-const todo = Object.keys(RUNS).filter((n) => !words.length || words.some((w) => n.includes(w)));
-const wrong = words.filter((w) => !Object.keys(RUNS).some((n) => n.includes(w)));
-if (wrong.length) {
-    console.error(`no such run: ${wrong.join(", ")}; there are ${Object.keys(RUNS).join(", ")}`);
-    process.exit(2);
+const names = Object.keys(words.length ? ALL : RUNS);
+const todo = words.includes("release") ? names : names.filter((n) => !words.length || words.some((w) => n.includes(w)));
+const wrong = words.filter((w) => w !== "release" && !names.some((n) => n.includes(w)));
+if (wrong.length) stop(`no such run: ${wrong.join(", ")}; there are ${names.join(", ")}`);
+const servers = Number(process.env.SERVERS || 4);
+if (!Number.isInteger(servers) || servers < 1) stop(`SERVERS=${process.env.SERVERS}: how many at a time? 1 or more`);
+
+// one at a time: the runs have the same names every time, and so have their servers
+const LOCK = "/tmp/bedrock-locks/prankchest-all";
+mkdirSync(dirname(LOCK), { recursive: true });
+for (let i = 0; ; i++) {
+    try {
+        writeFileSync(LOCK, String(process.pid), { flag: "wx" });
+        break;
+    } catch (e) {
+        if (e.code !== "EEXIST" || i) throw e;
+        const pid = Number(readFileSync(LOCK, "utf8"));
+        try {
+            process.kill(pid, 0); // only asks whether it is there
+        } catch {
+            rmSync(LOCK); // left behind by one that was killed
+            continue;
+        }
+        stop(`another all.mjs is going on (process ${pid})`);
+    }
 }
+process.on("exit", () => rmSync(LOCK, { force: true }));
 
 const SOURCE = join(HERE, ".build/all");
 rmSync(SOURCE, { recursive: true, force: true });
 mkdirSync(SOURCE, { recursive: true });
 for (const d of ["src", "tests/e2e/scripts"]) cpSync(join(HERE, "../..", d), join(SOURCE, d), { recursive: true });
-const failed = [];
+let commit = "?";
+try { commit = execFileSync("git", ["describe", "--always", "--dirty=, edited", "--exclude=*"], { cwd: HERE, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* no git here */ }
+if (todo.some((n) => n.startsWith("bots"))) execFileSync("bot/setup.sh", { cwd: HERE, stdio: ["ignore", "ignore", "inherit"] }); // once, not in two runs at a time
+
+const failed = [], going = new Set();
+let passed = 0;
 const started = Date.now();
 const seconds = (t) => `${Math.round((Date.now() - t) / 1000)} s`;
 
 async function play(name) {
-    const { cmd, args, env } = RUNS[name];
+    const { cmd, args, env } = ALL[name];
     const file = join(HERE, ".build", `run-${name}.txt`);
     const out = createWriteStream(file);
     const t = Date.now();
     const code = await new Promise((resolve) => {
-        const p = spawn(cmd, args, { cwd: HERE, env: { ...process.env, ...env, E2E_RUN: name, E2E_SOURCE: SOURCE }, stdio: ["ignore", "pipe", "pipe"] });
+        const p = spawn(cmd, args, { cwd: HERE, detached: true, env: { ...process.env, ...env, E2E_RUN: name, E2E_SOURCE: SOURCE }, stdio: ["ignore", "pipe", "pipe"] });
+        going.add(p);
         p.stdout.pipe(out, { end: false });
         p.stderr.pipe(out, { end: false });
-        p.on("error", (e) => { out.write(String(e)); resolve(-1); });
-        p.on("close", resolve);
+        p.on("error", (e) => { out.write(String(e)); going.delete(p); resolve(-1); });
+        p.on("close", (c) => { going.delete(p); resolve(c); });
     });
     await new Promise((r) => out.end(r));
     const lines = readFileSync(file, "utf8").trimEnd().split("\n");
     const sum = lines.findLast((l) => /checks passed/.test(l)) ?? lines.at(-1);
     console.log(`${code === 0 ? "ok    " : "FAILED"} ${name.padEnd(20)} ${sum}  (${seconds(t)})`);
-    if (code !== 0) {
-        failed.push(name);
-        for (const l of lines.filter((x) => /^\s*FAIL/.test(x)).slice(0, 12)) console.log(`         ${l.trim().slice(0, 300)}`);
-    }
+    if (code === 0) return void passed++;
+    failed.push(name);
+    for (const l of lines.filter((x) => /^\s*FAIL/.test(x)).slice(0, 12)) console.log(`         ${l.trim().slice(0, 300)}`);
 }
 
 const queue = [...todo];
-await Promise.all(Array.from({ length: Number(process.env.SERVERS ?? 4) }, async () => {
+// stopped from outside: no more runs, and those going on tidy up after themselves
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => {
+    queue.length = 0;
+    for (const p of going) try { process.kill(-p.pid, "SIGTERM"); } catch { /* has just ended */ }
+});
+await Promise.all(Array.from({ length: servers }, async () => {
     for (let n = queue.shift(); n; n = queue.shift()) await play(n);
 }));
-console.log(`\n${todo.length - failed.length} of ${todo.length} runs passed in ${seconds(started)}${failed.length ? `; FAILED: ${failed.join(", ")} (see .build/run-<name>.txt)` : ""}`);
-process.exit(failed.length ? 1 : 0);
+console.log(`\n${passed} of ${todo.length} runs passed in ${seconds(started)} (source: ${commit})${failed.length ? `; FAILED: ${failed.join(", ")} (see .build/run-<name>.txt)` : ""}`);
+process.exit(passed === todo.length ? 0 : 1);
