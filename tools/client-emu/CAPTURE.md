@@ -1,15 +1,15 @@
 # Retail Android walkthrough
 
-`capture.py` drives the retail Play release (`com.mojang.minecraftpe`). It joins a saved external server, waits for the first grant, taps **Read** / **Читать**, visits the operator's 20 menu pages and cancels Reset and Custom. On the dedicated flat world it can also place and compare two chests and open the separate inspection form.
+`capture.py` drives the retail Play release (`com.mojang.minecraftpe`). It joins a saved external server, waits for the first grant, taps **Read** / **Читать**, visits the operator's 21 menu pages and cancels Reset and Custom. On the dedicated flat world it can also place and compare two chests and open the separate inspection form.
 
 ## Repeat on PrankChest_API35
 
-The supplied profiles use 1.26.70.3, 2400 × 1080 landscape, the default joystick and tap controls, the original UI scale and software rendering. Start the signed-in game, select the desired language in Settings, and start a [fresh world](SCENE.md). Use the same game language as the selected profile. Keep the device on **Play → Servers → My servers → PrankRender** with the server details and the green Play button visible. My servers is at the bottom of the server list. Check the saved address against the scene's printed address before starting. The game hides it behind Show.
+The supplied profiles use 1.26.71.1 (2026-12-21; before that 1.26.70.3, with the same layout), 2400 × 1080 landscape, the default joystick and tap controls, the original UI scale and software rendering. Start the signed-in game, select the desired language in Settings, and start a [fresh world](SCENE.md). Use the same game language as the selected profile. Keep the device on **Play → Servers → My servers → PrankRender** with the server details and the green Play button visible. My servers is at the bottom of the server list. Check the saved address against the scene's printed address before starting. The game hides it behind Show.
 
 ```sh
 private="$PWD/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local"
 export PATH="$private/sdk/platform-tools:$PATH"
-export CLIENT_BDS_VERSION=1.26.70.3
+export CLIENT_BDS_VERSION=1.26.71.1
 swiftc -O tools/client-emu/vision.swift -o "$private/vision"
 tools/client-emu/scene.sh start
 # Use the IPv4 address printed above. On this Mac the default interface is en0.

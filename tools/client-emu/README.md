@@ -4,7 +4,7 @@ On the M4 Pro, retail Minecraft 1.26.70.3 on an ARM64 Google Play AVD joined the
 
 ## Resume on this Mac
 
-The owner installed the retail game and signed in on **PrankChest_API35**. The title screen showed `v26.70` for Android package version `1.26.70.3` (code `972607003`). Use the package version to select the BDS cache. All commands below start from the repository root.
+The owner installed the retail game and signed in on **PrankChest_API35**. The title screen showed `v26.70` for Android package version `1.26.70.3` (code `972607003`). Since 2026-12-21 it is 1.26.71.1 (code `972607101`). Use the package version to select the BDS cache. All commands below start from the repository root.
 
 ```sh
 private="$PWD/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local"
@@ -14,7 +14,7 @@ tools/client-emu/avd.sh start   # Only if the window is closed
 
 The wrapper selects port 5570 (adb serial `emulator-5570`) and the tested `-gpu software` configuration. It also sets `hw.keyboard=yes` in the AVD config, so the Mac keyboard types into the emulator window (read at boot only). Android saves installed apps and settings on its virtual disk across starts. It cold boots without loading a Quick Boot snapshot. If a fresh device asks about USB debugging, approve this Mac in the emulator's normal Android dialog.
 
-1. Check the installed build with `adb -s emulator-5570 shell dumpsys package com.mojang.minecraftpe | rg 'versionName=|versionCode='`. For the tested build, start each locale's fresh world with `CLIENT_BDS_VERSION=1.26.70.3 tools/client-emu/scene.sh start`. Use the saved external server **PrankRender** and check that its address matches the one printed by the scene script. [Scene setup, first join and shutdown](SCENE.md)
+1. Check the installed build with `adb -s emulator-5570 shell dumpsys package com.mojang.minecraftpe | rg 'versionName=|versionCode='`. For the tested build, start each locale's fresh world with `CLIENT_BDS_VERSION=1.26.71.1 tools/client-emu/scene.sh start`. Use the saved external server **PrankRender** and check that its address matches the one printed by the scene script. [Scene setup, first join and shutdown](SCENE.md)
 2. Select the game language and open the saved server details. Use the corresponding API35 profile on this setup. Build Vision with `swiftc -O tools/client-emu/vision.swift -o "$private/vision"`. Use the capture runner for `en_US` and `ru_RU` in their respective worlds. Keep the actual first grant, Read button, each page and its scrolled views. [Capture command and profile fields](CAPTURE.md)
 3. Run the [preliminary audit](VISION.md) on both manifests. For regression testing, review independent reference PNGs at the same client version, renderer, GUI scale, touch scheme and size. In each locale's reference directory put a `profile.json` with the five fields `locale`, `versionName`, `versionCode`, `size` and `profile` copied from that reviewed capture's manifest, plus one `<page>.json` per captured page. The `images/` subdirectory holds the approved PNGs. Include HUD frames `welcome` and `read` and the separate `inspect` form. [Page specification and tolerances](VISION.md)
 

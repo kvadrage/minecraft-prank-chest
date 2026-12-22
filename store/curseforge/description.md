@@ -81,7 +81,7 @@ From 0.5.2 on, two versions in one world do no harm. Only one works, and if it's
 
 The add-on speaks your game's language. The chest is "P-" plus the game's own word for a chest, and that's also what you type into the creative search:
 
-English: P-Chest · Deutsch: P-Truhe · Español: P-Cofre · Français: P-Coffre · Italiano: P-Baule · Português: P-Baú · Polski: P-Skrzynia · Türkçe: P-Sandık · Bahasa Indonesia: P-Peti · Русский: P-сундук · Українська: P-Скриня · 日本語: P-チェスト · 한국어: P-상자 · 简体中文: P-箱子 · 繁體中文: P-儲物箱
+English: P-Chest · Deutsch: P-Truhe · Español: P-Cofre · Français: P-Coffre · Italiano: P-Baule · Português: P-Baú · Polski: P-skrzynia · Türkçe: P-Sandık · Bahasa Indonesia: P-Peti · Русский: P-сундук · Українська: P-скриня · 日本語: P-チェスト · 한국어: P-상자 · 简体中文: P-箱子 · 繁體中文: P-儲物箱
 
 Everywhere else it's English. Most of these haven't been checked by a native speaker yet, so if a line sounds wrong, tell me.
 

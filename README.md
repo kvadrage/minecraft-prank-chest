@@ -45,8 +45,8 @@ you type into the creative search:
 |---|---|---|
 | English: **P-Chest** | Bahasa Indonesia: **P-Peti** | Deutsch: **P-Truhe** |
 | Español: **P-Cofre** | Français: **P-Coffre** | Italiano: **P-Baule** |
-| Polski: **P-Skrzynia** | Português: **P-Baú** | Türkçe: **P-Sandık** |
-| Русский: **P-сундук** | Українська: **P-Скриня** | 日本語: **P-チェスト** |
+| Polski: **P-skrzynia** | Português: **P-Baú** | Türkçe: **P-Sandık** |
+| Русский: **P-сундук** | Українська: **P-скриня** | 日本語: **P-チェスト** |
 | 한국어: **P-상자** | 简体中文: **P-箱子** | 繁體中文: **P-儲物箱** |
 
 Spanish, Portuguese and French come in two versions each (Spain and Latin America, Brazil and Portugal, France and

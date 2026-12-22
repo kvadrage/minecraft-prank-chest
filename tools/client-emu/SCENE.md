@@ -3,7 +3,7 @@
 Run one new world per language. Prank Chest gives its welcome book to the first eligible Operator once per world. Choose **English (US)** or **Русский** in the game before joining so the grant message is captured in the intended language. Use the same entry in the game's server list for both runs.
 
 ```sh
-CLIENT_BDS_VERSION=1.26.70.3 tools/client-emu/scene.sh start
+CLIENT_BDS_VERSION=1.26.71.1 tools/client-emu/scene.sh start
 # The script prints the Mac LAN address and port after the add-on loads.
 tools/client-emu/scene.sh console 'scriptevent prankchest:status'
 docker logs --tail 12 prankchest-x-codex-render
@@ -20,12 +20,12 @@ For a fixed scene, console commands such as `time set day`, `gamerule dodaylight
 ```sh
 tools/client-emu/scene.sh stop
 # Select the other game language, then start again to get a fresh first grant.
-CLIENT_BDS_VERSION=1.26.70.3 tools/client-emu/scene.sh start
+CLIENT_BDS_VERSION=1.26.71.1 tools/client-emu/scene.sh start
 ```
 
 ## Server and storage
 
-- With `CLIENT_BDS_VERSION=1.26.70.3`, the script uses `tools/playtest/.data-1.26.70.3/` and the cached Linux/amd64 image `itzg/minecraft-bedrock-server:latest`. The wrapper's default is still 1.26.66.1. For another NetherNet build, set the exact four-part version. Set `CLIENT_BDS_CACHE` if the unpacked official server and `bedrock_server-<version>` are in a different directory. If the Mac has multiple LAN interfaces, pass the advertised IPv4 address as the argument after `start`.
+- With `CLIENT_BDS_VERSION=1.26.71.1`, the script uses `tools/playtest/.data-1.26.71.1/` and the cached Linux/amd64 image `itzg/minecraft-bedrock-server:latest`. The wrapper's default is still 1.26.66.1. For another NetherNet build, set the exact four-part version. Set `CLIENT_BDS_CACHE` if the unpacked official server and `bedrock_server-<version>` are in a different directory. If the Mac has multiple LAN interfaces, pass the advertised IPv4 address as the argument after `start`.
 - Each start clones distribution files into a new `world-*` directory under the task's gitignored `artifacts/local/scenes/`. It copies the checkout's production BP/RP, creates their world assignments from the manifests and starts a fresh seeded flat world. The only container name is `prankchest-x-codex-render`, with TCP and UDP 19155. Console and stop target the saved full container ID and check its ownership label.
 - Stop sends the BDS console command `stop`, waits for shutdown, saves `server.log` in that run's directory and removes the container. To reclaim space, move completed `world-*` directories to the Trash. Keep raw logs and player identities local.
 - **Pack version (client RP cache).** The client caches a server's resource pack by uuid + version. A scene whose RP changed (e.g. a lang fix) under the same version 0.5.0 still showed the old texts in the retail client (2026-12-12: «P-Chest» instead of «P-сундук»); the same build as 0.5.143 showed the new ones. So `scene.sh start` gives both scene packs (and the BP's dependency on the RP) the patch number `SCENE_PACK_PATCH`, by default derived from the packs' content (same content → same version, any change → a new one), and prints it (`packs 0.5.<n>`, also in `<world>/pack-version`). `SCENE_PACK_PATCH=<n>` pins a number, `SCENE_PACK_PATCH=keep` uses the source versions (only for content the client has never cached). The add-on still logs `v0.5.0` (main.js `VERSION`).
