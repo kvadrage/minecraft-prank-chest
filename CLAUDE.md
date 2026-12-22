@@ -100,7 +100,9 @@ src/resource_pack/
   manifest.json                 ← v0.5.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/<19 languages>.lang     ← item names (keys `P-Chest`, `P-Book`: "P-" + the game's word) + all P-Book/settings texts; en_US is
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
-                                  change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys)
+                                  change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
+                                  **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
+                                  test against the release tags; the ones only 0.4.0/0.5.1 use stand at the end)
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages
                                   (npm test); game_words.json = the retail client's own words per language
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
@@ -150,7 +152,7 @@ One world dynamic property per prank chest: id `prankchest:chest|<dimId>|x|y|z`
 `{"v":3,"s":[[slot,id,[[n,due,c?],…],f?],…],"x":[[id,[[n,due,c?],…],exp,f|null,slot?],…],"z":size,"d":scheme,"t":seen,"h":half}`
 (`t` must stay last — `stripSeen`; slots serialized sorted). v1/v2 rows `[slot,id,n,due,f?]` (≤ v0.3.2) are still
 read as one part; their limbo `l` is dropped.
-Survives reloads. Settings in `prankchest:settings` (`{delay, debug}`).
+Survives reloads. Settings in `prankchest:settings` (v2: only what differs from the defaults, see P-Book and settings).
 v0.2's single `prankchest:registry` JSON is migrated once on load and deleted.
 
 ### Timer / downgrade (`reconcile()` in prank_logic.js) — rule decided by the user 2026-11-28
@@ -281,7 +283,7 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   delay/settings buttons, counters, the chest check; everyone holding the book reads the rules. Rights are re-checked
   before every write (book.js).
 - `prankchest:book`: given automatically once per world to the first operator who joins (`afterEvents.playerSpawn`
-  initialSpawn + 40 ticks; world property `prankchest:book_given` is set only once the automatic book is really in the
+  initialSpawn + 40 ticks, later while this copy still checks for other versions, never from a sleeping one; world property `prankchest:book_given` is set only once the automatic book is really in the
   inventory), else by `/prankchest:book [player]`; keepOnDeath; full inventory → `pendingBooks`, retried every 40 ticks
   (in memory; the giver is told it's pending; an unsaved pending automatic book is offered again on the next join).
   Not locked (the owner's "не выпадает" meant delivery, not dropping). Exempt from downgrades (`prankchest:*`).
@@ -305,9 +307,9 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   on the lang files + render_forms on the rendered pages. `lines()` joins with "§r\n" (a colour code carries across a
   newline in a form body: the chest check's 2nd line came out green). Durations come from the lang files
   (`prankchest.time.s|min|h` = "%s", a no-break space, the unit; no space in Korean; `durationRaw` nests them): the game
-  wrapped "delay: 50 / s". No-break spaces stand **only** there, after a bullet and after a step's number: in Japanese
-  and Chinese the game breaks at spaces first (a lone "3." on a line) and cuts a longer run anywhere, with a hyphen inside
-  Latin words ("P-⏎rank Chest"), so every other space must stay an ordinary one (unit test). Whatever is shown can be typed into the Custom… field: `UNIT_WORDS` (settings.js) knows the
+  wrapped "delay: 50 / s". In Japanese and Chinese no-break spaces stand **only** there, after a bullet and after a step's
+  number (unit test): the game breaks at spaces first (a lone "3." on a line) and cuts a longer run anywhere, with a hyphen
+  inside Latin words ("P-⏎rank Chest"). (The French and German files also have them in their punctuation: « … », " :", " …".) Whatever is shown can be typed into the Custom… field: `UNIT_WORDS` (settings.js) knows the
   units of every language, the last number may go without one ("1h30"). Stats line uses commas ("·" looks like a minus
   in the pixel font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
   test `RENDERED`; the panel is translucent, so over snow it is less): emerald is `§a` (§q was #13A045, green on the
@@ -336,9 +338,10 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 - **Only a `working` copy changes what is in chests or writes world properties** (`saveState`, `saveSettings`,
   `forgetSaved`, the version, the book); while checking, changes wait in memory (`dirty`, `goneKeys`, `saveWaits`). Any
   new write must follow this rule.
-- `prankchest:version` = the version whose "is running in this world" line an operator has read (in a new world: the first
-  one; `"0"` = an older version was found here at the last load, so the line is due again). Not a base for migrations: on
-  a server where no operator has joined it is still the older one.
+- `prankchest:version` = the version whose "is running in this world" line an operator has read; another value (`"0"` = an
+  older version was found here at the last load) or none (a new world, or one that 0.4.0 left without a trace) → the line is
+  due (`confirmVersion`, from `welcome()`). Not a base for migrations: on a server where no operator has joined it is still
+  the older one.
 
 ### Admin commands (cheats/operator)
 `/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
@@ -462,9 +465,10 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
-- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABC]` — this source, the real 0.5.1 and 0.4.0 (from their tags) and a
-  stand-in for a later version together in one world, both orders, with and without cheats; also the control case that
-  the test sees the defect (two old versions). Before every release, on every supported build.
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCD]` — this source, the real 0.5.1 and 0.4.0 (from their tags) and a
+  stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
+  test sees the defect (two old versions); D = the update as the README describes it (never both on), and an operator who
+  joins while the check still runs. Before every release, on every supported build.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).

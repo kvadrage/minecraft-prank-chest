@@ -156,8 +156,8 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
-- **Get the chest:** craft it (above) or take it from the creative inventory: type **P-** into the search, and only the
-  P-Chest is left (its name is translated, so "P-Chest" finds it only in an English game). It looks exactly like a normal
+- **Get the chest:** craft it (above) or take it from the creative inventory: type **P-** into the search, and the
+  P-Chest comes up (its name is translated, so "P-Chest" finds it only in an English game). It looks exactly like a normal
   chest; the look-alike right next to the normal one is the vanilla Trapped Chest.
 
 ### Update from an older version
@@ -170,7 +170,8 @@ Minecraft keeps the old version when you import a new one, and a world stays on 
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your P-Chests, their timers and the settings stay.
-4. Open the world. The first operator reads in the chat which version is running.
+4. Open the world. The first operator reads in the chat which version is running. The P-Book says it too: *Settings* →
+   *Version*.
 5. When all your worlds have the new version, you can delete the old one from the device: the game's own *Settings* →
    *Storage* → *Behavior packs* → *Manage*. This list shows the number of every version. Tick the old **Prank Chest**,
    *Delete*, then the same under *Resource packs*.

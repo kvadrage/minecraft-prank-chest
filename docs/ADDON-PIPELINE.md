@@ -104,7 +104,9 @@ custom entity plus a block, written blind, and its v0.1.1 fixes were never confi
   vanilla block keeps its vanilla UI title (scripts can't rename block entities: the window still says "Chest").
 - Names: `minecraft:display_name` with a key that reads as the English name (§5); v0.2's `item.<ns>:<id>.name` key
   showed raw. Verify a custom block's name on BDS and on the client.
-- To withdraw a broken RP from devices, ship a fixed pack under the same uuid with a higher version.
+- To withdraw a broken RP from devices, ship a fixed pack under the same uuid with a higher version, and say how to get
+  rid of the old one: it stays installed, and on in every world that has it, until somebody removes it there and deletes
+  it in the game's Settings → Storage (§15).
 
 **Recipes and the creative inventory**
 - Check a recipe pattern against the vanilla recipes: v0.1's "8 planks + redstone in the centre" was the note block's.
@@ -224,7 +226,8 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     in the settings says which version is running;
   - a window that promises something for the next load ("the chat will say that version x is running") needs a note for
     it: a sleeping copy writes "an old one was here" under a key the old versions don't know. Without it the line came
-    only in the first world, not where the new version had run before;
+    only in the first world, not where the new version had run before. And don't try to tell an updated world from a new
+    one: an old release may have left nothing behind (nobody had used it yet). Say the version once per world, always;
   - test with a timer that runs over the load, something placed in the first tick, and a mutation (take the guard out:
     the test must fail);
   - what a later version must never change (event ids, fields, the mark) stands in the source as KEEP FOREVER.
@@ -255,8 +258,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     take the marks the game itself uses: half-width ": ? ( )" in Japanese and Korean, full-width in Simplified Chinese;
   - a field that parses typed text takes every language's own words ("1 хв 30 с", "1分30秒", French "1h30"), and its
     examples are the ones people of that language type;
-  - tests: same keys, same order, same %s, colour codes and commands; only letters the pixel font has; NFC; labels
-    short enough (28 characters, East Asian 14); then every page looked at on the rendering client. One session is
+  - tests: same keys, same order, same %s, colour codes and commands; only letters the pixel font has; NFC. How long a
+    label may be no test knows: about 28 characters fit a button, or 14 full-width ones (ASCII counts half);
+    `render_forms.mjs` prints the longest. So every page is looked at on the rendering client. One session is
     enough for that, without switching the game's language (except for ja_JP and zh_TW, see "How the game breaks
     lines"): a small test pack shows the pages as finished text (made from
     the forms the scripted player recorded plus the lang files), one after the other by `/scriptevent`, and a script
@@ -295,8 +299,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   which have no spaces between words): it breaks at spaces first. A run without spaces that fits a whole line but not the
   rest of the current one moves to the next line, so "∙ " or "3. " with an ordinary space stood alone. A run longer than
   a line is cut in place at any character, also right before 、 or 。, and where neither side of the cut is CJK the game
-  adds a hyphen ("P-⏎rank Chest", "0.-⏎5.2"). So: U+00A0 **only** after a bullet, after a step's number and between a
-  number and its unit; every other space stays an ordinary one (we first put U+00A0 everywhere, that made it worse).
+  adds a hyphen ("P-⏎rank Chest", "0.-⏎5.2"). So in these languages: U+00A0 **only** after a bullet, after a step's
+  number and between a number and its unit; every other space stays an ordinary one (we first put U+00A0 everywhere, that
+  made it worse). French and German also take it in their punctuation, as the game's own files do (« … », " :", " …").
   A 、 left at the start of a line: reword so that the list in brackets fits one line, then it moves there as a whole.
   A form line holds 25 full-width characters, ASCII counts half. **ja_JP and zh_TW have glyph pages of their own**
   (narrower kana), used only when the game itself runs in that language: photograph those two in a game set to them;
@@ -653,8 +658,9 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 /sdcard/Download/` → open it in the Files app → Minecraft imports it → a new world: creative, cheats OFF, the BP
 activated (its RP comes along) → walk the tester's checklist as written (first-join item and operator view for the
 host, a slash command typed in chat without cheats, the main feature end to end). This is the only automated proof for
-a local world's host (bots join a dedicated server). The import stays on the AVD: any changed build needs a higher
-version. What it looks like (V-Cams v0.1.0, retail 1.26.70.3, 2026-12-12): Files → «Open with Minecraft» → **Just
+a local world's host (bots join a dedicated server). The import stays on the AVD, and a changed build with the same
+version is refused: give it a higher one, or, while nobody else has the build, delete it there first (Settings →
+Storage, below). What it looks like (V-Cams v0.1.0, retail 1.26.70.3, 2026-12-12): Files → «Open with Minecraft» → **Just
 once** (never *Always*: a standing setting on the owner's AVD) → «Import started…»; the BP is listed under Behavior
 packs → Available with its icon; *Activate* turns its RP on by itself; creative or an external BP → «You can't earn
 achievements» → *Create anyway*. On the world's Resource packs page a tap near the top toggles «Shared packs» (that
@@ -663,8 +669,8 @@ world only).
 **Rehearse the UPDATE too** (retail Android 26.70, verified 2026-12-18): make the tester's old world with the PREVIOUS
 public file, then import the new one and follow the checklist's update steps as written. On 26.70 the import does NOT
 replace the installed pack: both versions stay installed (Settings → Global Resources → My Packs lists both resource
-packs; no screen shows a version number — only each pack's own description, so put the version there, §16), and a
-LOCAL world keeps the version it names — it opens on the old one with no
+packs; no screen shows a version number — only each pack's own description, so put the version there, §16; 26.71.1 has
+a list with the numbers, see the end of this section), and a LOCAL world keeps the version it names — it opens on the old one with no
 dialog, so a checklist step "check that the add-on is still active" passes on the OLD version and every later check
 tests it. Verify the version INSIDE the world (a status command that prints it, a button only the new version has).
 The switch that works, in the world's settings before Play, without opening the world in between:
@@ -698,11 +704,14 @@ a P-Chest item that must change ONCE changed every 50 s until it was gone. Items
   A pack with UI files or pictures → remove the old BP and RP first (above): an old RP left on top wins with its files.
   In both cases: don't open the world in between;
 - with two RPs of one uuid the OLD one stays on top, and its text wins for every key both have. So never change what an
-  existing lang key means: new text gets a new key. Texts and languages only the new RP has do show, also for a guest of
+  existing lang key means: new text gets a new key. And better never remove a key that a released BP uses: on a server
+  that lists the old BP with the new RP its pages would show the bare key (a unit test compares with the release tags; we
+  had dropped five). In a client's world that can't happen: the game keeps the RP that an active BP needs. Texts and languages only the new RP has do show, also for a guest of
   a server that lists both (retail 1.26.71.1);
 - raise the versions of the MODULES too: of two packs whose script module has the same uuid and version BDS runs only
   one (1.26.71.1) — then nothing notices the other;
-- test it with the real releases (`two_versions.mjs`: about 8 minutes per build): the item changes exactly once, only
+- test it with the real releases (`two_versions.mjs`: about 11 minutes per build), also the way the README describes, where
+  the world is never opened with both: the item changes exactly once, only
   one copy writes, the window comes to the right player, and a control case with two old releases still shows the defect.
 - say "the one with the highest number", not "the new one": *Available* lists first the packs this world has used
   before, then the others in the order of their import (retail 1.26.71.1, three worlds, also after a restart of the
@@ -837,16 +846,17 @@ Device notes:
   differs from the rehearsed one, give both words.
 - **Updating a local world** to a higher version (verified on retail 26.70; §15 has the whole order): the import adds
   the new version beside the old one and the world stays on the old one, so the checklist must switch the world by
-  hand in its settings — the old BP, then its RP, then the new BP (its description names the new version, and it asks
-  'Update world?'), exactly one RP,
-  without opening the world in between — and then check the version INSIDE the world (a status command, a button
+  hand in its settings, in the order of §15 — an add-on with items of its own and only texts in its RP: the new BP on
+  first ('Update world?' → 'Add the pack anyway'), then the old one off; one with UI files or pictures: the old BP, then
+  its RP, then the new BP, exactly one RP — without opening the world in between, and then check the version INSIDE the world (a status command, a button
   only the new version has, a picture without stripes). Ask the tester for that version line, not "was the add-on
   still active?" (the old one is). Warn what two RPs look like.
 - **Put the version in both manifests' `header.description`** (e.g. `"<Name> 1.2.3 — …"`): after the import a world's
   pack list shows two entries with the same name and icon, and the arrow in each entry's row opens that pack's own
   description — seen on retail 26.70 (2026-12-18, three versions installed: the new text on the new version's entries,
-  the old text on the others, in a world's Active and Available lists and under each name in Global Resources). It is
-  the only pack screen that tells versions apart (the 'Technical data' dialog shows one stale record per pack): make
+  the old text on the others, in a world's Active and Available lists and under each name in Global Resources). In a
+  world's settings nothing else tells versions apart (the 'Technical data' dialog shows one stale record per pack), except
+  the NAME, if the version stands in it too (Prank Chest 0.5.2 does that: visible without opening anything): make
   it the checklist's FIRST cue and keep the 'Update world?' question and the check inside the world as the second.
   Versions whose descriptions name no version cannot be told from one another there.
 - **Walk every step from the state the previous step leaves — the touch Sneak button is a TOGGLE.** A step "take one
@@ -858,8 +868,8 @@ Device notes:
   Sneak, Use), and never let a secondary check (a button that exists only with data) send the tester back to a risky
   step: the version line decides.
 - Checklist facts: enabling the BP enables the RP it depends on; a world with an add-on warns that achievements will be
-  off (confirm); a same-version build cannot be re-imported («Обнаружен дубликат набора») and 26.70's Settings →
-  «Хранилище» opened no pack list to delete from — ship a higher version instead; ask the tester for the version at the bottom of
+  off (confirm); a same-version build cannot be re-imported («Обнаружен дубликат набора»): ship a higher version (26.70's
+  Settings → «Хранилище» opened no pack list to delete from; 26.71.1's does, §15); ask the tester for the version at the bottom of
   the main screen ("26.70" for 1.26.70.x).
 
 ## 17. Multi-agent workflows that paid off
@@ -1023,7 +1033,7 @@ Device notes:
    the rendering client walk in both languages (§15) with its audit, screenshots looked at.
 3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`,
    including the UPDATE of a world made with the previous public build (§15); GitHub pre-release → beta tester
-   checklist → fixes → release; merge to main (`--no-ff --signoff`). A build imported on the rehearsal device is never
-   changed under its version: fix → a new version.
+   checklist → fixes → release; merge to main (`--no-ff --signoff`). A build that somebody else has is never changed
+   under its version: fix → a new version. One that only the rehearsal device has: delete it there, then import (§15).
 4. Store page + changelog; tell users how to update: the import adds the new version beside the old one, and a world
    is switched by hand in its settings (§15, §16). `two_versions.mjs` against every version that is out.

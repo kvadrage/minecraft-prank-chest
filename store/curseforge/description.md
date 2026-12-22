@@ -26,7 +26,7 @@ Plank   Redstone Dust   Plank
 Plank   Plank           Plank
 ```
 
-Any planks. The tripwire hook is a hint: it's a trap. Or take it from the creative inventory: type **P-** into the search, and only the P-Chest is left. (The look-alike right next to the normal chest is the vanilla Trapped Chest, not this one.)
+Any planks. The tripwire hook is a hint: it's a trap. Or take it from the creative inventory: type **P-** into the search, and the P-Chest comes up. (The look-alike right next to the normal chest is the vanilla Trapped Chest, not this one.)
 
 Placed, it's a vanilla chest: same look, same sound, opens and pairs into a double chest like any other. Only its name in your inventory gives it away, so mark yours. Operators can still tell: tap a chest with the P-Book, or run `/prankchest:scan` to find the P-Chests nearby.
 
@@ -74,7 +74,7 @@ Minecraft keeps the old version when you import a new one, and your world stays 
 1. Open the new file with Minecraft.
 2. World settings → Behavior packs → Available: activate the Prank Chest with the highest number (it can be the last one in the list). If the game asks, pick "Add the pack anyway".
 3. Active: remove the old one. Up to 0.5.1 it's just called "Prank Chest"; newer ones have the number in the name. The game warns about lost data. Pick "Just continue": your P-Chests and settings stay.
-4. Open the world. The chat says which version is running.
+4. Open the world. The chat says which version is running, and so does the P-Book, under Settings.
 
 Do it in this order. If you open the world without any Prank Chest in between, P-Chest items and P-Books disappear from inventories and chests.
 
