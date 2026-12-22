@@ -1598,6 +1598,7 @@ test("player V1: the host gets the P-Book by joining, guests don't", async () =>
     resetSettings();
     for (const n of ["pc_host", "pc_guest"]) dropSim(n);
     world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+    world.setDynamicProperty("prankchest:version", undefined); // nobody has read yet which version runs here
     const c0 = chats.length;
     // a Member joins first: nothing, and the world doesn't count the book as given
     SP.guest = spawnSim("pc_guest", 10, SP.z - 2, 0);
@@ -1618,6 +1619,8 @@ test("player V1: the host gets the P-Book by joining, guests don't", async () =>
     check("V1 marked as given once per world", world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true);
     if (CHAT.ok) check("V1 chat: «Тебе выдана P-книга…» (welcome) to the host only", chatWith(c0, "pc_host", "prankchest.book.welcome").length === 1 &&
         chatWith(c0, "pc_guest", "prankchest.book.welcome").length === 0, chats.slice(c0));
+    if (CHAT.ok) check("V1 chat: which version runs, once, to the host only", chatWith(c0, "pc_host", "prankchest.version.works").length === 1 &&
+        chatWith(c0, "pc_guest", "prankchest.version.works").length === 0 && world.getDynamicProperty("prankchest:version") === VERSION, chats.slice(c0));
     const slot = BOOK_SLOT(SP.host);
     check("V1 the book sits in the hotbar and is kept on death", slot >= 0 &&
         SP.host.getComponent("minecraft:inventory").container.getItem(slot).keepOnDeath === true, slot);
@@ -1770,7 +1773,8 @@ test("player V5: the downgrade sound (off by default) and Reset", async () => {
         stats.sounds === s0 + 1 && snd?.id === "random.break" && snd.at.x === x + 0.5 && snd.at.z === z + 0.5, { slot: slotInfo(c, 1), sounds: stats.sounds - s0, snd });
     r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.reset"), confirmNo]);
     const ask = r.shown.find((f) => f.kind === "message");
-    check("V5 Reset asks first (Cancel / Reset) — 'Cancel' changes nothing", ask && hasKey(ask.b1, "prankchest.settings.reset.no") && hasKey(ask.b2, "prankchest.settings.reset.yes") &&
+    check("V5 Reset asks first and says what it sets: 50 s, no sound", durArg(ask?.body, "prankchest.settings.reset.values", 0) === "50 s", ask?.body);
+    check("V5 …Cancel / Reset — 'Cancel' changes nothing", ask && hasKey(ask.b1, "prankchest.settings.reset.no") && hasKey(ask.b2, "prankchest.settings.reset.yes") &&
         PC.settings.delay === 200 && PC.settings.sound === true, { ...PC.settings });
     const c1 = chats.length;
     r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.reset"), confirmYes]);
@@ -1782,8 +1786,9 @@ test("player V5: the downgrade sound (off by default) and Reset", async () => {
 });
 
 test("player V11: Settings → Version (how to update), and the window about an older version", async () => {
-    const { host } = SP;
-    if (!host) return;
+    if (!check("players with books", await ensurePlayers())) return;
+    const host = SP.host;
+    resetSettings();
     const steps = (body, name) => [1, 2, 3, 4].map((n) => hasKey(body, `prankchest.${name}.step${n}`));
     const r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.version.title"), press("prankchest.book.btn.back")]);
     const page = titled(r.shown, "prankchest.version.title")[0];
@@ -1798,6 +1803,17 @@ test("player V11: Settings → Version (how to update), and the window about an 
     check("V11 the window: what is wrong, four steps, one button", seen === true && forms.length === n + 1 && hasKey(w.title, "prankchest.two.title") &&
         hasKey(w.body, "prankchest.two.intro") && steps(w.body, "two").every(Boolean) && w.buttons.length === 1, w);
     check("V11 the window closed at once doesn't count as read", await PC.book.openTwoVersions(host) === false && forms.length === n + 2, forms.length - n);
+    answers.push(() => sleep(30).then(() => ({ canceled: true, cancelationReason: "UserClosed" })));
+    check("V11 …but closed with X after a second and a half it does", await PC.book.openTwoVersions(host) === true && forms.length === n + 3, forms.length - n);
+    // a newer version may say hello while somebody has a page open: this copy's answer to a button counts no more
+    const { role } = PC.guard;
+    const late = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), (rec) => {
+        PC.guard.role = () => "asleep";
+        return press("prankchest.settings.btn.sound_off")(rec);
+    }]);
+    PC.guard.role = role;
+    check("V11 a button pressed after this version has fallen asleep does nothing", late.left === 0 && late.shown.length === 2 && PC.settings.sound === false,
+        { left: late.left, shown: late.shown.map((f) => f.title?.translate), sound: PC.settings.sound });
     check("V11 the real form classes accept both", formErrors.length === 0, formErrors);
 });
 
@@ -1893,11 +1909,15 @@ test("player V7: commands run as the players (by the script — the engine's own
     check("V7 guest (Member): every /prankchest: command is refused, nothing changes", refused.every(([, k]) => k <= 0) &&
         JSON.stringify({ ...PC.settings }) === before && invCount(guest, PC.BOOK_ITEM) === books && forms.length === f0 && stats.bookOpens === opens0, refused);
     if (CHAT.ok) check("V7 …each time «Это могут только операторы»", chatWith(c2, "pc_guest", "prankchest.cmd.no_access").length === refused.length, chats.slice(c2).length);
-    // the older spelling, /scriptevent, is refused the same way (it reports success whatever the add-on does with it)
+    // the older spelling, /scriptevent: it reports success whatever the add-on does with it
+    runAs(host, "scriptevent prankchest:delay 300");
+    await sleep(3);
+    check("V7 host: /scriptevent prankchest:delay 300 works too", PC.settings.delay === 300 && storedSettings().delay === 300, { ...PC.settings });
+    const byHost = JSON.stringify({ ...PC.settings });
     runAs(guest, "scriptevent prankchest:delay 5");
     runAs(guest, "scriptevent prankchest:sound on");
     await sleep(3);
-    check("V7 guest (Member): /scriptevent prankchest: changes nothing either", JSON.stringify({ ...PC.settings }) === before, { ...PC.settings });
+    check("V7 guest (Member): /scriptevent prankchest: changes nothing", JSON.stringify({ ...PC.settings }) === byHost, { ...PC.settings });
     if (NOCHEATS) {
         // Control: a cheat command run the same way. Verified on BDS 1.26.13.1: it goes through —
         // a command a script runs as a player ignores both the player's level and the cheats
@@ -2036,6 +2056,25 @@ async function runAll(filter) {
 
 // Persistence across a server restart.
 const PERSIST_PROP = "prankchest_test:persist";
+const LOSE_PROP = "prankchest_test:lose"; // two P-chests: right after the next load one is blown up, one pushed by a piston
+const LOSE = { boom: 50, push: 86, z: 26 };
+const savedKey = (x, z) => `prankchest:chest|${key(x, Y, z)}`;
+let lostEarly;
+
+/** Right after a load this copy still looks for other versions: it notices what happens to P-chests, but writes nothing yet. */
+async function loseChestsEarly() {
+    const { boom, push, z } = LOSE;
+    dim = world.getDimension("overworld");
+    await waitFor(() => PC.registry.has(key(push, Y, z)) && block(boom, Y, z)?.typeId === CHEST && block(push, Y, z)?.typeId === CHEST, 40, 1);
+    const roles = [PC.guard.role()];
+    dim.createExplosion({ x: boom + 0.5, y: Y + 0.5, z: z - 1.5 }, 3, { breaksBlocks: true });
+    block(push - 1, FLOOR_Y, z).setType("minecraft:redstone_block"); // under the piston
+    await waitFor(() => !PC.registry.has(key(boom, Y, z)) && PC.registry.has(key(push + 1, Y, z)), 30, 1);
+    roles.push(PC.guard.role());
+    lostEarly = { roles, noticed: !PC.registry.has(key(boom, Y, z)) && PC.registry.has(key(push + 1, Y, z)), saved: chestProps() };
+    await sleep(5);
+    lostEarly.normal = itemsNear(boom, Y, z, 6).counts[CHEST] ?? 0;
+}
 async function persistA() {
     results.length = 0;
     currentTest = "persist (before restart)";
@@ -2073,6 +2112,10 @@ async function persistA() {
     const e1 = st?.slots.get(1);
     const due1 = e1?.parts?.[0]?.due;
     check("slot 1 has an active timer", e1 && e1.parts.length === 1 && due1 > system.currentTick, e1);
+    block(LOSE.push - 1, Y, LOSE.z).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: 4 })); // → east
+    const lose = [LOSE.boom, LOSE.push].every((cx) => placePrankByScriptAndRegister(cx, LOSE.z));
+    check("two more P-chests, to be lost right after the restart", lose && [LOSE.boom, LOSE.push].every((cx) => chestProps().includes(savedKey(cx, LOSE.z))), chestProps());
+    world.setDynamicProperty(LOSE_PROP, true);
     world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1, dbl }));
     for (const s of sims) { try { s.remove(); } catch { /* */ } }
     sims.length = 0;
@@ -2088,6 +2131,16 @@ async function persistB() {
     const { x, z } = saved;
     await waitFor(() => PC.isReady() && PC.guard.role() === "working" && block(x, Y, z), 400, 10);
     info("ticks", { before: saved.tick, now: system.currentTick });
+    const { boom, push, z: lz } = LOSE;
+    check("a P-chest blown up and one pushed while the version check runs: noticed at once, not written yet", lostEarly?.noticed && lostEarly.roles.every((r) => r === "checking") &&
+        lostEarly.saved.includes(savedKey(boom, lz)) && lostEarly.saved.includes(savedKey(push, lz)) && !lostEarly.saved.includes(savedKey(push + 1, lz)), lostEarly);
+    check("…the one blown up doesn't drop a normal chest", lostEarly?.normal === 0, lostEarly?.normal);
+    check("…after the check the lost one is forgotten and the pushed one saved where it is now", !chestProps().includes(savedKey(boom, lz)) &&
+        !chestProps().includes(savedKey(push, lz)) && chestProps().includes(savedKey(push + 1, lz)), chestProps());
+    block(boom, Y, lz).setType(CHEST);
+    await sleep(25);
+    check("…and a normal chest in the place of the lost one is a normal chest", block(boom, Y, lz).typeId === CHEST && !PC.registry.has(key(boom, Y, lz)));
+    for (const cx of [boom, push - 1, push, push + 1]) cmd(`setblock ${cx} ${Y} ${lz} air`);
     check("settings survive a restart (delay 12000, sound on)", PC.settings.delay === 12000 && PC.settings.sound === true, { ...PC.settings });
     PC.settings.sound = false;
     check("system.currentTick continued after restart", system.currentTick > saved.tick, { before: saved.tick, now: system.currentTick });
@@ -2290,11 +2343,14 @@ const TWO = { x: 8, z: 28, placed: 14, early: 32 };
 const TWO_PROP = "prankchest_test:two"; // this world is one of two_versions.mjs
 const DURING_PROP = "prankchest_test:during"; // change the settings while the next load checks for an older version
 const CARRY_PROP = "prankchest_test:carry"; // a sword lies in the chest whose time runs out right after the next load
+const JOIN_PROP = "prankchest_test:join"; // an operator joins in the first moments of the next load, like the host of a local world
 const chestProps = () => world.getDynamicPropertyIds().filter((id) => id.startsWith("prankchest:chest|")).sort();
 const rawSettings = () => world.getDynamicProperty("prankchest:settings") ?? null;
 let duringSaw;
 /** The P-chest placed while this copy was checking, and what happened to the sword from before the load. */
 let earlySaw, carried;
+/** The operator who joined while this copy was checking: what they got. */
+let joined;
 /** Every hello and probe that reached this copy: [event, source type, message]. */
 const signals = [];
 /** What this copy wrote into the world's saved data, and in which state: "working prankchest:settings" → how often. */
@@ -2329,7 +2385,6 @@ async function twoHook(req) {
             PC.saveSettings();
             block(KEEP.x, Y, TWO.z).setType(CHEST);
             KEEP.items.forEach((id, i) => container(KEEP.x, Y, TWO.z).setItem(i, new ItemStack(id, 1)));
-            world.setDynamicProperty("prankchest:version", undefined); // like a world that knew only older versions
             world.setDynamicProperty(TWO_PROP, true);
             return { chests: chestProps(), settings: rawSettings() };
         }
@@ -2344,6 +2399,12 @@ async function twoHook(req) {
             await sleep(21);
             world.setDynamicProperty(CARRY_PROP, true);
             return { item: slotInfo(c(), 0)?.id };
+        case "join":
+            world.setDynamicProperty(JOIN_PROP, true);
+            return { ok: true };
+        case "joined":
+            await waitFor(() => joined, 400, 5);
+            return joined ?? {};
         case "carried":
             await waitFor(() => !carried || carried.done, 400, 5);
             return { seen: carried?.seen ?? null };
@@ -2438,9 +2499,31 @@ async function watchSword(ticks) {
     return seen;
 }
 
+async function joinEarly() {
+    scriptedStart();
+    const c0 = chats.length, f0 = forms.length;
+    answers.push(pressAt(0, "prankchest.two.title"));
+    const p = spawnSim("two_first", 20, 12, 0);
+    p.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+    proveChat(p);
+    const roles = [PC.guard.role()];
+    await sleep(41);
+    roles.push(PC.guard.role()); // two seconds after joining, when a player is greeted, it still doesn't know
+    await sleep(70);
+    const r = { roles, chatWorks: CHAT.ok, chat: chats.slice(c0).filter((m) => m.player === p.name).map((m) => m.message.translate), forms: forms.slice(f0).map((f) => f.title?.translate) };
+    answers = [];
+    dropSim("two_first");
+    scriptedEnd();
+    joined = r;
+}
+
 /** What only two_versions.mjs asks for: things that happen in the first moments after a load. */
 async function firstMoments() {
     dim = world.getDimension("overworld");
+    if (world.getDynamicProperty(JOIN_PROP)) {
+        world.setDynamicProperty(JOIN_PROP, undefined);
+        joinEarly().catch((e) => { joined = { error: String(e), stack: e?.stack }; });
+    }
     if (world.getDynamicProperty(CARRY_PROP)) {
         world.setDynamicProperty(CARRY_PROP, undefined);
         carried = { done: false, seen: undefined };
@@ -2460,6 +2543,10 @@ async function firstMoments() {
 
 world.afterEvents.worldLoad.subscribe(() => {
     if (world.getDynamicProperty(TWO_PROP)) firstMoments();
+    if (world.getDynamicProperty(LOSE_PROP)) {
+        world.setDynamicProperty(LOSE_PROP, undefined);
+        loseChestsEarly().catch((e) => { lostEarly = { roles: [], saved: [], error: String(e), stack: e?.stack }; });
+    }
     const delay = world.getDynamicProperty(DURING_PROP);
     if (typeof delay !== "number") return;
     world.setDynamicProperty(DURING_PROP, undefined);

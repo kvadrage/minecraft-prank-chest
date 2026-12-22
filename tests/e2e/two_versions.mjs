@@ -2,7 +2,7 @@
 // Two versions of Prank Chest active in one world. The game lets that happen when somebody updates (it keeps the old
 // pack switched on), so every new version has to cope with every version that is out.
 //
-//   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (about 8 minutes)
+//   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (about 11 minutes)
 //   node tests/e2e/two_versions.mjs 1.21.100.7 1.26.13.1  # other builds
 //   node tests/e2e/two_versions.mjs --only=B              # one chain of cases
 //
@@ -32,13 +32,16 @@ if (!builds.length) builds.push("1.26.71.1");
 /** A world with the experiment simulated players need; run.sh has made it. */
 const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.dat");
 
-/** [packs from top to bottom, what must come out] */
-const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest";
+/** [packs from top to bottom, what must come out, does an operator join while this version is still checking?] */
+const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest", BEFORE = "the release alone";
+const EARLY = true;
 const CHAINS = {
     A: [[["now"], ALONE], [["now", "0.5.1"], OLD], [["now"], ALONE], [["0.4.0", "now"], OLD], [["now"], ALONE], [["now", "next"], NEWER], [["now"], ALONE]],
     B: [[["now"], ALONE], [["0.5.1", "now"], OLD], [["now"], ALONE], [["now", "0.4.0"], OLD], [["now"], ALONE], [["next", "now"], NEWER], [["now"], ALONE]],
     // three at once, and the proof that this test sees the defect: two releases that know nothing of each other
     C: [[["now"], ALONE], [["now", "next", "0.4.0"], "old, and next talks"], [["now", "0.5.1", "0.4.0"], BOTH], [["now"], ALONE], [[], NONE], [["now"], ALONE]],
+    // as the README says it: the world is never opened with both (0.4.0 leaves nothing behind here: nobody has placed a P-chest)
+    D: [[["0.4.0"], BEFORE], [["now"], ALONE], [["0.5.1"], BEFORE], [["now"], ALONE], [["0.5.1", "now"], OLD, EARLY], [["now"], ALONE, EARLY]],
 };
 /** This chain runs in a world without cheats and with the debug log on. */
 const NO_CHEATS = "B";
@@ -181,8 +184,9 @@ async function runChain(build, chain) {
     let stored, chests;
     try {
         server = new Server(build, chain);
-        for (const [i, [packs, expect]] of CHAINS[chain].entries()) {
+        for (const [i, [packs, expect, greeted]] of CHAINS[chain].entries()) {
             const t0 = Date.now();
+            const first = !chests; // the first load with this version
             const where = `${build} ${chain}${i + 1} [${packs.join(", ")}]`;
             const check = (what, ok, detail) => {
                 if (ok) passed++;
@@ -192,13 +196,15 @@ async function runChain(build, chain) {
                 }
             };
             await server.start(packs);
-            if (expect === NONE) { // somebody plays for a moment between removing the old version and adding the new one
+            const loaded = () => server.log.filter((l) => /\[PrankChest\] v[\d.]+ loaded/.test(l)).length;
+            if (expect === NONE || expect === BEFORE) { // somebody plays without this version for a moment
                 await sleep(8000);
+                check("every pack runs", loaded() === packs.length, server.log.filter((l) => /Pack Stack|loaded|rror/.test(l)));
                 await server.stop();
                 console.log(`${where}: ${expect}`);
                 continue;
             }
-            if (i === 0) {
+            if (first) {
                 await sleep(1500);
                 const s = await server.ask("setup", { delay: DELAY, debug: chain === NO_CHEATS });
                 stored = s.settings;
@@ -206,11 +212,10 @@ async function runChain(build, chain) {
                 check("one P-chest and changed settings to begin with", chests.length === 1 && JSON.parse(stored).delay === DELAY && JSON.parse(stored).sound === true, s);
             }
             const alone = expect === ALONE, old = expect === OLD || expect === BOTH;
-            const loaded = () => server.log.filter((l) => /\[PrankChest\] v[\d.]+ loaded/.test(l)).length;
             for (let t = 0; t < 40 && loaded() < packs.length; t++) await sleep(250);
             check("every pack runs", loaded() === packs.length, server.log.filter((l) => /Pack Stack|loaded|rror/.test(l)));
             await settled(server);
-            const early = i === 0 ? undefined : await server.ask("early");
+            const early = first ? undefined : await server.ask("early");
             let role = await server.ask("state");
             // a newer copy may still be looking for an old one: the settings are as before when it is through
             for (let t = 0; t < 20 && !alone && role.settings !== stored; t++, role = await server.ask("state")) await sleep(250);
@@ -223,18 +228,25 @@ async function runChain(build, chain) {
                 check("a P-chest placed while this version is checking isn't saved yet", early.role === (alone || old ? "checking" : early.role) && early.then === false, early);
                 check(alone ? "…but as soon as it works" : "…and never, because it sleeps", early.saved === alone && early.left === false, early);
             }
-            const carried = i === 0 || expect === BOTH ? undefined : (await server.ask("carried")).seen;
-            if (carried !== undefined) check("a sword from before the load, its time over in the first ticks, gets worse exactly once", carried?.length === 2 && carried[1].startsWith("iron_sword@"), carried);
+            const before = CHAINS[chain][i - 1]?.[1];
+            const carried = first || expect === BOTH ? undefined : (await server.ask("carried")).seen;
+            if (before === BEFORE && carried) check("a sword that got worse in the release alone stays as it is", carried.length === 1 && carried[0].startsWith("iron_sword@"), carried);
+            else if (carried !== undefined) check("a sword from before the load, its time over in the first ticks, gets worse exactly once", carried?.length === 2 && carried[1].startsWith("iron_sword@"), carried);
 
             const { seen } = await server.ask("put", { ticks: WATCH });
             if (expect === BOTH) check("CONTROL: two old versions together do ruin the item (the test can see it)", seen.length > 2, seen);
             else check("a diamond sword gets worse exactly once", seen.length === 2 && seen[1].startsWith("iron_sword@"), seen);
 
-            const before = CHAINS[chain][i - 1]?.[1];
-            const updated = alone && (before === OLD || before === BOTH); // the first load without the old one
+            const news = alone && (first || ![ALONE, NONE, BEFORE].includes(before)); // another version was in charge: which one is it now?
             if (!sims) unplayed++;
-            else if (!alone || i <= 2) await players(server, check, packs, expect, updated, chain !== "B");
-            else if (updated) await versionLine(server, check, true);
+            else if (greeted) {
+                const j = await server.ask("joined");
+                check("(the operator was there before this version knew its part)", j.roles?.[0] === "checking" && (old || j.roles[1] === "checking") && j.chatWorks, j);
+                check(old ? "an operator who joins during the check gets the window, once" : "an operator who joins during the check reads once that this version is running",
+                    JSON.stringify([j.forms, j.chat?.filter((k) => !/probe|book/.test(k))]) === JSON.stringify(old ? [["prankchest.two.title"], []] : [[], news ? ["prankchest.version.works"] : []]), j);
+                await versionLine(server, check, false);
+            } else if (!alone || i <= 2) await players(server, check, packs, expect, news, chain !== "B");
+            else await versionLine(server, check, news);
 
             const { items } = await server.ask("keepsake");
             const lost = CHAINS[chain].slice(0, i).some(([p]) => !p.length); // this world was once loaded without the add-on
@@ -273,6 +285,7 @@ async function runChain(build, chain) {
                 await server.ask("early");
                 if (sims) await versionLine(server, check, false);
             }
+            if (sims && CHAINS[chain][i + 1]?.[2]) await server.ask("join");
             const { item } = await server.ask("carry");
             check("(a fresh diamond sword lies in the chest when the server stops)", item === "minecraft:diamond_sword", item);
             await server.stop();
@@ -298,15 +311,15 @@ async function settled(server) {
     throw new Error("still checking after 10 s");
 }
 
-/** What players see and what their P-chests do. */
-async function players(server, check, packs, expect, updated, press) {
+/** What players see and what their P-chests do. `news`: nobody has read yet that this version is running. */
+async function players(server, check, packs, expect, news, press) {
     const alone = expect === ALONE, silent = expect === NEWER || expect === "old, and next talks";
     const m = await server.ask("member");
     check("a player who isn't an operator gets nothing", m.chat.length === 0 && m.forms === 0, m);
     const op = await server.ask("operator", { name: "two_op", press: press && !alone && !silent });
     const chat = op.chat.filter((k) => !/probe|book/.test(k)); // the test's own line; the P-Book on the first join
     check("the chat can be read by this test", op.chatWorks, op);
-    if (updated) check("after the update the first operator reads that this version is running", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
+    if (news) check("the first operator reads that this version is running", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
     else if (alone || silent) check("this version has nothing to tell an operator", chat.length === 0 && op.forms.length === 0, op);
     else {
         check("the first operator who joins gets one window", op.forms.length === 1 && op.forms[0] === "prankchest.two.title" && op.buttons[0] === 1 && op.errors.length === 0, op);
@@ -333,10 +346,10 @@ async function players(server, check, packs, expect, updated, press) {
     await server.ask("leave");
 }
 
-/** The window promises a line in the chat after the old version is gone: every time, but only once. */
+/** The window and the update steps promise a line in the chat: every time an old version is gone, but only once. */
 async function versionLine(server, check, expected) {
     const op = await server.ask("operator", { name: "two_op" });
-    check(expected ? "the first operator reads that this version is running, also where it has run before" : "…and not again after the next load",
+    check(expected ? "the first operator reads that this version is running, also where it has run before" : "nobody reads or sees it a second time",
         op.chatWorks && op.forms.length === 0 && op.chat.filter((k) => /version/.test(k)).length === (expected ? 1 : 0), op);
     await server.ask("leave");
 }

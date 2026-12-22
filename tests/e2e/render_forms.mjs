@@ -6,8 +6,8 @@
 //   node tests/e2e/render_forms.mjs <e2e log> <BDS vanilla texts dir> <out dir>
 //
 // Writes <out dir>/forms-<language>.md (each different page once, in the order it was first shown) and
-// exits 1 if a lang key on any page has no text in one of the languages, if a button label carries a
-// colour code, or if a page uses a character the game's pixel font lacks.
+// exits 1 if a lang key on any page has no text in one of the languages, if a text gets fewer values than it has
+// places for, if a button label carries a colour code, or if a page uses a character the game's pixel font lacks.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,7 +62,7 @@ let failed = false;
 const TEXTS = join(ROOT, "src/resource_pack/texts");
 for (const lang of JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"))) {
     const L = new Map([...readLang(join(vanillaDir, `${lang}.lang`)), ...readLang(join(TEXTS, `${lang}.lang`))]);
-    const missing = new Set();
+    const missing = new Set(), empty = new Set();
     const render = (m) => {
         if (m === undefined || m === null) return "";
         if (typeof m === "string") return m;
@@ -75,7 +75,12 @@ for (const lang of JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"
             }
             const args = Array.isArray(m.with) ? m.with.map(String) : (m.with?.rawtext ?? []).map(render);
             let n = 0;
-            v = v.replace(/%(\d+)\$s|%s|%%/g, (all, pos) => (all === "%%" ? "%" : pos ? (args[Number(pos) - 1] ?? "") : (args[n++] ?? "")));
+            v = v.replace(/%(\d+)\$s|%s|%%/g, (all, pos) => {
+                if (all === "%%") return "%";
+                const value = args[pos ? Number(pos) - 1 : n++];
+                if (!value) empty.add(m.translate);
+                return value ?? "";
+            });
             return v;
         }
         if (Array.isArray(m.rawtext)) return m.rawtext.map(render).join("");
@@ -155,6 +160,10 @@ for (const lang of JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"
     console.log(`render_forms: ${file} — ${pages.length} pages, ${missing.size} missing keys`);
     if (missing.size) {
         console.log(`render_forms: missing in ${lang}: ${[...missing].join(", ")}`);
+        failed = true;
+    }
+    if (empty.size) {
+        console.log(`render_forms: a value is missing in ${lang}: ${[...empty].join(", ")}`);
         failed = true;
     }
 }

@@ -37,7 +37,7 @@ The full log of the last run is in `tests/e2e/.build/e2e-<version>.log`.
 | `bds-cmd.sh` | Sends a console command to the server |
 | `run.sh` | Builds, boots, runs the suite, restarts the server for the persistence test, prints a report |
 | `render_forms.mjs` | Turns the forms the scripted player saw into readable pages, one file per language (`.build/forms-<lang>.md`) |
-| `two_versions.mjs` | Its own servers (`prankchest-two-…`): this version next to the real 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 8 minutes per game version |
+| `two_versions.mjs` | Its own servers (`prankchest-two-…`): this version next to the real 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 11 minutes per game version |
 
 The tests live **inside a test build of the addon's own pack** because simulated players
 only appear as real `Player` objects in packs that bind `@minecraft/server-gametest`, and

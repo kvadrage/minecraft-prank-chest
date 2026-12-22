@@ -43,7 +43,8 @@ def language(locale):
             key, value = line.split("=", 1)
             values[key.removeprefix("prankchest.")] = value
     version = json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]
-    values["version.title"] = values["version.title"].replace("%s", ".".join(map(str, version)))
+    for key in ("version.title", "version.works"):
+        values[key] = values[key].replace("%s", ".".join(map(str, version)))
     values["settings.reset.values"] = values["settings.reset.values"].replace("%s", values["time.s"].replace("%s", "50"))
     return values
 
@@ -344,7 +345,9 @@ class Capture:
                 return True
             if self.profile.get("welcome_box"):
                 chat = " ".join(l["text"] for l in lines if within(l, self.profile["welcome_box"]))
-                return similar(self.strings["book.welcome"], chat, .72)
+                # in a new world the line about the version comes right after it
+                both = f'{self.strings["book.welcome"]} {self.strings["version.works"]}'
+                return any(similar(text, chat, .72) for text in (self.strings["book.welcome"], both))
             return False
 
         self.wait(received, "the explanatory first-operator welcome in chat")
