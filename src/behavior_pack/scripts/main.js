@@ -53,7 +53,8 @@ const PROP_CHEST_PREFIX = "prankchest:chest|"; // + key → serialized slot stat
 const PROP_SETTINGS = "prankchest:settings";   // JSON, see settings.js
 const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
 const PROP_BOOK_GIVEN = "prankchest:book_given";    // true once the P-Book was given out automatically
-const PROP_VERSION = "prankchest:version";          // the version that worked here last (from 0.5.2 on)
+const PROP_VERSION = "prankchest:version"; // the version whose "is running" line an operator has read (from 0.5.2 on)
+const OLD_WAS_HERE = "0";                  // its value after a load with a version before 0.5.2: they don't write it
 
 // ── Downgrade table (scheme in downgrades.js) ──────────────────────────────────
 /** @type {Map<string, string[]>} explicit part: typeId → possible downgraded typeIds */
@@ -142,8 +143,9 @@ function debug(msg) {
 }
 
 // ── Another version of the add-on in this world? (versions.js) ──────────────────
-// Only a copy that is "working" changes chests and writes the world's data. While it is still checking (the first
-// second after a load) it keeps its changes in memory; if it falls asleep it forgets them: the other copy has them too.
+// Only a copy that is "working" changes what is in chests and writes the world's data. While it is still checking (the
+// first three seconds after a load) it keeps everything in memory; if it falls asleep it forgets that: the other copy
+// has seen the same.
 const guard = createGuard({
     version: VERSION,
     id: Math.floor(Math.random() * 0x7fffffff).toString(36),
@@ -182,17 +184,27 @@ function fallAsleep() {
     for (const m of [goneKeys, prankUse, lastPrankHeld, viewers, pendingBooks]) m.clear();
     const why = guard.why();
     if (why?.kind === "newer") {
-        console.log(`${LOG} v${VERSION} does nothing: v${why.version} works in this world.`);
+        console.log(`${LOG} ${newerVersionText(why.version)}`);
         return;
     }
-    console.warn(`${LOG} ${oldVersionText()}`);
-    for (const p of world.getAllPlayers()) tellOldVersion(p); // found late: they are in the world already
+    console.warn(`${LOG} ${oldVersionText()}`); // the players: welcome(), once they are really in the world
+    try {
+        // the window promises a line in the chat as soon as this version runs, also in a world where it has run before
+        world.setDynamicProperty(PROP_VERSION, OLD_WAS_HERE);
+    } catch (e) {
+        debug(`Could not note the older version: ${e}`);
+    }
 }
 
-/** For the server console: English, with the file to edit. */
+/** For the server console, in English: the newer one doesn't have to be running, a still older one may keep it asleep too. */
+function newerVersionText(version) {
+    return `v${VERSION} does nothing: a newer version (v${version}) is active in this world too. Remove v${VERSION} from the world's packs.`;
+}
+
+/** For the server console: English, with the files to edit. */
 function oldVersionText() {
     return `An older version of Prank Chest is active in this world too, so v${VERSION} does nothing: together they would ruin what is in P-chests. ` +
-        "Remove every older one from the world's behavior packs (on a server: worlds/<world>/world_behavior_packs.json) and load the world again.";
+        "Remove every older one from the world's packs (on a server: in worlds/<world>/world_behavior_packs.json and world_resource_packs.json) and load the world again.";
 }
 
 /** The window is for one person per load, the first operator there (in a local world its host): it gives the chests away. */
@@ -275,9 +287,9 @@ function newChestState(key, slotState = { ...emptyState(), d: SCHEME }) {
     return { key, ...p, ...slotState, phase, dirty: true };
 }
 
-const MAX_STATE_BYTES = 32000;
+const MAX_STATE_BYTES = 32000; // dynamic-property strings are limited to 32767 UTF-8 bytes
 /** A chest block that is gone is unregistered only when it is still gone this many ticks later. */
-const GONE_TICKS = 3; // dynamic-property strings are limited to 32767 UTF-8 bytes
+const GONE_TICKS = 3;
 
 function utf8Length(text) {
     let n = 0;
@@ -294,6 +306,10 @@ function utf8Length(text) {
 }
 
 function saveState(st) {
+    if (guard.role() !== "working") {
+        st.dirty = true; // startWorking() saves it, if it comes to that
+        return;
+    }
     try {
         let raw = serialize(st);
         if (utf8Length(raw) > MAX_STATE_BYTES) {
@@ -380,7 +396,6 @@ function migrateLegacyRegistry() {
 }
 
 function flushDirty() {
-    if (guard.role() !== "working") return;
     for (const st of registry.values()) if (st.dirty) saveState(st);
 }
 
@@ -691,6 +706,7 @@ function watchedChests(now) {
 }
 
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+    if (guard.role() === "asleep") return;
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
     if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
         bookOnBlock(ev);
@@ -1250,7 +1266,7 @@ function adoptState(st, from) {
  *   watchers = players who have it open
  */
 function processChest(st, now, ctx = { regular: true }) {
-    if (guard.role() !== "working") return; // another version may be at work on it (the first second after a load)
+    if (guard.role() !== "working") return; // another version may be at work on it (the first seconds after a load)
     const block = getBlockAt(st.dimId, st.x, st.y, st.z);
     if (!block) return; // chunk not loaded — try again later
     const type = block.typeId;
@@ -1672,7 +1688,7 @@ system.beforeEvents.startup.subscribe((ev) => {
             asleep: () => guard.role() === "asleep",
             asleepText: () => {
                 const why = guard.why();
-                return why?.kind === "newer" ? `v${VERSION} does nothing: v${why.version} works in this world. Remove v${VERSION}.` : oldVersionText();
+                return why?.kind === "newer" ? newerVersionText(why.version) : oldVersionText();
             },
             tellAsleep: (p) => {
                 const why = guard.why();

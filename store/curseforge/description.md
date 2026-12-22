@@ -41,7 +41,7 @@ The world's host (on a server, the first operator to join) gets one automaticall
 - **Delay:** a preset from 10 s to 20 min, or any time from 1 s to 24 h
 - **Sound:** an "item broke" sound whenever something in a P-Chest gets worse. Off by default; turn it on and everyone nearby hears it. Fair warning, or a punchline.
 - **Chest check:** tap a chest with the book to see if it's a P-Chest
-- **Version:** which version works in this world, and how to update it
+- **Version:** which version is running in this world, and how to update it
 
 ![The P-Book's first page, as an operator sees it](https://media.forgecdn.net/attachments/2389/152/gallery-05-pbook-png.png)
 

@@ -47,8 +47,10 @@ export function useFormClasses(ui) {
 export function createBook(ctx) {
     /** Show a form; wait while the player's screen is busy (chat still closing, …). */
     async function show(form, player, page) {
+        const asleep = () => page !== "two" && ctx.asleep(); // another version works here now: no form, no answer
         ctx.onShow?.(page, player);
         for (let i = 0; i < BUSY_RETRIES; i++) {
+            if (asleep()) return undefined;
             let r;
             try {
                 r = await form.show(player);
@@ -65,9 +67,7 @@ export function createBook(ctx) {
                 await sleep(5);
                 continue;
             }
-            // this copy fell asleep while the form was open (another version works here): the answer must not do anything
-            if (ctx.asleep() && page !== "two") return undefined;
-            return r;
+            return asleep() ? undefined : r;
         }
         return undefined;
     }

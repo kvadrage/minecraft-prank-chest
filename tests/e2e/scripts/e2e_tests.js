@@ -1982,7 +1982,8 @@ async function setupWorld() {
     cmd(`fill 0 ${FLOOR_Y} 0 95 ${FLOOR_Y} 31 stone`);
     cmd(`fill 0 ${Y} 0 95 ${Y + 4} 31 air`);
     cmd("kill @e[type=item]");
-    if (!await waitFor(() => PC.isReady(), 100)) throw new Error("the addon did not initialise (worldLoad)");
+    // three seconds after a load it knows that no other version is there, and starts to work
+    if (!await waitFor(() => PC.isReady() && PC.guard.role() === "working", 200)) throw new Error("the addon did not start to work (worldLoad)");
     PC.settings.delay = TEST_DELAY;
     PC.settings.debug = true;
     PC.saveSettings();
@@ -2077,7 +2078,7 @@ async function persistB() {
     const saved = JSON.parse(world.getDynamicProperty(PERSIST_PROP) ?? "null");
     if (!check("phase A data present", saved)) return;
     const { x, z } = saved;
-    await waitFor(() => PC.isReady() && block(x, Y, z), 400, 10);
+    await waitFor(() => PC.isReady() && PC.guard.role() === "working" && block(x, Y, z), 400, 10);
     info("ticks", { before: saved.tick, now: system.currentTick });
     check("settings survive a restart (delay 12000, sound on)", PC.settings.delay === 12000 && PC.settings.sound === true, { ...PC.settings });
     PC.settings.sound = false;
@@ -2277,11 +2278,15 @@ async function botHook(req) {
 // this copy can put items in and look around even while it sleeps. `scriptevent prankchest_test:two {"id":1,"op":…}`
 // → `PRANK_TWO {"id":1,…}`.
 const twoReply = (id, obj) => console.warn("PRANK_TWO " + JSON.stringify({ id, ...obj }));
-const TWO = { x: 8, z: 28, placed: 14 };
+const TWO = { x: 8, z: 28, placed: 14, early: 32 };
+const TWO_PROP = "prankchest_test:two"; // this world is one of two_versions.mjs
 const DURING_PROP = "prankchest_test:during"; // change the settings while the next load checks for an older version
+const CARRY_PROP = "prankchest_test:carry"; // a sword lies in the chest whose time runs out right after the next load
 const chestProps = () => world.getDynamicPropertyIds().filter((id) => id.startsWith("prankchest:chest|")).sort();
 const rawSettings = () => world.getDynamicProperty("prankchest:settings") ?? null;
 let duringSaw;
+/** The P-chest placed while this copy was checking, and what happened to the sword from before the load. */
+let earlySaw, carried;
 /** Every hello and probe that reached this copy: [event, source type, message]. */
 const signals = [];
 /** What this copy wrote into the world's saved data, and in which state: "working prankchest:settings" → how often. */
@@ -2317,26 +2322,29 @@ async function twoHook(req) {
             block(KEEP.x, Y, TWO.z).setType(CHEST);
             KEEP.items.forEach((id, i) => container(KEEP.x, Y, TWO.z).setItem(i, new ItemStack(id, 1)));
             world.setDynamicProperty("prankchest:version", undefined); // like a world that knew only older versions
+            world.setDynamicProperty(TWO_PROP, true);
             return { chests: chestProps(), settings: rawSettings() };
         }
         case "during":
             world.setDynamicProperty(DURING_PROP, req.delay);
             return { ok: true };
-        case "put": { // one diamond sword goes in (its next step is the same in every version and game): write down everything that happens to it
-            await waitFor(() => c(), 200, 5);
-            for (let i = 0; i < 27; i++) c().setItem(i, undefined);
-            await sleep(25); // every copy has seen the empty chest
-            c().setItem(0, new ItemStack("minecraft:diamond_sword", 1));
-            const from = system.currentTick;
-            const seen = ["diamond_sword@0"];
-            let last = "minecraft:diamond_sword";
-            while (system.currentTick < from + req.ticks) {
-                await sleep(1);
-                const id = slotInfo(c(), 0)?.id ?? "nothing";
-                if (id !== last) seen.push(`${id.replace("minecraft:", "")}@${system.currentTick - from}`);
-                last = id;
-            }
-            return { seen };
+        case "put": // one diamond sword goes in (its next step is the same in every version and game): what happens to it?
+            await swordIn();
+            return { seen: await watchSword(req.ticks) };
+        case "carry": // the same right before the server stops: the working copy has noticed it, half of its time is left
+            await swordIn();
+            await sleep(21);
+            world.setDynamicProperty(CARRY_PROP, true);
+            return { item: slotInfo(c(), 0)?.id };
+        case "carried":
+            await waitFor(() => !carried || carried.done, 400, 5);
+            return { seen: carried?.seen ?? null };
+        case "early": { // the P-chest placed while this copy was checking: saved now? Then take it away again
+            const id = `prankchest:chest|${dim.id}|${TWO.early}|${Y}|${TWO.z}`;
+            const r = { ...earlySaw, saved: chestProps().includes(id) };
+            block(TWO.early, Y, TWO.z).setType("minecraft:air");
+            await waitFor(() => !chestProps().includes(id), 60, 5);
+            return { ...r, left: chestProps().includes(id) };
         }
         case "operator": { // joins, and gets what every copy has to say to an operator
             scriptedStart();
@@ -2377,8 +2385,8 @@ async function twoHook(req) {
             clearItemsNear(x, Y, z);
             p.breakBlock({ x, y: Y, z }, Direction.North);
             await waitFor(() => block(x, Y, z)?.typeId !== CHEST, 100);
-            await sleep(12);
-            const near = itemsNear(x, Y, z).counts; // on the ground, or picked up already
+            await sleep(40); // long enough to be picked up: while that happens, it is on the ground and in the inventory
+            const near = itemsNear(x, Y, z).counts;
             return { added, known, left: chestProps().filter((id) => !before.includes(id)),
                 drops: (near[PRANK] ?? 0) + invCount(p, PRANK), normal: (near[CHEST] ?? 0) + invCount(p, CHEST) };
         }
@@ -2392,11 +2400,47 @@ async function twoHook(req) {
     }
 }
 
+async function swordIn() {
+    const c = () => container(TWO.x, Y, TWO.z);
+    await waitFor(() => c(), 200, 5);
+    for (let i = 0; i < 27; i++) c().setItem(i, undefined);
+    await sleep(25); // every copy has seen the empty chest
+    c().setItem(0, new ItemStack("minecraft:diamond_sword", 1));
+}
+
+/** Everything that happens to the sword from now on: ["diamond_sword@0", "iron_sword@44"]. */
+async function watchSword(ticks) {
+    const from = system.currentTick;
+    const seen = [];
+    let last;
+    for (let t = 0; t <= ticks; t = system.currentTick - from) {
+        const c = container(TWO.x, Y, TWO.z);
+        const id = c ? slotInfo(c, 0)?.id ?? "nothing" : last; // the chunk isn't there yet
+        if (id !== last) seen.push(`${id.replace("minecraft:", "")}@${t}`);
+        last = id;
+        await sleep(1);
+    }
+    return seen;
+}
+
+/** What only two_versions.mjs asks for: things that happen in the first moments after a load. */
+async function firstMoments() {
+    dim = world.getDimension("overworld");
+    if (world.getDynamicProperty(CARRY_PROP)) {
+        world.setDynamicProperty(CARRY_PROP, undefined);
+        carried = { done: false, seen: undefined };
+        watchSword(160).then((seen) => { carried = { done: true, seen }; });
+    }
+    await waitFor(() => block(TWO.early, Y, TWO.z), 40, 1);
+    const role = PC.guard.role();
+    block(TWO.early, Y, TWO.z).setType(CHEST);
+    // beside a newer version this one sleeps from the first tick on, and then it doesn't register anything
+    if (role !== "asleep") PC.registerChest(block(TWO.early, Y, TWO.z));
+    earlySaw = { role, then: chestProps().includes(`prankchest:chest|${dim.id}|${TWO.early}|${Y}|${TWO.z}`) };
+}
+
 world.afterEvents.worldLoad.subscribe(() => {
-    // as if something had happened to every P-chest in the first tick: only a copy that works may write it down
-    system.runTimeout(() => {
-        for (const st of PC.registry.values()) st.dirty = true;
-    }, 1);
+    if (world.getDynamicProperty(TWO_PROP)) firstMoments();
     const delay = world.getDynamicProperty(DURING_PROP);
     if (typeof delay !== "number") return;
     world.setDynamicProperty(DURING_PROP, undefined);

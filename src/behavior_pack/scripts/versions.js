@@ -8,8 +8,9 @@
 //   * copies before 0.5.2 can't be asked to stop. The newest talking copy looks for one ("probe") and sleeps if it
 //     finds one: the old copy then works alone, as before the update, and operators are told which pack to remove.
 //
-// A copy starts as "checking": it reacts to everything but doesn't change what is in the chests yet. About a second
-// later it is "working" or "asleep". Packs can't be changed inside a world, so that holds until the next load.
+// A copy starts as "checking": it reacts to everything, but changes nothing in the chests and saves nothing yet. About
+// three seconds later it is "working" or "asleep". Packs can't be changed inside a world, so that holds until the next
+// load (only a newer copy that says hello late still puts a working one to sleep).
 //
 // KEEP FOREVER, released versions rely on it: both event ids, the fields v and id of a hello, sleeping as soon as a
 // newer copy says hello, the no-break space at the end of a probe, and the key "probe" in the stored settings.
@@ -23,8 +24,8 @@ export const EVENT_PROBE = "prankchest:debug";
 /** At the end of a probe: old copies trim it off, copies from 0.5.2 on know by it that they aren't meant. */
 const PROBE_END = "\u00a0";
 
-/** Ticks: from the start to the first probe, from a probe to reading the answer, from the start to the second look. */
-export const TIMES = { probe: 10, answer: 5, again: 200 };
+/** Ticks: from the start to the first and the last look for an old copy, and from a probe to reading the answer. */
+export const TIMES = { first: 10, last: 60, answer: 5 };
 /** An old copy has to answer this many probes in a row before this one goes to sleep. */
 const ANSWERS = 2;
 
@@ -145,9 +146,13 @@ export function createGuard(env) {
         env.onRole(role, why);
     }
 
-    /** Is a copy before 0.5.2 running? `answered` = probes in a row it has answered already. */
-    function probe(answered) {
-        if (role === "asleep" || probing) return;
+    /**
+     * Is a copy before 0.5.2 running? Nobody answered: work, but only after the last look, for an old copy that is slow.
+     * @param {boolean} last
+     * @param {number} [answered] probes in a row it has answered already
+     */
+    function look(last, answered = 0) {
+        if (role !== "checking") return;
         const mark = `${me.id}/${++probes}`;
         let before, marked = false;
         try {
@@ -173,9 +178,9 @@ export function createGuard(env) {
             });
             probing = false;
             env.onProbeOver?.();
-            if (role === "asleep") return; // a newer copy said hello meanwhile
-            if (alone) work();
-            else if (answered + 1 < ANSWERS) probe(answered + 1);
+            if (alone) {
+                if (last) work();
+            } else if (answered + 1 < ANSWERS) look(last, answered + 1);
             else sleep({ kind: "old" });
         });
     }
@@ -186,8 +191,8 @@ export function createGuard(env) {
             if (started) return;
             started = true;
             attempt(hello);
-            env.after(TIMES.probe, () => probe(0));
-            env.after(TIMES.again, () => probe(0)); // an old copy that was late
+            env.after(TIMES.first, () => look(false));
+            env.after(TIMES.last, () => look(true));
         },
         /** A hello arrived (our own as well). Answered once per copy, asleep or not, so that every copy knows the others. */
         heard(message) {

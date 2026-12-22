@@ -84,10 +84,21 @@ function newCopy(w, version, at = 0, id = "same") {
     return c;
 }
 
-const DONE = TIMES.again + 50;
+const DONE = TIMES.last + 50;
 const roles = (w) => w.copies.filter((c) => c.guard).map((c) => c.guard.role());
 
 // ── Pieces ─────────────────────────────────────────────────────────────────────
+test("KEEP FOREVER: what the released 0.5.2 listens to and sends", () => {
+    // written out on purpose: with another id, field or character it would no longer understand a later version
+    assert.deepEqual([EVENT_HELLO, EVENT_PROBE, PROBE_KEY], ["prankchest:hello", "prankchest:debug", "probe"]);
+    assert.deepEqual([probeMessage(undefined), probeMessage('{"debug":true}')], ["off\u00a0", "on\u00a0"]);
+    assert.equal(isProbe("off\u00a0"), true);
+    assert.deepEqual(parseHello('{"v":"0.5.2","id":"0.5.2/abc"}'), { v: "0.5.2", id: "0.5.2/abc" });
+    const sent = [];
+    createGuard({ version: "0.5.2", id: "abc", after: () => {}, send: (...m) => sent.push(m), read: () => undefined, write: () => {}, onRole: () => {} }).start();
+    assert.deepEqual(sent, [["prankchest:hello", '{"v":"0.5.2","id":"0.5.2/abc"}']]);
+});
+
 test("versions are compared as numbers", () => {
     for (const [a, b, r] of [["0.5.2", "0.5.10", -1], ["0.6.0", "0.5.9", 1], ["0.10.0", "0.9.9", 1], ["1.0", "1.0.0", 0], ["0.5.2", "0.5.2", 0]]) {
         assert.equal(compareVersions(a, b), r, `${a} ? ${b}`);
@@ -165,13 +176,16 @@ test("a copy that is alone says hello once, even if it is started twice", () => 
     assert.equal(guard.role(), "working");
 });
 
-test("alone: works after one probe, and nothing is left in the settings", () => {
+test("alone: works when nobody has answered twice, and nothing is left in the settings", () => {
     for (const stored of [undefined, '{"v":2,"delay":600}', '{"delay":600,"debug":true}']) {
         const w = makeWorld(stored);
         const c = newCopy(w, "0.5.2");
-        w.run(1 + TIMES.probe + TIMES.answer - 1);
-        assert.equal(c.guard.role(), "checking");
-        assert.equal(c.guard.probing(), true);
+        w.run(1 + TIMES.first);
+        assert.deepEqual([c.guard.role(), c.guard.probing()], ["checking", true]);
+        w.run(TIMES.answer);
+        assert.deepEqual([c.guard.role(), c.guard.probing(), w.stored], ["checking", false, stored], "once isn't enough");
+        w.run(TIMES.last - TIMES.first - 1);
+        assert.deepEqual([c.guard.role(), c.guard.probing()], ["checking", true]);
         w.run(1);
         assert.deepEqual([c.guard.role(), c.guard.probing(), w.stored], ["working", false, stored]);
         w.run(DONE);
@@ -199,15 +213,27 @@ test("with an old copy, in either order: the new one sleeps, the old one keeps i
     }
 });
 
-test("an old copy that starts late is found by the second look", () => {
-    const w = makeWorld('{"v":2,"delay":600}');
-    const c = newCopy(w, "0.5.2");
-    oldCopy(w, "0.5.1", 60);
-    w.run(100);
-    assert.deepEqual(c.roles, ["working"]);
-    w.run(DONE);
-    assert.deepEqual(c.roles, ["working", "asleep"]);
-    assert.equal(w.stored, '{"v":2,"delay":600}');
+test("one answer and then silence isn't an old copy, not even at the last look", () => {
+    const stored = '{"v":2,"delay":600}';
+    for (const answered of [1, 2]) { // the first probe of either look is answered, the next one isn't
+        const w = makeWorld(stored);
+        const c = newCopy(w, "0.5.2");
+        let probes = 0;
+        w.copies.push({ started: true, receive: (event) => { if (event === EVENT_PROBE && ++probes === answered) w.stored = stored; } });
+        w.run(DONE);
+        assert.deepEqual([c.roles, w.stored, probes], [["working"], stored, 3]);
+    }
+});
+
+test("an old copy that starts late is found before this one has done anything", () => {
+    for (const at of [1, 12, 15, 40, TIMES.last]) {
+        const w = makeWorld('{"v":2,"delay":600}');
+        const c = newCopy(w, "0.5.2");
+        oldCopy(w, "0.5.1", at);
+        w.run(DONE);
+        assert.deepEqual(c.roles, ["asleep"], `${at} ticks late`);
+        assert.equal(w.stored, '{"v":2,"delay":600}');
+    }
 });
 
 test("two copies that talk: only the newer works, nobody speaks to the operators", () => {
@@ -304,18 +330,21 @@ test("random worlds: never two that work, never nobody, settings unharmed", () =
         const stored = STORED[r(STORED.length)];
         const w = makeWorld(stored);
         w.delivery = r(3); // script events arrive at once, or 1–2 ticks later
-        const late = r(4) === 0 ? 120 : 1; // most worlds start every script in the same tick
+        const late = r(4) === 0; // most worlds start every script in the same tick
         const list = [...OLD.filter(() => r(3) === 0), ...NEW.filter(() => r(2) === 0)];
         if (!list.some((v) => NEW.includes(v))) list.push("0.5.2");
         list.sort(() => r(3) - 1);
-        for (const v of list) (OLD.includes(v) ? oldCopy : newCopy)(w, v, r(late));
+        // (an old copy more than three seconds late would not be found: servers start them all within one tick)
+        for (const v of list) (OLD.includes(v) ? oldCopy : newCopy)(w, v, late ? r(OLD.includes(v) ? TIMES.last - 5 : 120) : 0);
         const want = parseStored(stored);
         const what = `seed ${seed}: ${list.join(" ")} ${stored}`;
-        // the world may close after any tick: what is stored then must still be the same settings
+        // the world may close after any tick: what is stored then must still be the same settings. (0.4.0 doesn't know
+        // the sound: if it closes in the quarter of a second between its answer and the end of the look, that is lost.)
+        const all = list.includes("0.4.0") ? ["delay", "debug"] : ["delay", "debug", "sound"];
         for (let t = 0; t < DONE + 120; t++) {
             w.run(1);
             const now = parseStored(w.stored);
-            assert.deepEqual([now.ok, now.values.delay, now.values.debug], [true, want.values.delay, want.values.debug], `${what} tick ${w.tick}`);
+            assert.deepEqual([now.ok, ...all.map((k) => now.values[k])], [true, ...all.map((k) => want.values[k])], `${what} tick ${w.tick}`);
         }
         const news = w.copies.filter((c) => c.guard), old = w.copies.filter((c) => !c.guard);
         const working = news.filter((c) => c.guard.role() === "working");

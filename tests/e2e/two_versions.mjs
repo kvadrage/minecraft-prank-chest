@@ -26,9 +26,11 @@ const DELAY = 40; // ticks until an item gets worse
 const WATCH = 200; // ticks to look at it: long enough for four wrong changes more
 
 const args = process.argv.slice(2);
-const only = args.find((a) => a.startsWith("--only="))?.slice(7);
-const builds = args.filter((a) => /^\d+\.\d+\.\d+/.test(a));
+const only = args.find((a) => a.startsWith("--only="))?.slice(7).toUpperCase();
+const builds = args.filter((a) => !a.startsWith("--only="));
 if (!builds.length) builds.push("1.26.71.1");
+/** A world with the experiment simulated players need; run.sh has made it. */
+const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.dat");
 
 /** [packs from top to bottom, what must come out] */
 const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest";
@@ -40,6 +42,13 @@ const CHAINS = {
 };
 /** This chain runs in a world without cheats and with the debug log on. */
 const NO_CHEATS = "B";
+
+const wrong = [...builds.filter((b) => !existsSync(level(b))).map((b) => `no server files for "${b}": run BDS_VERSION=${b} tests/e2e/run.sh first`),
+    ...(only === undefined ? [] : [...(only || "-")].filter((c) => !(c in CHAINS)).map((c) => `no chain "${c}": there are ${Object.keys(CHAINS).join(", ")}`))];
+if (wrong.length) {
+    console.error(wrong.join("\n"));
+    process.exit(2);
+}
 
 // ── packs ──────────────────────────────────────────────────────────────────────
 function pack(name) {
@@ -81,15 +90,13 @@ class Server {
         this.name = `prankchest-two-${build}-${chain}`;
         this.dir = join(WORK, `${build}-${chain}`);
         const cache = join(HERE, `.data-${build}`);
-        const level = join(cache, "worlds/prank-e2e/level.dat"); // has the experiment simulated players need
-        if (!existsSync(level)) throw new Error(`no server files: run BDS_VERSION=${build} tests/e2e/run.sh first`);
         rmSync(this.dir, { recursive: true, force: true });
         mkdirSync(join(this.dir, "worlds/two"), { recursive: true });
         mkdirSync(join(this.dir, "config"), { recursive: true });
         for (const f of [`bedrock_server-${build}`, "behavior_packs", "resource_packs", "definitions", "data", "config/default", "packetlimitconfig.json", "profanity_filter.wlist"]) {
             if (existsSync(join(cache, f))) execFileSync("cp", ["-cR", join(cache, f), join(this.dir, f)]);
         }
-        cpSync(level, join(this.dir, "worlds/two/level.dat"));
+        cpSync(level(build), join(this.dir, "worlds/two/level.dat"));
         for (const p of ["now", "next", "0.5.1", "0.4.0"]) cpSync(pack(p), join(this.dir, "behavior_packs", `pc_${p}`), { recursive: true });
         writeFileSync(join(this.dir, "server.properties"), ["server-name=two versions", "level-name=two", "level-type=FLAT", "gamemode=survival",
             "difficulty=peaceful", `allow-cheats=${chain !== NO_CHEATS}`, "online-mode=false", "default-player-permission-level=member", "enable-lan-visibility=false",
@@ -166,13 +173,14 @@ class Server {
 
 // ── the cases ──────────────────────────────────────────────────────────────────
 const failed = [];
-let passed = 0;
+let passed = 0, unplayed = 0;
 
 async function runChain(build, chain) {
-    const server = new Server(build, chain);
+    let server;
     const sims = !build.startsWith("1.21.100"); // no simulated players outside a structure before 1.21.120
     let stored, chests;
     try {
+        server = new Server(build, chain);
         for (const [i, [packs, expect]] of CHAINS[chain].entries()) {
             const t0 = Date.now();
             const where = `${build} ${chain}${i + 1} [${packs.join(", ")}]`;
@@ -201,25 +209,43 @@ async function runChain(build, chain) {
             const loaded = () => server.log.filter((l) => /\[PrankChest\] v[\d.]+ loaded/.test(l)).length;
             for (let t = 0; t < 40 && loaded() < packs.length; t++) await sleep(250);
             check("every pack runs", loaded() === packs.length, server.log.filter((l) => /Pack Stack|loaded|rror/.test(l)));
-            const role = await settled(server);
+            await settled(server);
+            const early = i === 0 ? undefined : await server.ask("early");
+            const role = await server.ask("state");
             check(alone ? "this version works" : "this version sleeps", role.role === (alone ? "working" : "asleep") && role.ready === alone && (alone ? role.known === chests.length : role.known === 0), role);
             if (!alone) check("…and knows why", role.why.kind === (old ? "old" : "newer") && (old || role.why.version === NEXT), role.why);
             check("the P-chests are all there", JSON.stringify(role.chests) === JSON.stringify(chests), role.chests);
             check("the settings are as they were", role.settings === stored, { now: role.settings, before: stored });
 
+            if (early) {
+                check("a P-chest placed while this version is checking isn't saved yet", early.role === (alone || old ? "checking" : early.role) && early.then === false, early);
+                check(alone ? "…but as soon as it works" : "…and never, because it sleeps", early.saved === alone && early.left === false, early);
+            }
+            const carried = i === 0 || expect === BOTH ? undefined : (await server.ask("carried")).seen;
+            if (carried) {
+                check("a sword from before the load gets worse exactly once", carried.length === 2 && carried[1].startsWith("iron_sword@"), carried);
+                if (old) check("…its time ran out while this version was checking", Number(carried[1]?.split("@")[1]) < 60, carried);
+            }
+
             const { seen } = await server.ask("put", { ticks: WATCH });
             if (expect === BOTH) check("CONTROL: two old versions together do ruin the item (the test can see it)", seen.length > 2, seen);
             else check("a diamond sword gets worse exactly once", seen.length === 2 && seen[1].startsWith("iron_sword@"), seen);
 
-            const updated = alone && i === 2; // the first load in which this version works after an old one
-            if (sims && (!alone || i <= 2)) await players(server, check, packs, expect, updated);
+            const before = CHAINS[chain][i - 1]?.[1];
+            const updated = alone && (before === OLD || before === BOTH); // the first load without the old one
+            if (!sims) unplayed++;
+            else if (!alone || i <= 2) await players(server, check, packs, expect, updated);
+            else if (updated) await versionLine(server, check, true);
 
             const { items } = await server.ask("keepsake");
-            console.log(`${where}: our items in a normal chest: ${items.join(", ")}`);
+            const lost = CHAINS[chain].slice(0, i).some(([p]) => !p.length); // this world was once loaded without the add-on
+            check(lost ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
+                JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond"]), items);
             const end = await server.ask("state");
+            // the two exceptions: the mark in the settings, and "an old version was here" for the line after the update
+            const allowed = ["checking prankchest:settings", ...(old ? ["asleep prankchest:version"] : [])];
             const wrote = Object.keys(end.writes).filter((k) => !k.startsWith("working "));
-            check("only a working copy writes, apart from the mark in the settings", wrote.every((k) => k === "checking prankchest:settings"), end.writes);
-            if (alone) check("…and it does write what happened in the first second", end.writes[`working ${chests[0]}`] > 0, end.writes);
+            check("apart from two notes only a working copy writes", wrote.every((k) => allowed.includes(k)), end.writes);
             check("…and nothing has changed at the end", end.role === role.role && end.settings === stored && JSON.stringify(end.chests) === JSON.stringify(chests), end);
             const log = server.log.filter((l) => /\[PrankChest\]|rror/.test(l) && !/bootstrap|PRANK_|content\.log/i.test(l)).map((l) => l.replace(/^\[[^\]]*\]\s*/, ""));
             writeFileSync(join(WORK, `${build}-${chain}${i + 1}.log`), server.log.join("\n"));
@@ -233,16 +259,20 @@ async function runChain(build, chain) {
                 check("a setting changed during the check waits for its end", s.during && s.during.before === s.during.after && /"probe"/.test(s.during.before), s.during);
                 check("…and is saved then", JSON.parse(s.settings).delay === DELAY + 1 && !/"probe"/.test(s.settings), s.settings);
                 stored = s.settings;
+                await server.ask("early");
+                if (sims) await versionLine(server, check, false);
             }
+            const { item } = await server.ask("carry");
+            check("(a fresh diamond sword lies in the chest when the server stops)", item === "minecraft:diamond_sword", item);
             await server.stop();
             if (process.env.SHOW) console.log(JSON.stringify(end.signals));
-            console.log(`${where}: ${expect}; sword ${seen.join(" → ")}  (${Math.round((Date.now() - t0) / 1000)} s)`);
+            console.log(`${where}: ${expect}; sword ${seen.join(" → ")}; from before the load: ${carried?.join(" → ") ?? "-"}  (${Math.round((Date.now() - t0) / 1000)} s)`);
         }
     } catch (e) {
         failed.push(`${build} ${chain}: ${e.message}`);
         console.log(`FAIL ${build} ${chain}: ${e.stack}`);
     } finally {
-        server.remove();
+        server?.remove();
     }
 }
 
@@ -265,7 +295,7 @@ async function players(server, check, packs, expect, updated) {
     const op = await server.ask("operator", { name: "two_op" });
     const chat = op.chat.filter((k) => !/probe|book/.test(k)); // the test's own line; the P-Book on the first join
     check("the chat can be read by this test", op.chatWorks, op);
-    if (updated) check("after the update the first operator reads that this version works", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
+    if (updated) check("after the update the first operator reads that this version is running", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
     else if (alone || silent) check("this version has nothing to tell an operator", chat.length === 0 && op.forms.length === 0, op);
     else check("the first operator who joins gets one window", chat.length === 0 && op.forms.length === 1 && op.forms[0] === "prankchest.two.title" && op.buttons[0] === 1 && op.errors.length === 0, op);
     const op2 = await server.ask("operator", { name: "two_op2" });
@@ -289,6 +319,14 @@ async function players(server, check, packs, expect, updated) {
     await server.ask("leave");
 }
 
+/** The window promises a line in the chat after the old version is gone: every time, but only once. */
+async function versionLine(server, check, expected) {
+    const op = await server.ask("operator", { name: "two_op" });
+    check(expected ? "the first operator reads that this version is running, also where it has run before" : "…and not again after the next load",
+        op.chatWorks && op.forms.length === 0 && op.chat.filter((k) => /version/.test(k)).length === (expected ? 1 : 0), op);
+    await server.ask("leave");
+}
+
 rmSync(join(WORK, "packs"), { recursive: true, force: true });
 for (const p of ["now", "next", "0.5.1", "0.4.0"]) pack(p);
 const jobs = builds.flatMap((b) => Object.keys(CHAINS).filter((c) => !only || only.includes(c)).map((c) => [b, c]));
@@ -296,6 +334,7 @@ const jobs = builds.flatMap((b) => Object.keys(CHAINS).filter((c) => !only || on
 await Promise.all([0, 1].map(async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) await runChain(...job);
 }));
-console.log(`\ntwo versions (this source is ${NOW}) on ${builds.join(", ")}: ${passed} checks passed, ${failed.length} failed`);
+console.log(`\ntwo versions (this source is ${NOW}) on ${builds.join(", ")}: ${passed} checks passed, ${failed.length} failed` +
+    (unplayed ? `; ${unplayed} loads WITHOUT players (1.21.100 has no simulated ones): no window, chat, commands, placing or breaking checked there` : ""));
 for (const f of failed) console.log(`  FAILED ${f}`);
 process.exit(failed.length ? 1 : 0);

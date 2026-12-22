@@ -130,19 +130,19 @@ export function serializeSettings(values, extra = {}) {
 // ── Durations ──────────────────────────────────────────────────────────────────
 /** What players type, in every language the add-on speaks — at least the units the book itself shows (unit-tested). */
 const UNIT_WORDS = {
-    3600: "h hr hrs hour hours ч час часа часов год година години годин hora horas heure heures std stunde stunden ora ore " +
-        "godz godzina godziny godzin sa saat jam 時間 小时 小時 시간",
-    60: "m min mins minute minutes м мин минута минуты минут хв хвилина хвилини хвилин minuto minutos minuten minuti " +
-        "minuta minuty minut dk dakika menit mnt 分 分钟 分鐘 분",
-    1: "s sec secs second seconds с сек секунда секунды секунд секунди seg segundo segundos seconde secondes sek sekunde sekunden " +
-        "secondo secondi sekunda sekundy sekund sn saniye detik dtk 秒 秒钟 秒鐘 초",
+    3600: "h hr hrs hs hour hours ч час часа часов год година годину години годин hora horas heure heures std stunde stunden " +
+        "ora ore godz godzina godzinę godziny godzin sa saat jam 時間 小时 小時 시간",
+    60: "m min mins minute minutes м мин минута минуту минуты минут хв хвилина хвилину хвилини хвилин minuto minutos minuten " +
+        "minuti minuta minutę minuty minut dk dakika menit mnt 分 分钟 分鐘 분",
+    1: "s sec secs second seconds с сек секунда секунду секунды секунд секунди seg segs segundo segundos seconde secondes " +
+        "sek sekunde sekunden secondo secondi sekunda sekundę sekundy sekund sn saniye detik dtk 秒 秒钟 秒鐘 초",
 };
 /** @type {Map<string, number>} */
 const UNIT_SECONDS = new Map(Object.entries(UNIT_WORDS).flatMap(([n, words]) => words.split(" ").map((w) => /** @type {[string, number]} */ ([w, Number(n)]))));
 
 /**
  * Seconds in what a player typed: `90`, `1,5`, `1.5`, `1:30`, `1:02:03`, `2m`, `1m30s`, `1 мин 30 с`, `1分30秒`,
- * `1h`, `1.5h`. undefined = not a duration.
+ * `1h`, `1.5h`, `1h30`. undefined = not a duration.
  * @param {string} text
  */
 export function parseSeconds(text) {
@@ -154,16 +154,17 @@ export function parseSeconds(text) {
     if (m) return Number(m[1]) * 60 + Number(m[2]);
     m = /^(\d+):([0-5]?\d):([0-5]?\d)$/.exec(t);
     if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
-    // "1h 30m", "1m30s", "2 мин", "1.5h" — every number needs a unit, each unit once, big → small
-    const re = /(\d+(?:\.\d+)?|\.\d+)\s*(\p{L}+)\.?\s*/gyu;
+    // "1h 30m", "1m30s", "2 мин", "1.5h" — every number needs a unit, each unit once, big → small. Only the last one can
+    // do without: "1h30" is how French and Italian write it
+    const re = /(\d+(?:\.\d+)?|\.\d+)\s*(\p{L}*)\.?\s*/gyu;
     let total = 0, last = Infinity, pos = 0, any = false;
     re.lastIndex = 0;
     while (pos < t.length) {
         re.lastIndex = pos;
         const g = re.exec(t);
         if (!g) return undefined;
-        const unit = UNIT_SECONDS.get(g[2]);
-        if (!unit || unit >= last) return undefined;
+        const unit = g[2] ? UNIT_SECONDS.get(g[2]) : re.lastIndex === t.length ? last / 60 : undefined;
+        if (!unit || unit < 1 || unit >= last) return undefined;
         last = unit;
         total += Number(g[1]) * unit;
         pos = re.lastIndex;

@@ -131,7 +131,7 @@ fi
 
 [[ $KEEP == 1 ]] || docker compose stop >/dev/null
 
-# ── the P-Book pages the scripted players saw, as readable text (RU + EN) ──
+# ── the P-Book pages the scripted players saw, as readable text, every language ──
 RENDER_OK=1
 node render_forms.mjs "$LOG_OUT" "$DATA/resource_packs/vanilla/texts" .build || RENDER_OK=0
 

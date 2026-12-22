@@ -321,15 +321,18 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 
 ### Two versions in one world (v0.5.2, `versions.js`; design and reasons: docs/v0.5.2-DESIGN.md)
 - Importing a new version keeps the old one, and both behavior packs can be on in a world: both scripts run, share the
-  world properties, and ruin items together (0.4.0 + 0.5.1: iron sword → gone in 2 min). Only one copy may work.
-- `guard` in main.js: `checking` (about 1 s after the load) → `working` | `asleep`. Copies from 0.5.2 on say
+  world properties, and ruin items together (0.4.0 + 0.5.1: iron sword → stick in 2 min, then gone). Only one copy may work.
+- `guard` in main.js: `checking` (the first 3 s after the load) → `working` | `asleep`. Copies from 0.5.2 on say
   `prankchest:hello {"v","id"}`: the newest works. For 0.4.0–0.5.1 the newest talking copy leaves a mark (`probe`) in
   `prankchest:settings` and sends `prankchest:debug` with the value already set: an old copy rewrites the settings from
-  memory, the mark is gone → this copy sleeps and the first operator per load gets a window (book.js `openTwoVersions`).
-- **Only a `working` copy changes chests or writes world properties** (`flushDirty`, `saveSettings`, `forgetSaved`, the
-  version, the book); while checking, changes wait in memory. Any new write must follow this rule.
-- `prankchest:version` = the version that worked last; after an update the first operator reads
-  `prankchest.version.works` once.
+  memory, the mark is gone → this copy sleeps and the first operator per load gets a window (book.js `openTwoVersions`),
+  only from `welcome()`, 40 ticks after their spawn. It works only after two looks (at 10 and 60 ticks) without an answer.
+- **Only a `working` copy changes what is in chests or writes world properties** (`saveState`, `saveSettings`,
+  `forgetSaved`, the version, the book); while checking, changes wait in memory (`dirty`, `goneKeys`, `saveWaits`). Any
+  new write must follow this rule.
+- `prankchest:version` = the version whose "is running in this world" line an operator has read (in a new world: the first
+  one; `"0"` = an older version was found here at the last load, so the line is due again). Not a base for migrations: on
+  a server where no operator has joined it is still the older one.
 
 ### Admin commands (cheats/operator)
 `/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
@@ -358,8 +361,8 @@ counts a player's items without removing them.
   behavior pack activated last is the upper one, with resource packs the *old* one stays on top (its texts win for the
   keys it has). Two packs whose script *module* has the same uuid and version: BDS runs only one of them.
   Update order in every text: activate the new pack ("Add the pack anyway"), then remove the old one ("Just continue").
-- **A world loaded once without the add-on loses P-Chest items and P-Books**, in chests as well as in inventories (BDS
-  1.26.71.1, `two_versions.mjs` C5/C6); world properties and placed chests stay.
+- **A world loaded once without the add-on loses P-Chest items and P-Books**, also those in normal chests (every tested
+  BDS build, `two_versions.mjs` C6); world properties and placed chests stay.
 - `system.sendScriptEvent` reaches every script of the world, the sender too, with `sourceType` Server (like the server's
   console; a player's `/scriptevent` is Entity). A no-break space at the end of the message arrives.
 - A language without a lang file in the pack shows the en_US texts (retail 1.26.71.1, Danish).
@@ -387,7 +390,7 @@ counts a player's items without removing them.
   (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Retail client in the Android emulator** (2026-12-12, `tools/client-emu/`, ADDON-PIPELINE §15): Minecraft
-  1.26.70.3 from Google Play (versionCode 972607003, auto-update off) on AVD `PrankChest_API35` (API 35 Play image,
+  1.26.70.3 from Google Play (versionCode 972607003, auto-update off; since 2026-12-21 it is 1.26.71.1, 972607101) on AVD `PrankChest_API35` (API 35 Play image,
   arm64, `emulator-5570`, `-gpu software` = GLES 3.1 — Bedrock needs 3.1, `-gpu host` gives 3.0 on Apple Silicon)
   joins a BDS 1.26.70.3 scene over NetherNet through the emulator NAT (Add Server, Mac LAN IP, one-time "Trust and
   Join"), adb touches (a 145 ms stationary swipe — plain taps get lost) + screencap 2400×1080, macOS Vision OCR
@@ -409,7 +412,7 @@ counts a player's items without removing them.
   experiments `tools/client-emu/scene.sh start` gives the scene's packs 0.5.<n> derived from their content (any change →
   a new version; `SCENE_PACK_PATCH=<n>` pins it, `=keep` keeps the source versions).
 - **Pixel font (retail 1.26.70.3 and 1.26.71.1, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «»,
-  ·) except Ù Ò Ì, Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
+  ·) except Ù Ò Ì (º ª not settled), Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
   "∙", "■", ’ “ ” „; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►", Romanian ș ț.
   Japanese, Korean and Chinese are drawn in that font by the game itself.
   The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").

@@ -168,7 +168,7 @@ Minecraft keeps the old version when you import a new one, and a world stays on 
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your P-Chests, their timers and the settings stay.
-4. Open the world. The first operator reads in the chat which version works.
+4. Open the world. The first operator reads in the chat which version is running.
 
 Do it in this order. If you open the world without any Prank Chest in between, the P-Chest items and P-Books in
 inventories and chests disappear (placed P-Chests stay, as normal chests, until the add-on is back). An old
