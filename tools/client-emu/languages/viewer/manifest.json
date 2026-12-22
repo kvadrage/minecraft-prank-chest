@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Prank Chest page viewer (test only)",
+    "description": "Shows the P-Book pages in every language, one by one. Never goes into the add-on.",
+    "uuid": "5b7f1c52-0d5e-4b55-9a39-6a8e0c0f1a01",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 100]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "5b7f1c52-0d5e-4b55-9a39-6a8e0c0f1a02",
+      "version": [1, 0, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.1.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" }
+  ]
+}

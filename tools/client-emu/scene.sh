@@ -105,6 +105,18 @@ for kind, pack in (("behavior", packs[0]), ("resource", packs[1])):
         {"pack_id": header["uuid"], "version": header["version"]}
     ]))
 PY
+# SCENE_VIEWER=1: the page viewer (languages/) joins the add-on in this world.
+if [[ "${SCENE_VIEWER:-}" == 1 ]]; then
+  [[ -s "$root/tools/client-emu/languages/viewer/scripts/pages.js" ]] || { echo "Run languages/pages.mjs first" >&2; exit 1; }
+  cp -R "$root/tools/client-emu/languages/viewer" "$scene_dir/development_behavior_packs/page_viewer"
+  python3 - "$scene_dir" <<'PY'
+import json, pathlib, sys
+scene = pathlib.Path(sys.argv[1])
+header = json.loads((scene / "development_behavior_packs/page_viewer/manifest.json").read_text())["header"]
+world = scene / "worlds/render/world_behavior_packs.json"
+world.write_text(json.dumps(json.loads(world.read_text()) + [{"pack_id": header["uuid"], "version": header["version"]}]))
+PY
+fi
 echo '[]' > "$scene_dir/allowlist.json"
 echo '[]' > "$scene_dir/permissions.json"
 cat > "$scene_dir/server.properties" <<SETTINGS

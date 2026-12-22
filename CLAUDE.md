@@ -118,6 +118,7 @@ tools/playtest/                 ← LAN Bedrock server (Docker) to join from a p
 tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
+                                  languages/ = every page in every language, photographed in one session (README there)
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
@@ -459,6 +460,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   next to a vanilla chest and opens the chest check (before a release / after a game update; needs the owner's
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
+  After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, about a minute per language.
 Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the iPad/Windows layouts.
 
 ## Deleted (do not re-add)
