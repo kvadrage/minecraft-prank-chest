@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Build the Prank Chest store images from the retail-game frames captured on 2026-12-12 (tools/client-emu scene).
 
-Run: PYTHONPATH=<client-emu local>/pylibs python3 store/curseforge/src/make_store_images.py [out-dir]
+Run: PYTHONPATH=<client-emu local>/pylibs python3 store/curseforge/src/make_store_images.py [picture ...]
+     (cover, spot, pages, avatar, banner; none = all). OUT=<dir> writes somewhere else.
 The raw frames live in the gitignored client-emu task folder (captures/store-raw-2026-12-12).
 
-Every picture is a crop of a real in-game frame (Minecraft 1.26.70.3, Android); text overlays use the hand-made pixel
-font in compose.py. Output: store/curseforge/images/ in the repo.
+The avatar is the pack icon. Every other picture is a crop of a real in-game frame (Minecraft 1.26.70.3, Android); text
+overlays use the hand-made pixel font in compose.py. Output: store/curseforge/images/ in the repo.
 """
+import os
 import sys
 from pathlib import Path
 from PIL import Image, ImageFilter
@@ -14,10 +16,12 @@ from PIL import Image, ImageFilter
 sys.path.insert(0, str(Path(__file__).parent))
 from compose import pixel_text, text_size  # noqa: E402
 
-RAW = Path(__file__).resolve().parents[3] / 'docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12'
+ROOT = Path(__file__).resolve().parents[3]
+PACK_ICON = ROOT / 'src/behavior_pack/pack_icon.png'
+RAW = ROOT / 'docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12'
 SHOTS = RAW
 WALK = RAW
-OUT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / 'images')
+OUT = Path(os.environ.get('OUT') or Path(__file__).resolve().parents[1] / 'images')
 OUT.mkdir(parents=True, exist_ok=True)
 YELLOW, WHITE = (255, 214, 64, 255), (255, 255, 255, 255)
 
@@ -95,12 +99,10 @@ def pages():
     save(crop169(load(SHOTS / 'inv5.png'), cx=960), 'gallery-10-creative.png')
 
 
-# 4. avatar: the real P-Chest (right chest in spot2) with a question mark
+# 4. avatar: the pack's own picture (the owner's choice, 2026-12-21), so the page and the game's pack list show the same.
+# Cut out 1:1, not scaled: its drawn "pixels" are about 6.5 px wide and any scaling blurs them.
 def avatar():
-    src = load(SHOTS / 'spot2.png')
-    img = src.crop((1408, 205, 1928, 725)).resize((400, 400), Image.LANCZOS).convert('RGBA')
-    pixel_text(img, '?', 400 - 112, 14, 13, YELLOW, shadow=(0, 0, 0, 230), off=5)
-    save(img, 'avatar-400x400.png')
+    save(load(PACK_ICON).crop((56, 49, 456, 449)), 'avatar-400x400.png')
 
 
 # 5. MCPEDL banner 720x340: the two chests + the title
@@ -119,4 +121,6 @@ def banner():
 
 
 if __name__ == '__main__':
-    cover(); spot(); pages(); avatar(); banner()
+    ALL = {f.__name__: f for f in (cover, spot, pages, avatar, banner)}
+    for name in sys.argv[1:] or ALL:
+        ALL[name]()
