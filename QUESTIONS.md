@@ -1,6 +1,6 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.5.2** (in work): checked on servers, in the real game on Android and on the owner's Realm, see
+**v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:
 - an iPad on 26.71: the update of a world that has 0.5.1, step by step as in the README; the window about the old version
   (switch both on once); do the pages of the P-Book fit the screen?

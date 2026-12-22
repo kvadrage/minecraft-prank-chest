@@ -27,9 +27,7 @@ https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1 (тот ж
 2026-12-21). Галерея и баннер сняты 2026-12-12 в настоящей игре (Android 1.26.70.3, эмулятор, `tools/client-emu`) и собраны
 скриптом `src/make_store_images.py`. Исходные кадры лежат в
 `docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12/` и в git не входят.
-В галерее и баннере сгенерированных ИИ картинок нет. Правило CurseForge «AI Misleading Content Disclosure» требует
-заметной пометки у ИИ-картинок витрины, которые могут ввести в заблуждение; про аватар там прямо не сказано. Нужна ли
-строка про ИИ в описании из-за аватара, владелец решает перед публикацией 0.5.2.
+В галерее только кадры настоящей игры, поэтому пометка по правилу «AI Misleading Content Disclosure» не нужна.
 
 ## 1. Создать проект
 

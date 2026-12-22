@@ -975,7 +975,8 @@ Device notes:
   in Markdown, English first; avatar PNG (not webp); **Project Distribution ON** (else no MCPEDL), **Experimental
   OFF** (else no search, no sync); file Release Type Beta during the beta, Supported Versions = what was tested; the
   720×340 banner's image title exactly "MCPEDL" (only the first 20 images reach MCPEDL); label infographics
-  "Illustration, not a game screenshot" and disclose AI-made art; no external download links. The moderation risk is
+  "Illustration, not a game screenshot"; an AI-made showcase picture needs a note when it may mislead (the rule doesn't
+  name the avatar); no external download links. The moderation risk is
   the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,
   never delete and re-upload.
 - GitHub `/releases/latest` skips pre-releases: during a beta link the `vX.Y.Z-beta` tag.

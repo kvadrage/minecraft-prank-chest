@@ -6,20 +6,20 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.5.2** — in work on `feat/v0.5.2-safe-update`, not released (the release, the live CurseForge page and other public
-GitHub texts need the owner's OK). Approved 2026-12-21: two versions in one world do no harm any more, the version in the
-packs' names and descriptions, update steps in the P-Book, 16 new language files; GitHub and store texts in English only,
-listing the in-game languages; the pack icon stays and is the store avatar too. Design and **rules every later version
-must keep**: `docs/v0.5.2-DESIGN.md` (§6); notes `docs/v0.5.2-RN.md`.
+**v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
+`feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
+rehearsal on retail 1.26.71.1). Two versions in one world do no harm any more, the version in the packs' names and
+descriptions, update steps in the P-Book, 16 new language files; GitHub and store texts in English only, listing the
+in-game languages; the pack icon stays and is the store avatar too. Design and **rules every later version must keep**:
+`docs/v0.5.2-DESIGN.md` (§6); notes `docs/v0.5.2-RN.md`. Any fix now becomes 0.5.3.
 
-**v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (**Latest**;
-tag on the merge commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon`
-= the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design
+**v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (tag on the merge
+commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon` = the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design
 `docs/v0.5-DESIGN.md` (all 4 owner decisions taken 2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules
 pages for anyone holding it, delay/settings/counters/chest check for operators only; vanilla written-book icon; delay
 presets + custom), notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
-2026-12-12 (devices that saw 0.5.0 keep it otherwise). Any fix now becomes 0.5.2 (the build guard refuses a changed src/
-under a tagged version). **CurseForge:** project "Prank Chest" (id 1871047, slug `prank-chest`, Addons → Multiplayer +
+2026-12-12 (devices that saw 0.5.0 keep it otherwise). The build guard refuses a changed src/ under a tagged
+version. **CurseForge:** project "Prank Chest" (id 1871047, slug `prank-chest`, Addons → Multiplayer +
 Vanilla+, Survival, Apache-2.0, distribution to 3rd party allowed for MCPEDL) created 2026-12-12 at the owner's OK; the
 file "Prank Chest 0.5.1" (the same sha256 15bf1c1e…, Release, game versions 1.21.100 … 26.70) and 9 real-game images;
 approved and live, also on MCPEDL (mcpedl.com/prank-chest/). The page texts and images are `store/curseforge/` (checked
