@@ -1362,6 +1362,7 @@ function nodeOf(m, key) {
 /** Plain text of a RawMessage's {text} parts. */
 function textOf(m) {
     if (!m || typeof m !== "object") return typeof m === "string" ? m : "";
+    if (Array.isArray(m)) return m.map(textOf).join(""); // with: ["50"]
     let s = m.text ?? "";
     if (m.with) s += textOf(m.with);
     if (Array.isArray(m.rawtext)) s += m.rawtext.map(textOf).join("");
@@ -1373,10 +1374,10 @@ const argOf = (m, key, i) => textOf(nodeOf(m, key)?.with?.rawtext?.[i]);
 function durText(m) {
     const walk = (x) => {
         if (!x || typeof x !== "object") return "";
-        if (typeof x.translate === "string" && x.translate.startsWith("prankchest.unit.")) return x.translate.slice("prankchest.unit.".length);
+        if (typeof x.translate === "string" && x.translate.startsWith("prankchest.time.")) return `${textOf(x.with)} ${x.translate.slice("prankchest.time.".length)}`;
         return (x.text ?? "") + (Array.isArray(x.rawtext) ? x.rawtext.map(walk).join("") : "");
     };
-    return walk(m).replace(/\u00a0/g, " ").trim(); // durations use a no-break space between number and unit
+    return walk(m).trim();
 }
 /** Duration argument i of the translate node `key` inside m, as "50 s". */
 const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);

@@ -79,7 +79,7 @@ prankchest.settings.btn.sound_on=Sound when items break: on
 prankchest.settings.btn.sound_off=Sound when items break: off
 prankchest.settings.btn.reset=Reset to defaults
 prankchest.settings.reset.title=Reset the settings?
-prankchest.settings.reset.body=Delay 50 s, sound off.
+prankchest.settings.reset.body=Delay %s, sound off.
 prankchest.settings.reset.yes=Reset
 prankchest.settings.reset.no=Cancel
 prankchest.settings.reset.done=§7[P-Chest]§r Settings reset: delay %s, sound off.
@@ -100,9 +100,9 @@ prankchest.delay.error.range=§cFrom 1 second to 24 hours.
 prankchest.delay.set=§7[P-Chest]§r Delay: %s.
 prankchest.delay.usage=§7[P-Chest]§r Delay: %s. Change it: /prankchest:delay <seconds> — or with a unit: 2 m, 1.5 h.
 
-prankchest.unit.s=s
-prankchest.unit.min=min
-prankchest.unit.h=h
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
 
 prankchest.inspect.title=Chest check
 prankchest.inspect.prank=§aThis is a P-chest.

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseDelay, OPTIONS, durationParts } from "../../src/behavior_pack/scripts/settings.js";
+import { parseDelay, parseSeconds, OPTIONS, durationParts } from "../../src/behavior_pack/scripts/settings.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEXTS = join(HERE, "../../src/resource_pack/texts");
@@ -17,6 +17,11 @@ const GAME = ["en_US", "en_GB", "de_DE", "es_ES", "es_MX", "fr_FR", "fr_CA", "it
     "nl_NL", "bg_BG", "cs_CZ", "da_DK", "el_GR", "fi_FI", "hu_HU", "id_ID", "nb_NO", "pl_PL", "sk_SK", "sv_SE", "tr_TR", "uk_UA"];
 /** Shown in the game's thin fallback font, as all of the game's own texts are in these languages. */
 const EAST_ASIAN = ["ja_JP", "ko_KR", "zh_CN", "zh_TW"];
+/** What the delay field offers as examples for 2 min, 1 min 30 s and 1 h, where "2m, 1m30s, 1h" isn't what people type. */
+const EXAMPLES = {
+    ru_RU: ["2м", "1м30с", "1ч"], uk_UA: ["2 хв", "1 хв 30 с", "1 год"], tr_TR: ["2 dk", "1 dk 30 sn", "1 sa"], id_ID: ["2 menit", "1 menit 30 detik", "1 jam"],
+    ja_JP: ["2分", "1分30秒", "1時間"], ko_KR: ["2분", "1분 30초", "1시간"], zh_CN: ["2分", "1分30秒", "1小时"], zh_TW: ["2分", "1分30秒", "1小時"],
+};
 
 function readLang(code) {
     const out = new Map();
@@ -99,16 +104,17 @@ test("the update steps name tabs and buttons exactly as the game does", () => {
 
 test("what the book shows as a delay can be typed into its own field, in every language", () => {
     each((code, lang) => {
-        const unit = { s: lang.get("prankchest.unit.s"), min: lang.get("prankchest.unit.min"), h: lang.get("prankchest.unit.h") };
+        const unit = (u) => lang.get(`prankchest.time.${u}`);
+        // the game's own way: "50 s" that is never split at the end of a line, and nothing between the two in Korean
+        for (const u of ["s", "min", "h"]) assert.match(unit(u), code === "ko_KR" ? /^%s\p{L}+$/u : /^%s\u00a0\p{L}+$/u, `${code} ${u}`);
         for (const ticks of [...OPTIONS.find((o) => o.id === "delay").presets, 1800, 72000, 78000]) {
-            for (const gap of ["\u00a0", " ", ""]) {
-                const shown = durationParts(ticks).map(([n, u]) => `${n}${gap}${unit[u]}`).join(" ");
-                assert.deepEqual(parseDelay(shown), { ticks }, `${code}: "${shown}"`);
-            }
+            const shown = durationParts(ticks).map(([n, u]) => unit(u).replace("%s", n)).join(" ");
+            for (const typed of [shown, shown.replaceAll("\u00a0", " "), shown.replace(/\s/g, "")]) assert.deepEqual(parseDelay(typed), { ticks }, `${code}: "${typed}"`);
         }
-        if (/^(en|ru)_/.test(code)) return; // have their own examples, tested with the parser
-        for (const example of ["1:30", "2m", "1m30s", "1h"]) assert.ok(lang.get("prankchest.delay.custom.label").includes(example), `${code}: ${example}`);
-        for (const example of ["90", "1:30", "2m"]) assert.ok(lang.get("prankchest.delay.error.format").includes(example), `${code}: ${example}`);
+        const own = EXAMPLES[code] ?? ["2m", "1m30s", "1h"];
+        assert.deepEqual(own.map(parseSeconds), [120, 90, 3600], `${code}: the field understands its own examples`);
+        for (const example of ["1:30", ...own]) assert.ok(lang.get("prankchest.delay.custom.label").includes(example), `${code}: ${example}`);
+        for (const example of ["90", "1:30", own[0]]) assert.ok(lang.get("prankchest.delay.error.format").includes(example), `${code}: ${example}`);
         for (const example of ["2 m", "1.5 h"]) assert.ok(lang.get("prankchest.delay.usage").includes(example), `${code}: ${example}`); // the command's own units
         assert.ok(all(lang.get("prankchest.delay.custom.label"), /\d+/g).includes("24"), `${code}: up to 24 h`);
     });

@@ -213,7 +213,7 @@ function num(n) {
 
 /**
  * A duration split for display: 1000 → [[50, "s"]], 1800 → [[1, "min"], [30, "s"]],
- * 72000 → [[1, "h"]], 30 → [[1.5, "s"]]. Units: "h" | "min" | "s" (lang keys prankchest.unit.*).
+ * 72000 → [[1, "h"]], 30 → [[1.5, "s"]]. Units: "h" | "min" | "s" (lang keys prankchest.time.*).
  * @param {number} ticks
  * @returns {[string, "h" | "min" | "s"][]}
  */
@@ -232,17 +232,13 @@ export function durationParts(ticks) {
 }
 
 /**
- * The same as a RawMessage: { rawtext: [{text:"1 "},{translate:"prankchest.unit.min"},{text:" 30 "},…] }.
+ * The same as a RawMessage: { rawtext: [{translate:"prankchest.time.min",with:["1"]},{text:" "},…] }. The language file
+ * puts number and unit together: "50 s" with a no-break space, or the game would split "delay: 50 / s" (retail
+ * 1.26.70.3; vanilla does the same: "%s\u00a0%%"), and without any space in Korean.
  * @param {number} ticks
  */
 export function durationRaw(ticks) {
-    const rawtext = [];
-    // a no-break space keeps the number with its unit when the game wraps a line (retail 1.26.70.3 split
-    // "delay: 50 / s"); vanilla lang does the same ("%s\u00a0%%")
-    durationParts(ticks).forEach(([n, unit], i) => {
-        rawtext.push({ text: `${i ? " " : ""}${n}\u00a0` }, { translate: `prankchest.unit.${unit}` });
-    });
-    return { rawtext };
+    return { rawtext: durationParts(ticks).flatMap(([n, unit], i) => [...(i ? [{ text: " " }] : []), { translate: `prankchest.time.${unit}`, with: [n] }]) };
 }
 
 /** Plain English text (server console, logs): "1 min 30 s". */

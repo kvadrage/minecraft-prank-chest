@@ -171,9 +171,10 @@ test("durationParts / durationText", () => {
     assert.equal(durationText(MAX_DELAY), "24 h");
 });
 
-test("durationRaw is a RawMessage with unit keys", () => {
+test("durationRaw leaves the way a duration is written to the language", () => {
+    assert.deepEqual(durationRaw(1000), { rawtext: [{ translate: "prankchest.time.s", with: ["50"] }] });
     assert.deepEqual(durationRaw(1800), { rawtext: [
-        { text: "1\u00a0" }, { translate: "prankchest.unit.min" }, { text: " 30\u00a0" }, { translate: "prankchest.unit.s" },
+        { translate: "prankchest.time.min", with: ["1"] }, { text: " " }, { translate: "prankchest.time.s", with: ["30"] },
     ] });
 });
 

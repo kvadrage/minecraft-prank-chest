@@ -79,7 +79,7 @@ prankchest.settings.btn.sound_on=Звук поломки: вкл
 prankchest.settings.btn.sound_off=Звук поломки: выкл
 prankchest.settings.btn.reset=Сбросить настройки
 prankchest.settings.reset.title=Сбросить настройки?
-prankchest.settings.reset.body=Задержка 50 с, звук выключен.
+prankchest.settings.reset.body=Задержка %s, звук выключен.
 prankchest.settings.reset.yes=Сбросить
 prankchest.settings.reset.no=Отмена
 prankchest.settings.reset.done=§7[P-сундук]§r Настройки сброшены: задержка %s, звук выключен.
@@ -100,9 +100,9 @@ prankchest.delay.error.range=§cОт 1 секунды до 24 часов.
 prankchest.delay.set=§7[P-сундук]§r Задержка: %s.
 prankchest.delay.usage=§7[P-сундук]§r Задержка: %s. Изменить: /prankchest:delay <секунды> — или с единицей: 2 m, 1.5 h.
 
-prankchest.unit.s=с
-prankchest.unit.min=мин
-prankchest.unit.h=ч
+prankchest.time.s=%s с
+prankchest.time.min=%s мин
+prankchest.time.h=%s ч
 
 prankchest.inspect.title=Проверка сундука
 prankchest.inspect.prank=§aЭто P-сундук.

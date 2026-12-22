@@ -217,7 +217,7 @@ test("every lang key the pack uses exists in every language", () => {
 test("dynamic keys resolve: units, delay errors, in-game times, inspect", () => {
     for (const code of LANGS) {
         const lang = readLang(code);
-        for (const k of ["prankchest.unit.s", "prankchest.unit.min", "prankchest.unit.h", "prankchest.delay.error.format",
+        for (const k of ["prankchest.time.s", "prankchest.time.min", "prankchest.time.h", "prankchest.delay.error.format",
             "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day"]) {
             assert.ok(lang.has(k), `${code}: ${k}`);
         }

@@ -213,7 +213,7 @@ export function createBook(ctx) {
     async function confirmReset(player, up) {
         const f = new UI.MessageFormData()
             .title(tr("prankchest.settings.reset.title"))
-            .body(tr("prankchest.settings.reset.body"))
+            .body(tr("prankchest.settings.reset.body", durationRaw(defaults().delay)))
             .button1(tr("prankchest.settings.reset.no"))
             .button2(tr("prankchest.settings.reset.yes"));
         const r = await show(f, player, "reset");
