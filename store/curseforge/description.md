@@ -41,7 +41,7 @@ The world's host (on a server, the first operator to join) gets one automaticall
 - **Delay:** a preset from 10 s to 20 min, or any time from 1 s to 24 h
 - **Sound:** an "item broke" sound whenever something in a P-Chest gets worse. Off by default; turn it on and everyone nearby hears it. Fair warning, or a punchline.
 - **Chest check:** tap a chest with the book to see if it's a P-Chest
-- **Version:** which version is running in this world, and how to update it
+- **Version** (from 0.5.2 on): which version is running in this world, and how to update it
 
 ![The P-Book's first page, as an operator sees it](https://media.forgecdn.net/attachments/2389/152/gallery-05-pbook-png.png)
 
@@ -63,7 +63,7 @@ Operator commands work without cheats: `/prankchest:book`, `/prankchest:settings
 
 **Xbox, PlayStation, Switch:** join a Realm or a friend's world that has it, on the same version of Minecraft.
 
-**Your own Realm or a dedicated server:** the steps are in the [README](https://github.com/kvadrage/minecraft-prank-chest#install).
+**Your own Realm or a dedicated server:** the steps are in the README on GitHub, linked at the bottom of this page.
 
 No experiments, no cheats. Needs Bedrock 1.21.100 or newer.
 
@@ -74,17 +74,17 @@ Minecraft keeps the old version when you import a new one, and your world stays 
 1. Open the new file with Minecraft.
 2. World settings → Behavior packs → Available: activate the Prank Chest with the highest number (it can be the last one in the list). If the game asks, pick "Add the pack anyway".
 3. Active: remove the old one. Up to 0.5.1 it's just called "Prank Chest"; newer ones have the number in the name. The game warns about lost data. Pick "Just continue": your P-Chests and settings stay.
-4. Open the world. The chat says which version is running, and so does the P-Book, under Settings.
+4. Open the world. The chat says which version is running, and so does the P-Book, under Settings (both from 0.5.2 on).
 
 Do it in this order. If you open the world without any Prank Chest in between, P-Chest items and P-Books disappear from inventories and chests.
 
-On a Realm: Realm Hub → World → Edit world → Behavior packs → Available, activate the new version, then Save changes. It takes the old one's place, so there's nothing to remove.
+On a Realm: Realm Hub → World → Edit world → Behavior packs → Available, activate the new version, then Save changes. It takes the old one's place, so there's nothing to remove. Until then, save no other change there: the Realm's screens may not show the old version, and saving could switch it off.
 
 From 0.5.2 on, two versions in one world do no harm. Only one works, and if it's the old one, the host reads what to remove.
 
 ## Languages
 
-The add-on speaks your game's language. The chest is "P-" plus the game's own word for a chest. Typing **P-** into the creative search finds it in every language:
+From 0.5.2 on the add-on speaks your game's language. The chest is "P-" plus the game's own word for a chest. Typing **P-** into the creative search finds it in every language:
 
 English: P-Chest · Deutsch: P-Truhe · Español: P-Cofre · Français: P-Coffre · Italiano: P-Baule · Português: P-Baú · Polski: P-skrzynia · Türkçe: P-Sandık · Bahasa Indonesia: P-Peti · Русский: P-сундук · Українська: P-скриня · 日本語: P-チェスト · 한국어: P-상자 · 简体中文: P-箱子 · 繁體中文: P-儲物箱
 
@@ -101,5 +101,7 @@ Everywhere else it's English. Most of these haven't been checked by a native spe
 I'd like Prank Chest to grow into a family of trick chests: mimics, chests that run away, lucky chests, chests that spit out water or even diamonds and emeralds. No dates, no promises.
 
 Bugs, questions, translations and chest ideas: [GitHub Issues](https://github.com/kvadrage/minecraft-prank-chest/issues) or kvadrage@gmail.com
+
+Steps for a Realm or a dedicated server: [README on GitHub](https://github.com/kvadrage/minecraft-prank-chest#install)
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

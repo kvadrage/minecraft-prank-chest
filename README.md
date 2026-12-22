@@ -50,8 +50,8 @@ the creative search finds it in every language:
 | 한국어: **P-상자** | 简体中文: **P-箱子** | 繁體中文: **P-儲物箱** |
 
 Spanish, Portuguese and French come in two versions each (Spain and Latin America, Brazil and Portugal, France and
-Canada). In every other language the game shows the English texts. Apart from English and Russian, no native speaker has
-checked the texts yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecraft-prank-chest/issues).
+Canada). In every other language the game shows the English texts. No native speaker has checked the 12 new languages
+yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecraft-prank-chest/issues).
 
 ## Features
 
@@ -130,9 +130,10 @@ Any planks. Tripwire hook = it's a trap.
 
 ## Install
 
-Download `PrankChest-v0.5.2.mcaddon` from [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest)
-or from the [latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest). It needs Bedrock
-**1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
+Download `PrankChest-v0.5.2.mcaddon` from the
+[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) or from
+[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) (a new version shows up there once they have
+checked it). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
 [v0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0), without the P-Book.)
 Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 
@@ -152,8 +153,8 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   problem", save once more. Switch *Shared packs* on (same screen, *Resource packs*), so that everyone who joins gets the
   item names and the P-Book's texts. A whole local world goes there with the three dots → *Replace World*; save the
   Realm's old world first (*Saves* → *Save active world*).
-- **Dedicated server (BDS):** copy `PrankChest_BP` to `development_behavior_packs/` (or
-  `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
+- **Dedicated server (BDS):** unpack the `.mcaddon` (it is a zip archive). Copy `PrankChest_BP` to
+  `development_behavior_packs/` (or `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
   `manifest.json`, e.g. `[0, 5, 2]`) and `world_resource_packs.json`
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
@@ -194,12 +195,13 @@ the settings stay.
 - Before that, the Realm's screens can say "No active behavior packs" although the old version works. They don't show a
   version older than the one on your device. Until the new one is activated, don't save any other change there (choose
   *Discard changes*): that could switch the old one off.
-- If you put a whole local world there instead (*Replace World*), switch the old version off in it first. With both on, the
-  Realm runs the new version with the texts of the old one, and you read things like `prankchest.time.s`. If you ever see
-  that: *Edit world* → *Behavior packs* → *Active*, remove Prank Chest 0.5.2, activate it again right away under
-  *Available*, *Save changes*.
+- If you put a whole local world there instead (*Replace World*), switch the old version off in it first, and remove the
+  old *Prank Chest Resources* under *Resource packs* too. With both versions on, the Realm runs the new one with the texts
+  of the old one, and you read things like `prankchest.time.s`. If you ever see that: *Edit world* → *Behavior packs* →
+  *Active*, remove Prank Chest 0.5.2, activate it again right away under *Available*, *Save changes*.
 
-On a dedicated server: stop it, replace both folders, and change the version in both lists.
+On a dedicated server: stop it, replace both folders with those from the new `.mcaddon` (a zip archive), and change the
+version in both lists.
 From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chests).
 
 **Uninstall:** remove *Prank Chest* from the world's behavior packs and *Prank Chest Resources* from its resource packs.
