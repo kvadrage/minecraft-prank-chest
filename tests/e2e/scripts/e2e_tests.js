@@ -2379,6 +2379,7 @@ async function twoHook(req) {
             const before = chestProps();
             const x = TWO.placed, z = TWO.z;
             const p = sims.find((s) => s.name === "two_op");
+            clearItemsNear(x, Y, z); // the load before this one broke a P-chest here too, and what it dropped may still lie there
             p.teleport({ x: x + 0.5, y: Y, z: z - 1.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
             p.setItem(new ItemStack(PRANK, 1), 0, true);
             await useOnFloor(p, 0, x, z);
@@ -2387,15 +2388,17 @@ async function twoHook(req) {
             const known = PC.registry.size;
             if (req.keep) return { added, known, block: block(x, Y, z)?.typeId };
             clearItemsNear(x, Y, z);
+            const had = { [PRANK]: invCount(p, PRANK), [CHEST]: invCount(p, CHEST) };
             p.breakBlock({ x, y: Y, z }, Direction.North);
             await waitFor(() => block(x, Y, z)?.typeId !== CHEST, 100);
             await sleep(40);
             // while it is being picked up, one item is on the ground and in the inventory at the same time
-            const both = (id) => (itemsNear(x, Y, z).counts[id] ?? 0) > 0 && invCount(p, id) > 0;
+            const got = (id) => invCount(p, id) - had[id];
+            const both = (id) => (itemsNear(x, Y, z).counts[id] ?? 0) > 0 && got(id) > 0;
             await waitFor(() => !both(PRANK) && !both(CHEST), 100, 2);
             const near = itemsNear(x, Y, z).counts;
-            return { added, known, left: chestProps().filter((id) => !before.includes(id)), ground: near[PRANK] ?? 0, bag: invCount(p, PRANK),
-                drops: (near[PRANK] ?? 0) + invCount(p, PRANK), normal: (near[CHEST] ?? 0) + invCount(p, CHEST) };
+            return { added, known, left: chestProps().filter((id) => !before.includes(id)), ground: near[PRANK] ?? 0, bag: got(PRANK), had: had[PRANK],
+                drops: (near[PRANK] ?? 0) + got(PRANK), normal: (near[CHEST] ?? 0) + got(CHEST) };
         }
         case "leave":
             for (const s of [...sims]) dropSim(s.name);
