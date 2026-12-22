@@ -6,4 +6,4 @@
 - **Your own delay** can be typed with the units of these languages: "2 Min.", "30 sn", "1分30秒".
 - How P-Chests treat items hasn't changed.
 
-**How to update:** open the file with Minecraft. World settings → Behavior packs → Available: activate Prank Chest 0.5.2 ("Add the pack anyway"). Then Active: remove the old "Prank Chest" ("Just continue").
+**How to update:** open the file with Minecraft. World settings → Behavior packs → Available: activate Prank Chest 0.5.2 ("Add the pack anyway"). Then Active: remove the old "Prank Chest" ("Just continue"). Open the world: the chat says which version is running.

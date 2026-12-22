@@ -6,7 +6,7 @@ chests, blow them up, push them with pistons, feed them with hoppers, and the se
 restarted mid-test to check persistence. Works on macOS (Apple Silicon) and Linux.
 
 ```bash
-tests/e2e/run.sh                          # BDS 1.26.13.1 (the version we play on)
+tests/e2e/run.sh                          # BDS 1.26.13.1
 BDS_VERSION=1.26.66.1 tests/e2e/run.sh    # any other BDS build
 tests/e2e/run.sh --keep                   # leave the server running afterwards
 tests/e2e/run-filter.sh "double,piston"   # hot-reload + run only matching tests (server must be running)

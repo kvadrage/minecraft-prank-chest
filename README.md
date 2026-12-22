@@ -156,8 +156,8 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
-- **Get the chest:** craft it (above) or take **P-Chest** from the creative inventory — it sits next to the normal
-  chests and looks exactly like one (it is *not* the trapped chest).
+- **Get the chest:** craft it (above) or take it from the creative inventory: search for **P-Chest**. It looks exactly
+  like a normal chest; the look-alike right next to the normal one is the vanilla Trapped Chest.
 
 ### Update from an older version
 
@@ -186,14 +186,15 @@ From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chest
 
 **Uninstall:** remove *Prank Chest* from the world's behavior packs and *Prank Chest Resources* from its resource packs.
 Placed P-Chests become normal chests and items keep whatever they had turned into; P-Chest items and P-Books disappear
-from inventories and chests — the game no longer knows them.
+from inventories and chests — the game no longer knows them. If you switch the add-on on again later, the placed ones are
+P-Chests again and whatever you stored in them meanwhile gets worse, so empty them first.
 
 ### Try it from a phone or tablet
 
 `tools/playtest/start.sh` starts a Bedrock server with the add-on on your local network
 (Docker). On the device: **Play → Servers → Add Server**, address = the IP the script
 prints, port `19132`. The device's Minecraft version must match the server's
-(`BDS_VERSION`, default 1.26.66.1). `tools/playtest/start.sh stop` stops it.
+(`BDS_VERSION`, default 1.26.71.1). `tools/playtest/start.sh stop` stops it.
 
 ## Admin commands
 

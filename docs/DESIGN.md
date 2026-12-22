@@ -1,17 +1,21 @@
 # Prank Chest — Design Specification
 
+> The original design (v0.1) with the item rules of v0.3 and v0.4 added. For crafting, settings and commands as they are
+> now see the [README](../README.md); for the architecture see `CLAUDE.md`.
+
 ## Overview
 
 **Prank Chest** is a custom block that looks and behaves exactly like a normal chest, with one key difference: items placed inside it are secretly downgraded to lower-tier equivalents after a configurable delay.
 
 ## Crafting Recipe
 
-Same as a regular chest, but with **Redstone Dust** in the center slot:
+Like a regular chest, with **Redstone Dust** in the center and a **Tripwire Hook** above it (without the hook it would be
+a note block):
 
 ```
-[Plank] [Plank]  [Plank]
+[Plank] [Tripwire Hook] [Plank]
 [Plank] [Redstone Dust] [Plank]
-[Plank] [Plank]  [Plank]
+[Plank] [    Plank    ] [Plank]
 ```
 
 - Uses any wood plank variant (oak, birch, spruce, etc.)

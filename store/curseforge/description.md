@@ -26,7 +26,7 @@ Plank   Redstone Dust   Plank
 Plank   Plank           Plank
 ```
 
-Any planks. The tripwire hook is a hint: it's a trap. Or grab **P-Chest** from the creative inventory, next to the normal chests.
+Any planks. The tripwire hook is a hint: it's a trap. Or take it from the creative inventory: search for **P-Chest**. (The look-alike right next to the normal chest is the vanilla Trapped Chest, not this one.)
 
 Placed, it's a vanilla chest: same look, same sound, opens and pairs into a double chest like any other. Only its name in your inventory gives it away, so mark yours. Operators can still tell: tap a chest with the P-Book, or run `/prankchest:scan` to find the P-Chests nearby.
 
@@ -53,15 +53,17 @@ Operator commands work without cheats: `/prankchest:book`, `/prankchest:settings
 - Prank friends who are up for it. If someone didn't sign up for the joke, it's not a prank, it's griefing.
 - Anything a hopper or farm drops into it gets downgraded too.
 - Achievements switch off for good in a world with it, as with any non-Marketplace add-on. Try a new world or a copy.
-- To remove it, take Prank Chest out of the world's behavior packs (and Prank Chest Resources out of its resource packs). Placed P-Chests become normal chests; P-Chest items and P-Books disappear from inventories and chests.
+- To remove it, take Prank Chest out of the world's behavior packs (and Prank Chest Resources out of its resource packs). Placed P-Chests become normal chests; P-Chest items and P-Books disappear from inventories and chests. Switch it on again later and they're P-Chests again: whatever you stored in them meanwhile gets worse, so empty them first.
 
 ## Install
 
 1. Download the `.mcaddon` file.
 2. Import it. **Windows, Android:** open the file. **iPhone, iPad:** download it in Safari, open it in the Files app, then tap Share → Minecraft.
-3. World settings → Behavior packs → Available → Prank Chest → Activate. Its resource pack comes along.
+3. World settings → Behavior packs → Available → Prank Chest (if there are several, the one with the highest number) → Activate. Its resource pack comes along.
 
 **Xbox, PlayStation, Switch:** join a Realm or a friend's world that has it, on the same version of Minecraft.
+
+**Your own Realm or a dedicated server:** the steps are in the [README](https://github.com/kvadrage/minecraft-prank-chest#install).
 
 No experiments, no cheats. Needs Bedrock 1.21.100 or newer.
 
@@ -72,6 +74,7 @@ Minecraft keeps the old version when you import a new one, and your world stays 
 1. Open the new file with Minecraft.
 2. World settings → Behavior packs → Available: activate the Prank Chest with the highest number (it can be the last one in the list). If the game asks, pick "Add the pack anyway".
 3. Active: remove the old one. Up to 0.5.1 it's just called "Prank Chest"; newer ones have the number in the name. The game warns about lost data. Pick "Just continue": your P-Chests and settings stay.
+4. Open the world. The chat says which version is running.
 
 Do it in this order. If you open the world without any Prank Chest in between, P-Chest items and P-Books disappear from inventories and chests.
 
