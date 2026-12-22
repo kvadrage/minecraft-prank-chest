@@ -44,6 +44,7 @@ def language(locale):
             values[key.removeprefix("prankchest.")] = value
     version = json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]
     values["version.title"] = values["version.title"].replace("%s", ".".join(map(str, version)))
+    values["settings.reset.body"] = values["settings.reset.body"].replace("%s", values["time.s"].replace("%s", "50"))
     return values
 
 
