@@ -27,7 +27,7 @@ const since = (t) => bot.since(t);
     check("the face stood there and is gone again", mid.faces.length === 1 && (await direct("faces")).faces.length === 0, mid);
     const add = pk.find((p) => p.n === "add_entity");
     console.log("INFO properties in add_entity", show(add?.p.properties), "then", show(pk.filter((p) => p.n === "set_entity_data" && String(p.p.runtime_entity_id) === String(add?.p.runtime_id)).map((p) => [p.ms - add.ms, p.p.properties])));
-    check("half a heart", before.health - after.health === 1 || before.health === after.health + 1, [before.health, after.health]);
+    check("half a heart, and it comes back", saw(l, "hurt").length === 1 && after.health === before.health, [before.health, saw(l, "hurt"), after.health]);
     check("pushed back by one to two blocks", before.at.z - after.at.z > 0.8 && before.at.z - after.at.z < 2.2, [before.at, after.at]);
     console.log("INFO hurt", show(saw(l, "hurt")), "moved", show([before.at, after.at]), show(pk.filter((p) => p.n === "set_entity_motion").map((p) => [p.ms - t, p.p])));
     console.log("INFO order", show(pk.map((p) => [p.ms - t, p.n, p.p.name ?? p.p.sound_id ?? p.p.event_id ?? ""])).slice(0, 2500));
@@ -77,7 +77,7 @@ await sleep(700);
     await sleep(900);
     check("a new press opens it", since(t2).some((p) => p.n === "container_open"));
 }
-{ // 5. the shuffle chest: a picture for a window nine slots wide, everything at the bottom on a tablet
+{ // 5. the shuffle chest: a picture for a window nine slots wide, every second slot on a tablet
     bot.closeWindows(Date.now() - 3000); // the last test left it open
     const items = ["diamond", "iron_ingot", "bread", "torch", "oak_log", "coal", "apple", "stone", "stick"].map((n, i) => [i, `minecraft:${n}`, i + 1]);
     const cellsAfter = async (hands, x) => {
@@ -107,7 +107,7 @@ await sleep(700);
     await pad.connect();
     await sleep(1500);
     const got = await cellsAfter(pad, 60);
-    check("an iPad: they have fallen to the bottom", got.open && got.cells === "18,19,20,21,22,23,24,25,26", got);
+    check("an iPad: they lie in every second slot", got.open && got.cells === "0,2,4,6,8,10,12,14,16", got);
     pad.close();
 }
 bot.close();

@@ -2,14 +2,28 @@
   "format_version": "1.8.0",
   "render_controllers": {
     "controller.render.prankchest.box": {
-      "geometry": "Geometry.box",
+      "arrays": {
+        "geometries": {
+          "Array.box": [
+            "Geometry.box",
+            "Geometry.box_wide"
+          ]
+        },
+        "textures": {
+          "Array.wood": [
+            "Texture.wood",
+            "Texture.wood_wide"
+          ]
+        }
+      },
+      "geometry": "Array.box[query.property('prankchest:wide')]",
       "materials": [
         {
           "*": "Material.solid"
         }
       ],
       "textures": [
-        "Texture.wood"
+        "Array.wood[query.property('prankchest:wide')]"
       ],
       "part_visibility": [
         {
@@ -18,7 +32,15 @@
       ]
     },
     "controller.render.prankchest.face": {
-      "geometry": "Geometry.face",
+      "arrays": {
+        "geometries": {
+          "Array.face": [
+            "Geometry.face",
+            "Geometry.face_wide"
+          ]
+        }
+      },
+      "geometry": "Array.face[query.property('prankchest:wide')]",
       "materials": [
         {
           "*": "Material.solid"

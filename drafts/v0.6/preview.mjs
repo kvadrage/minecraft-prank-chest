@@ -1,7 +1,7 @@
 // Offline look at the chest's face: draws the model with a small software renderer, so shapes, teeth and timing can be
 // judged on the Mac before the real game shows them. The game has the last word (materials, light, the order of axes).
 //
-//   node drafts/v0.6/preview.mjs OUT_DIR ANIMATION [from=0] [to=1.1] [step=0.05] [view=front|side|first] [w=480] [h=360]
+//   node drafts/v0.6/preview.mjs OUT_DIR ANIMATION [from=0] [to=1.1] [step=0.05] [view=front|side|first] [w=480] [h=360] [wide=1]
 //
 // The wood's texture is the game's own: it is read from Mojang's public samples into memory and never saved.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const RP = join(HERE, "resource_pack");
 const [outDir, animName, ...rest] = process.argv.slice(2);
 if (!outDir || !animName) throw new Error("usage: preview.mjs OUT_DIR ANIMATION [from=…] [to=…] [step=…] [view=…] [w=…] [h=…]");
-const opt = { from: "0", to: "1.1", step: "0.05", view: "front", w: "480", h: "360", real: "1", ...Object.fromEntries(rest.map((a) => a.split("="))) };
+const opt = { from: "0", to: "1.1", step: "0.05", view: "front", w: "480", h: "360", real: "1", wide: "0", ...Object.fromEntries(rest.map((a) => a.split("="))) };
 const W = Number(opt.w), H = Number(opt.h);
 
 // ── PNG ───────────────────────────────────────────────────────────────────────
@@ -164,6 +164,7 @@ const VIEWS = { // eye and target in pixels, field of view (vertical, degrees)
     top: { eye: [4, 52, -12], look: [0, 9, 0], fov: 34 },
 };
 const view = VIEWS[opt.view];
+if (opt.wide === "1") view.eye = view.eye.map((v) => v * 1.3);
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a) => a.map((v) => v / Math.hypot(...a));
@@ -198,7 +199,8 @@ function quad(fb, zb, pts, uv, tex, light) {
         }
     }
 }
-const wood = decodePng(Buffer.from(await (await fetch("https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack/textures/entity/chest/normal.png")).arrayBuffer()));
+const WIDE = opt.wide === "1", [BOX, INSIDE] = WIDE ? [geo[2], geo[3]] : [geo[0], geo[1]];
+const wood = decodePng(Buffer.from(await (await fetch(`https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack/textures/entity/chest/${WIDE ? "double_normal" : "normal"}.png`)).arrayBuffer()));
 const face = decodePng(readFileSync(join(RP, "textures/prankchest/face.png")));
 const plain = (r, g, b) => ({ w: 1, h: 1, px: new Uint8Array([r, g, b, 255]) });
 const IDENTITY = move(0, 0, 0);
@@ -217,16 +219,16 @@ function draw(t) {
         }
     };
     if (opt.real === "1") { // the real chest, always shut, under the picture (tinted green with real=green to find leaks)
-        const real = structuredClone(geo[0]);
+        const real = structuredClone(BOX);
         for (const b of real.bones) for (const c of b.cubes ?? []) c.inflate = 0;
         drawGeo(real, wood, undefined);
     } else if (opt.real === "green") {
-        const real = structuredClone(geo[0]);
+        const real = structuredClone(BOX);
         for (const b of real.bones) for (const c of b.cubes ?? []) { c.inflate = 0; c.uv = Object.fromEntries(["up", "down", "north", "south", "east", "west"].map((k) => [k, { uv: [0, 0], uv_size: [1, 1] }])); }
         drawGeo(real, plain(0, 255, 0), undefined);
     }
-    drawGeo(geo[0], wood, pose(geo[0].bones, t));
-    drawGeo(geo[1], face, pose(geo[1].bones, t));
+    drawGeo(BOX, wood, pose(BOX.bones, t));
+    drawGeo(INSIDE, face, pose(INSIDE.bones, t));
     return fb;
 }
 

@@ -58,6 +58,12 @@ const cellsOf = (rows, mark) => [...rows.join("")].flatMap((c, i) => (mark(c) ? 
 
 /** Every other slot. */
 const checkers = (size) => Array.from({ length: Math.ceil(size / 2) }, (_, i) => i * 2);
+/** n slots: every other one from the top, or all but every other one. */
+function stripes(n, size) {
+    if (n <= size / 2) return Array.from({ length: n }, (_, i) => i * 2);
+    const holes = new Set(Array.from({ length: size - n }, (_, i) => i * 2 + 1));
+    return Array.from({ length: size }, (_, i) => i).filter((i) => !holes.has(i));
+}
 
 /**
  * Where `n` stacks go in a container of `size` slots: { eyes: slots that want the same kind, rest: the other slots }.
@@ -89,14 +95,15 @@ function shuffled(list, random) {
  * slot. Returns [[slot, slot], …] to be done in this order; [] = nothing to move.
  *
  * `drawn` = false for somebody whose chest window isn't nine slots wide: the touch layout ("Pocket") has as many
- * columns as fit (six on a 2400x1080 phone, retail 26.71), and no picture survives that. There everything has simply
- * fallen to the bottom, which looks the same in every width.
+ * columns as fit (six on a 2400x1080 phone, retail 26.71), and no picture survives that. There every second slot from the
+ * top is taken (or free, in a chest more than half full): stripes in six or eight columns, a chessboard in nine. Never
+ * "all at the bottom": of a double chest a phone shows the first 36 slots only, so it would look empty (seen in the game).
  */
 export function rearrange(kinds, random = Math.random, drawn = true) {
     const size = kinds.length, full = kinds.flatMap((k, i) => (k === undefined ? [] : [i]));
     if (!full.length) return [];
     const target = new Array(size).fill(undefined); // target[slot] = the slot whose stack ends up here
-    const pic = drawn ? picture(full.length, size) : { eyes: [], rest: kinds.map((_, i) => i).slice(size - full.length) };
+    const pic = drawn ? picture(full.length, size) : { eyes: [], rest: stripes(full.length, size) };
     let left = shuffled(full, random);
     if (pic) {
         if (pic.eyes.length) {

@@ -16,8 +16,9 @@ const results = [];
 export const check = (name, ok, detail) => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail === undefined ? "" : "  " + show(detail).slice(0, 600)}`); };
 export async function finish() {
     console.log(`${results.filter(Boolean).length}/${results.length}`);
+    // the next bot with this name can't come in until the server has noticed that this one has left
+    await serverLog.waitFor((l) => l.includes("Player disconnected"), 15000).catch(() => {});
     serverLog.stop();
-    await sleep(700); // the server has to hear that the bot has left, or the next one with its name can't come in
     process.exit(results.every(Boolean) ? 0 : 1);
 }
 /** What the director's listeners have seen since line `from` of the server's log. */

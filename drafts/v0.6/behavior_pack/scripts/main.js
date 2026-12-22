@@ -74,18 +74,25 @@ function roomBehind(player, dir) {
         return !!floor && !TRICKY.test(floor.type) && !TRICKY.test(dim.getBlock({ ...at, y: y + 0.1 })?.typeId ?? "water");
     });
 }
+/** The hurt without the harm: the jolt and the sound go out, the half heart is given back. */
+function sting(player) {
+    const health = () => /** @type {any} */ (player.getComponent("minecraft:health"));
+    if (!player.applyDamage(RULES.damage, { cause: EntityDamageCause.magic })) return; // no attacker: no second push; `contact` would wear out armour
+    const back = () => { if (player.isValid && health()?.currentValue > 0) health().setCurrentValue(Math.min(health().effectiveMax, health().currentValue + RULES.damage)); };
+    RULES.back ? later(RULES.back, back) : back();
+}
 export function bite(c, player) {
     const block = blockOf(c);
     if (block?.typeId !== CHEST) return forget(c);
     c.busy = system.currentTick + RULES.show;
     c.appetite.bit(player.id, system.currentTick);
     c.shy.out = false;
-    show(c.key, block, "bite", RULES.show);
+    const { x, z } = show(c.key, block, "bite", RULES.show).location, m = { x, y: c.y + 0.5, z }; // of a double chest: its middle
     // The clack comes 0.46 s into the fangs' sound and 0.2 s into the lid's: both start early and meet at the snap.
     sound(c, "mob.evocation_fangs.attack", 0.8, 1);
     later(RULES.snap - 4, () => sound(c, "random.chestclosed", 0.8, 1.4));
     later(RULES.snap, () => {
-        const f = front(block), m = middle(c);
+        const f = front(block);
         for (const [side, up] of [[-0.3, 0.2], [0, 0.35], [0.3, 0.15]]) {
             block.dimension.spawnParticle("minecraft:evocation_fang_particle", { x: m.x + f.x * 0.65 + f.z * side, y: m.y + up, z: m.z + f.z * 0.65 + f.x * side });
         }
@@ -94,7 +101,7 @@ export function bite(c, player) {
         if (away > RULES.reach || Math.abs(at.y - c.y) > 1.6) return;
         player.onScreenDisplay.setActionBar({ translate: "prankchest.bite.chomp" });
         const health = player.getComponent("minecraft:health")?.currentValue ?? 0;
-        if (health > RULES.safeHealth) player.applyDamage(RULES.damage, { cause: EntityDamageCause.magic }); // no attacker: no second push; `contact` would wear out armour
+        if (health > RULES.safeHealth && !player.getEffect("minecraft:absorption")) sting(player);
         const loose = player.getComponent("minecraft:riding") || player.isFlying || player.isGliding || player.isSwimming || player.isInWater || !player.isOnGround;
         if (loose || away < 0.5) return; // nearer than that they stand on it
         const dir = { x: dx / away, z: dz / away }, free = roomBehind(player, dir);

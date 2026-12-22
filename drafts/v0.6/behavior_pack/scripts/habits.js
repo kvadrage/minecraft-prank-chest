@@ -11,6 +11,7 @@ export const RULES = {
     show: 22, // from the tap until the chest is a chest again
     reach: 3.4, // blocks from the chest's middle to the feet: further away it snaps at the air
     damage: 1, // half a heart …
+    back: 0, // … which comes back this many ticks later …
     safeHealth: 6, // … and none for anybody with three hearts or less
     calm: 3600, // it lets you be for this long after a bite
     again: 0.5, // later on: the chance that a tap ends in a bite

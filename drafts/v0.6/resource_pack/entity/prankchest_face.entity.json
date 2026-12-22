@@ -9,11 +9,14 @@
       },
       "textures": {
         "wood": "textures/entity/chest/normal",
+        "wood_wide": "textures/entity/chest/double_normal",
         "face": "textures/prankchest/face"
       },
       "geometry": {
         "box": "geometry.prankchest.box",
-        "face": "geometry.prankchest.face"
+        "box_wide": "geometry.prankchest.box_wide",
+        "face": "geometry.prankchest.face",
+        "face_wide": "geometry.prankchest.face_wide"
       },
       "render_controllers": [
         "controller.render.prankchest.box",

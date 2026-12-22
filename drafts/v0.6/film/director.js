@@ -1,9 +1,10 @@
 // Sets scenes for the drafts and looks at them. Console: scriptevent prankdraft:do {"id":1,"op":"…",…} → log: DRAFT {"id":1,…}
 // Only in the film build (scene.sh): simulated players need @minecraft/server-gametest.
-import { world, system, BlockPermutation, HudVisibility, ItemStack } from "@minecraft/server";
+import { world, system, BlockPermutation, EntityDamageCause, HudVisibility, ItemStack } from "@minecraft/server";
 import * as gametest from "@minecraft/server-gametest"; // no spawnSimulatedPlayer before 1.21.120
 import { FACE, show, hide } from "./face.js";
 import { bite, chests, forget, shuffle, teach } from "./main.js";
+import { RULES } from "./habits.js";
 import { rearrange } from "./pictures.js";
 import { FOV, MAIN, SET, TIDY, after, build, camera, cancel, chest, lights } from "./set.js";
 
@@ -135,11 +136,10 @@ const OPS = {
         }, 20);
     },
     double(a) { // two halves side by side, the second one placed by the game's own rules
-        const o = over(), y = a.y ?? -60;
-        o.runCommand(`setblock ${a.x} ${y} ${a.z} chest ["minecraft:cardinal_direction"="north"]`);
-        o.runCommand(`setblock ${a.x + 1} ${y} ${a.z} chest ["minecraft:cardinal_direction"="north"]`);
+        const o = over(), y = a.y ?? -60, facing = a.facing ?? "north", [dx, dz] = /east|west/.test(facing) ? [0, 1] : [1, 0];
+        for (const i of [0, 1]) o.runCommand(`setblock ${a.x + dx * i} ${y} ${a.z + dz * i} chest ["minecraft:cardinal_direction"="${facing}"]`);
         if (a.kind) teach(blockAt(a), a.kind);
-        return { size: boxOf(a).size, other: boxOf({ ...a, x: a.x + 1 }).size };
+        return { size: boxOf(a).size, other: boxOf({ ...a, x: a.x + dx, z: a.z + dz }).size };
     },
     /** The chest of make_box.mjs: a filled bundle, signed books, maps, locked and worn things. */
     box12(a) {
@@ -149,6 +149,20 @@ const OPS = {
         return { items: Array.from({ length: box.size }, (_, i) => { const it = box.getItem(i); return it ? [i, it.typeId, it.amount, it.lockMode, !!soft(it, "minecraft:inventory"), !!soft(it, "minecraft:book")] : null; }).filter(Boolean) };
     },
     swap(a) { const box = boxOf(a); box.swapItems(a.a, a.b, box); },
+    /** Empties the chest and lays things into the slots given: {"items":[[slot,id,n],…]}. */
+    put(a) { const box = boxOf(a); box.clearAll(); for (const [slot, id, n] of a.items) box.setItem(slot, new ItemStack(id, n ?? 1)); return { size: box.size }; },
+    rule(a) { RULES[a.rule] = a.value; },
+    /** One line in the chat, one on the action bar. */
+    say(a) { for (const p of who(a.name)) { p.sendMessage(a.chat); p.onScreenDisplay.setActionBar(a.bar); } },
+    /** Half a heart off and back on again after a.after ticks (0 = at once). a.health and a.effect set the scene. */
+    sting(a) {
+        const p = sims.get(a.name) ?? who(a.name)[0], h = p.getComponent("minecraft:health"), full = h.effectiveMax;
+        if (a.effect) p.addEffect(a.effect, 400, { amplifier: 1, showParticles: false });
+        h.setCurrentValue(a.health ?? full);
+        const before = h.currentValue, hit = p.applyDamage(1, { cause: EntityDamageCause.magic }), low = h.currentValue, back = () => h.setCurrentValue(before);
+        a.after ? system.runTimeout(back, a.after) : back();
+        system.runTimeout(() => console.warn("DRAFT " + JSON.stringify({ id: a.id + 0.5, before, hit, low, now: h.currentValue })), (a.after ?? 0) + 5);
+    },
     /** Full iron armour, five hits of half a heart with this cause, a second apart: what do they cost the player and the armour? */
     armour(a) {
         const s = sims.get(a.name) ?? who(a.name)[0], eq = s.getComponent("minecraft:equippable"), health = s.getComponent("minecraft:health");
@@ -212,7 +226,7 @@ const OPS = {
         return { swaps: swaps.length };
     },
     faces() {
-        return { faces: over().getEntities({ type: FACE }).map((e) => ({ at: e.location, act: e.getProperty("prankchest:act"), facing: e.getProperty("prankchest:facing"), name: e.nameTag })) };
+        return { faces: over().getEntities({ type: FACE }).map((e) => ({ at: e.location, act: e.getProperty("prankchest:act"), facing: e.getProperty("prankchest:facing"), wide: e.getProperty("prankchest:wide"), name: e.nameTag })) };
     },
     box(a) {
         const box = boxOf(a);
@@ -220,7 +234,7 @@ const OPS = {
     },
     player(a) {
         const p = who(a.name)[0];
-        return p ? { name: p.name, at: p.location, view: p.getViewDirection(), rot: p.getRotation(), health: p.getComponent("minecraft:health")?.currentValue, mode: p.getGameMode(), sneaking: p.isSneaking, device: p.clientSystemInfo?.platformType, input: p.inputInfo?.lastInputModeUsed } : { missing: true };
+        return p ? { name: p.name, at: p.location, view: p.getViewDirection(), rot: p.getRotation(), health: p.getComponent("minecraft:health")?.currentValue, mode: p.getGameMode(), level: p.playerPermissionLevel, sneaking: p.isSneaking, device: p.clientSystemInfo?.platformType, input: p.inputInfo?.lastInputModeUsed } : { missing: true };
     },
     chestState(a) { const c = chests.get(keyAt(a)); return c ? { kind: c.kind, busy: c.busy - system.currentTick, out: c.shy.out, unseen: c.unseen } : { missing: true }; },
     calm(a) { const c = chests.get(keyAt(a)); c.appetite.met.clear(); c.busy = 0; c.left = undefined; c.rest = 0; },

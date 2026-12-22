@@ -28,6 +28,11 @@
           ],
           "default": "none",
           "client_sync": true
+        },
+        "prankchest:wide": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
         }
       }
     },

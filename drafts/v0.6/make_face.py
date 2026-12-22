@@ -6,7 +6,8 @@
 Writes into drafts/v0.6/resource_pack:
   models/entity/prankchest_face.geo.json   geometry.prankchest.box   the wood: lid, base, latch (the game's own texture)
                                            geometry.prankchest.face  what is inside: mouth, teeth, tongue, eye (ours)
-  textures/prankchest/face.png             our texture, 64x64, drawn below pixel by pixel
+                                           …box_wide, …face_wide     the same for a double chest: same bones, same animations
+  textures/prankchest/face.png             our texture, 128x64, drawn below pixel by pixel (the right half: the wide mouth)
   animations/prankchest_face.animation.json
 
 The picture stands exactly over a real minecraft:chest and is a hair larger (INFLATE_WOOD), so the real chest can't be
@@ -171,6 +172,17 @@ BIG_PUPIL = [
 ]
 
 
+def wider(rows, middle):
+    """A row of a single chest's front → one of a double chest's: 14 + 2 + 14 pixels. Only the left half has the gold tooth."""
+    plain = str.maketrans("ygG", "wwW")
+    return [r + m + r.translate(plain) for r, m in zip(rows, middle)]
+
+
+def stretched(rows):
+    """The same for even areas: the middle column goes on."""
+    return [r[:7] + r[6] * 8 + r[7] * 8 + r[7:] for r in rows]
+
+
 TONGUE = ["pPqPp", "pPqPp", "pPqPp", "pPpPp", "pPqPp", "pPqPp", "pPqPp", "pPpPp"]  # the last row lies towards the front
 TONGUE_TIP = ["pPqPp", "pPqPp", "pPpPp", "pPPPp", "ppPpp", "pppPp"]
 
@@ -192,7 +204,7 @@ def glowing(rows, alphas=None):
 
 
 def texture():
-    img = Img(64, 64)
+    img = Img(128, 64)
     img.rows(14, 0, THROAT)
     img.rows(28, 0, ["d" * 14] * 14)
     for x in (0, 14, 28, 42):
@@ -209,6 +221,11 @@ def texture():
     img.pixels(59, 26, glowing(BIG_PUPIL))
     tongue_box(img, 0, 36, 5, 1, 8, TONGUE)
     tongue_box(img, 0, 46, 5, 1, 6, TONGUE_TIP)
+    img.rows(64, 0, stretched(THROAT))
+    img.rows(96, 0, stretched(PALATE))
+    img.rows(64, 14, stretched(GUM_SIDE))
+    img.rows(64, 20, wider(TEETH_LOW_FRONT, ["..", "..", "..", "wW", "we"]))
+    img.rows(64, 26, wider(TEETH_UP_FRONT, ["we", "wW", "..", ".."]))
     return img
 
 
@@ -221,8 +238,8 @@ def plane(origin, size, uv, face, mirror=False):
     return {"origin": origin, "size": size, "uv": {face: out}}
 
 
-def desc(name, size=64):
-    return {"identifier": f"geometry.prankchest.{name}", "texture_width": size, "texture_height": size,
+def desc(name, width):
+    return {"identifier": f"geometry.prankchest.{name}", "texture_width": width, "texture_height": 64,
             "visible_bounds_width": 4, "visible_bounds_height": 4, "visible_bounds_offset": [0, 1, 0]}
 
 
@@ -230,28 +247,36 @@ HINGE = [0, 9, 7]
 BACK = [0, 0, 7]  # the body stretches away from its back wall, so growing covers the real chest on every side
 
 
-def geometry():
-    box = [
+def box(half):
+    """The wood; half = 7 for a chest, 15 for a double chest (half its width in pixels)."""
+    return [
         {"name": "root", "pivot": [0, 0, 0]},
         {"name": "body", "parent": "root", "pivot": BACK, "cubes": [
-            {"origin": [-7, 0, -7], "size": [14, 10, 14], "uv": [0, 19], "inflate": INFLATE_WOOD},
+            {"origin": [-half, 0, -7], "size": [2 * half, 10, 14], "uv": [0, 19], "inflate": INFLATE_WOOD},
             # the real latch stays where it is, so it needs a cover; the lifted lid has none, or there would be two
             {"origin": [-1, 7, -8], "size": [2, 4, 1], "uv": [0, 0], "inflate": INFLATE_WOOD},
             # behind the lifted lid: wood instead of the mouth's back
-            {"origin": [-7, 10, 7.15], "size": [14, 4, 0], "uv": {"south": {"uv": [42, 15], "uv_size": [14, 4]}}}]},
+            {"origin": [-half, 10, 7.15], "size": [2 * half, 4, 0], "uv": {"south": {"uv": [28 + 2 * half, 15], "uv_size": [2 * half, 4]}}}]},
         {"name": "lid", "parent": "body", "pivot": HINGE, "cubes": [
-            {"origin": [-7, 9, -7], "size": [14, 5, 14], "uv": [0, 0], "inflate": INFLATE_WOOD}]},
+            {"origin": [-half, 9, -7], "size": [2 * half, 5, 14], "uv": [0, 0], "inflate": INFLATE_WOOD}]},
     ]
-    p = PLANE
-    face = [
+
+
+def face(half):
+    p, side, wide = PLANE, round(half + PLANE - 7, 2), half > 7
+    inside = {"origin": [-half, 9, -7], "size": [2 * half, 5, 14], "uv": [0, 0], "inflate": INFLATE_MOUTH}
+    if wide:  # laid out as a box it wouldn't fit into the texture
+        inside["uv"] = {"up": {"uv": [64, 0], "uv_size": [30, 14]}, "north": {"uv": [64, 14], "uv_size": [30, 5]},
+                        "east": {"uv": [0, 14], "uv_size": [14, 5]}, "west": {"uv": [0, 14], "uv_size": [14, 5]}}
+    return [
         {"name": "root", "pivot": [0, 0, 0]},
         {"name": "body", "parent": "root", "pivot": BACK},
         {"name": "mouth", "parent": "body", "pivot": [0, 9, 0], "cubes": [
-            {"origin": [-7, 9, -7], "size": [14, 5, 14], "uv": [0, 0], "inflate": INFLATE_MOUTH}]},
+            inside]},
         {"name": "teeth_low", "parent": "body", "pivot": [0, 10, 0], "cubes": [
-            plane([-7, 10, -p], [14, 5, 0], [16, 20], "north"),
-            plane([p, 10, -7], [0, 5, 12], [16, 26], "east", True),
-            plane([-p, 10, -7], [0, 5, 12], [16, 26], "west")]},
+            plane([-half, 10, -p], [2 * half, 5, 0], [64 if wide else 16, 20], "north"),
+            plane([side, 10, -7], [0, 5, 12], [16, 26], "east", True),
+            plane([-side, 10, -7], [0, 5, 12], [16, 26], "west")]},
         {"name": "tongue", "parent": "body", "pivot": [0, 14.6, -1], "cubes": [
             {"origin": [-2.5, 14.1, -9], "size": [5, 1, 8], "uv": [0, 36]}]},
         {"name": "tongue_tip", "parent": "tongue", "pivot": [0, 14.6, -9], "cubes": [
@@ -267,14 +292,18 @@ def geometry():
         {"name": "big_pupil", "parent": "big_eye", "pivot": [0, 17.7, -0.5], "cubes": [
             plane([-1.5, 16.2, -0.56], [3, 3, 0], [59, 26], "north")]},
         {"name": "lid", "parent": "body", "pivot": HINGE, "cubes": [
-            plane([-7, 8.75, -7], [14, 0, 14], [0, 20], "down")]},
+            plane([-half, 8.75, -7], [2 * half, 0, 14], [96, 0] if wide else [0, 20], "down")]},
         {"name": "teeth_up", "parent": "lid", "pivot": [0, 9, 0], "cubes": [
-            plane([-7, 5, -6.9], [14, 4, 0], [32, 20], "north"),
-            plane([6.9, 5, -7], [0, 4, 12], [32, 26], "east", True),
-            plane([-6.9, 5, -7], [0, 4, 12], [32, 26], "west")]},
+            plane([-half, 5, -6.9], [2 * half, 4, 0], [64, 26] if wide else [32, 20], "north"),
+            plane([round(half - 0.1, 2), 5, -7], [0, 4, 12], [32, 26], "east", True),
+            plane([-round(half - 0.1, 2), 5, -7], [0, 4, 12], [32, 26], "west")]},
     ]
+
+
+def geometry():
     return {"format_version": "1.12.0", "minecraft:geometry": [
-        {"description": desc("box"), "bones": box}, {"description": desc("face"), "bones": face}]}
+        {"description": desc("box", 64), "bones": box(7)}, {"description": desc("face", 128), "bones": face(7)},
+        {"description": desc("box_wide", 128), "bones": box(15)}, {"description": desc("face_wide", 128), "bones": face(15)}]}
 
 
 # ── animations ────────────────────────────────────────────────────────────────
