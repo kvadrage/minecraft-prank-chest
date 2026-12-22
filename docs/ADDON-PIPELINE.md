@@ -222,8 +222,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     copy starts to work only after the last look: found later, both would have worked for a while. Everything is
     restored as it was;
   - tell the first operator who joins with a form (what is wrong, which pack to remove, where to tap), two seconds after
-    their spawn and never to a loading screen (it comes once); the others and the console get one line; a "Version" page
-    in the settings says which version is running;
+    their spawn and never to a loading screen (it comes once). Think who else may know: here nobody else gets it on
+    joining (it would give the prank away), only the console gets a line, and an operator who uses a command of the
+    sleeping copy. A "Version" page in the settings says which version is running;
   - a window that promises something for the next load ("the chat will say that version x is running") needs a note for
     it: a sleeping copy writes "an old one was here" under a key the old versions don't know. Without it the line came
     only in the first world, not where the new version had run before. And don't try to tell an updated world from a new
@@ -504,8 +505,9 @@ Goal: test every form flow headlessly. Pattern (see `tests/e2e/scripts/e2e_tests
 - **Assertions on RawMessages, not text soup:** find the `{translate: key}` node and read its `with` arguments;
   compare durations with units kept (`durText` → "50 s", vs the pure `durationText`), counts with the real values.
 - `render_forms.mjs <log> <vanilla texts> <out>` renders every recorded form with the RP lang + the vanilla lang
-  shipped with BDS (real item names) into `forms-<language>.md`, one file per language of `languages.json`; **a missing key, a colour code in a button label, or a character outside the pixel font fails the run**. Send
-  that file to the owner — it is the cheapest "screenshot".
+  shipped with BDS (real item names) into `forms-<language>.md`, one file per language of `languages.json`; **a missing
+  key, a text that gets fewer values than it has places for, a colour code in a button label, or a character outside the
+  pixel font fails the run**. Send that file to the owner — it is the cheapest "screenshot".
 - Each scripted test must run alone (`ensurePlayers()` spawns/ops/gives what it needs; reset settings at the start).
 - **Name tests after the checklist:** number the in-game checklist items (V1…Vn in QUESTIONS.md) and call the
   scripted-player and bot tests after them ("player V4", bot "V10"). The checklist then says per item: covered by the
@@ -660,7 +662,8 @@ activated (its RP comes along) → walk the tester's checklist as written (first
 host, a slash command typed in chat without cheats, the main feature end to end). This is the only automated proof for
 a local world's host (bots join a dedicated server). The import stays on the AVD, and a changed build with the same
 version is refused: give it a higher one, or, while nobody else has the build, delete it there first (Settings →
-Storage, below). What it looks like (V-Cams v0.1.0, retail 1.26.70.3, 2026-12-12): Files → «Open with Minecraft» → **Just
+Storage, below) and then rehearse in NEW worlds: one that had the deleted build on may go on running it, and both show
+the same number. What it looks like (V-Cams v0.1.0, retail 1.26.70.3, 2026-12-12): Files → «Open with Minecraft» → **Just
 once** (never *Always*: a standing setting on the owner's AVD) → «Import started…»; the BP is listed under Behavior
 packs → Available with its icon; *Activate* turns its RP on by itself; creative or an external BP → «You can't earn
 achievements» → *Create anyway*. On the world's Resource packs page a tap near the top toggles «Shared packs» (that
@@ -670,7 +673,7 @@ world only).
 public file, then import the new one and follow the checklist's update steps as written. On 26.70 the import does NOT
 replace the installed pack: both versions stay installed (Settings → Global Resources → My Packs lists both resource
 packs; no screen shows a version number — only each pack's own description, so put the version there, §16; 26.71.1 has
-a list with the numbers, see the end of this section), and a LOCAL world keeps the version it names — it opens on the old one with no
+a list with the numbers, see "All stored versions with their numbers" below), and a LOCAL world keeps the version it names — it opens on the old one with no
 dialog, so a checklist step "check that the add-on is still active" passes on the OLD version and every later check
 tests it. Verify the version INSIDE the world (a status command that prints it, a button only the new version has).
 The switch that works, in the world's settings before Play, without opening the world in between:
@@ -883,7 +886,10 @@ Device notes:
   the implementation) → an adversarial verifier per angle ("try to refute; default to not real").
 - **Test-coverage review** of the automation itself: "which checklist sub-points are not covered" + "which checks
   could pass while the behaviour is broken" (vacuous checks: loose text matches, units ignored, answers consumed by
-  the wrong form, state leaking between tests, silent skips) → verified → all fixed.
+  the wrong form, state leaking between tests, silent skips) → verified → all fixed. **A check that something did NOT
+  happen needs one that something did:** "no normal chest dropped" also holds when nothing dropped at all, "the guest
+  changed nothing" when the command never ran, "the line came" when its number is missing. Assert the count, the return
+  value and the argument too. The cheapest proof is a copy of the source with the guard broken: the test must fail there.
 - **Research + empirical verify** against a live server (two agents, unique bot names, no restarts).
 - **Another agent (Codex) as executor** for a research/experiment task: a task folder with BRIEF / STATUS /
   FINDINGS / QUESTIONS (`docs/agents/PROTOCOL.md`), its own branch, owner-only steps (purchases, sign-ins) asked in
@@ -976,7 +982,8 @@ Device notes:
   spans or links blocks (double chests, multi-block machines, block-to-block links such as a camera and its monitor):
   never act on a size or shape change, or a "gone" reading, while a neighbour's chunk is unloaded; reproduce that load
   order deterministically in E2E.
-- Same-version re-import is ignored by the game → always bump; a LAN server mounting `src/` live hands every device
+- Same-version re-import is ignored by the game → always bump (a build that only the rehearsal device has can be deleted
+  there instead, §15); a LAN server mounting `src/` live hands every device
   one version too.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
 - Editing `run.sh` / `start.sh` while they run breaks the run.
@@ -1034,6 +1041,6 @@ Device notes:
 3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`,
    including the UPDATE of a world made with the previous public build (§15); GitHub pre-release → beta tester
    checklist → fixes → release; merge to main (`--no-ff --signoff`). A build that somebody else has is never changed
-   under its version: fix → a new version. One that only the rehearsal device has: delete it there, then import (§15).
+   under its version: fix → a new version. One that only the rehearsal device has: delete it there, import, and use new worlds (§15).
 4. Store page + changelog; tell users how to update: the import adds the new version beside the old one, and a world
    is switched by hand in its settings (§15, §16). `two_versions.mjs` against every version that is out.

@@ -72,7 +72,8 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   `GameMode.Creative`, the module runs in *early execution* (world reads throw until the world is loaded).
 - Target: Bedrock 1.21.100+ (`min_engine_version` 1.21.100, item `format_version` 1.21.50).
   Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; load + smoke test on 1.21.100.7.
-  Retail Android 1.26.70.3 (Google Play, emulator) walked through the whole P-Book in both languages (2026-12-12).
+  Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
+  1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0).
 - Behavior pack + a **name-only resource pack** (lang files; no textures, no icon — the item must look exactly like a
   vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid.
 

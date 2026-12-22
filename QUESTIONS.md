@@ -44,12 +44,12 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 ## Still needs a real game client (a headless server can't show these)
 
-### v0.5.1 (done before the release: ≈ 20–30 min on the iPad, then Windows as a *Member*; for the next time)
+### v0.5 (done for v0.5.1 before its release: ≈ 20–30 min on the iPad, then Windows as a *Member*; for the next time)
 
-Import `PrankChest-v0.5.1.mcaddon`, open a world where you are the host, cheats **off**. (If the world had v0.4.0: activate
-the new pack, then remove the old one; the import alone replaces nothing.)
+Import the new `.mcaddon`, open a world where you are the host, cheats **off**. (If the world had an older version:
+activate the new pack, then remove the old one; the import alone replaces nothing.)
 
-**Already covered by the scripted player** (E2E tests "player V1"…"player V9": simulated players + recorded forms,
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
@@ -66,10 +66,12 @@ can judge** — so these are what to look at by hand (the beta tester, `docs/v0.
 - V5: how loud the break sound is;
 - that it is fun and nothing feels off.
 
-V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*; the bots and the retail
-    Android game in a local world did — 2026-12-12 — so on your device it is a re-check) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
-    normal written-book icon (with a shimmer) in the inventory. If not: type `/prankchest:book`. If that
-    command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
+V1. **The book arrives** and the chat says which version runs (the headless tests can't make a simulated player a real
+    *Operator*; the bots and the retail Android game in a local world did — 2026-12-12 — so on your device it is a
+    re-check) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the normal written-book icon
+    (with a shimmer) in the inventory. Since v0.5.2 also «В этом мире работает версия …», once per world and only for you
+    (on a server the game shows both lines twice while it is still loading). If there is no book: type `/prankchest:book`.
+    If that command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
     it too. The main page shows «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and 6 buttons with icons.
 V3. **Pages** — Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
@@ -92,6 +94,11 @@ V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no
     (Not on the LAN playtest server: there everyone is an operator — `deop <name>` in its console first.)
 V9. **Placement after the API update** — place a P-сундук from a stack and the **last one** of a stack: both are
     P-сундуки (`/prankchest:scan` → `PRANK`).
+V10. (only for the bots, see above)
+V11. **The version (v0.5.2)** — Настройки → «Версия …»: the number and four steps for an update, nothing cut off. Then
+    switch the previous version on as well and open the world: a window «Prank Chest … ждёт» says what to remove, and the
+    P-сундуки go on working under the old version. Remove the old one as the window says → «В этом мире работает версия …»
+    in the chat, all P-сундуки and settings still there.
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

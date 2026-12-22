@@ -12,8 +12,8 @@ export PATH="$private/sdk/platform-tools:$PATH"
 export CLIENT_BDS_VERSION=1.26.71.1
 swiftc -O tools/client-emu/vision.swift -o "$private/vision"
 tools/client-emu/scene.sh start
-# Use the IPv4 address printed above. On this Mac the default interface is en0.
-scene_ip=$(ipconfig getifaddr en0)
+# The IPv4 address printed above: en0 is the cable on this Mac, en1 the Wi-Fi.
+scene_ip=$(ipconfig getifaddr en0 || ipconfig getifaddr en1)
 locale_id=en_US
 python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision "$private/vision" \
   --locale "$locale_id" --profile "tools/client-emu/api35-$locale_id.json" \
