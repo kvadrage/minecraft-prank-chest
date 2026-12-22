@@ -53,11 +53,14 @@ test("everybody is bitten once, then left alone, then only now and again", () =>
     assert.equal(never.wants("a", 100 + RULES.calm), false);
 });
 
-test("a push needs a floor and nothing in the way", () => {
-    const flat = (x, y) => (y < 0 ? "floor" : "free"), from = { x: 0.5, y: 0, z: 0.5 }, dir = { x: 1, z: 0 };
-    assert.equal(room(from, dir, flat), 2);
-    assert.equal(room(from, dir, (x, y) => (x === 1 ? "wall" : flat(x, y))), 0, "a wall right behind");
-    assert.equal(room(from, dir, (x, y) => (x === 2 ? "free" : flat(x, y))), 1, "a hole two blocks away");
-    assert.equal(room(from, dir, (x, y) => (x === 2 && y < 0 ? "no" : flat(x, y))), 1, "lava two blocks away");
-    assert.equal(room(from, dir, (x, y) => (x === 1 && y === 1 ? "floor" : flat(x, y))), 0, "a low ceiling");
+test("a push needs a safe floor all the way and nothing in the way", () => {
+    const flat = () => true, until = (n) => (d) => d < n;
+    assert.equal(room(99, flat), 2);
+    assert.equal(room(0.5, flat), 0, "a wall right behind");
+    assert.equal(room(1.5, flat), 1, "a wall two blocks behind");
+    assert.equal(room(2.5, flat), 2, "a wall three blocks behind");
+    assert.equal(room(99, until(0.5)), 0, "a hole right behind");
+    assert.equal(room(99, until(1.5)), 1, "a hole two blocks behind");
+    assert.equal(room(99, (d) => d !== 0.5), 0, "a gap between here and there");
+    assert.equal(room(99, (d) => d > 0), 0, "ice under the feet");
 });

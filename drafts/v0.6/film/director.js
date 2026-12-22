@@ -141,6 +141,53 @@ const OPS = {
         if (a.kind) teach(blockAt(a), a.kind);
         return { size: boxOf(a).size, other: boxOf({ ...a, x: a.x + 1 }).size };
     },
+    /** The chest of make_box.mjs: a filled bundle, signed books, maps, locked and worn things. */
+    box12(a) {
+        over().runCommand(`structure load draft:box ${a.x} ${a.y ?? -60} ${a.z}`);
+        const box = boxOf(a), soft = (it, id) => { try { return it.getComponent(id); } catch { return undefined; } };
+        if (a.kind) teach(blockAt(a), a.kind);
+        return { items: Array.from({ length: box.size }, (_, i) => { const it = box.getItem(i); return it ? [i, it.typeId, it.amount, it.lockMode, !!soft(it, "minecraft:inventory"), !!soft(it, "minecraft:book")] : null; }).filter(Boolean) };
+    },
+    swap(a) { const box = boxOf(a); box.swapItems(a.a, a.b, box); },
+    /** Full iron armour, five hits of half a heart with this cause, a second apart: what do they cost the player and the armour? */
+    armour(a) {
+        const s = sims.get(a.name) ?? who(a.name)[0], eq = s.getComponent("minecraft:equippable"), health = s.getComponent("minecraft:health");
+        const worn = { Head: "helmet", Chest: "chestplate", Legs: "leggings", Feet: "boots" }, hit = [];
+        for (const [slot, id] of Object.entries(worn)) eq.setEquipment(/** @type {any} */ (slot), a.bare ? undefined : new ItemStack(`minecraft:iron_${id}`));
+        health.resetToMaxValue();
+        for (let i = 0; i < 5; i++) system.runTimeout(() => hit.push(s.applyDamage(1, { cause: a.cause })), i * 20);
+        system.runTimeout(() => console.warn("DRAFT " + JSON.stringify({ id: a.id + 0.5, cause: a.cause, hit, health: health.currentValue,
+            wear: Object.keys(worn).map((slot) => { const it = eq.getEquipment(/** @type {any} */ (slot)); return it ? it.getComponent("minecraft:durability").damage : null; }) })), 100);
+    },
+    /**
+     * A bundle filled through the script API (there at run time from 1.26.13 on): slot a.slot gets it. Never read one that way:
+     * `.container` of a bundle that a player has seen in a chest crashes BDS 1.26.13.1 and 1.26.66.1. A bot can look (cell_check.mjs).
+     */
+    bag(a) {
+        const it = new ItemStack("minecraft:bundle", 1), inner = /** @type {any} */ (it.getComponent("minecraft:inventory"))?.container;
+        for (const [id, n] of a.items) inner?.addItem(new ItemStack(id, n));
+        boxOf(a).setItem(a.slot, it);
+        return { made: !!inner };
+    },
+    /** Rearranges the chest every tick for a while: what if somebody clicks in the window at that very moment? */
+    storm(a) {
+        const box = boxOf(a);
+        for (let t = 0; t < a.ticks; t++) system.runTimeout(() => { for (const [x, y] of rearrange(Array.from({ length: box.size }, (_, i) => box.getItem(i)?.typeId), Math.random, t % 2)) box.swapItems(x, y, box); }, t);
+    },
+    /** Every item in the chest, in the players' bags and cursors and on the ground. */
+    total(a) {
+        const n = {}, add = (it) => { if (it) n[it.typeId] = (n[it.typeId] ?? 0) + it.amount; }, all = (box) => { for (let i = 0; i < box.size; i++) add(box.getItem(i)); };
+        all(boxOf(a));
+        for (const p of who(a.name)) { all(p.getComponent("minecraft:inventory").container); add(p.getComponent("minecraft:cursor_inventory")?.item); }
+        for (const e of over().getEntities({ type: "minecraft:item", location: at(a), maxDistance: 12 })) add(e.getComponent("minecraft:item").itemStack);
+        return { n: Object.fromEntries(Object.entries(n).sort()) };
+    },
+    read(a) { const box = boxOf(a); let n = 0; for (let i = 0; i < box.size; i++) if (box.getItem(i)) n++; return { n }; },
+    ray(a) {
+        const hit = over().getBlockFromRay(a.from, a.dir, { maxDistance: a.max, includePassableBlocks: false, includeLiquidBlocks: true });
+        return { hit: hit ? { type: hit.block.typeId, at: hit.block.location, face: hit.face, on: hit.faceLocation } : null };
+    },
+    block(a) { const b = blockAt(a); return { type: b.typeId, states: b.permutation.getAllStates() }; },
     chest(a) {
         const b = blockAt(a);
         b.getComponent("minecraft:inventory")?.container.clearAll();

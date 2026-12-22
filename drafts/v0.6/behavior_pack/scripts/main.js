@@ -6,8 +6,8 @@ import { rearrange } from "./pictures.js";
 
 const CHEST = "minecraft:chest";
 const PREFIX = "prankchest:trick|";
-const HOT = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|cobweb|portal|water|ice$|slime|honey_block/; // hurts, or makes a push longer
-const THIN = /carpet|short_grass|tall_grass|fern|torch|rail$|pressure_plate|button|snow_layer|poppy|dandelion|tulip|sapling/; // no obstacle for a push
+/** Not to be pushed onto or into: it hurts, makes a push longer, gives way, sets something off or breaks. */
+const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
 export const chests = new Map(); // key → { key, dim, x, y, z, kind, … }
 
 const keyOf = (dim, l) => `${dim}|${l.x}|${l.y}|${l.z}`;
@@ -51,12 +51,28 @@ const FRONT = { north: { x: 0, z: -1 }, south: { x: 0, z: 1 }, west: { x: -1, z:
 const front = (block) => FRONT[String(block.permutation.getState("minecraft:cardinal_direction"))] ?? FRONT.north;
 
 // ── the biting chest ──────────────────────────────────────────────────────────
-function spot(dimension) {
-    return (x, y, z) => {
-        const b = dimension.getBlock({ x, y, z });
-        if (!b || b.isLiquid || HOT.test(b.typeId)) return "no";
-        return b.isAir || THIN.test(b.typeId) ? "free" : "floor";
-    };
+const FAR_SIDE = { East: "x", Up: "y", South: "z" };
+/**
+ * The first solid or liquid block in this direction and how far it is, undefined if none is within `max` blocks.
+ * Two traps (measured on 1.26.66.1): maxDistance counts whole blocks, so something 1.5 away needs 2; and the far side of a
+ * block, which is at 1, is reported as 0.
+ */
+function ray(dim, from, dir, max) {
+    const hit = dim.getBlockFromRay(from, dir, { maxDistance: Math.ceil(max) + 1, includePassableBlocks: false, includeLiquidBlocks: true });
+    if (!hit) return undefined;
+    const on = { ...hit.faceLocation }, side = FAR_SIDE[hit.face], b = hit.block;
+    if (side && on[side] === 0) on[side] = 1;
+    const far = Math.hypot(b.x + on.x - from.x, b.y + on.y - from.y, b.z + on.z - from.z);
+    return far <= max ? { far, type: b.typeId } : undefined;
+}
+/** How far the bitten player can go in this direction, see room(). Rays, because slabs, open trapdoors and carpets aren't cubes. */
+function roomBehind(player, dir) {
+    const { x, y, z } = player.location, dim = player.dimension;
+    const wall = (h) => ray(dim, { x, y: y + h, z }, { x: dir.x, y: 0, z: dir.z }, 3)?.far ?? 3;
+    return room(Math.min(wall(0.6), wall(1.5)), (d) => {
+        const at = { x: x + dir.x * d, y: y + 0.55, z: z + dir.z * d }, floor = ray(dim, at, { x: 0, y: -1, z: 0 }, 1.1); // at most half a block lower
+        return !!floor && !TRICKY.test(floor.type) && !TRICKY.test(dim.getBlock({ ...at, y: y + 0.1 })?.typeId ?? "water");
+    });
 }
 export function bite(c, player) {
     const block = blockOf(c);
@@ -78,11 +94,11 @@ export function bite(c, player) {
         if (away > RULES.reach || Math.abs(at.y - c.y) > 1.6) return;
         player.onScreenDisplay.setActionBar({ translate: "prankchest.bite.chomp" });
         const health = player.getComponent("minecraft:health")?.currentValue ?? 0;
-        if (health > RULES.safeHealth) player.applyDamage(RULES.damage, { cause: EntityDamageCause.contact }); // no attacker: no second push, works in Peaceful
-        const dir = away > 0.1 ? { x: dx / away, z: dz / away } : { x: 0, z: 1 };
-        const free = room(at, dir, spot(player.dimension));
+        if (health > RULES.safeHealth) player.applyDamage(RULES.damage, { cause: EntityDamageCause.magic }); // no attacker: no second push; `contact` would wear out armour
         const loose = player.getComponent("minecraft:riding") || player.isFlying || player.isGliding || player.isSwimming || player.isInWater || !player.isOnGround;
-        if (free && !loose) player.applyKnockback({ x: dir.x * 0.45 * free, z: dir.z * 0.45 * free }, 0.3); // about 0.8 blocks for each free one
+        if (loose || away < 0.5) return; // nearer than that they stand on it
+        const dir = { x: dx / away, z: dz / away }, free = roomBehind(player, dir);
+        if (free) player.applyKnockback({ x: dir.x * 0.45 * free, z: dir.z * 0.45 * free }, 0.3); // about 0.85 blocks for each free one
     });
     later(RULES.snap + 5, () => sound(c, "random.eat", 0.6, 0.7));
     later(RULES.snap + 9, () => sound(c, "random.eat", 0.5, 0.8));

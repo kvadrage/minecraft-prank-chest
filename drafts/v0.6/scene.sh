@@ -40,6 +40,7 @@ for asset in "$binary" behavior_packs resource_packs config/default data definit
 done
 cp "$cache/worlds/prank-e2e/level.dat" "$dir/worlds/scene/level.dat" # flat, with the Beta APIs experiment (simulated players)
 cp -R "$here/behavior_pack" "$dir/development_behavior_packs/draft_bp"; cp "$here"/film/*.js "$dir/development_behavior_packs/draft_bp/scripts/"
+cp -R "$here/film/structures" "$dir/development_behavior_packs/draft_bp/structures"
 cp -R "$here/resource_pack" "$dir/resource_packs/draft_rp"
 python3 - "$dir" <<'PY'
 import hashlib, json, pathlib, sys

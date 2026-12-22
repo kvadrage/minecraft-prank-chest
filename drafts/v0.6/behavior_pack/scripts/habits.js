@@ -69,14 +69,14 @@ export class Appetite {
 }
 
 /**
- * How far a bitten player can be pushed without landing in trouble: 0, 1 or 2 blocks. `spot(x, y, z)` names a cell:
- * "free" (nothing in the way), "floor" (can be stood on) or anything else (a wall, a liquid, fire, …).
+ * How far a bitten player can be pushed without landing in trouble: 0, 1 or 2 blocks.
+ * way = how far it is to the nearest wall behind them, ground(d) = d blocks behind them there is a floor that is safe to stand on.
  */
-export function room(from, dir, spot) {
+export function room(way, ground) {
     let free = 0;
+    if (!ground(0)) return free; // on ice every push goes on and on
     for (const d of [1, 2]) {
-        const x = Math.floor(from.x + dir.x * d), y = Math.floor(from.y + 0.01), z = Math.floor(from.z + dir.z * d);
-        if (spot(x, y, z) !== "free" || spot(x, y + 1, z) !== "free" || spot(x, y - 1, z) !== "floor") break;
+        if (way < d + 0.2 || !ground(d - 0.5) || !ground(d)) break;
         free = d;
     }
     return free;
