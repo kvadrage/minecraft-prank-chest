@@ -40,7 +40,8 @@ const CHAINS = {
     B: [[["now"], ALONE], [["0.5.1", "now"], OLD], [["now"], ALONE], [["now", "0.4.0"], OLD], [["now"], ALONE], [["next", "now"], NEWER], [["now"], ALONE]],
     // three at once, and the proof that this test sees the defect: two releases that know nothing of each other
     C: [[["now"], ALONE], [["now", "next", "0.4.0"], "old, and next talks"], [["now", "0.5.1", "0.4.0"], BOTH], [["now"], ALONE], [[], NONE], [["now"], ALONE]],
-    // as the README says it: the world is never opened with both (0.4.0 leaves nothing behind here: nobody has placed a P-chest)
+    // as the README says it, the world is never opened with both: this version comes after 0.4.0 (which leaves nothing
+    // behind here: nobody has placed a P-chest); then back to 0.5.1 and again to this one, without a second line
     D: [[["0.4.0"], BEFORE], [["now"], ALONE], [["0.5.1"], BEFORE], [["now"], ALONE], [["0.5.1", "now"], OLD, EARLY], [["now"], ALONE, EARLY]],
 };
 /** This chain runs in a world without cheats and with the debug log on. */

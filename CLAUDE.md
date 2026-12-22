@@ -458,17 +458,18 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
-  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"player V9" = QUESTIONS.md
+  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11" = QUESTIONS.md
   checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
   builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
-  forms into `tests/e2e/.build/forms-<language>.md`, every language (RP + BDS vanilla lang; a missing key fails the run);
+  forms into `tests/e2e/.build/forms-<language>.md`, every language (RP + BDS vanilla lang; a missing key or a missing value fails the run);
   `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
 - `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCD]` — this source, the real 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
-  test sees the defect (two old versions); D = the update as the README describes it (never both on), and an operator who
-  joins while the check still runs. Before every release, on every supported build.
+  test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
+  back to 0.5.1 and again to this one), and an operator who joins while the check still runs. The first load after 0.5.1
+  is a check of "player V1" in run.sh. Before every release, on every supported build.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).

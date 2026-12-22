@@ -170,7 +170,7 @@ print()
 if load_errors.strip():
     print("Content-log errors while loading:\n" + load_errors)
 if not render_ok:
-    print("P-Book pages: render_forms failed — missing lang keys, coloured button labels or characters outside the pixel font (see above)")
+    print("P-Book pages: render_forms failed — missing lang keys or values, coloured button labels or characters outside the pixel font (see above)")
 print(f"BDS {version}: {len(checks) - len(failed)}/{len(checks)} checks passed")
 sys.exit(1 if failed or load_errors.strip() or not checks or not render_ok or bad or reported != len(failed) else 0)
 EOF

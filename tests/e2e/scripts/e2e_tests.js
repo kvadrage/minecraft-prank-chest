@@ -561,7 +561,8 @@ test("explosion", async () => {
     check("chest destroyed", block(x, Y, z)?.typeId !== CHEST, block(x, Y, z)?.typeId);
     check("registry cleaned", !PC.registry.has(key(x, Y, z)));
     check("no normal chest item dropped", !counts[CHEST], counts);
-    info("prank items dropped / converted", { prank: counts[PRANK] ?? 0, converted: stats.dropsConverted - conv0 });
+    // (an explosion always drops a chest: 30 of 30 on BDS 1.26.71.1 and on 1.26.13.1)
+    check("one P-Chest dropped instead", counts[PRANK] === 1 && stats.dropsConverted - conv0 === 1, { counts, converted: stats.dropsConverted - conv0 });
     clearItemsNear(x, Y, z, 8);
 });
 
@@ -1619,8 +1620,18 @@ test("player V1: the host gets the P-Book by joining, guests don't", async () =>
     check("V1 marked as given once per world", world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true);
     if (CHAT.ok) check("V1 chat: «Тебе выдана P-книга…» (welcome) to the host only", chatWith(c0, "pc_host", "prankchest.book.welcome").length === 1 &&
         chatWith(c0, "pc_guest", "prankchest.book.welcome").length === 0, chats.slice(c0));
-    if (CHAT.ok) check("V1 chat: which version runs, once, to the host only", chatWith(c0, "pc_host", "prankchest.version.works").length === 1 &&
-        chatWith(c0, "pc_guest", "prankchest.version.works").length === 0 && world.getDynamicProperty("prankchest:version") === VERSION, chats.slice(c0));
+    const works = (from, name) => chatWith(from, name, "prankchest.version.works").map((c) => argOf(c.message, "prankchest.version.works", 0));
+    if (CHAT.ok) check("V1 chat: which version runs, with its number, once, to the host only", JSON.stringify(works(c0, "pc_host")) === JSON.stringify([VERSION]) &&
+        works(c0, "pc_guest").length === 0 && world.getDynamicProperty("prankchest:version") === VERSION, chats.slice(c0));
+    // the usual update: 0.5.1 has given its book in this world and left no note about a version
+    world.setDynamicProperty("prankchest:version", undefined);
+    const c1 = chats.length;
+    const first = spawnSim("pc_first", 16, SP.z - 2, 0);
+    await makeOperator(first);
+    await sleep(70);
+    if (CHAT.ok) check("V1 after an update from 0.5.1 the first operator reads which version runs, and gets no second book", JSON.stringify(works(c1, "pc_first")) === JSON.stringify([VERSION]) &&
+        chatWith(c1, "pc_first", "prankchest.book.welcome").length === 0 && invCount(first, PC.BOOK_ITEM) === 0 && works(c1, "pc_host").length === 0, chats.slice(c1));
+    dropSim("pc_first");
     const slot = BOOK_SLOT(SP.host);
     check("V1 the book sits in the hotbar and is kept on death", slot >= 0 &&
         SP.host.getComponent("minecraft:inventory").container.getItem(slot).keepOnDeath === true, slot);
@@ -1914,10 +1925,9 @@ test("player V7: commands run as the players (by the script — the engine's own
     await sleep(3);
     check("V7 host: /scriptevent prankchest:delay 300 works too", PC.settings.delay === 300 && storedSettings().delay === 300, { ...PC.settings });
     const byHost = JSON.stringify({ ...PC.settings });
-    runAs(guest, "scriptevent prankchest:delay 5");
-    runAs(guest, "scriptevent prankchest:sound on");
+    const ran = [runAs(guest, "scriptevent prankchest:delay 5"), runAs(guest, "scriptevent prankchest:sound on")];
     await sleep(3);
-    check("V7 guest (Member): /scriptevent prankchest: changes nothing", JSON.stringify({ ...PC.settings }) === byHost, { ...PC.settings });
+    check("V7 guest (Member): /scriptevent prankchest: runs, but changes nothing", ran.every((n) => n === 1) && JSON.stringify({ ...PC.settings }) === byHost, { ran, ...PC.settings });
     if (NOCHEATS) {
         // Control: a cheat command run the same way. Verified on BDS 1.26.13.1: it goes through —
         // a command a script runs as a player ignores both the player's level and the cheats
@@ -2073,7 +2083,7 @@ async function loseChestsEarly() {
     roles.push(PC.guard.role());
     lostEarly = { roles, noticed: !PC.registry.has(key(boom, Y, z)) && PC.registry.has(key(push + 1, Y, z)), saved: chestProps() };
     await sleep(5);
-    lostEarly.normal = itemsNear(boom, Y, z, 6).counts[CHEST] ?? 0;
+    lostEarly.drops = itemsNear(boom, Y, z, 6).counts;
 }
 async function persistA() {
     results.length = 0;
@@ -2134,13 +2144,10 @@ async function persistB() {
     const { boom, push, z: lz } = LOSE;
     check("a P-chest blown up and one pushed while the version check runs: noticed at once, not written yet", lostEarly?.noticed && lostEarly.roles.every((r) => r === "checking") &&
         lostEarly.saved.includes(savedKey(boom, lz)) && lostEarly.saved.includes(savedKey(push, lz)) && !lostEarly.saved.includes(savedKey(push + 1, lz)), lostEarly);
-    check("…the one blown up doesn't drop a normal chest", lostEarly?.normal === 0, lostEarly?.normal);
+    check("…the one blown up drops one P-Chest, no normal chest", lostEarly?.drops?.[PRANK] === 1 && !lostEarly.drops[CHEST], lostEarly?.drops);
     check("…after the check the lost one is forgotten and the pushed one saved where it is now", !chestProps().includes(savedKey(boom, lz)) &&
         !chestProps().includes(savedKey(push, lz)) && chestProps().includes(savedKey(push + 1, lz)), chestProps());
-    block(boom, Y, lz).setType(CHEST);
-    await sleep(25);
-    check("…and a normal chest in the place of the lost one is a normal chest", block(boom, Y, lz).typeId === CHEST && !PC.registry.has(key(boom, Y, lz)));
-    for (const cx of [boom, push - 1, push, push + 1]) cmd(`setblock ${cx} ${Y} ${lz} air`);
+    for (const cx of [push - 1, push, push + 1]) cmd(`setblock ${cx} ${Y} ${lz} air`);
     check("settings survive a restart (delay 12000, sound on)", PC.settings.delay === 12000 && PC.settings.sound === true, { ...PC.settings });
     PC.settings.sound = false;
     check("system.currentTick continued after restart", system.currentTick > saved.tick, { before: saved.tick, now: system.currentTick });

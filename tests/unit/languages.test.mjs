@@ -160,8 +160,9 @@ test("the game's line breaks tear nothing apart", () => {
         for (const [k, v] of lang) {
             if (/\.step\d$/.test(k)) assert.match(v, /^\d\.\u00a0/, `${code} ${k}: a no-break space after the step's number`);
             assert.ok(!/\d [\u3040-\u30ff\u3400-\u9fff]/.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
-            // and nowhere else: without places to break a line the game cuts words
-            assert.ok(!/(?<!%s|\d|^\d\.)\u00a0/.test(v), `${code} ${k}: an ordinary space here: ${v}`);
+            // and nowhere else: without places to break a line the game cuts words, and version numbers too
+            const wrong = k.startsWith("prankchest.time.") ? /(?<!%s)\u00a0/ : /(?<!\d|^\d\.)\u00a0/;
+            assert.ok(!wrong.test(v), `${code} ${k}: an ordinary space here: ${v}`);
         }
     });
 });
