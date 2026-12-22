@@ -72,6 +72,14 @@ export function markOf(raw) {
     return typeof m === "string" ? m : undefined;
 }
 
+/** Without the mark that stays behind when a world closes in the middle of a look. */
+function withoutMark(raw) {
+    if (markOf(raw) === undefined) return raw;
+    const o = parseObject(raw);
+    delete o?.[PROBE_KEY];
+    return JSON.stringify(o);
+}
+
 /** What to send as a probe: the debug setting an old copy has anyway. */
 export function probeMessage(raw) {
     return (parseObject(raw)?.debug === true ? "on" : "off") + PROBE_END;
@@ -156,7 +164,7 @@ export function createGuard(env) {
         const mark = `${me.id}/${++probes}`;
         let before, marked = false;
         try {
-            before = env.read();
+            before = withoutMark(env.read());
             env.write(withMark(before, mark));
             marked = true;
             probing = markOf(env.read()) === mark; // a world that doesn't keep the mark can't tell us anything

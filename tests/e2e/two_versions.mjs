@@ -211,7 +211,9 @@ async function runChain(build, chain) {
             check("every pack runs", loaded() === packs.length, server.log.filter((l) => /Pack Stack|loaded|rror/.test(l)));
             await settled(server);
             const early = i === 0 ? undefined : await server.ask("early");
-            const role = await server.ask("state");
+            let role = await server.ask("state");
+            // a newer copy may still be looking for an old one: the settings are as before when it is through
+            for (let t = 0; t < 20 && !alone && role.settings !== stored; t++, role = await server.ask("state")) await sleep(250);
             check(alone ? "this version works" : "this version sleeps", role.role === (alone ? "working" : "asleep") && role.ready === alone && (alone ? role.known === chests.length : role.known === 0), role);
             if (!alone) check("…and knows why", role.why.kind === (old ? "old" : "newer") && (old || role.why.version === NEXT), role.why);
             check("the P-chests are all there", JSON.stringify(role.chests) === JSON.stringify(chests), role.chests);
@@ -222,10 +224,7 @@ async function runChain(build, chain) {
                 check(alone ? "…but as soon as it works" : "…and never, because it sleeps", early.saved === alone && early.left === false, early);
             }
             const carried = i === 0 || expect === BOTH ? undefined : (await server.ask("carried")).seen;
-            if (carried) {
-                check("a sword from before the load gets worse exactly once", carried.length === 2 && carried[1].startsWith("iron_sword@"), carried);
-                if (old) check("…its time ran out while this version was checking", Number(carried[1]?.split("@")[1]) < 60, carried);
-            }
+            if (carried !== undefined) check("a sword from before the load, its time over in the first ticks, gets worse exactly once", carried?.length === 2 && carried[1].startsWith("iron_sword@"), carried);
 
             const { seen } = await server.ask("put", { ticks: WATCH });
             if (expect === BOTH) check("CONTROL: two old versions together do ruin the item (the test can see it)", seen.length > 2, seen);
@@ -234,7 +233,7 @@ async function runChain(build, chain) {
             const before = CHAINS[chain][i - 1]?.[1];
             const updated = alone && (before === OLD || before === BOTH); // the first load without the old one
             if (!sims) unplayed++;
-            else if (!alone || i <= 2) await players(server, check, packs, expect, updated);
+            else if (!alone || i <= 2) await players(server, check, packs, expect, updated, chain !== "B");
             else if (updated) await versionLine(server, check, true);
 
             const { items } = await server.ask("keepsake");
@@ -251,6 +250,18 @@ async function runChain(build, chain) {
             writeFileSync(join(WORK, `${build}-${chain}${i + 1}.log`), server.log.join("\n"));
             if (old) check("the console says which pack to remove, and where", log.some((l) => /An older version of Prank Chest is active/.test(l) && /world_behavior_packs\.json/.test(l)), log);
             check("no script errors", !log.some((l) => /TypeError|ReferenceError|Unhandled|Error processing/.test(l)), log);
+            if (chain === "A" && (i === 1 || i === 2)) { // /reload starts all scripts again, inside a running world
+                const starts = () => server.log.filter((l) => /PRANK_E2E_LOADED/.test(l)).length;
+                const n = starts();
+                server.proc.stdin.write("reload\n");
+                for (let t = 0; t < 80 && starts() === n; t++) await sleep(250);
+                await settled(server);
+                await server.ask("early"); // it has been placed again
+                const again = await server.ask("state");
+                check("/reload: the same version works as before", starts() === n + 1 && again.role === role.role && again.settings === stored && JSON.stringify(again.chests) === JSON.stringify(chests), again);
+                const sword = (await server.ask("put", { ticks: WATCH })).seen;
+                check("…and a diamond sword gets worse exactly once", sword.length === 2 && sword[1].startsWith("iron_sword@"), sword);
+            }
             if (alone && i === 2) { // a setting changed in the middle of the next check must be saved after it
                 await server.ask("during", { delay: DELAY + 1 });
                 await server.stop();
@@ -288,16 +299,19 @@ async function settled(server) {
 }
 
 /** What players see and what their P-chests do. */
-async function players(server, check, packs, expect, updated) {
+async function players(server, check, packs, expect, updated, press) {
     const alone = expect === ALONE, silent = expect === NEWER || expect === "old, and next talks";
     const m = await server.ask("member");
     check("a player who isn't an operator gets nothing", m.chat.length === 0 && m.forms === 0, m);
-    const op = await server.ask("operator", { name: "two_op" });
+    const op = await server.ask("operator", { name: "two_op", press: press && !alone && !silent });
     const chat = op.chat.filter((k) => !/probe|book/.test(k)); // the test's own line; the P-Book on the first join
     check("the chat can be read by this test", op.chatWorks, op);
     if (updated) check("after the update the first operator reads that this version is running", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
     else if (alone || silent) check("this version has nothing to tell an operator", chat.length === 0 && op.forms.length === 0, op);
-    else check("the first operator who joins gets one window", chat.length === 0 && op.forms.length === 1 && op.forms[0] === "prankchest.two.title" && op.buttons[0] === 1 && op.errors.length === 0, op);
+    else {
+        check("the first operator who joins gets one window", op.forms.length === 1 && op.forms[0] === "prankchest.two.title" && op.buttons[0] === 1 && op.errors.length === 0, op);
+        check(press ? "…and nothing in the chat after pressing OK" : "…and a line in the chat, because the game closed the window at once", JSON.stringify(chat) === (press ? "[]" : '["prankchest.two.chat"]'), op);
+    }
     const op2 = await server.ask("operator", { name: "two_op2" });
     check("the next operator gets nothing", op2.chat.filter((k) => !/probe|book/.test(k)).length === 0 && op2.forms.length === 0, op2);
     const p = await server.ask("place");

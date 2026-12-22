@@ -302,9 +302,11 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙ ", `ARROW` "»"
   in guide_content.js; no "•", "→", "✔"): one other glyph turns the whole element into a thin fallback font — unit test
   on the lang files + render_forms on the rendered pages. `lines()` joins with "§r\n" (a colour code carries across a
-  newline in a form body: the chest check's 2nd line came out green). Durations put a no-break space between number and
-  unit (`durationRaw`; the game wrapped "delay: 50 / s"). Stats line uses commas ("·" looks like a minus in the pixel
-  font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
+  newline in a form body: the chest check's 2nd line came out green). Durations come from the lang files
+  (`prankchest.time.s|min|h` = "%s", a no-break space, the unit; no space in Korean; `durationRaw` nests them): the game
+  wrapped "delay: 50 / s". Whatever is shown can be typed into the Custom… field: `UNIT_WORDS` (settings.js) knows the
+  units of every language, the last number may go without one ("1h30"). Stats line uses commas ("·" looks like a minus
+  in the pixel font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
   test `RENDERED`; the panel is translucent, so over snow it is less): emerald is `§a` (§q was #13A045, green on the
   grass behind the panel); netherite §j 3.0:1 and lapis §t 3.5:1 are the lowest kept.
 - Commands (`commands.js`, registered in `system.beforeEvents.startup`): `/prankchest:book [player]`, `:settings`,
@@ -326,7 +328,8 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   `prankchest:hello {"v","id"}`: the newest works. For 0.4.0–0.5.1 the newest talking copy leaves a mark (`probe`) in
   `prankchest:settings` and sends `prankchest:debug` with the value already set: an old copy rewrites the settings from
   memory, the mark is gone → this copy sleeps and the first operator per load gets a window (book.js `openTwoVersions`),
-  only from `welcome()`, 40 ticks after their spawn. It works only after two looks (at 10 and 60 ticks) without an answer.
+  only from `welcome()`, 40 ticks after their spawn. If the game closes it within a second (`SEEN_TICKS`) or the screen is
+  busy for a minute, a chat line comes instead. It works only after two looks (at 10 and 60 ticks) without an answer.
 - **Only a `working` copy changes what is in chests or writes world properties** (`saveState`, `saveSettings`,
   `forgetSaved`, the version, the book); while checking, changes wait in memory (`dirty`, `goneKeys`, `saveWaits`). Any
   new write must follow this rule.
@@ -357,12 +360,15 @@ counts a player's items without removing them.
   `processChest` waits while the container is smaller than recorded and a lateral neighbour's chunk is unloaded
   (`lateralNeighbourUnloaded`); E2E "chunk border: a half that reads as single…" simulates it deterministically.
 - **Importing a higher version keeps the old one beside it**, and a world stays on the version it has until somebody
-  switches it (retail 1.26.71.1); a changed build with the same version is ignored. In a world both can be active: the
+  switches it (retail 1.26.71.1); a changed build with the same version is ignored. *Available* lists the packs in the
+  order of their import: the new one is the last, an old "Prank Chest" that isn't in use stands above it (so every text
+  says "with the highest number"). *Technical details* of two active packs with one uuid show the same version for both:
+  only the name tells them apart. In a world both can be active: the
   behavior pack activated last is the upper one, with resource packs the *old* one stays on top (its texts win for the
   keys it has). Two packs whose script *module* has the same uuid and version: BDS runs only one of them.
   Update order in every text: activate the new pack ("Add the pack anyway"), then remove the old one ("Just continue").
-- **A world loaded once without the add-on loses P-Chest items and P-Books**, also those in normal chests (every tested
-  BDS build, `two_versions.mjs` C6); world properties and placed chests stay.
+- **A world loaded once without the add-on loses P-Chest items and P-Books**: in normal chests (every tested BDS build,
+  `two_versions.mjs` C6) and in the inventory (retail 1.26.71.1, 2026-12-21); world properties and placed chests stay.
 - `system.sendScriptEvent` reaches every script of the world, the sender too, with `sourceType` Server (like the server's
   console; a player's `/scriptevent` is Entity). A no-break space at the end of the message arrives.
 - A language without a lang file in the pack shows the en_US texts (retail 1.26.71.1, Danish).

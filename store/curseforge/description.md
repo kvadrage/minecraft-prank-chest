@@ -70,7 +70,7 @@ No experiments, no cheats. Needs Bedrock 1.21.100 or newer.
 Minecraft keeps the old version when you import a new one, and your world stays on the old one until you switch it:
 
 1. Open the new file with Minecraft.
-2. World settings → Behavior packs → Available: activate the new Prank Chest. If the game asks, pick "Add the pack anyway".
+2. World settings → Behavior packs → Available: activate the Prank Chest with the highest number (it can be the last one in the list). If the game asks, pick "Add the pack anyway".
 3. Active: remove the old one. Up to 0.5.1 it's just called "Prank Chest"; newer ones have the number in the name. The game warns about lost data. Pick "Just continue": your P-Chests and settings stay.
 
 Do it in this order. If you open the world without any Prank Chest in between, P-Chest items and P-Books disappear from inventories and chests.

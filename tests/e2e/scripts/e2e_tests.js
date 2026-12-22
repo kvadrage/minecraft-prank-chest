@@ -1792,10 +1792,12 @@ test("player V11: Settings → Version (how to update), and the window about an 
     check("V11 Back leads to the settings", hasKey(r.shown.at(-1)?.title, "prankchest.settings.title"), r.shown.at(-1)?.title);
     // the window itself; when it comes and to whom: tests/e2e/two_versions.mjs
     const n = forms.length;
+    answers.push(pressAt(0, "prankchest.two.title"));
     const seen = await PC.book.openTwoVersions(host);
     const w = forms[n];
     check("V11 the window: what is wrong, four steps, one button", seen === true && forms.length === n + 1 && hasKey(w.title, "prankchest.two.title") &&
         hasKey(w.body, "prankchest.two.intro") && steps(w.body, "two").every(Boolean) && w.buttons.length === 1, w);
+    check("V11 the window closed at once doesn't count as read", await PC.book.openTwoVersions(host) === false && forms.length === n + 2, forms.length - n);
     check("V11 the real form classes accept both", formErrors.length === 0, formErrors);
 });
 
@@ -2350,6 +2352,7 @@ async function twoHook(req) {
         case "operator": { // joins, and gets what every copy has to say to an operator
             scriptedStart();
             const c0 = chats.length, f0 = forms.length;
+            if (req.press) answers.push(pressAt(0, "prankchest.two.title")); // without it the window is gone at once
             const p = spawnSim(req.name, 20, 12, 0);
             p.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
             proveChat(p);
@@ -2386,9 +2389,12 @@ async function twoHook(req) {
             clearItemsNear(x, Y, z);
             p.breakBlock({ x, y: Y, z }, Direction.North);
             await waitFor(() => block(x, Y, z)?.typeId !== CHEST, 100);
-            await sleep(40); // long enough to be picked up: while that happens, it is on the ground and in the inventory
+            await sleep(40);
+            // while it is being picked up, one item is on the ground and in the inventory at the same time
+            const both = (id) => (itemsNear(x, Y, z).counts[id] ?? 0) > 0 && invCount(p, id) > 0;
+            await waitFor(() => !both(PRANK) && !both(CHEST), 100, 2);
             const near = itemsNear(x, Y, z).counts;
-            return { added, known, left: chestProps().filter((id) => !before.includes(id)),
+            return { added, known, left: chestProps().filter((id) => !before.includes(id)), ground: near[PRANK] ?? 0, bag: invCount(p, PRANK),
                 drops: (near[PRANK] ?? 0) + invCount(p, PRANK), normal: (near[CHEST] ?? 0) + invCount(p, CHEST) };
         }
         case "leave":
@@ -2431,6 +2437,10 @@ async function firstMoments() {
         world.setDynamicProperty(CARRY_PROP, undefined);
         carried = { done: false, seen: undefined };
         watchSword(160).then((seen) => { carried = { done: true, seen }; });
+        // In the memory of this copy (only there) its time is over now, in the first ticks: were it to touch a chest while
+        // it is still checking, the sword would get worse once more than it should
+        await waitFor(() => PC.registry.size, 20, 1);
+        for (const st of PC.registry.values()) for (const s of st.slots.values()) for (const p of s.parts) if (p.due > 0) p.due = 1;
     }
     await waitFor(() => block(TWO.early, Y, TWO.z), 40, 1);
     const role = PC.guard.role();

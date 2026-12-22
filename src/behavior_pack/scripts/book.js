@@ -32,6 +32,7 @@ import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SEC
 const PAGE_TURN = "item.book.page_turn";
 const BUSY_RETRIES = 240; // × 5 ticks = 60 s: the chat (after a command) or another screen is still open
 const BUSY_HINT_AFTER = 6; // then tell the player once to close it
+const SEEN_TICKS = 20; // the window about two versions counts as read after a second on the screen
 
 const sleep = (ticks) => new Promise((r) => system.runTimeout(() => r(undefined), ticks));
 
@@ -52,6 +53,7 @@ export function createBook(ctx) {
         for (let i = 0; i < BUSY_RETRIES; i++) {
             if (asleep()) return undefined;
             let r;
+            const shown = system.currentTick;
             try {
                 r = await form.show(player);
             } catch (e) {
@@ -67,6 +69,8 @@ export function createBook(ctx) {
                 await sleep(5);
                 continue;
             }
+            // gone at once: the game closed it (a loading screen, another window), nobody has read it
+            if (page === "two" && r.canceled && system.currentTick - shown < SEEN_TICKS) return undefined;
             return asleep() ? undefined : r;
         }
         return undefined;

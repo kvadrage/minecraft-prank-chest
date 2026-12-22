@@ -73,7 +73,7 @@ function newCopy(w, version, at = 0, id = "same") {
         read: () => w.stored,
         write: (raw) => { w.stored = raw; w.writes++; },
         onRole: (role, why) => { c.roles.push(role); if (why) c.told = why; },
-        onProbeOver: () => c.overs++,
+        onProbeOver: () => { assert.equal(c.guard.probing(), false, "a waiting change could still not be saved"); c.overs++; },
     });
     c.start = () => { c.started = true; c.guard.start(); };
     c.receive = (event, message) => {
@@ -305,7 +305,7 @@ test("a mark left by a world that closed in the middle does no harm", () => {
     const c = newCopy(w, "0.5.2");
     w.run(DONE);
     assert.deepEqual(c.roles, ["working"]);
-    assert.deepEqual(parseStored(w.stored).values.delay, 600);
+    assert.equal(w.stored, '{"v":2,"delay":600}', "and it is gone after the next load");
     const w2 = makeWorld(left);
     oldCopy(w2, "0.5.1"); // loads the stray key and writes it back with every save
     const c2 = newCopy(w2, "0.5.2");

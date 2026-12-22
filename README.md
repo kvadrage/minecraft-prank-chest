@@ -164,7 +164,8 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 Minecraft keeps the old version when you import a new one, and a world stays on the version it has. So:
 
 1. Open the new `.mcaddon` with Minecraft, as above.
-2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate the new Prank Chest. If the game asks,
+2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.5.2** (look for the number;
+   the new pack can be the last one in the list, below an old "Prank Chest" that you imported earlier). If the game asks,
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your P-Chests, their timers and the settings stay.
