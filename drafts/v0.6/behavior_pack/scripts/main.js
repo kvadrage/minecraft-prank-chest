@@ -6,7 +6,7 @@ import { rearrange } from "./pictures.js";
 
 const CHEST = "minecraft:chest";
 const PREFIX = "prankchest:trick|";
-const HOT = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|cobweb|portal|water/;
+const HOT = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|cobweb|portal|water|ice$|slime|honey_block/; // hurts, or makes a push longer
 const THIN = /carpet|short_grass|tall_grass|fern|torch|rail$|pressure_plate|button|snow_layer|poppy|dandelion|tulip|sapling/; // no obstacle for a push
 export const chests = new Map(); // key → { key, dim, x, y, z, kind, … }
 
@@ -32,7 +32,7 @@ export function forget(c) {
     chests.delete(c.key);
     world.setDynamicProperty(PREFIX + c.key, undefined);
 }
-const newMood = (c) => Object.assign(c, { shy: new Shy(system.currentTick), appetite: new Appetite(), busy: 0, unseen: 0, left: undefined });
+const newMood = (c) => Object.assign(c, { shy: new Shy(system.currentTick), appetite: new Appetite(), busy: 0, unseen: 0, left: undefined, rest: 0, stop: false });
 
 function load() {
     for (const id of world.getDynamicPropertyIds()) {
@@ -46,6 +46,9 @@ function load() {
 
 const sound = (c, id, volume, pitch) => world.getDimension(c.dim).playSound(id, middle(c), { volume, pitch });
 const later = (ticks, f) => system.runTimeout(() => { try { f(); } catch (e) { console.warn(`[PrankChest] ${e} ${e?.stack}`); } }, ticks);
+
+const FRONT = { north: { x: 0, z: -1 }, south: { x: 0, z: 1 }, west: { x: -1, z: 0 }, east: { x: 1, z: 0 } };
+const front = (block) => FRONT[String(block.permutation.getState("minecraft:cardinal_direction"))] ?? FRONT.north;
 
 // ── the biting chest ──────────────────────────────────────────────────────────
 function spot(dimension) {
@@ -62,25 +65,30 @@ export function bite(c, player) {
     c.appetite.bit(player.id, system.currentTick);
     c.shy.out = false;
     show(c.key, block, "bite", RULES.show);
-    sound(c, "random.chestopen", 0.7, 1.7);
+    sound(c, "random.chestopen", 0.7, 1.5);
     later(RULES.snap, () => {
-        sound(c, "mob.fox.bite", 1, 0.7);
-        sound(c, "random.chestclosed", 0.8, 1.5);
+        sound(c, "mob.evocation_fangs.attack", 0.8, 1);
+        sound(c, "random.chestclosed", 0.8, 1.4);
+        const f = front(block), m = middle(c);
+        for (const [side, up] of [[-0.3, 0.2], [0, 0.35], [0.3, 0.15]]) {
+            block.dimension.spawnParticle("minecraft:evocation_fang_particle", { x: m.x + f.x * 0.65 + f.z * side, y: m.y + up, z: m.z + f.z * 0.65 + f.x * side });
+        }
         if (!player.isValid) return;
-        const at = player.location, m = middle(c), dx = at.x - m.x, dz = at.z - m.z, away = Math.hypot(dx, dz);
+        const at = player.location, dx = at.x - m.x, dz = at.z - m.z, away = Math.hypot(dx, dz);
         if (away > RULES.reach || Math.abs(at.y - c.y) > 1.6) return;
         player.onScreenDisplay.setActionBar({ translate: "prankchest.bite.chomp" });
         const health = player.getComponent("minecraft:health")?.currentValue ?? 0;
-        if (health > RULES.safeHealth) player.applyDamage(RULES.damage, { cause: EntityDamageCause.contact });
+        if (health > RULES.safeHealth) player.applyDamage(RULES.damage, { cause: EntityDamageCause.contact }); // no attacker: no second push, works in Peaceful
         const dir = away > 0.1 ? { x: dx / away, z: dz / away } : { x: 0, z: 1 };
         const free = room(at, dir, spot(player.dimension));
-        if (free) player.applyKnockback({ x: dir.x * 0.45 * free, z: dir.z * 0.45 * free }, 0.3);
-        const chest = player.getHeadLocation();
-        player.dimension.spawnParticle("minecraft:critical_hit_emitter", { x: chest.x - dir.x * 0.4, y: chest.y - 0.6, z: chest.z - dir.z * 0.4 });
+        const loose = player.isFlying || player.isGliding || player.isSwimming || player.isInWater || !player.isOnGround;
+        if (free && !loose) player.applyKnockback({ x: dir.x * 0.45 * free, z: dir.z * 0.45 * free }, 0.3); // about 0.8 blocks for each free one
     });
     later(RULES.snap + 5, () => sound(c, "random.eat", 0.6, 0.7));
     later(RULES.snap + 9, () => sound(c, "random.eat", 0.5, 0.8));
 }
+
+const held = new Map(); // player id → the tick of their last tap we swallowed
 
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     if (ev.block.typeId !== CHEST) return;
@@ -88,15 +96,19 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     if (!c) return;
     const now = system.currentTick;
     if (c.kind === "bite" && !player.isSneaking) {
-        if (now < c.busy) { ev.cancel = true; return; }
-        if (c.appetite.wants(player.id, now) && blockOf({ ...c, y: c.y + 1 })?.isAir) {
+        const sameTouch = !ev.isFirstEvent && now - (held.get(player.id) ?? -99) < 10; // the button is still down
+        const bites = !sameTouch && now >= c.busy && c.appetite.wants(player.id, now) && blockOf({ ...c, y: c.y + 1 })?.isAir;
+        if (sameTouch || now < c.busy || bites) {
             ev.cancel = true;
+            held.set(player.id, now);
+            if (!bites) return;
             c.busy = now + RULES.show;
             system.run(() => bite(c, player));
             return;
         }
     }
-    system.run(() => hide(c.key)); // it opens like any chest
+    c.stop = true; // it opens like any chest: nothing moves in it now
+    system.run(() => hide(c.key));
 });
 
 // ── the shuffle chest ─────────────────────────────────────────────────────────
@@ -110,16 +122,20 @@ export function shuffle(c) {
     const block = blockOf(c);
     if (block?.typeId !== CHEST) return forget(c);
     c.busy = system.currentTick + 28;
+    c.rest = system.currentTick + 600; // something that fills it all the time (a hopper) must not keep it going
+    c.stop = false;
     show(c.key, block, "chew", 26);
-    for (const [t, p] of [[1, 1.7], [5, 1.4], [9, 1.8], [13, 1.5], [17, 1.9], [20, 1.6]]) {
+    for (const [t, id, v, p] of [[1, "random.chestclosed", 0.45, 1.7], [5, "random.chestopen", 0.4, 1.4], [9, "random.chestclosed", 0.45, 1.8],
+        [13, "random.chestopen", 0.4, 1.5], [17, "random.chestclosed", 0.45, 1.9], [20, "random.wood_click", 0.5, 0.8]]) {
         later(t, () => {
-            sound(c, t % 2 ? "random.chestclosed" : "random.chestopen", 0.45, p);
-            world.getDimension(c.dim).spawnParticle("minecraft:basic_smoke_particle", { x: c.x + 0.2 + Math.random() * 0.6, y: c.y + 0.95, z: c.z + 0.2 + Math.random() * 0.6 });
+            if (c.stop) return;
+            sound(c, id, v, p);
+            block.dimension.spawnParticle("minecraft:dust_plume", { x: c.x + 0.25 + Math.random() * 0.5, y: c.y + 0.75, z: c.z + 0.25 + Math.random() * 0.5 });
         });
     }
     later(22, () => {
         const box = containerOf(block);
-        if (!box) return;
+        if (!box || c.stop) return; // somebody opened it meanwhile
         for (const [a, b] of rearrange(kindsIn(box))) box.swapItems(a, b, box);
         c.left = looksOf(box);
         sound(c, "random.burp", 0.4, 1.3);
@@ -142,14 +158,14 @@ function look() {
             const what = blockOf({ ...c, y: c.y + 1 })?.isAir ? c.shy.step(now, angles, near) : c.shy.out ? "shut" : undefined;
             if (what === "peek") {
                 show(c.key, block, "peek");
-                sound(c, "random.chestopen", 0.25, 1.5);
+                sound(c, "random.chestopen", 0.3, 0.6); // the same lid, slowly
             } else if (what === "shut") {
                 show(c.key, block, "shut", 6);
-                sound(c, "random.chestclosed", 0.4, 1.8);
+                sound(c, "random.chestclosed", 0.4, 1.3);
             }
         } else if (c.kind === "shuffle") {
             c.unseen = angles.some((a) => a < RULES.unseen) ? 0 : c.unseen + 2;
-            if (c.unseen < 30) continue;
+            if (c.unseen < 30 || now < c.rest) continue;
             const box = containerOf(block);
             if (box && box.emptySlotsCount < box.size && looksOf(box) !== c.left) shuffle(c);
         }

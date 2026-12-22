@@ -146,7 +146,7 @@ const OPS = {
         return p ? { name: p.name, at: p.location, view: p.getViewDirection(), rot: p.getRotation(), health: p.getComponent("minecraft:health")?.currentValue, mode: p.getGameMode(), sneaking: p.isSneaking } : { missing: true };
     },
     chestState(a) { const c = chests.get(keyAt(a)); return c ? { kind: c.kind, busy: c.busy - system.currentTick, out: c.shy.out, unseen: c.unseen } : { missing: true }; },
-    calm(a) { const c = chests.get(keyAt(a)); c.appetite.met.clear(); c.busy = 0; c.left = undefined; },
+    calm(a) { const c = chests.get(keyAt(a)); c.appetite.met.clear(); c.busy = 0; c.left = undefined; c.rest = 0; },
     tp(a) { for (const p of who(a.name)) p.teleport(at(a), { rotation: { x: a.pitch ?? 0, y: a.yaw ?? 0 }, dimension: over() }); },
     mode(a) { for (const p of who(a.name)) p.setGameMode(a.mode); },
     sim(a) { // a simulated player can't be sent away for good (neither disconnect() nor kick): one per name

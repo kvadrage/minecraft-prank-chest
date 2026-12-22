@@ -22,15 +22,15 @@ class Hands extends Bot {
     sneaking = false;
     log = [];
     /** Tap a block with whatever is held, also with nothing. */
-    async tap(block, face = 2, facing = "north") {
+    async tap(block, face = 2, facing = "north", still = false) {
         const o = FACES[face], click = { x: 0.5 + o[0] / 2, y: 0.5, z: 0.5 + o[2] / 2 };
         const dx = block.x + click.x - this.pos.x, dy = block.y + click.y - this.pos.y, dz = block.z + click.z - this.pos.z;
         this.yaw = (-Math.atan2(dx, dz) * 180) / Math.PI;
         this.pitch = (-Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI;
-        await sleep(250);
+        if (!still) await sleep(250);
         const rid = blockHash("minecraft:chest", { "minecraft:cardinal_direction": facing });
         this.client.queue("inventory_transaction", { transaction: { legacy: { legacy_request_id: 0 }, transaction_type: "item_use", actions: [], transaction_data: {
-            action_type: "click_block", trigger_type: "player_input", block_position: block, face, hotbar_slot: this.selected, held_item: this.inv[this.selected] ?? { network_id: 0 },
+            action_type: "click_block", trigger_type: still ? "simulation_tick" : "player_input", block_position: block, face, hotbar_slot: this.selected, held_item: this.inv[this.selected] ?? { network_id: 0 },
             player_pos: { ...this.pos }, click_pos: click, block_runtime_id: rid >>> 0, client_prediction: "success", client_cooldown_state: "off" } } });
     }
     /** Hold the sneak button (the raw flags are what BDS listens to). */
@@ -73,6 +73,7 @@ const saw = (from, what) => serverLog.lines.slice(from).filter((l) => l.includes
     const add = pk.find((p) => p.n === "add_entity");
     console.log("INFO properties in add_entity", show(add?.p.properties), "then", show(pk.filter((p) => p.n === "set_entity_data" && String(p.p.runtime_entity_id) === String(add?.p.runtime_id)).map((p) => [p.ms - add.ms, p.p.properties])));
     check("half a heart", before.health - after.health === 1 || before.health === after.health + 1, [before.health, after.health]);
+    check("pushed back by one to two blocks", before.at.z - after.at.z > 0.8 && before.at.z - after.at.z < 2.2, [before.at, after.at]);
     console.log("INFO hurt", show(saw(l, "hurt")), "moved", show([before.at, after.at]), show(pk.filter((p) => p.n === "set_entity_motion").map((p) => [p.ms - t, p.p])));
     console.log("INFO order", show(pk.map((p) => [p.ms - t, p.n, p.p.name ?? p.p.sound_id ?? p.p.event_id ?? ""])).slice(0, 2500));
 }
@@ -105,15 +106,21 @@ await sleep(700);
     if (open) bot.client.queue("container_close", { window_id: open.p.window_id, window_type: open.p.window_type, server: false });
     bot.sneaking = false;
 }
-{ // 4. a held button: many taps in a row = one bite, the chest stays shut during the show
+{ // 4. a button held for two seconds: one press, one bite, the chest stays shut even after the show
     await direct("calm", C);
     await direct("tp", { name: bot.name, x: 20.5, z: 18.2, yaw: 0, pitch: 30 });
     await sleep(700);
     const t = Date.now(), l = serverLog.lines.length;
-    for (let i = 0; i < 5; i++) { bot.tap(C); await sleep(180); }
+    await bot.tap(C);
+    for (let i = 0; i < 9; i++) { await sleep(220); await bot.tap(C, 2, "north", true); }
+    await sleep(300);
+    const pk = since(t), taps = saw(l, "tap");
+    check("a held button: one bite, no window", saw(l, "hurt").length === 1 && !pk.some((p) => p.n === "container_open"), { taps: taps.map((x) => [x.t - taps[0].t, x.first, x.cancel]), hurts: saw(l, "hurt").length });
     await sleep(900);
-    const pk = since(t);
-    check("a held button: one bite", saw(l, "hurt").length === 1, { taps: saw(l, "tap").length, hurts: saw(l, "hurt").length, open: pk.filter((p) => p.n === "container_open").length });
+    const t2 = Date.now();
+    await bot.tap(C);
+    await sleep(900);
+    check("a new press opens it", since(t2).some((p) => p.n === "container_open"));
 }
 console.log(`${results.filter(Boolean).length}/${results.length}`);
 bot.close();
