@@ -26,7 +26,7 @@ Plank   Redstone Dust   Plank
 Plank   Plank           Plank
 ```
 
-Any planks. The tripwire hook is a hint: it's a trap. Or take it from the creative inventory: search for **P-Chest**. (The look-alike right next to the normal chest is the vanilla Trapped Chest, not this one.)
+Any planks. The tripwire hook is a hint: it's a trap. Or take it from the creative inventory: type **P-** into the search, and only the P-Chest is left. (The look-alike right next to the normal chest is the vanilla Trapped Chest, not this one.)
 
 Placed, it's a vanilla chest: same look, same sound, opens and pairs into a double chest like any other. Only its name in your inventory gives it away, so mark yours. Operators can still tell: tap a chest with the P-Book, or run `/prankchest:scan` to find the P-Chests nearby.
 
@@ -82,7 +82,7 @@ From 0.5.2 on, two versions in one world do no harm. Only one works, and if it's
 
 ## Languages
 
-The add-on speaks your game's language. The chest is "P-" plus the game's own word for a chest, and that's also what you type into the creative search:
+The add-on speaks your game's language. The chest is "P-" plus the game's own word for a chest. Typing **P-** into the creative search finds it in every language:
 
 English: P-Chest · Deutsch: P-Truhe · Español: P-Cofre · Français: P-Coffre · Italiano: P-Baule · Português: P-Baú · Polski: P-skrzynia · Türkçe: P-Sandık · Bahasa Indonesia: P-Peti · Русский: P-сундук · Українська: P-скриня · 日本語: P-チェスト · 한국어: P-상자 · 简体中文: P-箱子 · 繁體中文: P-儲物箱
 

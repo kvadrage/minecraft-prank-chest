@@ -69,11 +69,15 @@ QUESTIONS.md              in-game checklist + owner decisions
 
 Pack conventions that worked:
 - **Keep the BP uuid forever** — world data (dynamic properties) is tied to it. Bump `version` instead.
-- **Minecraft replaces an imported pack only if its version is HIGHER.** A changed build with the same version is
-  silently ignored on devices that already have it. → the build script refuses to build changed sources under an
-  already-released version (`tools/build-mcaddon.sh`).
+- **A changed build needs a higher version.** The same version is refused on import as a duplicate (devices that
+  already have it keep the old content) → the build script refuses to build changed sources under an
+  already-released version (`tools/build-mcaddon.sh`). But a higher version does NOT replace the old one either (retail
+  Android 26.70, verified 2026-12-18): both stay installed and an existing world keeps the version it names until it
+  is switched by hand — the update steps are in §15 (beta-flow rehearsal) and §16 (also: the version in the pack
+  descriptions).
 - Every place that carries the version must agree: BP header + modules, RP header + modules, BP→RP dependency,
-  `main.js` `VERSION`, `package.json`. The build script checks it.
+  `main.js` `VERSION`, `package.json`, the packs' names ("Prank Chest 0.5.2": the world's pack list shows only the icon
+  and the name) and descriptions. The build script checks it.
 - **A names-only RP** is fine and useful when the add-on reuses vanilla looks (Prank Chest: lang files for item
   names and all UI texts, no textures). If your item must look exactly like a vanilla item, give it **no
   `minecraft:icon`** (it inherits the vanilla look via `block_placer`). **Never put a file at a vanilla texture path**
@@ -107,7 +111,9 @@ custom entity plus a block, written blind, and its v0.1.1 fixes were never confi
 - Use item tags (`{"tag": "minecraft:planks"}`), `"tags": ["crafting_table"]` and an `unlock` list (Prank Chest:
   format 1.20.10) so the recipe shows in the recipe book. The crafting UI itself stays a manual check.
 - `menu_category: {"category": "items", "group": "itemGroup.name.chest"}` puts the item next to that vanilla group;
-  the creative search finds it by its translated name.
+  the creative search finds it by its translated name only: "P-Chest" finds nothing in a German game (retail 1.26.71.1).
+  Once the names are translated, tell players a part that is the same in every language ("type P-"), and check the vanilla
+  lang files for other items that have it.
 
 ## 3. Script API: choosing a version, 1.x → 2.x, verified API facts
 
@@ -197,6 +203,31 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   - delivery: on `afterEvents.playerSpawn` with `initialSpawn`, 40 ticks later; `keepOnDeath`; a full inventory →
     pending in memory, retried every 40 ticks; the "given" world flag only once it is really in the inventory;
   - ask what an ambiguous wish means: «не выпадает» meant "always delivered", not `lockMode`.
+- **Two versions of the add-on in one world: put the guard into the FIRST release.** The game keeps an old version
+  switched on beside the new one and says nothing (§15); both scripts run, share the dynamic properties and not their
+  memory. Copy Prank Chest's `versions.js` (pure, `versions.test.mjs`), its wiring in `main.js`, and
+  `tests/e2e/two_versions.mjs` (real releases side by side on BDS). How it works:
+  - at `worldLoad` every copy sends `/scriptevent <ns>:hello {"v","id"}` with `system.sendScriptEvent` (heard by every
+    pack's script; accept it only from `ScriptEventSource.Server`, a player can type one). The newest works, the others
+    sleep; the same version twice: the lower id works. Each answers a hello it hasn't met;
+  - until it knows (the first 3 s after the load) a copy is "checking": it reads and reacts, but **only a "working" copy
+    writes world properties** or changes blocks and items. Put the test into the one function that writes (`saveState`),
+    not into its callers: a chest placed or pushed by a piston in those seconds went round a check in the callers;
+  - releases without the handshake can't be told to stop, so the NEW one sleeps and the old one goes on as before. To
+    find one, make it write something it always writes: Prank Chest puts a mark into the stored settings and sends the
+    old debug command with the value it has; an old copy saves its settings from memory and the mark is gone. "Old one
+    here" needs two answers in a row, "nobody here" two looks without an answer (10 and 60 ticks after the load), and a
+    copy starts to work only after the last look: found later, both would have worked for a while. Everything is
+    restored as it was;
+  - tell the first operator who joins with a form (what is wrong, which pack to remove, where to tap), two seconds after
+    their spawn and never to a loading screen (it comes once); the others and the console get one line; a "Version" page
+    in the settings says which version is running;
+  - a window that promises something for the next load ("the chat will say that version x is running") needs a note for
+    it: a sleeping copy writes "an old one was here" under a key the old versions don't know. Without it the line came
+    only in the first world, not where the new version had run before;
+  - test with a timer that runs over the load, something placed in the first tick, and a mutation (take the guard out:
+    the test must fail);
+  - what a later version must never change (event ids, fields, the mark) stands in the source as KEEP FOREVER.
 - Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
 
 ## 5. UI: lang keys, RawMessage, server-ui forms
@@ -205,7 +236,8 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   `{translate: key, with: {rawtext: [...]}}`, `{rawtext: [...]}`, `{text}`. Item names via
   `{translate: new ItemStack(id).localizationKey}` — the game translates them for the reader.
 - Lang rules (all unit-tested): every key in every language; same number of `%s`; **no value starts or ends with a
-  space** (Bedrock may trim — put spaces in `{text}` parts instead); en_GB = copy of en_US; check project naming
+  space** (Bedrock may trim — put spaces in `{text}` parts instead); en_GB has the British spelling ("Behaviour
+  packs" is what that game says); check project naming
   rules (e.g. Russian «P-сундук», never «сундук-ловушка» — that is the vanilla Trapped Chest).
 - **Check every planned name against the game before naming:** grep the name and each of its words in the vanilla
   lang of the BDS cache (`tests/e2e/.data-<v>/resource_packs/vanilla/texts/{en_US,ru_RU}.lang`) and unit-test that no
@@ -213,6 +245,28 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   `tile.camera.name`), Tripod Camera «Камера со штативом», Observer «Наблюдатель» (also the spectator game mode),
   Spectator Mode «Режим наблюдателя», Spyglass «Подзорная труба». Give items a distinctive prefix (P-Chest /
   «P-сундук»); the owner picks the names; tester instructions say exactly which item to take.
+- **More languages** (Prank Chest 0.5.2: 19 files). The game has 29 language codes (`languages.json` of the vanilla
+  RP); a player whose language the RP lacks sees en_US (retail 1.26.71.1, Danish). Regional files are separate texts,
+  not copies (es_ES/es_MX, pt_BR/pt_PT, fr_FR/fr_CA, zh_CN/zh_TW: other words for the same buttons). What kept them good:
+  - the game's own words come first: per language a list from its lang files (chest, book, Behavior packs, Activate,
+    Remove, "Just continue" …), and a unit test that the item names and the quoted buttons are exactly those;
+  - "%s" values come in the English order in every language (no "%1$s" reordering was relied on): reword instead;
+  - put number and unit together in the lang file ("%s\u00a0s", Korean "%s초" without a space), not in the script, and
+    take the marks the game itself uses: half-width ": ? ( )" in Japanese and Korean, full-width in Simplified Chinese;
+  - a field that parses typed text takes every language's own words ("1 хв 30 с", "1分30秒", French "1h30"), and its
+    examples are the ones people of that language type;
+  - tests: same keys, same order, same %s, colour codes and commands; only letters the pixel font has; NFC; labels
+    short enough (28 characters, East Asian 14); then every page looked at on the rendering client. One session is
+    enough for that, without switching the game's language (except for ja_JP and zh_TW, see "How the game breaks
+    lines"): a small test pack shows the pages as finished text (made from
+    the forms the scripted player recorded plus the lang files), one after the other by `/scriptevent`, and a script
+    photographs them (26 pages in 16 languages: about 15 minutes; wait until the window stands still, it slides in) —
+    Prank Chest `tools/client-emu/languages/`;
+  - pixel font, tested on retail: the Polish, Turkish, Ukrainian, Czech, Hungarian, Greek, German, French, Spanish and
+    Portuguese letters and ’ “ ” „ – are there; Ù Ò Ì and Romanian ș ț are not. Japanese, Korean and Chinese always
+    use the thin font, the game's own texts too;
+  - one translator per group of languages plus an independent editor who sees the game's word list; say openly that no
+    native speaker has checked them, and where to send corrections.
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
   Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
@@ -230,12 +284,24 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   while pressed; `§7` grey on a button is 1.36:1, `§2` green 1.82:1 (unreadable on the retail client). Let labels
   inherit the button's own colour (it follows the pressed state); mark the current choice with the button's icon.
 - **Use only glyphs the pixel font has.** One other character turns the WHOLE text element (a form body, a button
-  label, a chat line) into a smaller, thin fallback font. Tested in the retail game's chat (1.26.70.3): stay pixel —
-  ASCII, Latin-1 (incl. U+00A0, «», ·), Cyrillic, "—", "…", "×", "≤", "∙", "■", "»"; switch — "•", "→", "✔", "✓", "▪",
-  "►". So bullets "∙ ", arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank
-  Chest: a unit test on the lang files, render_forms on every rendered page).
+  label, a chat line) into a smaller, thin fallback font. Tested in the retail game's chat (1.26.70.3, 1.26.71.1): stay
+  pixel — ASCII, Latin-1 (incl. U+00A0, «», ·, º ª) except Ù Ò Ì, Cyrillic, the alphabets under "More
+  languages", "—", "–", "…", "×", "≤", "∙", "■", "»", ’ “ ” „; switch — "•", "→", "✔", "✓", "▪", "►", Ù Ò Ì, ș ț. So
+  bullets "∙" + U+00A0, arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank Chest: a
+  unit test on the lang files, render_forms on every rendered page).
 - **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
   respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s".
+- **How the game breaks lines** (retail Android 1.26.71.1, measured 2026-12-21; it matters for Japanese and Chinese,
+  which have no spaces between words): it breaks at spaces first. A run without spaces that fits a whole line but not the
+  rest of the current one moves to the next line, so "∙ " or "3. " with an ordinary space stood alone. A run longer than
+  a line is cut in place at any character, also right before 、 or 。, and where neither side of the cut is CJK the game
+  adds a hyphen ("P-⏎rank Chest", "0.-⏎5.2"). So: U+00A0 **only** after a bullet, after a step's number and between a
+  number and its unit; every other space stays an ordinary one (we first put U+00A0 everywhere, that made it worse).
+  A 、 left at the start of a line: reword so that the list in brackets fits one line, then it moves there as a whole.
+  A form line holds 25 full-width characters, ASCII counts half. **ja_JP and zh_TW have glyph pages of their own**
+  (narrower kana), used only when the game itself runs in that language: photograph those two in a game set to them;
+  zh_CN and ko_KR use the base pages and look the same in any game. Prank Chest: `tools/client-emu/languages/` (every
+  page in every language on the real screen) and the unit test "the game's line breaks tear nothing apart".
 - **Custom item names (`minecraft:display_name`): use a lang key that reads as the English name** (`"P-Chest"`,
   with `P-Chest=P-Chest` / `P-Chest=P-сундук` in the RP lang files). A dedicated server (BDS; Realms not checked)
   fills item names into vanilla command feedback (`/give` …) from its own English table, which has no add-on keys,
@@ -293,6 +359,9 @@ system.beforeEvents.startup.subscribe((ev) => {
 - With `cheatsRequired: false` and `GameDirectors`, operators use the commands with cheats off (verified with a real
   client: `/time set` → `commands.generic.disabled`, our command works). Note: in add-on worlds achievements are
   off anyway (any non-Marketplace add-on).
+- With cheats off, a **mistyped** custom command (`/vcam:exit` for `/vcams:exit`) gets the same
+  `commands.generic.disabled` («Cheats aren't enabled in this world.» / «В этом мире не включены читы.»), not
+  «Unknown command» (retail 1.26.70.3, a local world): tell players and testers that this answer means a typo.
 - Keep `/scriptevent ns:*` admin commands too — the server console and tests use them (they need cheats in a world).
 - **Ship diagnostics from day one:** `ns:status` (counters: objects, timers, actions since load, items given),
   `ns:scan [radius]` (nearby objects, the add-on's marked; from the console around every player), `ns:debug on|off`
@@ -303,7 +372,7 @@ system.beforeEvents.startup.subscribe((ev) => {
 ## 7. Settings and persistence
 
 - One option registry (`settings.js` `OPTIONS`: id, type duration|bool, default, min/max, presets, label key, icon,
-  hidden) → the settings form lists every visible option; a new option = one entry + lang keys + a test.
+  hidden). The form's buttons are written by hand per option; a new option = one entry + a button + lang keys + a test.
 - Stored as one JSON world dynamic property, **v2 diff-only** (`{"v":2, …only non-defaults…, …unknown keys
   kept…}`), older formats read, values validated and clamped on load, unreadable JSON → defaults (logged).
 - Admin entry points (commands, scriptevent) must clamp exactly like the stored value will be clamped, or the live
@@ -408,6 +477,9 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   (tests set `GameDirectors`); **`/op` from a script does not make them Operators** → the Operator branch needs a
   real client.
 - `player.runCommand()` as them bypasses rights and cheats (see §6).
+- **Another pack's script may not see them:** on BDS 1.26.13.1 a script that doesn't import `@minecraft/server-gametest`
+  gets `undefined` for a simulated player (`ev.player`, entries of `getAllPlayers()`); 1.26.71.1 gives it the object.
+  Tests with a released pack next to the test pack: add the import and the dependency to the released one.
 - Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch.
 
 ## 12. The scripted player: recording forms, chat, rendering pages
@@ -427,7 +499,7 @@ Goal: test every form flow headlessly. Pattern (see `tests/e2e/scripts/e2e_tests
 - **Assertions on RawMessages, not text soup:** find the `{translate: key}` node and read its `with` arguments;
   compare durations with units kept (`durText` → "50 s", vs the pure `durationText`), counts with the real values.
 - `render_forms.mjs <log> <vanilla texts> <out>` renders every recorded form with the RP lang + the vanilla lang
-  shipped with BDS (real item names) into `forms-ru_RU.md` / `forms-en_US.md`; **a missing key, a colour code in a button label, or a character outside the pixel font fails the run**. Send
+  shipped with BDS (real item names) into `forms-<language>.md`, one file per language of `languages.json`; **a missing key, a colour code in a button label, or a character outside the pixel font fails the run**. Send
   that file to the owner — it is the cheapest "screenshot".
 - Each scripted test must run alone (`ensurePlayers()` spawns/ops/gives what it needs; reset settings at the start).
 - **Name tests after the checklist:** number the in-game checklist items (V1…Vn in QUESTIONS.md) and call the
@@ -538,7 +610,8 @@ The one layer that sees and hears what a player does: the **retail** Bedrock cli
 official Android Emulator on the Mac, driven by `adb`, read with macOS Vision OCR. Tools: `tools/client-emu/`
 (README, CAPTURE, SCENE, VISION). Researched and built by Codex, reviewed and re-run by Claude
 (`docs/agents/tasks/2026-11-30-client-emulation/`: FINDINGS, the screenshots in `artifacts/retail/`).
-Verified 2026-12-12: retail 1.26.70.3 (Android versionCode 972607003) + BDS 1.26.70.3, Mac M4 Pro, both locales
+Verified 2026-12-12: retail 1.26.70.3 (Android versionCode 972607003; since 2026-12-21 the AVD has 1.26.71.1) + BDS
+1.26.70.3, Mac M4 Pro, both locales
 walked end to end without help, ~2.5 min per locale, re-run independently with the same 32 pages and counters.
 
 **What it proves**: the P-Book pages as drawn (font, wrapping, cut-off text, `§` colours, button icons, raw keys),
@@ -571,7 +644,7 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 3. `python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision <vision> --locale en_US|ru_RU
    --profile tools/client-emu/api35-<locale>.json --scene-ip <Mac-LAN-IP> --stage-chests --timeout 60
    --out <new dir>` — joins (accepts the "Trust and Join" prompt only for that exact endpoint), waits for the welcome
-   chat line, taps Read, walks all 20 operator pages with every scroll position, places a P-Chest and a vanilla
+   chat line, taps Read, walks all 21 operator pages with every scroll position, places a P-Chest and a vanilla
    chest three blocks apart (scene console: `give`, `tp`), opens the chest check. `manifest.json` `complete: true`.
 4. Save & Quit in the game, `scene.sh stop`. `tools/client-emu/audit.py` on both locales (raw keys, blank icons,
    text near the panel edges, chest crops) → exit 1 on a finding; `selftest.sh` checks the checker itself.
@@ -581,17 +654,84 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 activated (its RP comes along) → walk the tester's checklist as written (first-join item and operator view for the
 host, a slash command typed in chat without cheats, the main feature end to end). This is the only automated proof for
 a local world's host (bots join a dedicated server). The import stays on the AVD: any changed build needs a higher
-version.
+version. What it looks like (V-Cams v0.1.0, retail 1.26.70.3, 2026-12-12): Files → «Open with Minecraft» → **Just
+once** (never *Always*: a standing setting on the owner's AVD) → «Import started…»; the BP is listed under Behavior
+packs → Available with its icon; *Activate* turns its RP on by itself; creative or an external BP → «You can't earn
+achievements» → *Create anyway*. On the world's Resource packs page a tap near the top toggles «Shared packs» (that
+world only).
+
+**Rehearse the UPDATE too** (retail Android 26.70, verified 2026-12-18): make the tester's old world with the PREVIOUS
+public file, then import the new one and follow the checklist's update steps as written. On 26.70 the import does NOT
+replace the installed pack: both versions stay installed (Settings → Global Resources → My Packs lists both resource
+packs; no screen shows a version number — only each pack's own description, so put the version there, §16), and a
+LOCAL world keeps the version it names — it opens on the old one with no
+dialog, so a checklist step "check that the add-on is still active" passes on the OLD version and every later check
+tests it. Verify the version INSIDE the world (a status command that prints it, a button only the new version has).
+The switch that works, in the world's settings before Play, without opening the world in between:
+1. Behavior packs → Active → the add-on → Remove → 'Hold on!' → 'Just continue' (a copy of the world exists).
+2. Resource packs → Active → its RP → Remove. Refused while the old BP is active ('Required dependency — This pack is
+   required by another pack that is applied, so it can't be removed.') — hence this order.
+3. Behavior packs → Available: now two entries with the same name and icon. The arrow in each entry's row opens that
+   pack's OWN description (seen 2026-12-18 with three versions installed) — with the version in the description it is
+   the first cue. The old version (most likely the world's own copy — inferred, not proven) switches on silently and
+   brings its old RP back; a newly added one asks 'Update world?' → 'Add the pack anyway' — the game's GENERIC warning
+   for any pack newly added to a played world (`resourcePack.warning.add.*`), not a version check: a second new
+   version asked it too. Activating it brings its own RP.
+4. Resource packs → Active: exactly ONE RP of the add-on. Two of them (the new BP added while the old RP was still on,
+   or the old BP switched on first and then removed — its RP stays) let the OLD RP's UI files win: here every custom
+   picture form drew stripes and repeated its top rows under itself. Tell them apart by their descriptions, not by
+   position; the game refuses to remove the RP the ACTIVE BP needs ('Required dependency'), so with the new BP on, the
+   wrong one cannot be removed by mistake.
+**Two versions active at once is the default accident** (retail Android 26.71.1 and BDS 1.26.71.1, verified 2026-12-21,
+Prank Chest 0.4.0 + 0.5.1). Activating the new BP while the old one is still active is allowed ('Update world?' →
+'Add the pack anyway'), nothing warns that it is the same add-on, and BOTH scripts run: the server logs
+`Pack Stack - [00] … 0.5.1` / `[01] … 0.4.0`, both print their 'loaded' line, and one `/scriptevent` gets two answers.
+They share the dynamic properties (same BP uuid) but not their memory, so each takes the other's change for a player's:
+a P-Chest item that must change ONCE changed every 50 s until it was gone. Items/recipes come from the higher pack only
+('already been overridden by a pack higher in the pack stack'), so the world looks healthy. Therefore:
+- a script that changes the world needs the guard of §4, from the first release on;
+- the update steps never say "the new version replaces the old one". Which one first?
+  **Add-on items in the world → switch the new BP on first, then remove the old one.** A world loaded ONCE without the
+  add-on loses its custom items for good, in inventories and in normal chests alike (BDS 1.26.71.1: a P-Chest item and
+  a P-Book in a chest were gone, the diamond next to them stayed; retail 1.26.71.1: the hotbar was empty), and somebody
+  always opens the world halfway.
+  A pack with UI files or pictures → remove the old BP and RP first (above): an old RP left on top wins with its files.
+  In both cases: don't open the world in between;
+- with two RPs of one uuid the OLD one stays on top, and its text wins for every key both have. So never change what an
+  existing lang key means: new text gets a new key. Texts and languages only the new RP has do show, also for a guest of
+  a server that lists both (retail 1.26.71.1);
+- raise the versions of the MODULES too: of two packs whose script module has the same uuid and version BDS runs only
+  one (1.26.71.1) — then nothing notices the other;
+- test it with the real releases (`two_versions.mjs`: about 8 minutes per build): the item changes exactly once, only
+  one copy writes, the window comes to the right player, and a control case with two old releases still shows the defect.
+- say "the one with the highest number", not "the new one": *Available* lists first the packs this world has used
+  before, then the others in the order of their import (retail 1.26.71.1, three worlds, also after a restart of the
+  game). So the new one is the LAST, and an old one with the same name stands above it; a pack you have just removed goes
+  back to the top. It fooled us twice in our own rehearsals: check in the world which version runs. That needs the
+  version in the pack's NAME (§16);
+- a window that comes once can be closed by the game itself before anybody reads it: count it as read only after a
+  second on the screen (else a chat line with the same content).
+**A chat line that arrives while the client still shows its loading screen appears twice** (retail 1.26.71.1 joining a
+server: `say` from the console and the game's own "server is slow" line too; the same line in a local world once). So a
+doubled greeting two seconds after the spawn is the client, not the script — check with a counter in the script.
+The pack info dialog ('Technical data') showed one stale cached record (an old version, one world's path) for every
+entry of every world — useless for telling versions apart. **All stored versions with their numbers, and the way to
+delete one:** the game's Settings → Storage → scroll down → Behavior packs / Resource packs → *Manage* (retail
+1.26.71.1; the numbers stand at the right edge of each row). A game that has a build refuses another one with the same
+version, so delete a rehearsal build there before the final file with that number is imported. Worlds that had a deleted
+version on open as before, without a word about it.
 
 **Reusing the kit from another repo or worktree** (one signed-in device for every add-on on this Mac):
-- The SDK, JRE and the AVD `PrankChest_API35` (the owner's Google and Microsoft sign-ins, Minecraft 1.26.70.3,
-  auto-update off) live in `~/Dev/minecraft-prank-chest/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/`.
+- The SDK, JRE and the AVD `PrankChest_API35` (the owner's Google and Microsoft sign-ins, Minecraft
+  1.26.71.1 = versionCode 972607101 since 2026-12-21, before that 1.26.70.3; auto-update off) live in `~/Dev/minecraft-prank-chest/docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/`.
   Never move, copy or delete that folder: `avds/PrankChest_API35.ini` stores an absolute path, and losing it loses
   sign-ins only the owner can redo.
 - From another repo: `CLIENT_EMU_LOCAL=<that dir>` (read by `avd.sh`), `PATH=$CLIENT_EMU_LOCAL/sdk/platform-tools:$PATH`
   (or `capture.py --adb …`), `--vision $CLIENT_EMU_LOCAL/vision` (compiled) and `PYTHONPATH=$CLIENT_EMU_LOCAL/pylibs`
-  (Pillow for `audit.py`), `CLIENT_BDS_CACHE=~/Dev/minecraft-prank-chest/tools/playtest/.data-1.26.70.3` with
-  `CLIENT_BDS_VERSION=1.26.70.3`.
+  (Pillow for `audit.py`), `CLIENT_BDS_CACHE=~/Dev/minecraft-prank-chest/tools/playtest/.data-1.26.71.1` with
+  `CLIENT_BDS_VERSION=1.26.71.1` (scripts and profiles that still pin 1.26.70.3: set the variables; 26.70 and 26.71
+  are said to share network protocol 2259, so a 1.26.70.3 scene may still accept the 26.71 client — not tried).
+- Updating the game on the AVD needs ~3.5 GB free on its data partition: `pm trim-caches 7G` clears only app caches.
 - Keep the device name `PrankChest_API35` and the serial `emulator-5570` when copying the kit (a namespace replace
   would rename the device = a new AVD without sign-ins). Adapt per add-on: `scene.sh`'s base dir (the new repo's
   ignored `artifacts/local`), container name and labels (`<ns>-x-render`), the `[<Pascal>] vX loaded` log regex, the
@@ -606,6 +746,11 @@ version.
 
 **Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
 - Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
+- Typing into the chat: tap the text field first. `input text` into the chat opened by its button but not focused
+  loses letters (`/vcams:exit` arrived as `/vcam:exit`).
+- The touch joystick ignores `input motionevent DOWN/MOVE/UP`; a long `input swipe` from the stick's centre moves the
+  player (creative flight: `input swipe 360 595 360 380 7000` ≈ 50+ blocks). A double tap (to fly): two
+  `input swipe x y x y 70` started 180 ms apart in one `adb shell` (`… 70 & sleep 0.18; input swipe … 70; wait`).
 - Vision misreads the pixel font ("fiead" = Read, "What becones what", Р/P homoglyphs, a dropped first dot in
   `prankchest.item…`): navigation matches fuzzily inside calibrated rectangles and locates short section labels by
   their neighbours (160 px row pitch); expected-text checks normalise the same way in Python and Swift.
@@ -623,8 +768,35 @@ version.
   until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
   com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
   lost. More quirks: `tools/client-emu/SCENE.md`.
-- **Fonts in forms**: ASCII, Latin-1 (incl. U+00A0, « », ·), Cyrillic and — … × ≤ ∙ ■ » keep the pixel font; any
-  of • → ✔ ✓ ▪ ► switches the whole body or button to a thin non-pixel font. Use `∙ ` for bullets, `»` for arrows.
+- **Fonts in forms**: one glyph outside the pixel font (• → ✔ ✓ ▪ ► Ù Ò Ì ș ț …) switches the whole body or button to a
+  thin non-pixel font. Use `∙` (+ U+00A0) for bullets, `»` for arrows; the full list of what stays pixel is in §5.
+- **Timing from a screen recording**: on this AVD `adb shell screenrecord` delivers frames in pairs about every 0.2 s
+  (5 Hz), so a latency read from it carries ±0.2 s ("tap → toast 0.45–0.50 s" was really 0.24–0.65 s, and "slower than
+  on BDS" could not be shown); a burst of full-resolution screencaps gives one frame per ~0.45 s. State the precision
+  with every number; for a real measure use the server log's ticks or a faster capture.
+
+**Calibrating a picture the add-on computes against the client's screen** (a raycast photo, a map, any
+reconstruction; learned in two colour rounds, 2026-12):
+- **Measure per pose, never by eye.** Put the client at a known pose (a teleport with a rotation; time and weather
+  fixed and SETTLED — after `/weather` the sky light settles in ~5 s, the sky colour ~30 s later; video settings read
+  and recorded), take the screenshot, and shoot the add-on's frame at the same pose through the real shutter. Dump the
+  raw frame from the world store BEFORE it is developed and develop it outside the game (node) with the old and the new
+  code: before and after are then the same rays on the same screenshot (check once that the game's own development
+  equals node's, code for code). Map each picture pixel into the screenshot by the window's pinhole (f = (H/2) /
+  tan(vfov/2)) plus the eye-height parallax (a script's head location can sit 0.10 below the first-person eye), mask
+  the HUD, compare in CIELAB ΔE76 per pixel, and report each number beside its floor: the game's own colours quantized
+  to the picture's levels. A band whose game value sits on a level midpoint is a tie, not an error.
+- **Vary what the game varies.** One pose hides view-dependent effects: the game took one equal amount off its whole
+  sky the nearer the view faced the sun (the view offset), so a sky fitted to one sun-facing view came out too dark
+  and saturated with the sun behind the camera. Sweep the time of day, the weather, the angle to the sun, the zoom, the
+  height and the distance; settle a doubt with the same scene from two directions.
+- **One model per phenomenon**, each fitted on its own samples: sky brightness by time, the view offset, fog by
+  distance and weather, light by time and weather, a texture factor per material, a shade per face. Keep the samples
+  in a test file that recomputes every constant. Colour keys tuned per pose hide the error and break the next view.
+- **Check the seams after a merge.** Each branch passed alone, but one branch's rain fog greyed the other's leaf
+  picks at a distance, and a tint factor right in rain was wrong at dusk until a light model existed. Re-walk the
+  merged tree on the client, and have a skeptic re-measure the walk with its own masks: it corrected a baseline the
+  walker under-counted and found a low moon cut by a haze band the walker's pixel set left out.
 
 **Found by it in v0.5** (not visible to any headless layer): the vanilla `/give` receipt shows the raw key
 `prankchest.item.prank_chest` (the server builds that text with its own names and has no RP lang; fix: use the English
@@ -652,11 +824,43 @@ Device notes:
 - Take Russian UI names from Mojang's `ru_RU.lang` (the BDS cache's vanilla lang), never translate them yourself:
   behavior packs = «Наборы параметров» (not «Наборы параметров поведения»), «Доступные/Активные наборы параметров»,
   «Наборы ресурсов», «Настройки мира», «Активировать», «Режим игры по умолчанию» («Выживание», «Творческий»),
-  Settings → «Хранилище» (delete packs); import toasts «Импорт запущен...», «Успешный импорт: «%s»»; «Не удалось
+  Settings → «Хранилище»; import toasts «Импорт запущен...», «Успешный импорт: «%s»»; «Не удалось
   импортировать «%s»» + «Обнаружен дубликат набора» = already installed.
+- **Then confirm every quoted label on the rendering client in that language (§15's rehearsal) and quote the SCREEN
+  where it differs**: the client ships its own strings for its newer screens, and the BDS lang does not have them.
+  Retail 26.70 in Russian: the main menu says «Начать» (menu.play; «Играть» is menu.playNow — no main-menu button);
+  the world editor «ИЗМЕНИТЬ МИР» with «НАЧАТЬ»; the copy is «Общие» → scroll down → «Управление файлами» →
+  «Дублировать мир» (the lang's gui.copyWorld: «Копировать мир») right beside a red «Удалить мир», the copy is named
+  «<name> (1)» and listed FIRST (say which one to keep working with); the pack removal warning «Подождите!» (the lang:
+  «Стой!»; in English 'Hold on!', the lang 'Wait!'); pack lists «Активные» / «Доступные», buttons «Удалить» /
+  «Включить» (the lang has «Активировать»); 'Required dependency' is in no lang. Where the tester's game version
+  differs from the rehearsed one, give both words.
+- **Updating a local world** to a higher version (verified on retail 26.70; §15 has the whole order): the import adds
+  the new version beside the old one and the world stays on the old one, so the checklist must switch the world by
+  hand in its settings — the old BP, then its RP, then the new BP (its description names the new version, and it asks
+  'Update world?'), exactly one RP,
+  without opening the world in between — and then check the version INSIDE the world (a status command, a button
+  only the new version has, a picture without stripes). Ask the tester for that version line, not "was the add-on
+  still active?" (the old one is). Warn what two RPs look like.
+- **Put the version in both manifests' `header.description`** (e.g. `"<Name> 1.2.3 — …"`): after the import a world's
+  pack list shows two entries with the same name and icon, and the arrow in each entry's row opens that pack's own
+  description — seen on retail 26.70 (2026-12-18, three versions installed: the new text on the new version's entries,
+  the old text on the others, in a world's Active and Available lists and under each name in Global Resources). It is
+  the only pack screen that tells versions apart (the 'Technical data' dialog shows one stale record per pack): make
+  it the checklist's FIRST cue and keep the 'Update world?' question and the check inside the world as the second.
+  Versions whose descriptions name no version cannot be told from one another there.
+- **Walk every step from the state the previous step leaves — the touch Sneak button is a TOGGLE.** A step "take one
+  shot, then Sneak + Use for the menu" failed on touch: the action left a mode on (a raised device), the Sneak tap
+  ended the mode and left the player crouched, and the next Use started the mode again instead of opening the menu —
+  the checklist then read that as a failed update and sent the tester back to redo the pack switch. A review found it
+  in the code and the rehearsal reproduced it tap for tap; while the mode locks Sneak, the first tap may not even show
+  (1 of 4 did). Teach one exit that always works (Jump), give the way to the menu from ANY state (mode off, standing,
+  Sneak, Use), and never let a secondary check (a button that exists only with data) send the tester back to a risky
+  step: the version line decides.
 - Checklist facts: enabling the BP enables the RP it depends on; a world with an add-on warns that achievements will be
-  off (confirm); to replace a same-version build: «Хранилище» → delete the BP and the RP (and cached server packs),
-  import again; ask the tester for the version at the bottom of the main screen ("26.70" for 1.26.70.x).
+  off (confirm); a same-version build cannot be re-imported («Обнаружен дубликат набора») and 26.70's Settings →
+  «Хранилище» opened no pack list to delete from — ship a higher version instead; ask the tester for the version at the bottom of
+  the main screen ("26.70" for 1.26.70.x).
 
 ## 17. Multi-agent workflows that paid off
 
@@ -682,6 +886,10 @@ Device notes:
   store's policies; release hygiene (debug off, no test switches, permission levels, no API above the declared
   version). After a fix commit: platform correctness, test validity (would each new test fail on the parent commit?),
   docs accuracy.
+- **Review the fix passes too.** A fix pass after an adversarial review is new code with new seams: give it a short
+  review of its own, or at least a seam check after the merge, before it is trusted. Two unreviewed fix passes of one
+  round combined into a regression neither branch could show; the integrator's seam check and the merged tree's
+  review found it, a round later than a review of each pass would have.
 - Rules: reviewers are read-only and must not use Docker while a run uses the container; give them the exact files
   and typings paths; record what was dropped. Every reviewer prompt carries the facts already verified and the owner's
   decisions (do not re-litigate), the read-only rules and why (other sessions own Docker and the emulator), a severity
@@ -712,7 +920,8 @@ Device notes:
   still unverified).
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
-- Store kit (`store/curseforge/`): description (EN, then RU), summary, changelog per version, upload checklist,
+- Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
+  2026-12-21), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
   disclaimer "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT." and a contact.
 - **Channels:** CurseForge (Minecraft Bedrock → Addons) syncs to MCPEDL; the Marketplace is partners-only; Planet
@@ -729,7 +938,7 @@ Device notes:
   researched, not verified: activate in a local world, back up, Realm settings → Replace World; BDS: packs into
   `development_behavior_packs/` and `resource_packs/`, uuids and versions in `world_*_packs.json`,
   `texturepack-required=true`); achievements are off in add-on worlds; uninstall (deactivating the BP removes the
-  custom items from inventories); upgrade notes name any cleanup of old versions (e.g. `/kill @e[type=<ns>:…]`).
+  custom items from inventories and chests, for good at the first load without it); upgrade notes name any cleanup of old versions (e.g. `/kill @e[type=<ns>:…]`).
 
 ## 19. Git and project hygiene
 
@@ -812,6 +1021,9 @@ Device notes:
 1. Version bump everywhere; `npm test`, `npm run typecheck`.
 2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
    the rendering client walk in both languages (§15) with its audit, screenshots looked at.
-3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`
-   (§15); GitHub pre-release → beta tester checklist → fixes → release; merge to main (`--no-ff --signoff`).
-4. Store page + changelog; tell users how to update (higher version replaces the old one).
+3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`,
+   including the UPDATE of a world made with the previous public build (§15); GitHub pre-release → beta tester
+   checklist → fixes → release; merge to main (`--no-ff --signoff`). A build imported on the rehearsal device is never
+   changed under its version: fix → a new version.
+4. Store page + changelog; tell users how to update: the import adds the new version beside the old one, and a world
+   is switched by hand in its settings (§15, §16). `two_versions.mjs` against every version that is out.

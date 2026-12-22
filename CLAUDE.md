@@ -364,13 +364,18 @@ counts a player's items without removing them.
   `processChest` waits while the container is smaller than recorded and a lateral neighbour's chunk is unloaded
   (`lateralNeighbourUnloaded`); E2E "chunk border: a half that reads as single…" simulates it deterministically.
 - **Importing a higher version keeps the old one beside it**, and a world stays on the version it has until somebody
-  switches it (retail 1.26.71.1); a changed build with the same version is ignored. *Available* lists the packs in the
-  order of their import: the new one is the last, an old "Prank Chest" that isn't in use stands above it (so every text
-  says "with the highest number"). *Technical details* of two active packs with one uuid show the same version for both:
-  only the name tells them apart. In a world both can be active: the
-  behavior pack activated last is the upper one, with resource packs the *old* one stays on top (its texts win for the
-  keys it has). Two packs whose script *module* has the same uuid and version: BDS runs only one of them.
+  switches it (retail 1.26.71.1); a changed build with the same version is ignored. *Available* lists first the packs this
+  world has used before, then the others in the order of their import: the new version is the last one, below an old
+  "Prank Chest" (so every text says "with the highest number"). *Technical details* of two active packs with one uuid show
+  the same version for both: only the name tells them apart. In a world both can be active: the behavior pack activated
+  last is the upper one, with resource packs the *old* one stays on top (its texts win for the keys it has; texts and
+  languages that only the new one has do show, also for a guest of a server that lists both). Two packs whose script
+  *module* has the same uuid and version: BDS runs only one of them. Settings → Storage → Behavior packs / Resource packs →
+  *Manage* shows the number of every stored version and deletes one; worlds that had it on open as before.
   Update order in every text: activate the new pack ("Add the pack anyway"), then remove the old one ("Just continue").
+- **The creative search matches the name in the game's language**: "P-Chest" finds the item only in an English game,
+  "P-" in every one (retail 1.26.71.1, English and German; of the 29 vanilla languages only Danish and Norwegian have an
+  item name with "p-", one pottery sherd each). So README and store page say: type **P-**.
 - **A world loaded once without the add-on loses P-Chest items and P-Books**: in normal chests (every tested BDS build,
   `two_versions.mjs` C6) and in the inventory (retail 1.26.71.1, 2026-12-21); world properties and placed chests stay.
 - `system.sendScriptEvent` reaches every script of the world, the sender too, with `sourceType` Server (like the server's

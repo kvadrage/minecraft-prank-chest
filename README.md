@@ -38,8 +38,8 @@ in on the joke — or keep a backup.
 
 ## Languages
 
-The add-on speaks your game's language. The chest is called "P-" plus the game's word for a chest; that is also what
-you type into the creative search:
+The add-on speaks your game's language. The chest is called "P-" plus the game's word for a chest. Typing **P-** into
+the creative search finds it in every language:
 
 | | | |
 |---|---|---|
@@ -156,8 +156,9 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
-- **Get the chest:** craft it (above) or take it from the creative inventory: search for **P-Chest**. It looks exactly
-  like a normal chest; the look-alike right next to the normal one is the vanilla Trapped Chest.
+- **Get the chest:** craft it (above) or take it from the creative inventory: type **P-** into the search, and only the
+  P-Chest is left (its name is translated, so "P-Chest" finds it only in an English game). It looks exactly like a normal
+  chest; the look-alike right next to the normal one is the vanilla Trapped Chest.
 
 ### Update from an older version
 
