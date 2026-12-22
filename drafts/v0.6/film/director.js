@@ -1,10 +1,11 @@
 // Sets scenes for the drafts and looks at them. Console: scriptevent prankdraft:do {"id":1,"op":"…",…} → log: DRAFT {"id":1,…}
 // Only in the film build (scene.sh): simulated players need @minecraft/server-gametest.
 import { world, system, BlockPermutation, HudVisibility, ItemStack } from "@minecraft/server";
-import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
+import * as gametest from "@minecraft/server-gametest"; // no spawnSimulatedPlayer before 1.21.120
 import { FACE, show, hide } from "./face.js";
 import { bite, chests, forget, shuffle, teach } from "./main.js";
 import { rearrange } from "./pictures.js";
+import { MAIN, SET, TIDY, after, build, camera, chest } from "./set.js";
 
 const over = () => world.getDimension("overworld");
 const at = (a) => ({ x: a.x, y: a.y ?? -60, z: a.z });
@@ -12,6 +13,7 @@ const blockAt = (a) => over().getBlock(at(a));
 const keyAt = (a) => { const b = at(a); return `minecraft:overworld|${b.x}|${b.y}|${b.z}`; };
 const who = (name) => world.getAllPlayers().filter((p) => !name || p.name === name);
 const sims = new Map();
+const audience = () => world.getAllPlayers().filter((p) => !p.hasTag("actor")); // everybody real
 const boxOf = (a) => blockAt(a).getComponent("minecraft:inventory").container;
 
 /** Everything a script can see of an item, as one string. */
@@ -20,6 +22,51 @@ function print(it) {
     return [it.typeId, it.amount, it.nameTag ?? "", it.getLore().join("/"), it.getComponent("minecraft:durability")?.damage ?? "", e.join("+"), it.lockMode, it.keepOnDeath,
         it.getDynamicPropertyIds().map((k) => `${k}=${JSON.stringify(it.getDynamicProperty(k))}`).join()].join("|");
 }
+
+/** The actor: a simulated player who stands `z` blocks in front of the chest. */
+function actor(x, z, yaw) {
+    const l = { x: MAIN.x + 0.5 + x, y: MAIN.y, z: MAIN.z + 0.5 - z };
+    let s = sims.get("Steve");
+    if (!s?.isValid) sims.set("Steve", (s = gametest.spawnSimulatedPlayer({ ...l, dimension: over() }, "Steve", "Survival")));
+    s.addTag("actor");
+    s.stopMoving();
+    s.teleport(l, { dimension: over(), rotation: { x: 0, y: yaw } });
+    after(0.1, () => s.setRotation({ x: 0, y: yaw }));
+    return s;
+}
+const lookAt = (s, l) => s.lookAtLocation(l);
+const CHEST_MIDDLE = { x: MAIN.x + 0.5, y: MAIN.y + 0.6, z: MAIN.z + 0.5 };
+const AWAY = { x: MAIN.x - 2.5, y: MAIN.y + 1, z: MAIN.z - 8 };
+
+const SHOTS = {
+    peek(block, a) { // he turns his back, the lid goes up; he turns round, nothing happened
+        const s = actor(1.2, 2.6, 180), c = teach(block, "bite");
+        after(0.5, () => lookAt(s, AWAY));
+        c.shy.next = system.currentTick + 50;
+        after(a.turn ?? 6.5, () => lookAt(s, CHEST_MIDDLE));
+        after((a.turn ?? 6.5) + 2.5, () => lookAt(s, AWAY));
+    },
+    bite(block) { // he opens it: snap; the second time it is a chest like any other
+        const s = actor(0.1, 2.4, 0), c = teach(block, "bite");
+        lookAt(s, CHEST_MIDDLE);
+        after(1.2, () => s.moveToLocation({ x: MAIN.x + 0.6, y: MAIN.y, z: MAIN.z - 0.75 }, { speed: 0.6 }));
+        after(2.6, () => { lookAt(s, CHEST_MIDDLE); s.attack?.(); bite(c, s); });
+        after(5.2, () => s.moveToLocation({ x: MAIN.x + 0.6, y: MAIN.y, z: MAIN.z - 0.75 }, { speed: 0.6 }));
+        after(6.6, () => { lookAt(s, CHEST_MIDDLE); s.interactWithBlock(MAIN, "North"); });
+    },
+    shuffle(block) { // he shuts it and goes; behind his back somebody rummages in it
+        const s = actor(0.1, 1.3, 0);
+        lookAt(s, CHEST_MIDDLE);
+        const c = teach(block, "shuffle");
+        after(1.2, () => { lookAt(s, AWAY); s.moveToLocation({ x: MAIN.x - 1.5, y: MAIN.y, z: MAIN.z - 4 }, { speed: 0.6 }); });
+        c.unseen = -20;
+    },
+    lick(block) {
+        const s = actor(0.1, 1.4, 0);
+        lookAt(s, CHEST_MIDDLE);
+        after(1, () => show(keyAt(MAIN), block, "lick", 30));
+    },
+};
 
 const OPS = {
     /** A chest full of awkward things: loot with enchantments and maps, a full shulker box, named and worn gear, odd amounts. */
@@ -105,7 +152,7 @@ const OPS = {
     sim(a) { // a simulated player can't be sent away for good (neither disconnect() nor kick): one per name
         const s = sims.get(a.name);
         if (s?.isValid) s.teleport(at(a), { dimension: over() });
-        else sims.set(a.name, spawnSimulatedPlayer({ ...at(a), dimension: over() }, a.name, a.mode ?? "Survival"));
+        else sims.set(a.name, gametest.spawnSimulatedPlayer({ ...at(a), dimension: over() }, a.name, a.mode ?? "Survival"));
     },
     simDo(a) { const s = sims.get(a.name), f = s[a.method]; const r = f.apply(s, a.args ?? []); return { r: r === undefined ? null : String(r) }; },
     cam(a) {
@@ -114,6 +161,22 @@ const OPS = {
             else p.camera.setCamera("minecraft:free", { location: a.from, facingLocation: a.to, ...(a.ease ? { easeOptions: { easeTime: a.ease, easeType: a.type ?? "InOutSine" } } : {}) });
         }
     },
+    build() { build(); },
+    /** {"op":"shot","name":"peek"|"bite"|"shuffle"|"lick","cam":"room"} — plays one scene; everybody real sees it through the camera. */
+    shot(a) {
+        const real = audience();
+        for (const p of real) {
+            p.setGameMode("Spectator");
+            p.teleport({ x: SET.x + 0.5, y: SET.y + 6, z: SET.z - 9 }, { rotation: { x: 30, y: 0 } });
+            p.onScreenDisplay.setHudVisibility(HudVisibility.Hide);
+            p.camera.setCamera("minecraft:free", ((c) => ({ location: c.from, facingLocation: c.to }))(camera(a.cam ?? "room")));
+        }
+        const c = chests.get(keyAt(MAIN));
+        if (c) forget(c);
+        SHOTS[a.name](chest(a.items ?? TIDY), a);
+        return { real: real.map((p) => p.name) };
+    },
+    cut(a) { for (const p of audience()) { p.camera.clear(); p.onScreenDisplay.setHudVisibility(HudVisibility.Reset); p.setGameMode(a.mode ?? "Survival"); } },
     hud(a) { for (const p of who(a.name)) p.onScreenDisplay.setHudVisibility(a.on ? HudVisibility.Reset : HudVisibility.Hide); },
     cmd(a) { return { n: over().runCommand(a.run).successCount }; },
 };

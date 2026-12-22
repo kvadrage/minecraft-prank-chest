@@ -7,6 +7,7 @@ import { rearrange } from "./pictures.js";
 const CHEST = "minecraft:chest";
 const PREFIX = "prankchest:trick|";
 const HOT = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|cobweb|portal|water/;
+const THIN = /carpet|short_grass|tall_grass|fern|torch|rail$|pressure_plate|button|snow_layer|poppy|dandelion|tulip|sapling/; // no obstacle for a push
 export const chests = new Map(); // key → { key, dim, x, y, z, kind, … }
 
 const keyOf = (dim, l) => `${dim}|${l.x}|${l.y}|${l.z}`;
@@ -51,7 +52,7 @@ function spot(dimension) {
     return (x, y, z) => {
         const b = dimension.getBlock({ x, y, z });
         if (!b || b.isLiquid || HOT.test(b.typeId)) return "no";
-        return b.isAir ? "free" : "floor";
+        return b.isAir || THIN.test(b.typeId) ? "free" : "floor";
     };
 }
 export function bite(c, player) {
