@@ -4,6 +4,7 @@ import { world, system, BlockPermutation, HudVisibility, ItemStack } from "@mine
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 import { FACE, show, hide } from "./face.js";
 import { bite, chests, forget, shuffle, teach } from "./main.js";
+import { rearrange } from "./pictures.js";
 
 const over = () => world.getDimension("overworld");
 const at = (a) => ({ x: a.x, y: a.y ?? -60, z: a.z });
@@ -13,7 +14,58 @@ const who = (name) => world.getAllPlayers().filter((p) => !name || p.name === na
 const sims = new Map();
 const boxOf = (a) => blockAt(a).getComponent("minecraft:inventory").container;
 
+/** Everything a script can see of an item, as one string. */
+function print(it) {
+    const e = it.getComponent("minecraft:enchantable")?.getEnchantments().map((x) => `${x.type.id}${x.level}`).sort() ?? [];
+    return [it.typeId, it.amount, it.nameTag ?? "", it.getLore().join("/"), it.getComponent("minecraft:durability")?.damage ?? "", e.join("+"), it.lockMode, it.keepOnDeath,
+        it.getDynamicPropertyIds().map((k) => `${k}=${JSON.stringify(it.getDynamicProperty(k))}`).join()].join("|");
+}
+
 const OPS = {
+    /** A chest full of awkward things: loot with enchantments and maps, a full shulker box, named and worn gear, odd amounts. */
+    awkward(a) {
+        const box = boxOf(a), o = over(), put = (slot, id, n, f) => { const it = new ItemStack(id, n); f?.(it); box.setItem(slot, it); };
+        put(0, "minecraft:diamond_sword", 1, (it) => { it.nameTag = "Exc §aalibur"; it.setLore(["one", "two"]); it.getComponent("minecraft:durability").damage = 100; it.keepOnDeath = true; it.setDynamicProperty("test:n", 7); });
+        put(1, "minecraft:cobblestone", 64);
+        put(2, "minecraft:cobblestone", 13);
+        put(3, "minecraft:ender_pearl", 16);
+        put(4, "minecraft:writable_book", 1);
+        put(5, "minecraft:bundle", 1);
+        put(6, "minecraft:milk_bucket", 1);
+        // a shulker box with things in it, the way the game makes one: broken
+        const s = { x: a.x, y: (a.y ?? -60) + 6, z: a.z };
+        o.setBlockType(s, "minecraft:red_shulker_box");
+        const inner = o.getBlock(s).getComponent("minecraft:inventory").container;
+        inner.setItem(0, new ItemStack("minecraft:diamond", 5));
+        inner.setItem(26, new ItemStack("minecraft:netherite_ingot", 2));
+        o.runCommand(`setblock ${s.x} ${s.y} ${s.z} air destroy`);
+        system.runTimeout(() => {
+            const drop = o.getEntities({ type: "minecraft:item", location: s, maxDistance: 8 }).find((e) => e.getComponent("minecraft:item").itemStack.typeId === "minecraft:red_shulker_box");
+            if (drop) { box.setItem(box.firstEmptySlot(), drop.getComponent("minecraft:item").itemStack); drop.remove(); }
+            for (const l of ["chests/shipwreck", "chests/end_city_treasure", "chests/shipwreckmap"]) o.runCommand(`loot insert ${a.x} ${a.y ?? -60} ${a.z} loot "${l}"`);
+            console.warn("DRAFT " + JSON.stringify({ id: a.id + 0.5, shulker: !!drop, stacks: box.size - box.emptySlotsCount }));
+        }, 4);
+    },
+    prints(a) { const box = boxOf(a); return { slots: Array.from({ length: box.size }, (_, i) => { const it = box.getItem(i); return it ? print(it) : ""; }) }; },
+    /** Take the shulker box out, let a dispenser place it and read what is in it. */
+    shulker(a) {
+        const box = boxOf(a), o = over(), at = { x: a.x + 3, y: a.y ?? -60, z: a.z };
+        const slot = Array.from({ length: box.size }, (_, i) => i).find((i) => box.getItem(i)?.typeId === "minecraft:red_shulker_box");
+        o.setBlockPermutation(at, BlockPermutation.resolve("minecraft:dispenser", { facing_direction: 1 }));
+        o.getBlock(at).getComponent("minecraft:inventory").container.setItem(0, box.getItem(slot));
+        o.setBlockType({ ...at, x: at.x + 1 }, "minecraft:redstone_block");
+        system.runTimeout(() => {
+            const b = o.getBlock({ ...at, y: at.y + 1 }), inner = b.getComponent("minecraft:inventory")?.container;
+            console.warn("DRAFT " + JSON.stringify({ id: a.id + 0.5, block: b.typeId, items: inner ? Array.from({ length: inner.size }, (_, i) => { const it = inner.getItem(i); return it ? [i, it.typeId, it.amount] : null; }).filter(Boolean) : [] }));
+        }, 20);
+    },
+    double(a) { // two halves side by side, the second one placed by the game's own rules
+        const o = over(), y = a.y ?? -60;
+        o.runCommand(`setblock ${a.x} ${y} ${a.z} chest ["minecraft:cardinal_direction"="north"]`);
+        o.runCommand(`setblock ${a.x + 1} ${y} ${a.z} chest ["minecraft:cardinal_direction"="north"]`);
+        if (a.kind) teach(blockAt(a), a.kind);
+        return { size: boxOf(a).size, other: boxOf({ ...a, x: a.x + 1 }).size };
+    },
     chest(a) {
         const b = blockAt(a);
         b.setPermutation(BlockPermutation.resolve("minecraft:chest", { "minecraft:cardinal_direction": a.facing ?? "north" }));
@@ -28,6 +80,13 @@ const OPS = {
     hide(a) { hide(keyAt(a)); },
     bite(a) { bite(chests.get(keyAt(a)), sims.get(a.name) ?? who(a.name)[0]); },
     shuffle(a) { shuffle(chests.get(keyAt(a))); },
+    teach(a) { teach(blockAt(a), a.kind); },
+    rearrange(a) { // the change alone, without the show
+        const box = boxOf(a), kinds = Array.from({ length: box.size }, (_, i) => box.getItem(i)?.typeId);
+        const swaps = rearrange(kinds);
+        for (const [x, y] of swaps) box.swapItems(x, y, box);
+        return { swaps: swaps.length };
+    },
     faces() {
         return { faces: over().getEntities({ type: FACE }).map((e) => ({ at: e.location, act: e.getProperty("prankchest:act"), facing: e.getProperty("prankchest:facing"), name: e.nameTag })) };
     },
@@ -43,9 +102,12 @@ const OPS = {
     calm(a) { const c = chests.get(keyAt(a)); c.appetite.met.clear(); c.busy = 0; c.left = undefined; },
     tp(a) { for (const p of who(a.name)) p.teleport(at(a), { rotation: { x: a.pitch ?? 0, y: a.yaw ?? 0 }, dimension: over() }); },
     mode(a) { for (const p of who(a.name)) p.setGameMode(a.mode); },
-    sim(a) { sims.set(a.name, spawnSimulatedPlayer({ ...at(a), dimension: over() }, a.name, a.mode ?? "Survival")); },
+    sim(a) { // a simulated player can't be sent away for good (neither disconnect() nor kick): one per name
+        const s = sims.get(a.name);
+        if (s?.isValid) s.teleport(at(a), { dimension: over() });
+        else sims.set(a.name, spawnSimulatedPlayer({ ...at(a), dimension: over() }, a.name, a.mode ?? "Survival"));
+    },
     simDo(a) { const s = sims.get(a.name), f = s[a.method]; const r = f.apply(s, a.args ?? []); return { r: r === undefined ? null : String(r) }; },
-    simBye(a) { for (const [n, s] of sims) if (!a.name || a.name === n) { s.disconnect(); sims.delete(n); } },
     cam(a) {
         for (const p of who(a.name)) {
             if (a.off) p.camera.clear();
