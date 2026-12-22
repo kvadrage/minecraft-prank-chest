@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-箱子]§r 这个版本（%s）不起作用：这个�
 
 prankchest.cmd.player_only=请以玩家身份运行这条命令。
 prankchest.cmd.no_access=§c只有操作员才能这样做。
+
+prankchest.item.prank_chest=P-箱子
+prankchest.settings.reset.body=将恢复为：降级延迟 50 秒，音效关闭。
+prankchest.unit.s=秒
+prankchest.unit.min=分钟
+prankchest.unit.h=小时

@@ -11,9 +11,10 @@ import { parseStored, serializeSettings, PROBE_KEY } from "../../src/behavior_pa
 
 // ── A world with several copies ────────────────────────────────────────────────
 function makeWorld(stored) {
-    const w = { tick: 0, stored, copies: [], jobs: [], delivery: 0, writes: 0 };
+    const w = { tick: 0, stored, copies: [], jobs: [], delivery: 0, writes: 0, hellos: 0 };
     w.after = (ticks, fn) => w.jobs.push({ at: w.tick + Math.max(1, ticks), fn });
     w.send = (event, message) => {
+        if (event === EVENT_HELLO) w.hellos++;
         const go = () => { for (const c of w.copies) if (c.started) c.receive(event, message); };
         if (w.delivery) w.after(w.delivery, go);
         else go();
@@ -243,6 +244,8 @@ test("two copies that talk: only the newer works, nobody speaks to the operators
         w.run(DONE);
         assert.deepEqual(w.copies.map((c) => [c.version, c.guard.role()]), order.map((v) => [v, v === "0.6.0" ? "working" : "asleep"]));
         assert.deepEqual(w.copies.find((c) => c.version === "0.5.2").told, { kind: "newer", version: "0.6.0" });
+        w.run(1200);
+        assert.ok(w.hellos <= 4, `each answers the other once, not for ever: ${w.hellos} hellos`);
     }
 });
 
@@ -345,6 +348,8 @@ test("random worlds: never two that work, never nobody, settings unharmed", () =
             w.run(1);
             const now = parseStored(w.stored);
             assert.deepEqual([now.ok, ...all.map((k) => now.values[k])], [true, ...all.map((k) => want.values[k])], `${what} tick ${w.tick}`);
+            const busy = w.copies.filter((c) => c.guard?.role() === "working").map((c) => c.version);
+            assert.ok(busy.length <= (w.copies.some((c) => !c.guard && c.started) ? 0 : 1), `${what} tick ${w.tick}: ${busy} works beside another copy`);
         }
         const news = w.copies.filter((c) => c.guard), old = w.copies.filter((c) => !c.guard);
         const working = news.filter((c) => c.guard.role() === "working");

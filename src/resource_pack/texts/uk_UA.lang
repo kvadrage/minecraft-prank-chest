@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-скриня]§r Ця версія (%s) нічого 
 
 prankchest.cmd.player_only=Цю команду має виконувати гравець.
 prankchest.cmd.no_access=§cЦе можуть робити лише оператори.
+
+prankchest.item.prank_chest=P-скриня
+prankchest.settings.reset.body=Затримка 50 с, без звуку.
+prankchest.unit.s=с
+prankchest.unit.min=хв
+prankchest.unit.h=год

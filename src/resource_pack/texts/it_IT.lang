@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Baule]§r Questa versione (%s) non fa niente: in ques
 
 prankchest.cmd.player_only=Usa questo comando da giocatore.
 prankchest.cmd.no_access=§cPossono farlo solo gli operatori.
+
+prankchest.item.prank_chest=P-Baule
+prankchest.settings.reset.body=Attesa 50 s, niente suono.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

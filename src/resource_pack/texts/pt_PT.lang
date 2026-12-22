@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Baú]§r Esta versão (%s) não faz nada: neste mundo
 
 prankchest.cmd.player_only=Usa este comando como jogador.
 prankchest.cmd.no_access=§cSó os operadores podem fazer isso.
+
+prankchest.item.prank_chest=P-Baú
+prankchest.settings.reset.body=50 s de espera, sem som.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

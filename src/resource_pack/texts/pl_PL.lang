@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-skrzynia]§r Ta wersja (%s) nic nie robi: w tym świe
 
 prankchest.cmd.player_only=Użyj tego polecenia jako gracz.
 prankchest.cmd.no_access=§cTylko operatorzy mogą to robić.
+
+prankchest.item.prank_chest=P-skrzynia
+prankchest.settings.reset.body=Opóźnienie 50 s, bez dźwięku.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Truhe]§r Diese Version (%s) tut nichts: In dieser We
 
 prankchest.cmd.player_only=Führe diesen Befehl als Spieler aus.
 prankchest.cmd.no_access=§cDas können nur Operatoren.
+
+prankchest.item.prank_chest=P-Truhe
+prankchest.settings.reset.body=Wartezeit 50 s, Sound aus.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

@@ -169,7 +169,6 @@ function startWorking() {
     goneKeys.clear();
     flushDirty();
     if (saveWaits) saveSettings();
-    noteVersion();
 }
 
 /**
@@ -221,23 +220,11 @@ async function tellOldVersion(player) {
     }
 }
 
-/** After an update the first operator reads once that the new version works (this is how they know that it did). */
-let versionIsNew = false;
-function noteVersion() {
-    try {
-        const last = world.getDynamicProperty(PROP_VERSION);
-        if (last === VERSION) return;
-        versionIsNew = last !== undefined || registry.size > 0 || bookGiven() || world.getDynamicProperty(PROP_SETTINGS) !== undefined;
-        if (!versionIsNew) world.setDynamicProperty(PROP_VERSION, VERSION); // the add-on is new here itself
-    } catch (e) {
-        debug(`Could not note the version: ${e}`);
-    }
-}
+/** The first operator in a world reads once which version runs there: after an update this is how they know that it worked. */
 function confirmVersion(player) {
-    if (!versionIsNew || !isAdmin(player)) return;
-    versionIsNew = false;
-    world.setDynamicProperty(PROP_VERSION, VERSION);
+    if (!isAdmin(player) || world.getDynamicProperty(PROP_VERSION) === VERSION) return;
     player.sendMessage(tr("prankchest.version.works", VERSION));
+    world.setDynamicProperty(PROP_VERSION, VERSION);
 }
 
 // ── Registry ───────────────────────────────────────────────────────────────────

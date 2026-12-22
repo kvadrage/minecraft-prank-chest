@@ -3,6 +3,7 @@
 // Run: node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,6 +56,32 @@ test("every text exists in every language, with the same placeholders and colour
             assert.deepEqual(all(v, /§./g), all(en, /§./g), `${code} ${k}: colour codes`);
             assert.deepEqual(all(v, /\/prankchest:\w+/g), all(en, /\/prankchest:\w+/g), `${code} ${k}: commands`);
         }
+    });
+});
+
+test("no text of a released version is gone, and each still takes the same values", (t) => {
+    // A server can run a released behavior pack with this resource pack. Without its texts its P-Book would show their keys.
+    // (v0.1.0 never worked in the game.)
+    const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    let tags = [];
+    try {
+        tags = git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0");
+    } catch { /* not a git repository */ }
+    if (!tags.length) return t.skip("no release tags in this copy");
+    for (const tag of tags) {
+        for (const line of git("show", `${tag}:src/resource_pack/texts/en_US.lang`).split("\n").filter((l) => /^[^#=]+=/.test(l))) {
+            const k = line.slice(0, line.indexOf("="));
+            assert.equal(EN.has(k) ? all(EN.get(k), /%s/g).length : "gone", all(line, /%s/g).length, `${tag}: ${k}`);
+        }
+    }
+});
+
+test("the texts kept for 0.4.0 and 0.5.1 say what their successors say", () => {
+    each((code, lang) => {
+        const time = (u, n) => lang.get(`prankchest.time.${u}`).replace("%s", n);
+        assert.equal(lang.get("prankchest.item.prank_chest"), lang.get("P-Chest"), code);
+        for (const u of ["s", "min", "h"]) assert.equal(lang.get(`prankchest.unit.${u}`), time(u, "").trim(), `${code} ${u}`);
+        assert.equal(lang.get("prankchest.settings.reset.body"), lang.get("prankchest.settings.reset.values").replace("%s", time("s", "50")), code);
     });
 });
 
@@ -133,6 +160,8 @@ test("the game's line breaks tear nothing apart", () => {
         for (const [k, v] of lang) {
             if (/\.step\d$/.test(k)) assert.match(v, /^\d\.\u00a0/, `${code} ${k}: a no-break space after the step's number`);
             assert.ok(!/\d [\u3040-\u30ff\u3400-\u9fff]/.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
+            // and nowhere else: without places to break a line the game cuts words
+            assert.ok(!/(?<!%s|\d|^\d\.)\u00a0/.test(v), `${code} ${k}: an ordinary space here: ${v}`);
         }
     });
 });

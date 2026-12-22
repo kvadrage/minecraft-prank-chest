@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-상자]§r 이 버전(%s)은 아무 일도 하지 않
 
 prankchest.cmd.player_only=이 명령어는 플레이어가 실행해야 합니다.
 prankchest.cmd.no_access=§c운영자만 할 수 있습니다.
+
+prankchest.item.prank_chest=P-상자
+prankchest.settings.reset.body=대기 시간 50초, 소리 꺼짐으로 돌아갑니다.
+prankchest.unit.s=초
+prankchest.unit.min=분
+prankchest.unit.h=시간

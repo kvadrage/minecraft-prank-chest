@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Peti]§r Versi ini (%s) tidak melakukan apa-apa: vers
 
 prankchest.cmd.player_only=Jalankan perintah ini sebagai pemain.
 prankchest.cmd.no_access=§cIni hanya untuk operator.
+
+prankchest.item.prank_chest=P-Peti
+prankchest.settings.reset.body=Jeda 50 detik, tanpa suara.
+prankchest.unit.s=detik
+prankchest.unit.min=menit
+prankchest.unit.h=jam

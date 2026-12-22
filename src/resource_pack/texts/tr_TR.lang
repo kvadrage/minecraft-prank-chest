@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Sandık]§r Bu sürüm (%s) hiçbir şey yapmıyor: B
 
 prankchest.cmd.player_only=Bu komutu oyuncu olarak çalıştırın.
 prankchest.cmd.no_access=§cBunu yalnızca operatörler yapabilir.
+
+prankchest.item.prank_chest=P-Sandık
+prankchest.settings.reset.body=Gecikme 50 sn, ses kapalı.
+prankchest.unit.s=sn
+prankchest.unit.min=dk
+prankchest.unit.h=sa

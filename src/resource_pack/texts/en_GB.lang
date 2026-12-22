@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Chest]§r This version (%s) does nothing: a newer one
 
 prankchest.cmd.player_only=Run this command as a player.
 prankchest.cmd.no_access=§cOnly operators can do that.
+
+prankchest.item.prank_chest=P-Chest
+prankchest.settings.reset.body=Delay 50 s, sound off.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

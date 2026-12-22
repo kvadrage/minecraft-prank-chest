@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Coffre]§r Cette version (%s) ne fait rien : une ver
 
 prankchest.cmd.player_only=Commande réservée aux joueurs.
 prankchest.cmd.no_access=§cRéservé aux opérateurs.
+
+prankchest.item.prank_chest=P-Coffre
+prankchest.settings.reset.body=Délai 50 s, son coupé.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

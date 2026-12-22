@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-сундук]§r Эта версия (%s) ничег�
 
 prankchest.cmd.player_only=Эту команду нужно выполнить от лица игрока.
 prankchest.cmd.no_access=§cЭто могут только операторы.
+
+prankchest.item.prank_chest=P-сундук
+prankchest.settings.reset.body=Задержка 50 с, звук выключен.
+prankchest.unit.s=с
+prankchest.unit.min=мин
+prankchest.unit.h=ч

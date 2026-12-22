@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-儲物箱]§r 這個版本 (%s) 沒有作用：這個
 
 prankchest.cmd.player_only=請以玩家身分執行這個指令。
 prankchest.cmd.no_access=§c只有操作者可以這麼做。
+
+prankchest.item.prank_chest=P-儲物箱
+prankchest.settings.reset.body=會恢復成降級延遲 50 秒、音效關閉。
+prankchest.unit.s=秒
+prankchest.unit.min=分鐘
+prankchest.unit.h=小時

@@ -136,3 +136,9 @@ prankchest.two.newer=§7[P-Cofre]§r Esta versión (%s) no hace nada: en este mu
 
 prankchest.cmd.player_only=Usa este comando como jugador.
 prankchest.cmd.no_access=§cEsto es solo para operadores.
+
+prankchest.item.prank_chest=P-Cofre
+prankchest.settings.reset.body=50 s de espera, sin sonido.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h
