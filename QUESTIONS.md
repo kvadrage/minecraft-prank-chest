@@ -39,7 +39,8 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 ### v0.5.1 (before it is released — ≈ 20–30 min on the iPad, then Windows as a *Member*)
 
-Import `PrankChest-v0.5.1.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
+Import `PrankChest-v0.5.1.mcaddon`, open a world where you are the host, cheats **off**. (If the world had v0.4.0: activate
+the new pack, then remove the old one; the import alone replaces nothing.)
 
 **Already covered by the scripted player** (E2E tests "player V1"…"player V9": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
