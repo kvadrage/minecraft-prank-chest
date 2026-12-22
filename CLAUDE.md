@@ -6,6 +6,11 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
+**v0.6 in the making** (started 2026-12-22 at the owner's word, branch `feat/v0.6-new-chests`, nothing published): a chest
+that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**draft: §12 waits for the owner**), working drafts with
+their own checks in `drafts/v0.6/` (own pack uuids, not part of the build, src/ untouched). Films for the owner:
+`dist/drafts-0.6/` (gitignored).
+
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
 rehearsal on retail 1.26.71.1). Two versions in one world do no harm any more, the version in the packs' names and
@@ -124,6 +129,10 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
                                   languages/ = every page in every language, photographed in one session (README there)
+drafts/v0.6/                    ← the look test of 0.6: behavior_pack + resource_pack (entity `prankchest:face`, made by make_face.py),
+                                  habits/pictures + unit tests (`node --test 'drafts/v0.6/*.test.mjs'`), preview.mjs (offline renderer),
+                                  scene.sh (throw-away servers, TAG/PORT for several side by side), film/ = director (scriptevent
+                                  `prankdraft:do`), set, shuffle_check.mjs (simulated players), bot_check.mjs (real-client bots)
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
@@ -454,6 +463,20 @@ counts a player's items without removing them.
 - **A chat line that reaches the client while its loading screen is still up is shown twice** (retail 1.26.71.1 joining a
   server, 2026-12-21: `say` from the console and the game's own "server is slow" line too; the next line once; in a local
   world once). So a doubled "You got the P-Book" right after joining isn't sent twice — the log's `books given 1` tells.
+- **An own entity as a picture over a chest** (drafts of 0.6, retail Android 1.26.71.1, 2026-12-22): own geometry + the
+  game's `textures/entity/chest/normal` by reference + an own texture draw correctly and cover the real chest. One-shot
+  animations need `"loop": "hold_on_last_frame"`; `entity_emissive_alpha`: alpha 3 = full glow, 255 = normal light, 0,0,0,0 =
+  no pixel; the pupil follows each viewer (`query.rotation_to_camera`); the lid opens with negative x. AddActor carries the
+  property DEFAULTS, the real values follow in the same tick, so the default act draws nothing. With a 0×0 collision box a
+  finger tap goes through to the chest. A texture set for Vibrant Visuals needs min engine 1.21.120.
+- **A cancelled first tap on a chest** (same drafts): no lid, no window, an ender pearl in the hand isn't thrown (retail); a
+  button held for 2 s sends about 10 taps, only the first with `isFirstEvent` (bots). `applyDamage(1, {cause: contact})`
+  without an attacker adds no push; `applyKnockback` 0.9/0.3 moves a standing player 1.5–1.7 blocks.
+- **The touch layout "Pocket" shows a chest with as many columns as fit** (6 at 2400×1080), Classic has 9.
+  `player.clientSystemInfo.platformType` follows the login field PlatformType: 0 Desktop, 1 Mobile, 2 Console (bots).
+- `Container.swapItems(a, b, sameContainer)` loses nothing (27/54 slots, full shulker box, enchanted/named items; 1.21.100.7:
+  plain stacks); **`moveItem` onto an occupied slot destroys that item.** `blockContainerOpened/Closed` exist at run time
+  from 1.26.30 even for a pack that declares 2.1.0.
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.

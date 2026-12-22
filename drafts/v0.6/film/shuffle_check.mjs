@@ -1,4 +1,5 @@
-// The shuffle chest on a live server: nothing is lost, the picture is right, nobody has to be told when.
+// What the chests do by themselves on a live server. The shuffle chest: nothing is lost, the picture is right, it stops when
+// somebody turns round. The biting chest: whom its eye hides from.
 //   E2E_BOT_PORT=… BDS_CONTAINER=prankchest-draft-bots node drafts/v0.6/film/shuffle_check.mjs
 import { serverLog, consoleCmd, sleep } from "../../../tests/e2e/bot/lib.mjs";
 import { picture } from "../behavior_pack/scripts/pictures.js";
@@ -44,11 +45,11 @@ for (const j of jobs) {
 }
 { // by itself: closed, somebody around, nobody looks
     const c = { x: 40, y: -60, z: 46 };
-    const turn = async (yaw) => {
+    const turn = async (yaw, name = "Watcher") => {
         for (let i = 0; i < 20; i++) {
-            await direct("simDo", { name: "Watcher", method: "setRotation", args: [{ x: 0, y: yaw }] });
+            await direct("simDo", { name, method: "setRotation", args: [{ x: 0, y: yaw }] });
             await sleep(150);
-            if (Math.sign((await direct("player", { name: "Watcher" })).view.z) === (yaw ? -1 : 1)) return true;
+            if (Math.sign((await direct("player", { name })).view.z) === (yaw ? -1 : 1)) return true;
         }
         return false;
     };
@@ -78,6 +79,21 @@ for (const j of jobs) {
     const later = await chewing(9000);
     await sleep(1500);
     check("it tries again when nobody looks", later && JSON.stringify((await direct("box", c)).items) !== JSON.stringify(tidy), { later });
+
+    // the biting chest hides from those close by only: a friend further away sees the eye behind your back
+    const b = { x: 40, y: -60, z: 60 }, eye = async () => (await direct("faces")).faces.filter((f) => Math.floor(f.at.x) === b.x && Math.floor(f.at.z) === b.z).map((f) => f.act)[0];
+    await direct("sim", { name: "Friend", x: 40.5, y: -60, z: 49 });
+    await direct("tp", { name: "Watcher", x: 40.5, y: -60, z: 57 });
+    await sleep(400);
+    const placed = await turn(180) && await turn(0, "Friend");
+    await direct("chest", { ...b, kind: "bite" });
+    let act;
+    for (let i = 0; i < 60 && act !== "peek"; i++) { await sleep(120); act = await eye(); }
+    const friend = await direct("player", { name: "Friend" });
+    check("the eye looks out behind a back, though a friend 11 blocks away looks at it", placed && act === "peek" && friend.view.z > 0.9, { placed, act, friend });
+    await turn(0);
+    await sleep(500);
+    check("it shuts when the one close by turns round", (await eye()) === undefined, await eye());
 }
 console.log(`${results.filter(Boolean).length}/${results.length}`);
 serverLog.stop();
