@@ -1,0 +1,635 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.prankchest.box",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 4,
+        "visible_bounds_offset": [
+          0,
+          1,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                0,
+                -7
+              ],
+              "size": [
+                14,
+                10,
+                14
+              ],
+              "uv": [
+                0,
+                19
+              ],
+              "inflate": 0.2
+            },
+            {
+              "origin": [
+                -1,
+                7,
+                -8
+              ],
+              "size": [
+                2,
+                4,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ],
+              "inflate": 0.2
+            },
+            {
+              "origin": [
+                -7,
+                10,
+                7.15
+              ],
+              "size": [
+                14,
+                4,
+                0
+              ],
+              "uv": {
+                "south": {
+                  "uv": [
+                    42,
+                    15
+                  ],
+                  "uv_size": [
+                    14,
+                    4
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "lid",
+          "parent": "body",
+          "pivot": [
+            0,
+            9,
+            7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                9,
+                -7
+              ],
+              "size": [
+                14,
+                5,
+                14
+              ],
+              "uv": [
+                0,
+                0
+              ],
+              "inflate": 0.2
+            },
+            {
+              "origin": [
+                -1,
+                9,
+                -8
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ],
+              "inflate": 0.17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": {
+        "identifier": "geometry.prankchest.face",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 4,
+        "visible_bounds_offset": [
+          0,
+          1,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "pivot": [
+            0,
+            0,
+            7
+          ]
+        },
+        {
+          "name": "mouth",
+          "parent": "body",
+          "pivot": [
+            0,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                9,
+                -7
+              ],
+              "size": [
+                14,
+                5,
+                14
+              ],
+              "uv": [
+                0,
+                0
+              ],
+              "inflate": 0.08
+            }
+          ]
+        },
+        {
+          "name": "teeth_low",
+          "parent": "body",
+          "pivot": [
+            0,
+            10,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                10,
+                -7.14
+              ],
+              "size": [
+                14,
+                5,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    16,
+                    20
+                  ],
+                  "uv_size": [
+                    14,
+                    5
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                7.14,
+                10,
+                -7
+              ],
+              "size": [
+                0,
+                5,
+                12
+              ],
+              "uv": {
+                "east": {
+                  "uv": [
+                    28,
+                    26
+                  ],
+                  "uv_size": [
+                    -12,
+                    5
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -7.14,
+                10,
+                -7
+              ],
+              "size": [
+                0,
+                5,
+                12
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    16,
+                    26
+                  ],
+                  "uv_size": [
+                    12,
+                    5
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "tongue",
+          "parent": "body",
+          "pivot": [
+            0,
+            14.6,
+            -1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.5,
+                14.1,
+                -9
+              ],
+              "size": [
+                5,
+                1,
+                8
+              ],
+              "uv": [
+                0,
+                36
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tongue_tip",
+          "parent": "tongue",
+          "pivot": [
+            0,
+            14.6,
+            -9
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.5,
+                14.1,
+                -15
+              ],
+              "size": [
+                5,
+                1,
+                6
+              ],
+              "uv": [
+                0,
+                46
+              ],
+              "inflate": -0.02
+            }
+          ]
+        },
+        {
+          "name": "eye",
+          "parent": "body",
+          "pivot": [
+            -4,
+            12.1,
+            -7.14
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                10.1,
+                -7.14
+              ],
+              "size": [
+                6,
+                4,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    48,
+                    20
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "pupil",
+          "parent": "eye",
+          "pivot": [
+            -4,
+            12.1,
+            -7.14
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                11.1,
+                -7.17
+              ],
+              "size": [
+                2,
+                2,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    56,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "eyelid",
+          "parent": "eye",
+          "pivot": [
+            -4,
+            14.1,
+            -7.14
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                10.1,
+                -7.1899999999999995
+              ],
+              "size": [
+                6,
+                4,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    48,
+                    34
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "big_eye",
+          "parent": "body",
+          "pivot": [
+            0,
+            14.2,
+            -0.5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                14.2,
+                -0.5
+              ],
+              "size": [
+                10,
+                7,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    48,
+                    26
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "big_pupil",
+          "parent": "big_eye",
+          "pivot": [
+            0,
+            17.7,
+            -0.5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.5,
+                16.2,
+                -0.56
+              ],
+              "size": [
+                3,
+                3,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    59,
+                    26
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "lid",
+          "parent": "body",
+          "pivot": [
+            0,
+            9,
+            7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                8.75,
+                -7
+              ],
+              "size": [
+                14,
+                0,
+                14
+              ],
+              "uv": {
+                "down": {
+                  "uv": [
+                    0,
+                    20
+                  ],
+                  "uv_size": [
+                    14,
+                    14
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "teeth_up",
+          "parent": "lid",
+          "pivot": [
+            0,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                5,
+                -6.9
+              ],
+              "size": [
+                14,
+                4,
+                0
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    32,
+                    20
+                  ],
+                  "uv_size": [
+                    14,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                6.9,
+                5,
+                -7
+              ],
+              "size": [
+                0,
+                4,
+                12
+              ],
+              "uv": {
+                "east": {
+                  "uv": [
+                    44,
+                    26
+                  ],
+                  "uv_size": [
+                    -12,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -6.9,
+                5,
+                -7
+              ],
+              "size": [
+                0,
+                4,
+                12
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    32,
+                    26
+                  ],
+                  "uv_size": [
+                    12,
+                    4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

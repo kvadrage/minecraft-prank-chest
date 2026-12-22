@@ -1,0 +1,33 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.prankchest.box": {
+      "geometry": "Geometry.box",
+      "materials": [
+        {
+          "*": "Material.solid"
+        }
+      ],
+      "textures": [
+        "Texture.wood"
+      ]
+    },
+    "controller.render.prankchest.face": {
+      "geometry": "Geometry.face",
+      "materials": [
+        {
+          "*": "Material.solid"
+        },
+        {
+          "eye": "Material.glow"
+        },
+        {
+          "big_eye": "Material.glow"
+        }
+      ],
+      "textures": [
+        "Texture.face"
+      ]
+    }
+  }
+}

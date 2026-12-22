@@ -1,0 +1,187 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.prankchest.acts": {
+      "initial_state": "none",
+      "states": {
+        "none": {
+          "animations": [
+            "none"
+          ],
+          "transitions": [
+            {
+              "rest": "query.property('prankchest:act') == 'rest'"
+            },
+            {
+              "peek": "query.property('prankchest:act') == 'peek'"
+            },
+            {
+              "shut": "query.property('prankchest:act') == 'shut'"
+            },
+            {
+              "bite": "query.property('prankchest:act') == 'bite'"
+            },
+            {
+              "lick": "query.property('prankchest:act') == 'lick'"
+            },
+            {
+              "chew": "query.property('prankchest:act') == 'chew'"
+            }
+          ]
+        },
+        "rest": {
+          "animations": [
+            "rest"
+          ],
+          "transitions": [
+            {
+              "none": "query.property('prankchest:act') == 'none'"
+            },
+            {
+              "peek": "query.property('prankchest:act') == 'peek'"
+            },
+            {
+              "shut": "query.property('prankchest:act') == 'shut'"
+            },
+            {
+              "bite": "query.property('prankchest:act') == 'bite'"
+            },
+            {
+              "lick": "query.property('prankchest:act') == 'lick'"
+            },
+            {
+              "chew": "query.property('prankchest:act') == 'chew'"
+            }
+          ]
+        },
+        "peek": {
+          "animations": [
+            "peek",
+            "blink",
+            "look"
+          ],
+          "transitions": [
+            {
+              "none": "query.property('prankchest:act') == 'none'"
+            },
+            {
+              "rest": "query.property('prankchest:act') == 'rest'"
+            },
+            {
+              "shut": "query.property('prankchest:act') == 'shut'"
+            },
+            {
+              "bite": "query.property('prankchest:act') == 'bite'"
+            },
+            {
+              "lick": "query.property('prankchest:act') == 'lick'"
+            },
+            {
+              "chew": "query.property('prankchest:act') == 'chew'"
+            }
+          ]
+        },
+        "shut": {
+          "animations": [
+            "shut"
+          ],
+          "transitions": [
+            {
+              "none": "query.property('prankchest:act') == 'none'"
+            },
+            {
+              "rest": "query.property('prankchest:act') == 'rest'"
+            },
+            {
+              "peek": "query.property('prankchest:act') == 'peek'"
+            },
+            {
+              "bite": "query.property('prankchest:act') == 'bite'"
+            },
+            {
+              "lick": "query.property('prankchest:act') == 'lick'"
+            },
+            {
+              "chew": "query.property('prankchest:act') == 'chew'"
+            }
+          ]
+        },
+        "bite": {
+          "animations": [
+            "bite"
+          ],
+          "transitions": [
+            {
+              "none": "query.property('prankchest:act') == 'none'"
+            },
+            {
+              "rest": "query.property('prankchest:act') == 'rest'"
+            },
+            {
+              "peek": "query.property('prankchest:act') == 'peek'"
+            },
+            {
+              "shut": "query.property('prankchest:act') == 'shut'"
+            },
+            {
+              "lick": "query.property('prankchest:act') == 'lick'"
+            },
+            {
+              "chew": "query.property('prankchest:act') == 'chew'"
+            }
+          ]
+        },
+        "lick": {
+          "animations": [
+            "lick"
+          ],
+          "transitions": [
+            {
+              "none": "query.property('prankchest:act') == 'none'"
+            },
+            {
+              "rest": "query.property('prankchest:act') == 'rest'"
+            },
+            {
+              "peek": "query.property('prankchest:act') == 'peek'"
+            },
+            {
+              "shut": "query.property('prankchest:act') == 'shut'"
+            },
+            {
+              "bite": "query.property('prankchest:act') == 'bite'"
+            },
+            {
+              "chew": "query.property('prankchest:act') == 'chew'"
+            }
+          ]
+        },
+        "chew": {
+          "animations": [
+            "chew"
+          ],
+          "transitions": [
+            {
+              "none": "query.property('prankchest:act') == 'none'"
+            },
+            {
+              "rest": "query.property('prankchest:act') == 'rest'"
+            },
+            {
+              "peek": "query.property('prankchest:act') == 'peek'"
+            },
+            {
+              "shut": "query.property('prankchest:act') == 'shut'"
+            },
+            {
+              "bite": "query.property('prankchest:act') == 'bite'"
+            },
+            {
+              "lick": "query.property('prankchest:act') == 'lick'"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

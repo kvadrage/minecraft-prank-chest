@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""Draft of 0.6: "somebody lives in this chest". Draws the model, the texture and the animations.
+
+    python3 drafts/v0.6/make_face.py        # rewrites the files listed below
+
+Writes into drafts/v0.6/resource_pack:
+  models/entity/prankchest_face.geo.json   geometry.prankchest.box   the wood: lid, base, latch (the game's own texture)
+                                           geometry.prankchest.face  what is inside: mouth, teeth, tongue, eye (ours)
+  textures/prankchest/face.png             our texture, 64x64, drawn below pixel by pixel
+  animations/prankchest_face.animation.json
+
+The picture stands exactly over a real minecraft:chest and is a hair larger (INFLATE_WOOD), so the real chest can't be
+seen through it. The closed real lid is hidden inside the mouth block. Rule for every animation: no part of the picture
+may get smaller than the chest or leave its place so far that the real one shows (scales >= 1, small moves only).
+
+Model space: pixels (16 = one block), the origin in the middle of the chest's floor, the front (latch) looks to -Z.
+"""
+import json
+import math
+import struct
+import zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+RP = HERE / "resource_pack"
+
+INFLATE_WOOD = 0.2    # the wood stands this far outside the real chest …
+INFLATE_MOUTH = 0.08  # … and the inside of the mouth between the two
+PLANE = 7.14          # teeth and eye: between the mouth (7.08) and the wood (7.2)
+
+# ── colours ───────────────────────────────────────────────────────────────────
+PALETTE = {
+    ".": (0, 0, 0, 0),
+    "k": (11, 4, 6), "d": (30, 9, 13), "m": (60, 17, 23), "r": (96, 29, 34), "R": (128, 43, 47),   # throat and gums
+    "q": (134, 40, 50), "p": (176, 62, 71), "P": (205, 92, 97),                                       # tongue
+    "w": (241, 234, 212), "W": (214, 203, 172), "e": (170, 153, 116),                                # teeth
+    "y": (255, 240, 150), "g": (246, 201, 66), "G": (200, 143, 32),                                  # the gold tooth
+    "1": (94, 6, 14), "2": (208, 22, 30), "3": (255, 84, 66), "4": (10, 2, 4), "5": (255, 238, 230),   # the eye
+}
+
+
+class Img:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.px = [[(0, 0, 0, 0)] * w for _ in range(h)]
+
+    def put(self, x, y, c):
+        assert 0 <= x < self.w and 0 <= y < self.h, (x, y)
+        self.px[y][x] = c if len(c) == 4 else (*c, 255)
+
+    def rows(self, x, y, rows, mirror=False):
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(reversed(row) if mirror else row):
+                self.put(x + i, y + j, PALETTE[ch])
+
+    def save(self, path):
+        raw = b"".join(b"\x00" + bytes(v for p in row for v in p) for row in self.px)
+
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 6, 0, 0, 0))
+        png += chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(png)
+
+
+# ── our texture ───────────────────────────────────────────────────────────────
+# the mouth, box UV at (0,0) for 14x5x14: up (14,0), down (28,0), sides in the row y 14..18
+THROAT = [  # seen from above; the last row is the front edge
+    "kkkkkkkkkkkkkk",
+    "kkkkkkkkkkkkkk",
+    "kkkkkkkkkkkkkk",
+    "dkkkkkkkkkkkkk",
+    "dkkkkkkkkkkkkd",
+    "ddkkkkkkkkkkkd",
+    "mdkkkkkkkkkkdd",
+    "mddkkkkkkkkkdm",
+    "mmddkkkkkkkddm",
+    "rmmddkkkkkddmm",
+    "rrmmdddddddmmr",
+    "rrrmmmddddmmrr",
+    "RrrrrmmmmmrrrR",
+    "RRrrrrrrrrrrRR",
+]
+GUM_SIDE = [  # what the open slit shows: the dark
+    "ddkkkkkkkkkkdd",
+    "dkkkkkkkkkkkkd",
+    "kkkkkkkkkkkkkk",
+    "kkkkkkkkkkkkkk",
+    "kkkkkkkkkkkkkk",
+]
+PALATE = [  # the underside of the lid; both ways round the same
+    "RRRRRRRRRRRRRR",
+    "RrrrrrrrrrrrrR",
+    "RrmmmmmmmmmmrR",
+    "RrddddddddddrR",
+    "RrmmmmmmmmmmrR",
+    "RrmmmmmmmmmmrR",
+    "RrddddddddddrR",
+    "RrmmmmmmmmmmrR",
+    "RrmmmmmmmmmmrR",
+    "RrddddddddddrR",
+    "RrmmmmmmmmmmrR",
+    "RrmmmmmmmmmmrR",
+    "RrrrrrrrrrrrrR",
+    "RRRRRRRRRRRRRR",
+]
+TEETH_LOW_FRONT = [  # stand on the base's edge
+    "..w........w..",
+    "..wW..y...wW..",
+    ".wwW..gG..wwW.",
+    ".wwWwWgGwWwwW.",
+    ".wweweGGwewwe.",
+]
+TEETH_LOW_SIDE = [  # the left end is the front
+    ".w..........",
+    ".wW.........",
+    "wwW.w...w...",
+    "wwWwwW.wwWw.",
+    "wwewwewwewwe",
+]
+TEETH_UP_FRONT = [  # hang from the lid's edge
+    "wewwewwewwewew",
+    "wW.wwW.wwW.wWw",
+    "w...wW..wW..w.",
+    "....w....w....",
+]
+TEETH_UP_SIDE = [
+    "wewwewwewwew",
+    "wW.wW.wW.w..",
+    ".w..w..w....",
+    "............",
+]
+EYE = [  # looks out of the slit
+    ".1221.",
+    "123321",
+    "123321",
+    ".1221.",
+]
+PUPIL = [
+    "54",
+    "44",
+]
+EYELID = [
+    ".rmmr.",
+    "rmmmmr",
+    "mddddm",
+    ".kkkk.",
+]
+BIG_EYE = [  # sits in the throat when the mouth is wide open
+    "..112211..",
+    ".12222221.",
+    "1222332221",
+    "1223333221",
+    "1222332221",
+    ".12222221.",
+    "..112211..",
+]
+BIG_PUPIL = [
+    "544",
+    "444",
+    "444",
+]
+
+
+TONGUE = ["pPqPp", "pPqPp", "pPqPp", "pPpPp", "pPqPp", "pPqPp", "pPqPp", "pPpPp"]  # the last row lies towards the front
+TONGUE_TIP = ["pPqPp", "pPqPp", "pPpPp", "pPPPp", "ppPpp", "pppPp"]
+
+
+def tongue_box(img, u, v, w, h, d, top):
+    """Box UV of a tongue piece, `top` = its upper side with the last row at the front."""
+    img.rows(u + d, v, top)                       # up
+    img.rows(u + d + w, v, ["q" * w] * d)         # down
+    for x, n in ((u, d), (u + d, w), (u + d + w, d), (u + 2 * d + w, w)):
+        img.rows(x, v + d, ["q" * n] * h)
+
+
+def texture():
+    img = Img(64, 64)
+    img.rows(14, 0, THROAT)
+    img.rows(28, 0, ["d" * 14] * 14)
+    for x in (0, 14, 28, 42):
+        img.rows(x, 14, GUM_SIDE)
+    img.rows(0, 20, PALATE)
+    img.rows(16, 20, TEETH_LOW_FRONT)
+    img.rows(16, 26, TEETH_LOW_SIDE)
+    img.rows(32, 20, TEETH_UP_FRONT)
+    img.rows(32, 26, TEETH_UP_SIDE)
+    img.rows(48, 20, EYE)
+    img.rows(56, 20, PUPIL)
+    img.rows(48, 34, EYELID)
+    img.rows(48, 26, BIG_EYE)
+    img.rows(59, 26, BIG_PUPIL)
+    tongue_box(img, 0, 36, 5, 1, 8, TONGUE)
+    tongue_box(img, 0, 46, 5, 1, 6, TONGUE_TIP)
+    return img
+
+
+# ── models ────────────────────────────────────────────────────────────────────
+def plane(origin, size, uv, face, mirror=False):
+    """A flat picture with one side only: the material shows it from behind too, and two in one place would flicker."""
+    w = size[2] if face in ("east", "west") else size[0]
+    h = size[2] if face in ("up", "down") else size[1]
+    out = {"uv": [uv[0] + w, uv[1]], "uv_size": [-w, h]} if mirror else {"uv": list(uv), "uv_size": [w, h]}
+    return {"origin": origin, "size": size, "uv": {face: out}}
+
+
+def desc(name, size=64):
+    return {"identifier": f"geometry.prankchest.{name}", "texture_width": size, "texture_height": size,
+            "visible_bounds_width": 4, "visible_bounds_height": 4, "visible_bounds_offset": [0, 1, 0]}
+
+
+HINGE = [0, 9, 7]
+BACK = [0, 0, 7]  # the body stretches away from its back wall, so growing covers the real chest on every side
+
+
+def geometry():
+    box = [
+        {"name": "root", "pivot": [0, 0, 0]},
+        {"name": "body", "parent": "root", "pivot": BACK, "cubes": [
+            {"origin": [-7, 0, -7], "size": [14, 10, 14], "uv": [0, 19], "inflate": INFLATE_WOOD},
+            # the real latch stays where it is, so it needs a cover: the lock's lower half
+            {"origin": [-1, 7, -8], "size": [2, 4, 1], "uv": [0, 0], "inflate": INFLATE_WOOD},
+            # behind the lifted lid: wood instead of the mouth's back
+            {"origin": [-7, 10, 7.15], "size": [14, 4, 0], "uv": {"south": {"uv": [42, 15], "uv_size": [14, 4]}}}]},
+        {"name": "lid", "parent": "body", "pivot": HINGE, "cubes": [
+            {"origin": [-7, 9, -7], "size": [14, 5, 14], "uv": [0, 0], "inflate": INFLATE_WOOD},
+            {"origin": [-1, 9, -8], "size": [2, 2, 1], "uv": [0, 0], "inflate": INFLATE_WOOD - 0.03}]},
+    ]
+    p = PLANE
+    face = [
+        {"name": "root", "pivot": [0, 0, 0]},
+        {"name": "body", "parent": "root", "pivot": BACK},
+        {"name": "mouth", "parent": "body", "pivot": [0, 9, 0], "cubes": [
+            {"origin": [-7, 9, -7], "size": [14, 5, 14], "uv": [0, 0], "inflate": INFLATE_MOUTH}]},
+        {"name": "teeth_low", "parent": "body", "pivot": [0, 10, 0], "cubes": [
+            plane([-7, 10, -p], [14, 5, 0], [16, 20], "north"),
+            plane([p, 10, -7], [0, 5, 12], [16, 26], "east", True),
+            plane([-p, 10, -7], [0, 5, 12], [16, 26], "west")]},
+        {"name": "tongue", "parent": "body", "pivot": [0, 14.6, -1], "cubes": [
+            {"origin": [-2.5, 14.1, -9], "size": [5, 1, 8], "uv": [0, 36]}]},
+        {"name": "tongue_tip", "parent": "tongue", "pivot": [0, 14.6, -9], "cubes": [
+            {"origin": [-2.5, 14.1, -15], "size": [5, 1, 6], "uv": [0, 46], "inflate": -0.02}]},
+        {"name": "eye", "parent": "body", "pivot": [-4, 12.1, -p], "cubes": [
+            plane([-7, 10.1, -p], [6, 4, 0], [48, 20], "north")]},
+        {"name": "pupil", "parent": "eye", "pivot": [-4, 12.1, -p], "cubes": [
+            plane([-5, 11.1, -p - 0.03], [2, 2, 0], [56, 20], "north")]},
+        {"name": "eyelid", "parent": "eye", "pivot": [-4, 14.1, -p], "cubes": [
+            plane([-7, 10.1, -p - 0.05], [6, 4, 0], [48, 34], "north")]},
+        {"name": "big_eye", "parent": "body", "pivot": [0, 14.2, -0.5], "cubes": [
+            plane([-5, 14.2, -0.5], [10, 7, 0], [48, 26], "north")]},
+        {"name": "big_pupil", "parent": "big_eye", "pivot": [0, 17.7, -0.5], "cubes": [
+            plane([-1.5, 16.2, -0.56], [3, 3, 0], [59, 26], "north")]},
+        {"name": "lid", "parent": "body", "pivot": HINGE, "cubes": [
+            plane([-7, 8.75, -7], [14, 0, 14], [0, 20], "down")]},
+        {"name": "teeth_up", "parent": "lid", "pivot": [0, 9, 0], "cubes": [
+            plane([-7, 5, -6.9], [14, 4, 0], [32, 20], "north"),
+            plane([6.9, 5, -7], [0, 4, 12], [32, 26], "east", True),
+            plane([-6.9, 5, -7], [0, 4, 12], [32, 26], "west")]},
+    ]
+    return {"format_version": "1.12.0", "minecraft:geometry": [
+        {"description": desc("box"), "bones": box}, {"description": desc("face"), "bones": face}]}
+
+
+# ── animations ────────────────────────────────────────────────────────────────
+def keys(**at):
+    """keys(_0=…, _12=…) → {"0.0": …, "0.12": …} (hundredths of a second)."""
+    return {f"{int(k[1:]) / 100:.2f}": v for k, v in at.items()}
+
+
+def x(**at):
+    return keys(**{k: [v, 0, 0] for k, v in at.items()})
+
+
+def size(**at):
+    return keys(**{k: [v, v, v] if isinstance(v, (int, float)) else v for k, v in at.items()})
+
+
+def lid(*track):
+    """The lid's keyframes from (hundredths of a second, degrees it is open).
+
+    A lid that turns around its hinge leans back, and the shut lid of the real chest would come out in front of it. So a
+    lid that is open a little also grows forward, just enough to stay in front.
+    """
+    def forward(deg):
+        a = math.radians(deg)
+        need = (14.2 + 5.2 * math.sin(a)) / (14.2 * math.cos(a)) + 0.004
+        if deg <= 0:
+            return 1.0
+        if deg <= 16:
+            return need
+        full = (14.2 + 5.2 * math.sin(math.radians(16))) / (14.2 * math.cos(math.radians(16)))
+        return max(1.0, full + (1.0 - full) * (deg - 16) / 8)
+    scale = {}
+    for (t0, d0), (t1, d1) in zip(track, track[1:]):
+        steps = max(1, int(abs(d1 - d0) / 2.5)) if min(d0, d1) < 24 else 1
+        for i in range(steps + 1):
+            f = i / steps
+            scale[round((t0 + (t1 - t0) * f) / 100, 4)] = [1, 1, round(forward(d0 + (d1 - d0) * f), 4)]
+    return {"rotation": {f"{t / 100:.2f}": [-d, 0, 0] for t, d in track},
+            "scale": {f"{t:.4f}": v for t, v in sorted(scale.items())}}
+
+
+PUPIL_LOOKS = [0, 0, 0]  # set below, from the engine's answers
+HIDDEN = {"scale": 0}
+FLAT = {"scale": [1, 0, 1]}  # teeth pulled in
+
+
+def teeth(out, back):
+    """Teeth come out while the lid flies up and are gone before it shuts."""
+    return {"scale": size(**{"_0": [1, 0, 1], f"_{out}": [1, 0, 1], f"_{out + 7}": 1, f"_{back}": 1, f"_{back + 4}": [1, 0, 1]})}
+
+
+def animations():
+    bite = {"animation_length": 1.1, "bones": {
+        "lid": lid((0, 0), (5, 6), (9, 1), (19, 72), (25, 63), (33, 69), (39, 0), (46, 10), (53, 0), (66, 14), (74, 0), (84, 8), (91, 0)),
+        "body": {"scale": size(_0=1, _9=1, _19=[1.03, 1.05, 1.1], _33=[1.04, 1.05, 1.14], _39=[1.13, 1.05, 1.34], _50=[1.05, 1.03, 1.12],
+                               _58=1.01, _70=1.03, _78=1.0)},
+        "teeth_low": teeth(11, 35), "teeth_up": teeth(11, 35),
+        "tongue": {
+            "scale": size(_0=0, _13=0, _19=1, _35=1, _38=0),
+            "rotation": x(_0=0, _19=-14, _27=4, _36=-8)},
+        "tongue_tip": {"rotation": x(_0=0, _19=10, _27=62, _36=30)},
+        "eye": HIDDEN,
+        "big_eye": {"scale": size(_0=0, _13=0, _18=1, _34=1, _37=0)},
+    }}
+    lick = {"animation_length": 1.5, "bones": {
+        "lid": lid((0, 0), (20, 40), (105, 40), (120, 0), (127, 5), (134, 0)),
+        "body": {"scale": size(_0=1, _20=1.03, _105=1.03, _120=1.05, _134=1)},
+        "teeth_low": {"scale": size(_0=[1, 0, 1], _12=[1, 0, 1], _20=[1, 0.6, 1], _105=[1, 0.6, 1], _112=[1, 0, 1])}, "teeth_up": teeth(12, 105),
+        "tongue": {
+            "scale": size(_0=0, _16=0, _24=1, _103=1, _110=0),
+            "rotation": x(_0=0, _24=-2, _45=-16, _60=0, _80=-18, _95=0)},
+        "tongue_tip": {"rotation": x(_0=0, _24=70, _45=-34, _60=74, _80=-38, _95=60)},
+        "eye": HIDDEN, "big_eye": HIDDEN,
+    }}
+    peek = {"animation_length": 0.8, "loop": "hold_on_last_frame", "bones": {
+        "lid": lid((0, 0), (18, 5), (34, 5), (74, 22), (80, 21)),
+        "teeth_low": FLAT, "teeth_up": FLAT, "tongue": HIDDEN, "big_eye": HIDDEN,
+        "eye": {"scale": size(_0=0, _44=0, _54=1)},
+    }}
+    blink = {"animation_length": 4.0, "loop": True, "bones": {
+        "eyelid": {"scale": keys(_0=[1, 0, 1], _150=[1, 0, 1], _156=[1, 1, 1], _160=[1, 1, 1], _166=[1, 0, 1], _176=[1, 0, 1], _182=[1, 1, 1],
+                                 _186=[1, 1, 1], _192=[1, 0, 1], _400=[1, 0, 1])}}}
+    # the pupil follows whoever looks at the screen (every player sees it look at themself)
+    look = {"loop": True, "bones": {"pupil": {"position": PUPIL_LOOKS}}}
+    shut = {"animation_length": 0.3, "loop": "hold_on_last_frame", "bones": {
+        "lid": lid((0, 21), (8, 0), (13, 3), (18, 0)),
+        "teeth_low": FLAT, "teeth_up": FLAT, "tongue": HIDDEN, "big_eye": HIDDEN,
+        "eye": {"scale": size(_0=1, _5=0)},
+    }}
+    chew = {"animation_length": 1.3, "bones": {
+        "lid": lid((0, 0), (9, 13), (17, 0), (28, 19), (36, 0), (46, 11), (54, 0), (64, 21), (73, 0), (84, 14), (92, 0), (104, 6), (110, 0)),
+        "body": {"scale": size(_0=1, _9=[1.07, 1.02, 1.04], _17=[1.02, 1.05, 1.02], _28=[1.08, 1.01, 1.05], _36=[1.02, 1.05, 1.02], _46=[1.06, 1.02, 1.04],
+                               _54=[1.02, 1.05, 1.02], _64=[1.08, 1.01, 1.05], _73=[1.02, 1.05, 1.02], _84=[1.05, 1.01, 1.03], _104=1)},
+        "teeth_low": FLAT, "teeth_up": FLAT, "tongue": HIDDEN, "eye": HIDDEN, "big_eye": HIDDEN,
+    }}
+    named = {"bite": bite, "lick": lick, "peek": peek, "blink": blink, "look": look, "shut": shut, "chew": chew}
+    out = {f"animation.prankchest.{k}": v for k, v in named.items()}
+    # the model is turned by the entity's property, so it stands right from its first frame
+    out["animation.prankchest.turn"] = {"loop": True, "bones": {"root": {"rotation": [0, "query.property('prankchest:facing') * 90", 0]}}}
+    # until the server's values arrive (they come right after the entity itself) there is no picture at all
+    out["animation.prankchest.none"] = {"loop": True, "bones": {"root": {"scale": 0}}}
+    # nothing inside shows while the lid is shut
+    out["animation.prankchest.rest"] = {"loop": True, "bones": {
+        "teeth_low": FLAT, "teeth_up": FLAT, "tongue": HIDDEN, "eye": HIDDEN, "big_eye": HIDDEN}}
+    return {"format_version": "1.8.0", "animations": out}
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    texture().save(RP / "textures/prankchest/face.png")
+    write(RP / "models/entity/prankchest_face.geo.json", geometry())
+    write(RP / "animations/prankchest_face.animation.json", animations())
+    print("wrote the face into", RP)

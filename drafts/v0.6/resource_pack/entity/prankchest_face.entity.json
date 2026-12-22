@@ -1,0 +1,43 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "prankchest:face",
+      "materials": {
+        "solid": "entity_alphatest",
+        "glow": "entity_emissive_alpha"
+      },
+      "textures": {
+        "wood": "textures/entity/chest/normal",
+        "face": "textures/prankchest/face"
+      },
+      "geometry": {
+        "box": "geometry.prankchest.box",
+        "face": "geometry.prankchest.face"
+      },
+      "render_controllers": [
+        "controller.render.prankchest.box",
+        "controller.render.prankchest.face"
+      ],
+      "animations": {
+        "none": "animation.prankchest.none",
+        "turn": "animation.prankchest.turn",
+        "rest": "animation.prankchest.rest",
+        "peek": "animation.prankchest.peek",
+        "blink": "animation.prankchest.blink",
+        "look": "animation.prankchest.look",
+        "shut": "animation.prankchest.shut",
+        "bite": "animation.prankchest.bite",
+        "lick": "animation.prankchest.lick",
+        "chew": "animation.prankchest.chew",
+        "acts": "controller.animation.prankchest.acts"
+      },
+      "scripts": {
+        "animate": [
+          "turn",
+          "acts"
+        ]
+      }
+    }
+  }
+}
