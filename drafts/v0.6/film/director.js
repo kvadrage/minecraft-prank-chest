@@ -5,7 +5,7 @@ import * as gametest from "@minecraft/server-gametest"; // no spawnSimulatedPlay
 import { FACE, show, hide } from "./face.js";
 import { bite, chests, forget, shuffle, teach } from "./main.js";
 import { rearrange } from "./pictures.js";
-import { MAIN, SET, TIDY, after, build, camera, chest } from "./set.js";
+import { FOV, MAIN, SET, TIDY, after, build, camera, cancel, chest, lights } from "./set.js";
 
 const over = () => world.getDimension("overworld");
 const at = (a) => ({ x: a.x, y: a.y ?? -60, z: a.z });
@@ -29,6 +29,8 @@ function actor(x, z, yaw) {
     let s = sims.get("Steve");
     if (!s?.isValid) sims.set("Steve", (s = gametest.spawnSimulatedPlayer({ ...l, dimension: over() }, "Steve", "Survival")));
     s.addTag("actor");
+    s.nameTag = "";
+    s.selectedSlotIndex = 1; // empty hands: a simulated player shows what it holds only when the slot changes
     s.stopMoving();
     s.teleport(l, { dimension: over(), rotation: { x: 0, y: yaw } });
     after(0.1, () => s.setRotation({ x: 0, y: yaw }));
@@ -36,35 +38,61 @@ function actor(x, z, yaw) {
 }
 const lookAt = (s, l) => s.lookAtLocation(l);
 const CHEST_MIDDLE = { x: MAIN.x + 0.5, y: MAIN.y + 0.6, z: MAIN.z + 0.5 };
-const AWAY = { x: MAIN.x - 2.5, y: MAIN.y + 1, z: MAIN.z - 8 };
+const AWAY = { x: MAIN.x - 2.5, y: MAIN.y + 1.2, z: MAIN.z - 8 };
+const spotAt = (x, z) => ({ x: MAIN.x + 0.5 + x, y: MAIN.y, z: MAIN.z + 0.5 - z });
+/** The camera goes slowly over to another place. */
+function glide(name, seconds) {
+    const c = camera(name);
+    for (const p of audience()) p.camera.setCamera("minecraft:free", { location: c.from, facingLocation: c.to, easeOptions: { easeTime: seconds, easeType: "InOutSine" } });
+}
 
 const SHOTS = {
-    peek(block, a) { // he turns his back, the lid goes up; he turns round, nothing happened
-        const s = actor(1.2, 2.6, 180), c = teach(block, "bite");
-        after(0.5, () => lookAt(s, AWAY));
-        c.shy.next = system.currentTick + 50;
-        after(a.turn ?? 6.5, () => lookAt(s, CHEST_MIDDLE));
-        after((a.turn ?? 6.5) + 2.5, () => lookAt(s, AWAY));
+    peek(block) { // he turns his back, the lid goes up; he turns round, nothing happened
+        const s = actor(1.15, 1.6, 180), c = teach(block, "bite");
+        lookAt(s, AWAY);
+        c.shy.next = system.currentTick + 45;
+        c.shy.random = () => 0.9; // it looks out for long
+        after(3.2, () => glide("peekNear", 3));
+        after(7.6, () => lookAt(s, CHEST_MIDDLE));
+        after(8.4, () => glide("peek", 1.6));
+        after(10.2, () => { lookAt(s, AWAY); c.shy.next = system.currentTick + 30; });
     },
     bite(block) { // he opens it: snap; the second time it is a chest like any other
-        const s = actor(0.1, 2.4, 0), c = teach(block, "bite");
+        const s = actor(1.2, 2.6, 0), c = teach(block, "bite");
+        c.shy.next = Infinity;
         lookAt(s, CHEST_MIDDLE);
-        after(1.2, () => s.moveToLocation({ x: MAIN.x + 0.6, y: MAIN.y, z: MAIN.z - 0.75 }, { speed: 0.6 }));
-        after(2.6, () => { lookAt(s, CHEST_MIDDLE); s.attack?.(); bite(c, s); });
-        after(5.2, () => s.moveToLocation({ x: MAIN.x + 0.6, y: MAIN.y, z: MAIN.z - 0.75 }, { speed: 0.6 }));
+        after(0.8, () => s.moveToLocation(spotAt(0.6, 1.25), { speed: 0.6 }));
+        after(2.4, () => { lookAt(s, CHEST_MIDDLE); s.attack?.(); bite(c, s); });
+        after(5.0, () => s.moveToLocation(spotAt(0.6, 1.25), { speed: 0.6 }));
         after(6.6, () => { lookAt(s, CHEST_MIDDLE); s.interactWithBlock(MAIN, "North"); });
     },
     shuffle(block) { // he shuts it and goes; behind his back somebody rummages in it
         const s = actor(0.1, 1.3, 0);
         lookAt(s, CHEST_MIDDLE);
         const c = teach(block, "shuffle");
-        after(1.2, () => { lookAt(s, AWAY); s.moveToLocation({ x: MAIN.x - 1.5, y: MAIN.y, z: MAIN.z - 4 }, { speed: 0.6 }); });
-        c.unseen = -20;
+        c.unseen = -26;
+        after(1.0, () => { lookAt(s, AWAY); s.moveToLocation(spotAt(1.25, 1.5), { speed: 0.55 }); });
+        after(2.6, () => lookAt(s, AWAY));
+        after(1.8, () => glide("shuffleNear", 2.2));
     },
-    lick(block) {
-        const s = actor(0.1, 1.4, 0);
+    dark(block) { // night, nobody there, and still …
+        lights(false);
+        sims.get("Steve")?.teleport({ x: SET.x - 2.5, y: SET.y, z: SET.z - 14 });
+        after(0.5, () => glide("darkNear", 6));
+        after(2.0, () => show(keyAt(MAIN), block, "peek"));
+        after(7.5, () => show(keyAt(MAIN), block, "shut", 8));
+    },
+    lick(block) { // only an idea: he gives it a bone, it is a friend now
+        const s = actor(0.6, 1.25, 0);
+        s.setItem(new ItemStack("minecraft:bone", 1), 0, true);
         lookAt(s, CHEST_MIDDLE);
-        after(1, () => show(keyAt(MAIN), block, "lick", 30));
+        after(1.6, () => {
+            s.attack?.();
+            show(keyAt(MAIN), block, "lick", 34);
+            for (const [t, id, v] of [[4, "mob.slime.small", 0.7], [9, "hit.honey_block", 0.6], [15, "mob.slime.small", 0.6]]) system.runTimeout(() => over().playSound(id, MAIN, { volume: v, pitch: 0.9 }), t);
+        });
+        after(1.75, () => { s.selectedSlotIndex = 1; });
+        for (const [t, x, y] of [[2.2, 0.1, 1.1], [2.5, -0.25, 1.3], [2.8, 0.3, 1.2]]) after(t, () => over().spawnParticle("minecraft:heart_particle", { x: MAIN.x + 0.5 + x, y: MAIN.y + y, z: MAIN.z + 0.4 }));
     },
 };
 
@@ -115,6 +143,8 @@ const OPS = {
     },
     chest(a) {
         const b = blockAt(a);
+        b.getComponent("minecraft:inventory")?.container.clearAll();
+        b.setType("minecraft:air"); // whoever had it open has it open no more
         b.setPermutation(BlockPermutation.resolve("minecraft:chest", { "minecraft:cardinal_direction": a.facing ?? "north" }));
         const box = boxOf(a);
         for (const [slot, id, n] of a.items ?? []) box.setItem(slot, new ItemStack(id, n ?? 1));
@@ -130,7 +160,7 @@ const OPS = {
     teach(a) { teach(blockAt(a), a.kind); },
     rearrange(a) { // the change alone, without the show
         const box = boxOf(a), kinds = Array.from({ length: box.size }, (_, i) => box.getItem(i)?.typeId);
-        const swaps = rearrange(kinds);
+        const swaps = rearrange(kinds, Math.random, !a.fallen);
         for (const [x, y] of swaps) box.swapItems(x, y, box);
         return { swaps: swaps.length };
     },
@@ -143,7 +173,7 @@ const OPS = {
     },
     player(a) {
         const p = who(a.name)[0];
-        return p ? { name: p.name, at: p.location, view: p.getViewDirection(), rot: p.getRotation(), health: p.getComponent("minecraft:health")?.currentValue, mode: p.getGameMode(), sneaking: p.isSneaking } : { missing: true };
+        return p ? { name: p.name, at: p.location, view: p.getViewDirection(), rot: p.getRotation(), health: p.getComponent("minecraft:health")?.currentValue, mode: p.getGameMode(), sneaking: p.isSneaking, device: p.clientSystemInfo?.platformType, input: p.inputInfo?.lastInputModeUsed } : { missing: true };
     },
     chestState(a) { const c = chests.get(keyAt(a)); return c ? { kind: c.kind, busy: c.busy - system.currentTick, out: c.shy.out, unseen: c.unseen } : { missing: true }; },
     calm(a) { const c = chests.get(keyAt(a)); c.appetite.met.clear(); c.busy = 0; c.left = undefined; c.rest = 0; },
@@ -162,21 +192,25 @@ const OPS = {
         }
     },
     build() { build(); },
+    lights(a) { lights(!!a.on); },
     /** {"op":"shot","name":"peek"|"bite"|"shuffle"|"lick","cam":"room"} — plays one scene; everybody real sees it through the camera. */
     shot(a) {
+        cancel();
+        lights(true);
         const real = audience();
         for (const p of real) {
             p.setGameMode("Spectator");
             p.teleport({ x: SET.x + 0.5, y: SET.y + 6, z: SET.z - 9 }, { rotation: { x: 30, y: 0 } });
             p.onScreenDisplay.setHudVisibility(HudVisibility.Hide);
-            p.camera.setCamera("minecraft:free", ((c) => ({ location: c.from, facingLocation: c.to }))(camera(a.cam ?? "room")));
+            p.camera.setCamera("minecraft:free", ((c) => ({ location: c.from, facingLocation: c.to }))(camera(a.cam ?? a.name)));
+            over().runCommand(`camera "${p.name}" fov_set ${a.fov ?? FOV}`);
         }
         const c = chests.get(keyAt(MAIN));
         if (c) forget(c);
         SHOTS[a.name](chest(a.items ?? TIDY), a);
         return { real: real.map((p) => p.name) };
     },
-    cut(a) { for (const p of audience()) { p.camera.clear(); p.onScreenDisplay.setHudVisibility(HudVisibility.Reset); p.setGameMode(a.mode ?? "Survival"); } },
+    cut(a) { for (const p of audience()) { p.camera.clear(); over().runCommand(`camera "${p.name}" fov_clear`); p.onScreenDisplay.setHudVisibility(HudVisibility.Reset); p.setGameMode(a.mode ?? "Survival"); } },
     hud(a) { for (const p of who(a.name)) p.onScreenDisplay.setHudVisibility(a.on ? HudVisibility.Reset : HudVisibility.Hide); },
     cmd(a) { return { n: over().runCommand(a.run).successCount }; },
 };

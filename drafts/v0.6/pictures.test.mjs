@@ -61,4 +61,15 @@ test("the eyes are a pair of the same kind when there is one", () => {
     }
 });
 
+test("for a window that isn't nine wide everything falls to the bottom", () => {
+    for (let n = 1; n <= 27; n++) {
+        const kinds = new Array(27).fill(undefined);
+        for (let i = 0; i < n; i++) kinds[i] = `k${i}`;
+        const now = [...kinds];
+        for (const [a, b] of rearrange(kinds, rng(n), false)) [now[a], now[b]] = [now[b], now[a]];
+        assert.deepEqual(now.flatMap((x, i) => (x ? [i] : [])), Array.from({ length: n }, (_, i) => 27 - n + i));
+        assert.deepEqual(now.filter(Boolean).sort(), kinds.filter(Boolean).sort());
+    }
+});
+
 test("an empty chest has nothing to move", () => assert.deepEqual(rearrange(new Array(27).fill(undefined)), []));

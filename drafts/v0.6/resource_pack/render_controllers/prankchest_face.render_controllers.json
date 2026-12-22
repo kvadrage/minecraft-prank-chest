@@ -10,6 +10,11 @@
       ],
       "textures": [
         "Texture.wood"
+      ],
+      "part_visibility": [
+        {
+          "*": "query.property('prankchest:act') != 'none'"
+        }
       ]
     },
     "controller.render.prankchest.face": {
@@ -22,11 +27,37 @@
           "eye": "Material.glow"
         },
         {
-          "big_eye": "Material.glow"
+          "pupil": "Material.glow"
+        },
+        {
+          "big_*": "Material.glow"
         }
       ],
       "textures": [
         "Texture.face"
+      ],
+      "part_visibility": [
+        {
+          "*": "query.property('prankchest:act') != 'none'"
+        },
+        {
+          "teeth_*": "query.property('prankchest:act') == 'bite' || query.property('prankchest:act') == 'lick'"
+        },
+        {
+          "tongue*": "query.property('prankchest:act') == 'bite' || query.property('prankchest:act') == 'lick'"
+        },
+        {
+          "big_*": "query.property('prankchest:act') == 'bite'"
+        },
+        {
+          "eye": "query.property('prankchest:act') == 'peek' || query.property('prankchest:act') == 'shut'"
+        },
+        {
+          "pupil": "query.property('prankchest:act') == 'peek' || query.property('prankchest:act') == 'shut'"
+        },
+        {
+          "eyelid": "query.property('prankchest:act') == 'peek'"
+        }
       ]
     }
   }

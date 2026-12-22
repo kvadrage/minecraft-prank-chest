@@ -3,6 +3,7 @@
   "animations": {
     "animation.prankchest.bite": {
       "animation_length": 1.1,
+      "loop": "hold_on_last_frame",
       "bones": {
         "lid": {
           "rotation": {
@@ -723,6 +724,7 @@
     },
     "animation.prankchest.lick": {
       "animation_length": 1.5,
+      "loop": "hold_on_last_frame",
       "bones": {
         "lid": {
           "rotation": {
@@ -1336,8 +1338,15 @@
       "bones": {
         "pupil": {
           "position": [
-            0,
-            0,
+            "math.clamp(math.sin(query.rotation_to_camera(1) - query.property('prankchest:facing') * 90) * -2.24, -1.4, 1.4)",
+            "math.clamp((math.sin(query.rotation_to_camera(0)) + 0.45) * -2, -0.8, 0.8)",
+            0
+          ]
+        },
+        "big_pupil": {
+          "position": [
+            "math.clamp(math.sin(query.rotation_to_camera(1) - query.property('prankchest:facing') * 90) * -3.84, -2.4, 2.4)",
+            "math.clamp((math.sin(query.rotation_to_camera(0)) + 0.45) * -3.5, -1.4, 1.4)",
             0
           ]
         }
@@ -1466,6 +1475,7 @@
     },
     "animation.prankchest.chew": {
       "animation_length": 1.3,
+      "loop": "hold_on_last_frame",
       "bones": {
         "lid": {
           "rotation": {

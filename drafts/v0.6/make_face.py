@@ -17,6 +17,7 @@ Model space: pixels (16 = one block), the origin in the middle of the chest's fl
 """
 import json
 import math
+import os
 import struct
 import zlib
 from pathlib import Path
@@ -27,6 +28,8 @@ RP = HERE / "resource_pack"
 INFLATE_WOOD = 0.2    # the wood stands this far outside the real chest …
 INFLATE_MOUTH = 0.08  # … and the inside of the mouth between the two
 PLANE = 7.14          # teeth and eye: between the mouth (7.08) and the wood (7.2)
+GLOW = 3              # alpha of the eye's pixels: the lower, the brighter in the dark (0 = no pixel); retail 26.71
+TEST = bool(os.environ.get("FACE_TEST"))  # rows of the eye with different alphas, to see which ones shine
 
 # ── colours ───────────────────────────────────────────────────────────────────
 PALETTE = {
@@ -52,6 +55,11 @@ class Img:
         for j, row in enumerate(rows):
             for i, ch in enumerate(reversed(row) if mirror else row):
                 self.put(x + i, y + j, PALETTE[ch])
+
+    def pixels(self, x, y, rows):
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row):
+                self.put(x + i, y + j, c)
 
     def save(self, path):
         raw = b"".join(b"\x00" + bytes(v for p in row for v in p) for row in self.px)
@@ -175,6 +183,14 @@ def tongue_box(img, u, v, w, h, d, top):
         img.rows(x, v + d, ["q" * n] * h)
 
 
+def glowing(rows, alphas=None):
+    """The eye shines in the dark: the material takes the pixel's alpha for the share of the world's light."""
+    def px(ch, a):
+        c = PALETTE[ch]
+        return c if len(c) == 4 else (*c, a)
+    return [[px(ch, (alphas or [GLOW] * len(rows))[j]) for ch in row] for j, row in enumerate(rows)]
+
+
 def texture():
     img = Img(64, 64)
     img.rows(14, 0, THROAT)
@@ -186,11 +202,11 @@ def texture():
     img.rows(16, 26, TEETH_LOW_SIDE)
     img.rows(32, 20, TEETH_UP_FRONT)
     img.rows(32, 26, TEETH_UP_SIDE)
-    img.rows(48, 20, EYE)
-    img.rows(56, 20, PUPIL)
+    img.pixels(48, 20, glowing(EYE, TEST and [1, 64, 160, 255]))
+    img.pixels(56, 20, glowing(PUPIL))
     img.rows(48, 34, EYELID)
-    img.rows(48, 26, BIG_EYE)
-    img.rows(59, 26, BIG_PUPIL)
+    img.pixels(48, 26, glowing(BIG_EYE, TEST and [1, 2, 3, 30, 90, 180, 255]))
+    img.pixels(59, 26, glowing(BIG_PUPIL))
     tongue_box(img, 0, 36, 5, 1, 8, TONGUE)
     tongue_box(img, 0, 46, 5, 1, 6, TONGUE_TIP)
     return img
@@ -219,13 +235,12 @@ def geometry():
         {"name": "root", "pivot": [0, 0, 0]},
         {"name": "body", "parent": "root", "pivot": BACK, "cubes": [
             {"origin": [-7, 0, -7], "size": [14, 10, 14], "uv": [0, 19], "inflate": INFLATE_WOOD},
-            # the real latch stays where it is, so it needs a cover: the lock's lower half
+            # the real latch stays where it is, so it needs a cover; the lifted lid has none, or there would be two
             {"origin": [-1, 7, -8], "size": [2, 4, 1], "uv": [0, 0], "inflate": INFLATE_WOOD},
             # behind the lifted lid: wood instead of the mouth's back
             {"origin": [-7, 10, 7.15], "size": [14, 4, 0], "uv": {"south": {"uv": [42, 15], "uv_size": [14, 4]}}}]},
         {"name": "lid", "parent": "body", "pivot": HINGE, "cubes": [
-            {"origin": [-7, 9, -7], "size": [14, 5, 14], "uv": [0, 0], "inflate": INFLATE_WOOD},
-            {"origin": [-1, 9, -8], "size": [2, 2, 1], "uv": [0, 0], "inflate": INFLATE_WOOD - 0.03}]},
+            {"origin": [-7, 9, -7], "size": [14, 5, 14], "uv": [0, 0], "inflate": INFLATE_WOOD}]},
     ]
     p = PLANE
     face = [
@@ -301,7 +316,16 @@ def lid(*track):
             "scale": {f"{t:.4f}": v for t, v in sorted(scale.items())}}
 
 
-PUPIL_LOOKS = [0, 0, 0]  # set below, from the engine's answers
+TO_CAMERA = "query.rotation_to_camera(1) - query.property('prankchest:facing') * 90"  # 0 = straight in front of the chest
+
+
+def looks(side, up):
+    """A pupil that turns to whoever looks at the screen: every player sees it look at themself. Signs and the resting
+    height were tried in the retail game (26.71): the angles are the entity's, whose place is the chest's floor."""
+    return [f"math.clamp(math.sin({TO_CAMERA}) * {-side * 1.6:g}, -{side}, {side})",
+            f"math.clamp((math.sin(query.rotation_to_camera(0)) + 0.45) * {-up * 2.5:g}, -{up}, {up})", 0]
+
+
 HIDDEN = {"scale": 0}
 FLAT = {"scale": [1, 0, 1]}  # teeth pulled in
 
@@ -312,7 +336,7 @@ def teeth(out, back):
 
 
 def animations():
-    bite = {"animation_length": 1.1, "bones": {
+    bite = {"animation_length": 1.1, "loop": "hold_on_last_frame", "bones": {
         "lid": lid((0, 0), (5, 6), (9, 1), (19, 72), (25, 63), (33, 69), (39, 0), (46, 10), (53, 0), (66, 14), (74, 0), (84, 8), (91, 0)),
         "body": {"scale": size(_0=1, _9=1, _19=[1.03, 1.05, 1.1], _33=[1.04, 1.05, 1.14], _39=[1.13, 1.05, 1.34], _50=[1.05, 1.03, 1.12],
                                _58=1.01, _70=1.03, _78=1.0)},
@@ -324,7 +348,7 @@ def animations():
         "eye": HIDDEN,
         "big_eye": {"scale": size(_0=0, _13=0, _18=1, _34=1, _37=0)},
     }}
-    lick = {"animation_length": 1.5, "bones": {
+    lick = {"animation_length": 1.5, "loop": "hold_on_last_frame", "bones": {
         "lid": lid((0, 0), (20, 40), (105, 40), (120, 0), (127, 5), (134, 0)),
         "body": {"scale": size(_0=1, _20=1.03, _105=1.03, _120=1.05, _134=1)},
         "teeth_low": {"scale": size(_0=[1, 0, 1], _12=[1, 0, 1], _20=[1, 0.6, 1], _105=[1, 0.6, 1], _112=[1, 0, 1])}, "teeth_up": teeth(12, 105),
@@ -342,14 +366,13 @@ def animations():
     blink = {"animation_length": 4.0, "loop": True, "bones": {
         "eyelid": {"scale": keys(_0=[1, 0, 1], _150=[1, 0, 1], _156=[1, 1, 1], _160=[1, 1, 1], _166=[1, 0, 1], _176=[1, 0, 1], _182=[1, 1, 1],
                                  _186=[1, 1, 1], _192=[1, 0, 1], _400=[1, 0, 1])}}}
-    # the pupil follows whoever looks at the screen (every player sees it look at themself)
-    look = {"loop": True, "bones": {"pupil": {"position": PUPIL_LOOKS}}}
+    look = {"loop": True, "bones": {"pupil": {"position": looks(1.4, 0.8)}, "big_pupil": {"position": looks(2.4, 1.4)}}}
     shut = {"animation_length": 0.3, "loop": "hold_on_last_frame", "bones": {
         "lid": lid((0, 21), (8, 0), (13, 3), (18, 0)),
         "teeth_low": FLAT, "teeth_up": FLAT, "tongue": HIDDEN, "big_eye": HIDDEN,
         "eye": {"scale": size(_0=1, _5=0)},
     }}
-    chew = {"animation_length": 1.3, "bones": {
+    chew = {"animation_length": 1.3, "loop": "hold_on_last_frame", "bones": {
         "lid": lid((0, 0), (9, 13), (17, 0), (28, 19), (36, 0), (46, 11), (54, 0), (64, 21), (73, 0), (84, 14), (92, 0), (104, 6), (110, 0)),
         "body": {"scale": size(_0=1, _9=[1.07, 1.02, 1.04], _17=[1.02, 1.05, 1.02], _28=[1.08, 1.01, 1.05], _36=[1.02, 1.05, 1.02], _46=[1.06, 1.02, 1.04],
                                _54=[1.02, 1.05, 1.02], _64=[1.08, 1.01, 1.05], _73=[1.02, 1.05, 1.02], _84=[1.05, 1.01, 1.03], _104=1)},

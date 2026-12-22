@@ -87,12 +87,16 @@ function shuffled(list, random) {
 /**
  * The swaps that turn the chest into its picture. kinds[slot] = what lies there (any string) or undefined for an empty
  * slot. Returns [[slot, slot], …] to be done in this order; [] = nothing to move.
+ *
+ * `drawn` = false for somebody whose chest window isn't nine slots wide: the touch layout ("Pocket") has as many
+ * columns as fit (six on a 2400x1080 phone, retail 26.71), and no picture survives that. There everything has simply
+ * fallen to the bottom, which looks the same in every width.
  */
-export function rearrange(kinds, random = Math.random) {
+export function rearrange(kinds, random = Math.random, drawn = true) {
     const size = kinds.length, full = kinds.flatMap((k, i) => (k === undefined ? [] : [i]));
     if (!full.length) return [];
     const target = new Array(size).fill(undefined); // target[slot] = the slot whose stack ends up here
-    const pic = picture(full.length, size);
+    const pic = drawn ? picture(full.length, size) : { eyes: [], rest: kinds.map((_, i) => i).slice(size - full.length) };
     let left = shuffled(full, random);
     if (pic) {
         if (pic.eyes.length) {

@@ -122,6 +122,41 @@ await sleep(700);
     await sleep(900);
     check("a new press opens it", since(t2).some((p) => p.n === "container_open"));
 }
+{ // 5. the shuffle chest: a picture for a window nine slots wide, everything at the bottom on a tablet
+    const close = (hands, from) => { for (const p of hands.log.filter((l) => l.ms >= from && l.n === "container_open")) hands.client.queue("container_close", { window_id: p.p.window_id, window_type: p.p.window_type, server: false }); };
+    close(bot, Date.now() - 3000); // the last test left it open
+    const items = ["diamond", "iron_ingot", "bread", "torch", "oak_log", "coal", "apple", "stone", "stick"].map((n, i) => [i, `minecraft:${n}`, i + 1]);
+    const cellsAfter = async (hands, x) => {
+        const S = { x, y: -60, z: 40 };
+        await direct("tp", { name: hands.name, x: x + 0.5, z: 38.2, yaw: 0, pitch: 30 });
+        await sleep(900);
+        await direct("chest", { ...S, facing: "north", kind: "shuffle", items });
+        await sleep(300);
+        const t = Date.now();
+        await hands.tap(S);
+        await sleep(700);
+        const open = hands.log.some((l) => l.ms >= t && l.n === "container_open");
+        close(hands, t);
+        await sleep(300);
+        hands.yaw = 180;
+        hands.pitch = 0;
+        for (let i = 0; i < 40; i++) { await sleep(150); if ((await direct("faces")).faces.some((f) => f.act === "chew" && Math.floor(f.at.x) === x)) break; }
+        await sleep(1700);
+        return { open, cells: (await direct("box", S)).items.map((x) => x[0]).join() };
+    };
+    const desk = await cellsAfter(bot, 40);
+    check("a computer: the things are a smile", desk.open && desk.cells === "2,6,10,16,20,21,22,23,24", desk);
+    bot.close();
+    await sleep(800);
+    const pad = new Hands("DraftPad");
+    pad.login = { deviceOS: 2, skinData: { PlatformType: 1 } }; // 0 a computer, 1 a phone or tablet, 2 a console
+    pad.packetHooks.push((n, p) => { if (KEEP.test(n)) pad.log.push({ ms: Date.now(), n, p }); });
+    await pad.connect();
+    await sleep(1500);
+    const got = await cellsAfter(pad, 60);
+    check("an iPad: they have fallen to the bottom", got.open && got.cells === "18,19,20,21,22,23,24,25,26", got);
+    pad.close();
+}
 console.log(`${results.filter(Boolean).length}/${results.length}`);
 bot.close();
 serverLog.stop();

@@ -18,6 +18,8 @@ function either(x, y, z, ...variants) {
 
 export const MAIN = { x: SET.x, y: Y, z: SET.z - 1 }; // the chest the film is about
 
+const LAMPS = [[-2, -3], [2, -3], [0, -6]];
+
 export function build() {
     const W = 5, D = 7, H = 4; // half the width, the depth, the height
     box(-W - 2, 0, -D - 8, W + 2, H + 3, 1, "minecraft:air");
@@ -40,7 +42,7 @@ export function build() {
     put(-2, 0, -1, "minecraft:crafting_table");
     put(2, 0, -1, "minecraft:furnace", { "minecraft:cardinal_direction": "north" });
     // light: lanterns under the ceiling
-    for (const [x, z] of [[-2, -3], [2, -3], [0, -6]]) put(x, H - 1, z, "minecraft:lantern", { hanging: true });
+    for (const [x, z] of LAMPS) put(x, H - 1, z, "minecraft:lantern", { hanging: true });
     // a rug in front of the chest
     for (const x of [-1, 0, 1]) for (const z of [-3, -4]) either(x, 0, z, ["minecraft:red_carpet"]);
     either(4, 0, -5, ["minecraft:composter"]);
@@ -51,9 +53,18 @@ export function build() {
     o().runCommand("weather clear");
 }
 
+/** Night and no lamps, or the bright day again. */
+export function lights(on) {
+    for (const [x, z] of LAMPS) put(x, 3, z, on ? "minecraft:lantern" : "minecraft:air", on ? { hanging: true } : undefined);
+    o().runCommand(`time set ${on ? 6000 : 18000}`);
+}
+
 /** The main chest, freshly tidy: nine kinds of things in a row. */
 export const TIDY = [["diamond", 12], ["diamond", 5], ["iron_ingot", 31], ["gold_ingot", 9], ["emerald", 7], ["bread", 16], ["oak_log", 48], ["torch", 64], ["coal", 23]];
 export function chest(items = TIDY) {
+    o().getBlock(MAIN)?.getComponent("minecraft:inventory")?.container.clearAll();
+    put(0, 0, -1, "minecraft:air"); // whoever had it open has it open no more
+    for (const e of o().getEntities({ type: "minecraft:item" })) e.remove();
     put(0, 0, -1, "minecraft:chest", { "minecraft:cardinal_direction": "north" });
     const c = o().getBlock(MAIN).getComponent("minecraft:inventory").container;
     c.clearAll();
@@ -61,15 +72,29 @@ export function chest(items = TIDY) {
     return o().getBlock(MAIN);
 }
 
-/** Camera positions: from, to (blocks from the main chest's middle). */
+/** Camera positions in blocks from the main chest's middle: from, to. The lens is `FOV` degrees high. */
+export const FOV = 40;
 export const CAMERAS = {
-    room: [[2.6, 1.9, -5.6], [0, 0.4, 0]],
-    close: [[1.15, 0.75, -2.3], [0.05, 0.25, 0]],
-    low: [[-1.5, 0.35, -2.6], [0, 0.3, 0]],
-    side: [[-3.2, 1.2, -2.6], [0.2, 0.5, -0.6]],
+    peek: [[-1.1, 0.9, -4.2], [0.35, 0.35, 0]],
+    peekNear: [[-0.35, 0.55, -2.6], [0.05, 0.25, 0]],
+    bite: [[-3.6, 0.9, -3.4], [0.5, 0.25, -1.0]],
+    shuffle: [[-1.1, 0.9, -4.2], [0.35, 0.3, 0]],
+    shuffleNear: [[-1.0, 0.85, -4.1], [0.35, 0.42, 0]],
+    lick: [[-3.0, 0.8, -2.9], [0.45, 0.35, -0.8]],
+    dark: [[0.9, 0.6, -3.4], [-0.1, 0.2, 0]],
+    darkNear: [[0.25, 0.45, -2.0], [-0.02, 0.25, 0]],
 };
 export function camera(name) {
     const [f, t] = CAMERAS[name], m = { x: MAIN.x + 0.5, y: MAIN.y + 0.5, z: MAIN.z + 0.5 };
     return { from: { x: m.x + f[0], y: m.y + f[1], z: m.z + f[2] }, to: { x: m.x + t[0], y: m.y + t[1], z: m.z + t[2] } };
 }
-export const after = (seconds, f) => system.runTimeout(f, Math.round(seconds * 20));
+const timers = new Set();
+export function after(seconds, f) {
+    const id = system.runTimeout(() => { timers.delete(id); f(); }, Math.round(seconds * 20));
+    timers.add(id);
+}
+/** Forget what the last scene still had to do. */
+export function cancel() {
+    for (const id of timers) system.clearRun(id);
+    timers.clear();
+}

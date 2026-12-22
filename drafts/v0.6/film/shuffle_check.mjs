@@ -67,6 +67,17 @@ for (const j of jobs) {
     check("the smile's eyes are the two diamonds", box.filter((x) => x[1] === "minecraft:diamond").map((x) => x[0]).join() === "2,6", box);
     check("once is enough: it leaves them alone until somebody changes something", !(await chewing(3000)));
     check("the face is gone", (await direct("faces")).faces.length === 0);
+    // caught in the act: whoever turns round sees a chest like any other, and nothing has moved
+    const tidy = [[0, "minecraft:diamond", 1], [1, "minecraft:diamond", 2], [2, "minecraft:bread", 3], [3, "minecraft:torch", 9], [4, "minecraft:oak_log", 5]];
+    await direct("chest", { ...c, kind: "shuffle", items: tidy });
+    const again = await chewing(4000), turned = await turn(0), caught = (await direct("faces")).faces.length;
+    await sleep(1400);
+    const still = (await direct("box", c)).items;
+    check("caught in the act: it stops at once, nothing has moved", again && turned && !caught && JSON.stringify(still) === JSON.stringify(tidy), { again, turned, caught, still });
+    check("(the watcher turns away again)", await turn(180));
+    const later = await chewing(9000);
+    await sleep(1500);
+    check("it tries again when nobody looks", later && JSON.stringify((await direct("box", c)).items) !== JSON.stringify(tidy), { later });
 }
 console.log(`${results.filter(Boolean).length}/${results.length}`);
 serverLog.stop();

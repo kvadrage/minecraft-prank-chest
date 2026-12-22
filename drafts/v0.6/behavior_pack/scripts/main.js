@@ -1,5 +1,5 @@
 // Drafts of 0.6: the biting chest and the shuffle chest, for a look in the real game. Not the add-on's code yet.
-import { world, system, EntityDamageCause, GameMode } from "@minecraft/server";
+import { world, system, EntityDamageCause, GameMode, PlatformType } from "@minecraft/server";
 import { Appetite, RULES, Shy, angleTo, room } from "./habits.js";
 import { actOf, hide, show, tick as faceTick } from "./face.js";
 import { rearrange } from "./pictures.js";
@@ -32,7 +32,7 @@ export function forget(c) {
     chests.delete(c.key);
     world.setDynamicProperty(PREFIX + c.key, undefined);
 }
-const newMood = (c) => Object.assign(c, { shy: new Shy(system.currentTick), appetite: new Appetite(), busy: 0, unseen: 0, left: undefined, rest: 0, stop: false });
+const newMood = (c) => Object.assign(c, { shy: new Shy(system.currentTick), appetite: new Appetite(), busy: 0, unseen: 0, left: undefined, rest: 0, stop: false, touch: false });
 
 function load() {
     for (const id of world.getDynamicPropertyIds()) {
@@ -65,10 +65,10 @@ export function bite(c, player) {
     c.appetite.bit(player.id, system.currentTick);
     c.shy.out = false;
     show(c.key, block, "bite", RULES.show);
-    sound(c, "random.chestopen", 0.7, 1.5);
+    // The clack comes 0.46 s into the fangs' sound and 0.2 s into the lid's: both start early and meet at the snap.
+    sound(c, "mob.evocation_fangs.attack", 0.8, 1);
+    later(RULES.snap - 4, () => sound(c, "random.chestclosed", 0.8, 1.4));
     later(RULES.snap, () => {
-        sound(c, "mob.evocation_fangs.attack", 0.8, 1);
-        sound(c, "random.chestclosed", 0.8, 1.4);
         const f = front(block), m = middle(c);
         for (const [side, up] of [[-0.3, 0.2], [0, 0.35], [0.3, 0.15]]) {
             block.dimension.spawnParticle("minecraft:evocation_fang_particle", { x: m.x + f.x * 0.65 + f.z * side, y: m.y + up, z: m.z + f.z * 0.65 + f.x * side });
@@ -81,7 +81,7 @@ export function bite(c, player) {
         if (health > RULES.safeHealth) player.applyDamage(RULES.damage, { cause: EntityDamageCause.contact }); // no attacker: no second push, works in Peaceful
         const dir = away > 0.1 ? { x: dx / away, z: dz / away } : { x: 0, z: 1 };
         const free = room(at, dir, spot(player.dimension));
-        const loose = player.isFlying || player.isGliding || player.isSwimming || player.isInWater || !player.isOnGround;
+        const loose = player.getComponent("minecraft:riding") || player.isFlying || player.isGliding || player.isSwimming || player.isInWater || !player.isOnGround;
         if (free && !loose) player.applyKnockback({ x: dir.x * 0.45 * free, z: dir.z * 0.45 * free }, 0.3); // about 0.8 blocks for each free one
     });
     later(RULES.snap + 5, () => sound(c, "random.eat", 0.6, 0.7));
@@ -108,6 +108,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
         }
     }
     c.stop = true; // it opens like any chest: nothing moves in it now
+    c.touch = player.clientSystemInfo?.platformType === PlatformType.Mobile; // most likely the "Pocket" layout, see pictures.js
     system.run(() => hide(c.key));
 });
 
@@ -136,10 +137,18 @@ export function shuffle(c) {
     later(22, () => {
         const box = containerOf(block);
         if (!box || c.stop) return; // somebody opened it meanwhile
-        for (const [a, b] of rearrange(kindsIn(box))) box.swapItems(a, b, box);
+        for (const [a, b] of rearrange(kindsIn(box), Math.random, !c.touch)) box.swapItems(a, b, box);
         c.left = looksOf(box);
         sound(c, "random.burp", 0.4, 1.3);
     });
+}
+
+/** Somebody turned round while it was at it: a chest like any other, nothing has moved, it tries again soon. */
+function freeze(c) {
+    c.stop = true;
+    c.unseen = 0;
+    c.rest = system.currentTick + 100;
+    hide(c.key);
 }
 
 // ── every second tick: who looks where ────────────────────────────────────────
@@ -148,14 +157,17 @@ function look() {
     for (const c of chests.values()) {
         const m = middle(c), around = all.filter((p) => p.dimension.id === c.dim && Math.hypot(p.location.x - m.x, p.location.y - m.y, p.location.z - m.z) < 16);
         if (!around.length) { if (actOf(c.key) === "peek") hide(c.key); continue; }
-        if (now < c.busy) continue;
+        const angles = around.map((p) => angleTo(p.getHeadLocation(), p.getViewDirection(), m));
+        if (now < c.busy) {
+            if (c.kind === "shuffle" && !c.stop && actOf(c.key) === "chew" && angles.some((a) => a < RULES.seen)) freeze(c);
+            continue;
+        }
         const block = blockOf(c);
         if (!block) continue;
         if (block.typeId !== CHEST) { forget(c); continue; }
-        const angles = around.map((p) => angleTo(p.getHeadLocation(), p.getViewDirection(), m));
-        const near = around.some((p) => Math.hypot(p.location.x - m.x, p.location.z - m.z) < RULES.near);
-        if (c.kind === "bite") {
-            const what = blockOf({ ...c, y: c.y + 1 })?.isAir ? c.shy.step(now, angles, near) : c.shy.out ? "shut" : undefined;
+        if (c.kind === "bite") { // it hides only from those close by: a friend further away sees the eye behind your back
+            const close = around.flatMap((p, i) => (Math.hypot(p.location.x - m.x, p.location.y - c.y, p.location.z - m.z) < RULES.near ? [angles[i]] : []));
+            const what = blockOf({ ...c, y: c.y + 1 })?.isAir ? c.shy.step(now, close, close.length > 0) : c.shy.out ? "shut" : undefined;
             if (what === "peek") {
                 show(c.key, block, "peek");
                 sound(c, "random.chestopen", 0.3, 0.6); // the same lid, slowly

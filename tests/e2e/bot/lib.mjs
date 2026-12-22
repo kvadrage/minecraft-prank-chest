@@ -140,6 +140,7 @@ function raw(v) {
 export class Bot {
     constructor(name) {
         this.name = name;
+        this.login = {}; // more options for createClient, e.g. { deviceOS: 2, skinData: { PlatformType: 1 } } = an iPad
         this.forms = []; // received, not yet answered
         this.formWaiters = [];
         this.allForms = [];
@@ -167,7 +168,7 @@ export class Bot {
         return new Promise((resolve, reject) => {
             const c = (this.client = createClient({
                 host: SERVER.host, port: SERVER.port, username: this.name, offline: true, version: SERVER.version,
-                raknetBackend: "jsp-raknet", skipPing: true, connectTimeout: ms,
+                raknetBackend: "jsp-raknet", skipPing: true, connectTimeout: ms, ...this.login,
             }));
             const t = setTimeout(() => reject(new Error(`${this.name}: no spawn within ${ms} ms`)), ms + 5000);
             c.on("error", (e) => { this.error = String(e); });
