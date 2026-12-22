@@ -2,6 +2,8 @@ Everyone in your world knows there's a P-Chest somewhere. Your friend stashes di
 
 **P-Chest** looks and works exactly like a normal chest, because it is one. It just quietly makes whatever goes in worse, or gone, about 50 seconds later. Operators can change the delay.
 
+![The same chest before and 50 seconds later](https://media.forgecdn.net/attachments/2389/146/gallery-01-before-after-png.png)
+
 It's a prank for your own world and friends who are in on the joke. Only the world's owner or a server admin can add it, and it does nothing anywhere else. Once it's in, anyone in the world can craft a P-Chest, so tell everyone it's on before you place the first one.
 
 ## How it works
@@ -28,6 +30,8 @@ Any planks. The tripwire hook is a hint: it's a trap. Or grab **P-Chest** from t
 
 Placed, it's a vanilla chest: same look, same sound, opens and pairs into a double chest like any other. Only its name in your inventory gives it away, so mark yours. Operators can still tell: tap a chest with the P-Book, or run `/prankchest:scan` to find the P-Chests nearby.
 
+![Two chests that look the same. One of them is a P-Chest.](https://media.forgecdn.net/attachments/2389/149/gallery-04-which-one-png.png)
+
 Careful next to your own chests: a P-Chest pairs with a normal one, and then the whole double chest is a P-Chest. What was already inside stays safe; what goes in later doesn't.
 
 ## The P-Book
@@ -38,6 +42,8 @@ The world's host (on a server, the first operator to join) gets one automaticall
 - **Sound:** an "item broke" sound whenever something in a P-Chest gets worse. Off by default; turn it on and everyone nearby hears it. Fair warning, or a punchline.
 - **Chest check:** tap a chest with the book to see if it's a P-Chest
 - **Version:** which version works in this world, and how to update it
+
+![The P-Book's first page, as an operator sees it](https://media.forgecdn.net/attachments/2389/152/gallery-05-pbook-png.png)
 
 Operator commands work without cheats: `/prankchest:book`, `/prankchest:settings`, `/prankchest:delay`, `/prankchest:sound`, `/prankchest:status` and `/prankchest:scan`. Quick test: `/prankchest:delay 10`, put an iron sword in, count to ten. `/prankchest:delay 50` sets it back.
 
