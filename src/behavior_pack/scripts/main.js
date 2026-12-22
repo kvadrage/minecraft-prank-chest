@@ -1402,6 +1402,8 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         if (ev.sourceType === ScriptEventSource.Server) guard.heard(ev.message); // from a script, not typed by a player
         return;
     }
+    // like the /prankchest: commands: what a script runs "as" a player is not held to that player's rights
+    if (ev.sourceEntity?.typeId === "minecraft:player" && !isAdmin(ev.sourceEntity)) return;
     if (!ready) init();
     if (!ready) return;
     const cmd = ev.id.slice("prankchest:".length);
@@ -1722,7 +1724,7 @@ system.beforeEvents.startup.subscribe((ev) => {
             isAdmin,
         });
         // with two versions in a world the upper one in the list has them
-        if (failed.length) console.warn(`${LOG} ${failed.length} of the /prankchest: commands not registered: ${failed[0]}`);
+        if (failed.length) console.warn(`${LOG} v${VERSION} doesn't have the /prankchest: commands, another version of Prank Chest in this world does (${failed[0]})`);
     } catch (e) {
         console.warn(`${LOG} Could not register the /prankchest: commands: ${e}`);
     }

@@ -38,7 +38,9 @@ export function lines(...parts) {
 // A text element with one character the pixel font lacks is drawn entirely in a thin fallback font (retail
 // 1.26.70.3, tested in chat): "•", "→", "✔", "✓", "▪", "►" switch; "∙", "»", "—", "…", "×", "≤", "«", "■" don't.
 // Unit test: lang values only use characters known to stay in the pixel font.
-export const BULLET = "∙ ";
+// The space after the bullet doesn't break: the game wraps at spaces first, and a sentence without any (Japanese, Chinese)
+// is one long word that moves to the next line and leaves the bullet alone on its own.
+export const BULLET = "∙\u00a0";
 export const ARROW = "»";
 
 // ── Icons (vanilla texture paths; not an API — a missing one only loses the picture) ──

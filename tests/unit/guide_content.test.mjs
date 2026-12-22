@@ -147,7 +147,7 @@ test("every colour in the 'what becomes what' pages reaches 3:1 on the sky-backe
 test("the signs the code itself puts into the book are in the game's pixel font", () => {
     // one character the font lacks puts the whole page into a thin fallback font; "•", "→", "✔" are such characters.
     // The lang files are checked in languages.test.mjs.
-    assert.equal(BULLET, "∙ ");
+    assert.equal(BULLET, "∙\u00a0"); // the space must not break: see BULLET
     assert.equal(ARROW, "»");
 });
 

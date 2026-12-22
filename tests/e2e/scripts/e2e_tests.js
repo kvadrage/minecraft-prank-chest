@@ -1893,6 +1893,11 @@ test("player V7: commands run as the players (by the script — the engine's own
     check("V7 guest (Member): every /prankchest: command is refused, nothing changes", refused.every(([, k]) => k <= 0) &&
         JSON.stringify({ ...PC.settings }) === before && invCount(guest, PC.BOOK_ITEM) === books && forms.length === f0 && stats.bookOpens === opens0, refused);
     if (CHAT.ok) check("V7 …each time «Это могут только операторы»", chatWith(c2, "pc_guest", "prankchest.cmd.no_access").length === refused.length, chats.slice(c2).length);
+    // the older spelling, /scriptevent, is refused the same way (it reports success whatever the add-on does with it)
+    runAs(guest, "scriptevent prankchest:delay 5");
+    runAs(guest, "scriptevent prankchest:sound on");
+    await sleep(3);
+    check("V7 guest (Member): /scriptevent prankchest: changes nothing either", JSON.stringify({ ...PC.settings }) === before, { ...PC.settings });
     if (NOCHEATS) {
         // Control: a cheat command run the same way. Verified on BDS 1.26.13.1: it goes through —
         // a command a script runs as a player ignores both the player's level and the cheats

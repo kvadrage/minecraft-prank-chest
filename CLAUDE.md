@@ -300,12 +300,14 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   (white speaker; `mute_on` is the crossed-out chat bubble), "what isn't touched" = `textures/ui/icon_lock`.
 - Looks checked on the retail client (2026-12-12, fixes from the client-emulation run): **no colour codes in button
   labels** (light grey #C6C6C6, green while pressed: §7 grey was 1.36:1, §2 green 1.82:1) — `render_forms.mjs` fails the
-  E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙ ", `ARROW` "»"
-  in guide_content.js; no "•", "→", "✔"): one other glyph turns the whole element into a thin fallback font — unit test
+  E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙" + a no-break space,
+  `ARROW` "»" in guide_content.js; no "•", "→", "✔"): one other glyph turns the whole element into a thin fallback font — unit test
   on the lang files + render_forms on the rendered pages. `lines()` joins with "§r\n" (a colour code carries across a
   newline in a form body: the chest check's 2nd line came out green). Durations come from the lang files
   (`prankchest.time.s|min|h` = "%s", a no-break space, the unit; no space in Korean; `durationRaw` nests them): the game
-  wrapped "delay: 50 / s". Whatever is shown can be typed into the Custom… field: `UNIT_WORDS` (settings.js) knows the
+  wrapped "delay: 50 / s". No-break spaces stand **only** there, after a bullet and after a step's number: in Japanese
+  and Chinese the game breaks at spaces first (a lone "3." on a line) and cuts a longer run anywhere, with a hyphen inside
+  Latin words ("P-⏎rank Chest"), so every other space must stay an ordinary one (unit test). Whatever is shown can be typed into the Custom… field: `UNIT_WORDS` (settings.js) knows the
   units of every language, the last number may go without one ("1h30"). Stats line uses commas ("·" looks like a minus
   in the pixel font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
   test `RENDERED`; the panel is translucent, so over snow it is less): emerald is `§a` (§q was #13A045, green on the
@@ -342,7 +344,8 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 `/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
 `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
 (debug logs every placement event: tick, cells, held item, marker), `/scriptevent prankchest:scan [radius]` (chests
-around the player, `PRANK` = registered; from the server console it scans around every player).
+around the player, `PRANK` = registered; from the server console it scans around every player). A player who isn't an
+operator is ignored here too (another pack's `player.runCommand` gets past the game's own check; E2E V7).
 Play-server console: `BDS_CONTAINER=prankchest-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0`
 counts a player's items without removing them.
 
@@ -421,8 +424,12 @@ counts a player's items without removing them.
 - **Pixel font (retail 1.26.70.3 and 1.26.71.1, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «»,
   ·, º ª) except Ù Ò Ì, Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
   "∙", "■", ’ “ ” „; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►", Romanian ș ț.
-  Japanese, Korean and Chinese are drawn in that font by the game itself.
-  The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").
+  Japanese, Korean and Chinese are drawn in that font by the game itself; ja_JP and zh_TW have glyph pages of their own
+  (narrower kana), used only when the game runs in that language: look at those two in a game set to them.
+- **Line wrap (retail 1.26.71.1):** U+00A0 doesn't break (vanilla lang uses it: "%s\u00a0%%"). The game breaks at spaces
+  first; a run without spaces that fits a whole line but not the rest of this one moves to the next line; a longer run is
+  cut in place at any character (also right before 。), with a hyphen added where neither side of the cut is CJK. A form
+  line holds 25 full-width characters, ASCII counts half.
 - **A chat line that reaches the client while its loading screen is still up is shown twice** (retail 1.26.71.1 joining a
   server, 2026-12-21: `say` from the console and the game's own "server is slow" line too; the next line once; in a local
   world once). So a doubled "You got the P-Book" right after joining isn't sent twice — the log's `books given 1` tells.
@@ -431,7 +438,7 @@ counts a player's items without removing them.
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.
 
 ## Playtest from another device
-`tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
+`tools/playtest/start.sh` starts BDS (default 1.26.71.1 — must equal the client's version) with the real BP+RP
 (mounted live from `src/`), creative flat world, cheats (`ALLOW_CHEATS=false` to test `/prankchest:` without them),
 everyone operator (`DEFAULT_PLAYER_PERMISSION_LEVEL=member` for the P-Book member view), online-mode on,
 `texturepack-required`. Changing those env vars recreates the container (its log starts over).

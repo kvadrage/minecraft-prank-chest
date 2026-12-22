@@ -79,7 +79,7 @@ prankchest.settings.btn.sound_on=Bruit de casse : activé
 prankchest.settings.btn.sound_off=Bruit de casse : désactivé
 prankchest.settings.btn.reset=Paramètres par défaut
 prankchest.settings.reset.title=Paramètres par défaut?
-prankchest.settings.reset.body=Délai %s, son coupé.
+prankchest.settings.reset.values=Délai %s, son coupé.
 prankchest.settings.reset.yes=Réinitialiser
 prankchest.settings.reset.no=Annuler
 prankchest.settings.reset.done=§7[P-Coffre]§r Paramètres réinitialisés : délai %s, son coupé.
@@ -96,7 +96,7 @@ prankchest.delay.custom.title=Délai personnalisé
 prankchest.delay.custom.label=En secondes, ou par exemple 1:30, 2m, 1m30s, 1h (de 1 s à 24 h)
 prankchest.delay.custom.placeholder=90
 prankchest.delay.error.format=§cJe n'ai pas compris. Exemples : 90, 1.5, 1:30, 2m.
-prankchest.delay.error.range=§cDe 1 seconde à 24 heures.
+prankchest.delay.error.range=§cDe 1 seconde à 24 heures.
 prankchest.delay.set=§7[P-Coffre]§r Délai : %s.
 prankchest.delay.usage=§7[P-Coffre]§r Délai : %s. Pour le changer : /prankchest:delay <secondes>, ou avec une unité : 2 m, 1.5 h.
 

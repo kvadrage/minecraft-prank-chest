@@ -44,7 +44,7 @@ def language(locale):
             values[key.removeprefix("prankchest.")] = value
     version = json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]
     values["version.title"] = values["version.title"].replace("%s", ".".join(map(str, version)))
-    values["settings.reset.body"] = values["settings.reset.body"].replace("%s", values["time.s"].replace("%s", "50"))
+    values["settings.reset.values"] = values["settings.reset.values"].replace("%s", values["time.s"].replace("%s", "50"))
     return values
 
 
@@ -67,7 +67,7 @@ def walk():
         yield f"book.btn.{page}", page, f"{page}.title", body
         yield BACK, "main", "book.title", "book.intro"
     yield "book.btn.settings", "settings", "settings.title", "settings.body"
-    yield "settings.btn.reset", "reset", "settings.reset.title", "settings.reset.body"
+    yield "settings.btn.reset", "reset", "settings.reset.title", "settings.reset.values"
     yield "settings.reset.no", "settings", "settings.title", "settings.body"
     yield "version.title", "version", "version.title", "version.where"
     yield BACK, "settings", "settings.title", "settings.body"

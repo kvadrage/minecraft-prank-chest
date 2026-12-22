@@ -113,9 +113,26 @@ test("what the book shows as a delay can be typed into its own field, in every l
         }
         const own = EXAMPLES[code] ?? ["2m", "1m30s", "1h"];
         assert.deepEqual(own.map(parseSeconds), [120, 90, 3600], `${code}: the field understands its own examples`);
-        for (const example of ["1:30", ...own]) assert.ok(lang.get("prankchest.delay.custom.label").includes(example), `${code}: ${example}`);
-        for (const example of ["90", "1:30", own[0]]) assert.ok(lang.get("prankchest.delay.error.format").includes(example), `${code}: ${example}`);
+        const plain = (k) => lang.get(k).replaceAll("\u00a0", " ");
+        for (const example of ["1:30", ...own]) assert.ok(plain("prankchest.delay.custom.label").includes(example), `${code}: ${example}`);
+        for (const example of ["90", "1:30", own[0]]) assert.ok(plain("prankchest.delay.error.format").includes(example), `${code}: ${example}`);
         for (const example of ["2 m", "1.5 h"]) assert.ok(lang.get("prankchest.delay.usage").includes(example), `${code}: ${example}`); // the command's own units
         assert.ok(all(lang.get("prankchest.delay.custom.label"), /\d+/g).includes("24"), `${code}: up to 24 h`);
+    });
+});
+
+test("the game's line breaks tear nothing apart", () => {
+    // It wraps at spaces first: a number loses its unit there. In Japanese and Chinese, a sentence without a space is one
+    // long word that moves to the next line and leaves "3." alone (seen on retail 1.26.71.1).
+    each((code, lang) => {
+        for (const k of ["custom.label", "error.format", "error.range"]) {
+            const v = lang.get(`prankchest.delay.${k}`);
+            assert.ok(!/\d \p{L}/u.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
+        }
+        if (!["ja_JP", "zh_CN", "zh_TW"].includes(code)) return;
+        for (const [k, v] of lang) {
+            if (/\.step\d$/.test(k)) assert.match(v, /^\d\.\u00a0/, `${code} ${k}: a no-break space after the step's number`);
+            assert.ok(!/\d [\u3040-\u30ff\u3400-\u9fff]/.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
+        }
     });
 });
