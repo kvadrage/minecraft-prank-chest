@@ -7,9 +7,10 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
 **v0.6 in the making** (started 2026-12-22 at the owner's word, branch `feat/v0.6-new-chests`, nothing published): a chest
-that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**draft: §12 waits for the owner**), working drafts with
-their own checks in `drafts/v0.6/` (own pack uuids, not part of the build, src/ untouched). Films for the owner:
-`dist/drafts-0.6/` (gitignored).
+that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a critique by fresh eyes: one block,
+one habit; the bite costs no health; §12 = what fell out and why; §13 waits for the owner**), working drafts with their own
+checks in `drafts/v0.6/` (own pack uuids, not part of the build, src/ untouched). Films for the owner: `dist/drafts-0.6/`
+(gitignored).
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -470,9 +471,21 @@ counts a player's items without removing them.
   property DEFAULTS, the real values follow in the same tick, so the default act draws nothing. With a 0×0 collision box a
   finger tap goes through to the chest. A texture set for Vibrant Visuals needs min engine 1.21.120.
 - **A cancelled first tap on a chest** (same drafts): no lid, no window, an ender pearl in the hand isn't thrown (retail); a
-  button held for 2 s sends about 10 taps, only the first with `isFirstEvent` (bots). `applyDamage(1, {cause: contact})`
-  without an attacker adds no push; `applyKnockback` 0.9/0.3 moves a standing player 1.5–1.7 blocks.
-- **The touch layout "Pocket" shows a chest with as many columns as fit** (6 at 2400×1080), Classic has 9.
+  button held for 2 s sends about 10 taps, only the first with `isFirstEvent` (bots). After a tap that opened the chest a
+  button still down is heard again 2, 4, 6 and 8 ticks later. A tap exactly on the seam of a double chest goes through to
+  the block behind it (retail). `applyDamage` without an attacker adds no push; `applyKnockback` 0.9/0.3 moves a standing
+  player 1.5–1.7 blocks.
+- **A sneaking tap on a chest** opens it with an empty hand or an axe; with a sword, food, a bone or an ender pearl nothing
+  happens; a block, a torch or a water bucket is placed in front of it (1.21.100.7, 1.26.13.1, 1.26.66.1). So never promise
+  "sneak, and it opens". Spectators' taps reach `beforeEvents.playerInteractWithBlock` (no window follows).
+- **Hurt without harm**: `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the client tilts and
+  flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
+  use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.
+- **`Dimension.getBlockFromRay` has two traps** (1.26.66.1): `maxDistance` counts whole blocks (something 1.5 away needs 2),
+  and on a block's far side (East, Up, South) `faceLocation` is 0 instead of 1.
+- **The touch layout "Pocket" shows a chest with as many columns as fit** (6 at 2400×1080, six rows in sight: of a double
+  chest the first 36 slots), Classic has 9. Chat and action bar lines can't be seen while a container window is open; they
+  are there right after it closes.
   `player.clientSystemInfo.platformType` follows the login field PlatformType: 0 Desktop, 1 Mobile, 2 Console (bots).
 - `Container.swapItems(a, b, sameContainer)` loses nothing (27/54 slots, full shulker box, enchanted/named items; 1.21.100.7:
   plain stacks); **`moveItem` onto an occupied slot destroys that item.** `blockContainerOpened/Closed` exist at run time
