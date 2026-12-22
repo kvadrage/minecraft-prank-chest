@@ -1780,6 +1780,24 @@ test("player V5: the downgrade sound (off by default) and Reset", async () => {
     cmd(`setblock ${x} ${Y} ${z} air`);
 });
 
+test("player V11: Settings → Version (how to update), and the window about an older version", async () => {
+    const { host } = SP;
+    if (!host) return;
+    const steps = (body, name) => [1, 2, 3, 4].map((n) => hasKey(body, `prankchest.${name}.step${n}`));
+    const r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.version.title"), press("prankchest.book.btn.back")]);
+    const page = titled(r.shown, "prankchest.version.title")[0];
+    check("V11 Settings → Version: the number, where new versions come out, four steps", r.left === 0 && page && JSON.stringify(page.title).includes(`"${VERSION}"`) &&
+        hasKey(page.body, "prankchest.version.where") && steps(page.body, "version").every(Boolean), { left: r.left, page });
+    check("V11 Back leads to the settings", hasKey(r.shown.at(-1)?.title, "prankchest.settings.title"), r.shown.at(-1)?.title);
+    // the window itself; when it comes and to whom: tests/e2e/two_versions.mjs
+    const n = forms.length;
+    const seen = await PC.book.openTwoVersions(host);
+    const w = forms[n];
+    check("V11 the window: what is wrong, four steps, one button", seen === true && forms.length === n + 1 && hasKey(w.title, "prankchest.two.title") &&
+        hasKey(w.body, "prankchest.two.intro") && steps(w.body, "two").every(Boolean) && w.buttons.length === 1, w);
+    check("V11 the real form classes accept both", formErrors.length === 0, formErrors);
+});
+
 test("player V6: tapping chests with the book (operator)", async () => {
     if (!check("players with books", await ensurePlayers())) return;
     const host = SP.host, z = SP.z;
@@ -2304,14 +2322,14 @@ async function twoHook(req) {
         case "during":
             world.setDynamicProperty(DURING_PROP, req.delay);
             return { ok: true };
-        case "put": { // one iron sword goes in: write down everything that happens to it
+        case "put": { // one diamond sword goes in (its next step is the same in every version and game): write down everything that happens to it
             await waitFor(() => c(), 200, 5);
             for (let i = 0; i < 27; i++) c().setItem(i, undefined);
             await sleep(25); // every copy has seen the empty chest
-            c().setItem(0, new ItemStack("minecraft:iron_sword", 1));
+            c().setItem(0, new ItemStack("minecraft:diamond_sword", 1));
             const from = system.currentTick;
-            const seen = ["iron_sword@0"];
-            let last = "minecraft:iron_sword";
+            const seen = ["diamond_sword@0"];
+            let last = "minecraft:diamond_sword";
             while (system.currentTick < from + req.ticks) {
                 await sleep(1);
                 const id = slotInfo(c(), 0)?.id ?? "nothing";

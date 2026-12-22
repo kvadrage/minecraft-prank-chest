@@ -203,7 +203,7 @@ async function runChain(build, chain) {
 
             const { seen } = await server.ask("put", { ticks: WATCH });
             if (expect === BOTH) check("CONTROL: two old versions together do ruin the item (the test can see it)", seen.length > 2, seen);
-            else check("an iron sword gets worse exactly once", seen.length === 2 && /^copper_sword|^stone_sword/.test(seen[1]), seen);
+            else check("a diamond sword gets worse exactly once", seen.length === 2 && seen[1].startsWith("iron_sword@"), seen);
 
             const updated = alone && i === 2; // the first load in which this version works after an old one
             if (sims && (!alone || i <= 2)) await players(server, check, packs, expect, updated);

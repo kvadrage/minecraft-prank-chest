@@ -205,7 +205,7 @@ export function createBook(ctx) {
     async function openTwoVersions(player) {
         const f = new UI.ActionFormData()
             .title(tr("prankchest.two.title", ctx.version))
-            .body(lines(tr("prankchest.two.intro", ctx.version), ...TWO_VERSIONS_STEPS.map((k, i) => cat(i ? "" : "\n", tr(k, ctx.version)))))
+            .body(lines(tr("prankchest.two.intro"), ...TWO_VERSIONS_STEPS.map((k, i) => cat(i ? "" : "\n", tr(k, ctx.version)))))
             .button(tr("prankchest.two.ok"), ICON.check);
         return !!(await show(f, player, "two"));
     }
