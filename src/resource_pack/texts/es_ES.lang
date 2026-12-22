@@ -1,0 +1,144 @@
+P-Chest=P-Cofre
+P-Book=P-Libro
+
+prankchest.book.title=P-Libro
+prankchest.book.intro=Un cofre que parece normal y funciona como cualquier otro, pero que empeora a escondidas lo que metes dentro.
+prankchest.book.stats=P-cofres: %s, pilas en espera: %s, tiempo de espera: %s
+prankchest.book.btn.delay=Tiempo de espera: %s
+prankchest.book.btn.how=Cómo funciona
+prankchest.book.btn.wbw=Qué se convierte en qué
+prankchest.book.btn.safe=Lo que nunca cambia
+prankchest.book.btn.tips=Consejos
+prankchest.book.btn.settings=Ajustes
+prankchest.book.btn.back=Atrás
+prankchest.book.btn.next=Siguiente
+prankchest.book.page=Página %s de %s
+prankchest.book.welcome=§7[P-Cofre]§r Has recibido el P-libro: la guía y los ajustes. Los ajustes solo los ven los operadores.
+prankchest.book.given_to=§7[P-Cofre]§r P-libro entregado a %s.
+prankchest.book.pending_for=§7[P-Cofre]§r %s tiene el inventario lleno: el P-libro llegará en cuanto haya sitio.
+prankchest.book.got=§7[P-Cofre]§r Has recibido el P-libro.
+prankchest.book.full=§7[P-Cofre]§r Tienes el inventario lleno: el P-libro llegará en cuanto haya sitio.
+prankchest.book.close_chat=§7[P-Cofre]§r Cierra el chat para ver el P-libro.
+
+prankchest.how.title=Cómo funciona
+prankchest.how.1.craft=Receta: tablones alrededor, un gancho de cable trampa arriba y polvo de redstone en el centro.
+prankchest.how.1.look=Tiene el mismo aspecto que un cofre normal y funciona igual: no hay quien los distinga.
+prankchest.how.1.place=Se coloca como un cofre. Junto a otro cofre, forma un cofre grande.
+prankchest.how.2.delay=Lo que metes empeora un nivel cuando pasa el tiempo de espera (ahora: %s).
+prankchest.how.2.delay_any=Lo que metes empeora un nivel al cabo de un rato.
+prankchest.how.2.once=Solo una vez: lo que se queda dentro ya no vuelve a cambiar.
+prankchest.how.2.again=Si sacas algo y lo vuelves a meter (en este P-cofre o en otro), empeora otra vez tras la espera.
+prankchest.how.2.inside=Mover las cosas dentro del cofre no cuenta.
+prankchest.how.2.added=Si añades objetos a una pila, solo empeoran los nuevos.
+prankchest.how.3.double=Si unes un P-cofre a un cofre normal, lo que ya había en el normal está a salvo.
+prankchest.how.3.break=Al romperse, el P-cofre suelta un P-cofre.
+prankchest.how.3.piston=Un pistón puede empujarlo: sigue siendo un P-cofre y sus temporizadores no se paran.
+prankchest.how.3.hopper=Lo que meten los embudos también empeora.
+prankchest.how.3.unloaded=Si estás lejos (chunk sin cargar), nada cambia; lo que debía cambiar lo hace en cuanto vuelves.
+
+prankchest.wbw.title=Qué se convierte en qué
+prankchest.wbw.intro=Cada vez que metes algo, empeora un nivel. Si una flecha apunta a varios objetos, sale uno al azar.
+prankchest.wbw.ingots=Lingotes y gemas
+prankchest.wbw.ores=Minerales
+prankchest.wbw.blocks=Metales en bruto y bloques
+prankchest.wbw.food=Comida dorada
+prankchest.wbw.tools=Herramientas y armas
+prankchest.wbw.armor=Armadura
+prankchest.wbw.horse=Armadura para caballo
+prankchest.wbw.stone=Piedra, madera y cubos
+prankchest.wbw.other=Todo lo demás
+prankchest.wbw.or=o
+prankchest.wbw.vanish=desaparece
+prankchest.wbw.any_log=cualquier tronco
+prankchest.wbw.any_dirt=cualquier tipo de tierra
+prankchest.wbw.tools.note=Las hachas, palas y azadas van igual que el pico; las lanzas, como la espada (lanza de oro » palo). Los encantamientos y el desgaste se conservan siempre que se pueda.
+prankchest.wbw.armor.note=Las mallas y las botas, igual; los cascos se saltan la cota de malla.
+prankchest.wbw.stone.note=Bloques de piedra completos (piedra, adoquín, pizarra abismal, granito, arenisca…) » cualquier tronco; troncos, madera y tablones » cualquier tipo de tierra (escaleras, losas y otras formas » bloque de hierba); cubos de agua, lava, leche o nieve en polvo » palo.
+prankchest.wbw.other.note=Cualquier otro bloque » bloque de hierba. Cualquier otro objeto (comida, pociones, libros, elytra, tótems, lotes con lo que llevan dentro…) desaparece.
+
+prankchest.safe.title=Lo que nunca cambia
+prankchest.safe.shulker=Las cajas de Shulker, con todo su contenido.
+prankchest.safe.eggs=Los huevos generadores.
+prankchest.safe.buckets=Los cubos con una criatura (pez, ajolote, renacuajo).
+prankchest.safe.grass=El bloque de hierba.
+prankchest.safe.ours=Los P-cofres y el P-libro.
+prankchest.safe.before=Lo que ya había en un cofre cuando pasó a formar parte de un P-cofre.
+
+prankchest.tips.title=Consejos
+prankchest.tips.members=Pon a tus amigos como Miembros, no como Operadores: los operadores pueden abrir los ajustes.
+prankchest.tips.mark=Marca tus P-cofres (con un cartel o un marco): son idénticos a cualquier otro cofre.
+prankchest.tips.inspect=Toca un cofre con el libro para revisarlo: verás si es un P-cofre y qué hay en espera.
+prankchest.tips.book=¿Has perdido el libro? Con /prankchest:book consigues otro; con /prankchest:book <jugador> le das uno a un amigo.
+prankchest.tips.shulker=Guarda tus cosas de valor en una caja de Shulker: los P-cofres nunca la tocan.
+
+prankchest.settings.title=Ajustes
+prankchest.settings.body=Los cambios se aplican al momento en todos los P-cofres de este mundo.
+prankchest.opt.delay=Tiempo de espera
+prankchest.opt.sound=Sonido al empeorar
+prankchest.settings.btn.sound_on=Sonido de objeto roto: sí
+prankchest.settings.btn.sound_off=Sonido de objeto roto: no
+prankchest.settings.btn.reset=Restablecer ajustes
+prankchest.settings.reset.title=¿Restablecer los ajustes?
+prankchest.settings.reset.values=%s de espera, sin sonido.
+prankchest.settings.reset.yes=Restablecer
+prankchest.settings.reset.no=Cancelar
+prankchest.settings.reset.done=§7[P-Cofre]§r Ajustes restablecidos: %s de espera, sin sonido.
+prankchest.settings.sound.on=§7[P-Cofre]§r Sonido activado: cuando algo empeora en un P-cofre, suena como un objeto que se rompe, y lo oyen todos los que están cerca.
+prankchest.settings.sound.off=§7[P-Cofre]§r Sonido desactivado.
+
+prankchest.delay.title=Tiempo de espera
+prankchest.delay.body=Cuánto tiempo pasan los objetos en un P-cofre antes de empeorar. Ahora: %s.
+prankchest.delay.note=Si lo bajas, se acortan los temporizadores en marcha; si lo subes, solo vale para lo que metas después.
+prankchest.delay.game_hour=(1 hora en el juego)
+prankchest.delay.game_day=(1 día en el juego)
+prankchest.delay.custom=Personalizado…
+prankchest.delay.custom.title=Tiempo personalizado
+prankchest.delay.custom.label=Segundos o, por ejemplo, 1:30, 2m, 1m30s, 1h (de 1 s a 24 h)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cNo lo entiendo. Ejemplos: 90, 1.5, 1:30, 2m.
+prankchest.delay.error.range=§cDe 1 segundo a 24 horas.
+prankchest.delay.set=§7[P-Cofre]§r Tiempo de espera: %s.
+prankchest.delay.usage=§7[P-Cofre]§r Tiempo de espera: %s. Para cambiarlo: /prankchest:delay <segundos> o con una unidad: 2 m, 1.5 h.
+
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
+
+prankchest.inspect.title=Revisión del cofre
+prankchest.inspect.prank=§aEsto es un P-cofre.
+prankchest.inspect.double_one=§aCofre grande con una mitad P-cofre: la broma afecta a todo el cofre.
+prankchest.inspect.double_both=§aP-cofre grande (las dos mitades).
+prankchest.inspect.normal=§7Un cofre normal.
+prankchest.inspect.waiting=Pilas en espera: %s. Próximo cambio en %s.
+prankchest.inspect.waiting_soon=Pilas en espera: %s. Cambio en cualquier momento.
+prankchest.inspect.none_waiting=No hay nada en espera.
+prankchest.inspect.settled=Pilas que ya no cambiarán: %s.
+prankchest.inspect.unloaded=§7El estado del cofre aún no se ha cargado. Prueba otra vez en un momento.
+
+prankchest.version.title=Versión %s
+prankchest.version.where=Las versiones nuevas salen en CurseForge y MCPEDL.
+prankchest.version.how=Cómo actualizar:
+prankchest.version.step1=1. Abre el archivo nuevo con Minecraft.
+prankchest.version.step2=2. Ajustes del mundo > Packs de comportamientos > Disponible: activa el pack Prank Chest con el número más alto. Si el juego te pregunta, elige «Añadir el pack igualmente».
+prankchest.version.step3=3. Activo: elimina el que tenga el número más bajo. Si el juego te pregunta, elige «Solo continuar».
+prankchest.version.step4=4. Vuelve a abrir el mundo. Tus P-cofres, sus temporizadores y tus ajustes siguen ahí.
+prankchest.version.works=§7[P-Cofre]§r En este mundo está funcionando la versión %s.
+
+prankchest.two.title=Prank Chest %s en espera
+prankchest.two.intro=En este mundo sigue activa una versión antigua del complemento. Solo puede funcionar una, así que la nueva está en espera.
+prankchest.two.step1=1. Sal del mundo y abre sus ajustes (el lápiz).
+prankchest.two.step2=2. Packs de comportamientos > Activo: elimina todos los packs que se llamen «Prank Chest», sin número.
+prankchest.two.step3=3. El juego avisa de que se pueden perder datos. Elige «Solo continuar»: tus P-cofres y tus ajustes siguen ahí.
+prankchest.two.step4=4. Vuelve a abrir el mundo. El chat dirá que está funcionando la versión %s.
+prankchest.two.ok=Entendido
+prankchest.two.chat=§7[P-Cofre]§r La versión %s está en espera: sigue activa una versión antigua de este complemento. Elimínala: ajustes del mundo > Packs de comportamientos > Activo > «Prank Chest» sin número.
+prankchest.two.newer=§7[P-Cofre]§r Esta versión (%s) no hace nada: en este mundo también está activa una más nueva (%s). Elimina la del número más bajo: ajustes del mundo > Packs de comportamientos > Activo.
+
+prankchest.cmd.player_only=Usa este comando como jugador.
+prankchest.cmd.no_access=§cEsto es solo para operadores.
+
+prankchest.item.prank_chest=P-Cofre
+prankchest.settings.reset.body=50 s de espera, sin sonido.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

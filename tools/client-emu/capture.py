@@ -42,6 +42,10 @@ def language(locale):
         if line.startswith("prankchest."):
             key, value = line.split("=", 1)
             values[key.removeprefix("prankchest.")] = value
+    version = json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]
+    for key in ("version.title", "version.works"):
+        values[key] = values[key].replace("%s", ".".join(map(str, version)))
+    values["settings.reset.values"] = values["settings.reset.values"].replace("%s", values["time.s"].replace("%s", "50"))
     return values
 
 
@@ -64,8 +68,10 @@ def walk():
         yield f"book.btn.{page}", page, f"{page}.title", body
         yield BACK, "main", "book.title", "book.intro"
     yield "book.btn.settings", "settings", "settings.title", "settings.body"
-    yield "settings.btn.reset", "reset", "settings.reset.title", "settings.reset.body"
+    yield "settings.btn.reset", "reset", "settings.reset.title", "settings.reset.values"
     yield "settings.reset.no", "settings", "settings.title", "settings.body"
+    yield "version.title", "version", "version.title", "version.where"
+    yield BACK, "settings", "settings.title", "settings.body"
     yield "book.btn.delay", "delay", "delay.title", "delay.body"
     yield "delay.custom", "delay.custom", "delay.custom.title", "delay.custom.label"
 
@@ -339,7 +345,9 @@ class Capture:
                 return True
             if self.profile.get("welcome_box"):
                 chat = " ".join(l["text"] for l in lines if within(l, self.profile["welcome_box"]))
-                return similar(self.strings["book.welcome"], chat, .72)
+                # in a new world the line about the version comes right after it
+                both = f'{self.strings["book.welcome"]} {self.strings["version.works"]}'
+                return any(similar(text, chat, .72) for text in (self.strings["book.welcome"], both))
             return False
 
         self.wait(received, "the explanatory first-operator welcome in chat")

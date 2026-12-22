@@ -144,21 +144,10 @@ test("every colour in the 'what becomes what' pages reaches 3:1 on the sky-backe
     assert.equal(colourOf(mc("emerald")), "§a", "emerald: bright green, not §q");
 });
 
-// Glyphs tested in the retail game's chat (1.26.70.3): a text element with one character its pixel font lacks
-// is drawn entirely in a thin fallback font. These stayed pixel; "•", "→", "✔", "✓", "▪", "►" did not.
-const PIXEL_EXTRA = new Set(["—", "…", "×", "≤", "∙", "■", "«", "»", "·"]);
-const pixelOk = (ch) => ch.charCodeAt(0) < 0x7f || (ch.charCodeAt(0) >= 0xa0 && ch.charCodeAt(0) <= 0xff) ||
-    (ch.charCodeAt(0) >= 0x400 && ch.charCodeAt(0) <= 0x4ff) || PIXEL_EXTRA.has(ch);
-
-test("texts use only characters the game's pixel font has (one other glyph turns a whole page into a thin font)", () => {
-    for (const code of LANGS) {
-        for (const [k, v] of readLang(code)) {
-            const bad = [...v].filter((ch) => !pixelOk(ch));
-            assert.deepEqual(bad, [], `${code} ${k}`);
-        }
-    }
-    for (const g of [BULLET, ARROW]) assert.ok([...g].every(pixelOk), JSON.stringify(g));
-    assert.equal(BULLET, "∙ ");
+test("the signs the code itself puts into the book are in the game's pixel font", () => {
+    // one character the font lacks puts the whole page into a thin fallback font; "•", "→", "✔" are such characters.
+    // The lang files are checked in languages.test.mjs.
+    assert.equal(BULLET, "∙\u00a0"); // the space must not break: see BULLET
     assert.equal(ARROW, "»");
 });
 
@@ -228,7 +217,7 @@ test("every lang key the pack uses exists in every language", () => {
 test("dynamic keys resolve: units, delay errors, in-game times, inspect", () => {
     for (const code of LANGS) {
         const lang = readLang(code);
-        for (const k of ["prankchest.unit.s", "prankchest.unit.min", "prankchest.unit.h", "prankchest.delay.error.format",
+        for (const k of ["prankchest.time.s", "prankchest.time.min", "prankchest.time.h", "prankchest.delay.error.format",
             "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day"]) {
             assert.ok(lang.has(k), `${code}: ${k}`);
         }

@@ -697,6 +697,12 @@ test("lowering the delay shortens running timers", () => {
 });
 
 // ── persistence ────────────────────────────────────────────────────────────────
+test("a state written by a later version: nothing is read, so what lies in the chest is protected", () => {
+    const st = deserialize(JSON.stringify({ v: 4, s: [[0, "diamond", [[5, 900]]]], z: 27, d: "current", t: 50 }));
+    assert.deepEqual(st, emptyState());
+    assert.equal(st.d, undefined, "without the scheme the first reconcile protects the contents (see the scheme tests)");
+});
+
 test("serialize / deserialize round trip (parts, transit) and older formats", () => {
     const h = harness();
     h.c.set(0, item("diamond", 5));

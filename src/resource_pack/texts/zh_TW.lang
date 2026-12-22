@@ -1,0 +1,144 @@
+P-Chest=P-儲物箱
+P-Book=P-書本
+
+prankchest.book.title=P-書本
+prankchest.book.intro=P-儲物箱的外觀和用法都跟一般儲物箱一樣，卻會偷偷讓你放進去的東西變差。
+prankchest.book.stats=P-儲物箱：%s 個，等待降級：%s 格，降級延遲：%s
+prankchest.book.btn.delay=降級延遲：%s
+prankchest.book.btn.how=運作方式
+prankchest.book.btn.wbw=降級一覽表
+prankchest.book.btn.safe=不會降級的東西
+prankchest.book.btn.tips=小技巧
+prankchest.book.btn.settings=設定
+prankchest.book.btn.back=返回
+prankchest.book.btn.next=下一頁
+prankchest.book.page=第 %s 頁，共 %s 頁
+prankchest.book.welcome=§7[P-儲物箱]§r 你拿到 P-書本了，裡面有說明和設定。設定只有操作者看得到。
+prankchest.book.given_to=§7[P-儲物箱]§r 已把 P-書本交給 %s。
+prankchest.book.pending_for=§7[P-儲物箱]§r %s 的物品欄滿了，一有空位就會收到 P-書本。
+prankchest.book.got=§7[P-儲物箱]§r 你拿到 P-書本了。
+prankchest.book.full=§7[P-儲物箱]§r 你的物品欄滿了，一有空位就會收到 P-書本。
+prankchest.book.close_chat=§7[P-儲物箱]§r 關閉聊天視窗就能看到 P-書本。
+
+prankchest.how.title=運作方式
+prankchest.how.1.craft=合成：紅石塵放正中間，絆線鉤放在它上面那格，其餘格子全放木材。
+prankchest.how.1.look=外觀和用法都跟一般儲物箱一模一樣，完全看不出差別。
+prankchest.how.1.place=放置方式跟儲物箱一樣，放在另一個儲物箱旁邊就會變成大型儲物箱。
+prankchest.how.2.delay=放進去的東西過了延遲時間 (目前是 %s) 就會降一級。
+prankchest.how.2.delay_any=放進去的東西過一陣子就會降一級。
+prankchest.how.2.once=只會降一次，之後一直放著也不會再變。
+prankchest.how.2.again=拿出來再放回去 (放進別的 P-儲物箱也算)，過了延遲時間又會降一級。
+prankchest.how.2.inside=在儲物箱裡移來移去，不算重新放入。
+prankchest.how.2.added=把東西疊到原有的物品上時，只有新加的部分會降級。
+prankchest.how.3.double=跟一般儲物箱相連時，一般儲物箱裡原本的東西不受影響。
+prankchest.how.3.break=破壞 P-儲物箱，掉落的還是 P-儲物箱。
+prankchest.how.3.piston=被活塞推動後還是 P-儲物箱，計時也會照常繼續。
+prankchest.how.3.hopper=漏斗送進來的東西也會降級。
+prankchest.how.3.unloaded=距離太遠 (區塊沒有載入) 時什麼都不會發生；時間已到的東西，區塊一載入就會變。
+
+prankchest.wbw.title=降級一覽表
+prankchest.wbw.intro=每放進去一次就降一級。箭頭後面如果有好幾種物品，就會隨機變成其中一種。
+prankchest.wbw.ingots=錠和寶石
+prankchest.wbw.ores=礦石
+prankchest.wbw.blocks=粗礦和礦物方塊
+prankchest.wbw.food=黃金食物
+prankchest.wbw.tools=工具和武器
+prankchest.wbw.armor=護甲
+prankchest.wbw.horse=馬鎧
+prankchest.wbw.stone=石頭、木頭和桶子
+prankchest.wbw.other=其他
+prankchest.wbw.or=或
+prankchest.wbw.vanish=消失
+prankchest.wbw.any_log=隨機一種原木
+prankchest.wbw.any_dirt=隨機一種泥土
+prankchest.wbw.tools.note=斧頭、鏟子、鋤頭的降級方式跟十字鎬一樣，長矛則跟劍一樣 (金矛 » 木棍)。附魔和磨損程度會盡量保留。
+prankchest.wbw.armor.note=護腿和靴子也一樣；頭盔會跳過鎖鏈這一級。
+prankchest.wbw.stone.note=完整的石質方塊 (石頭、鵝卵石、深板岩、花崗岩、沙岩等) » 隨機一種原木；原木、木塊和木材 » 隨機一種泥土 (階梯、半磚等其他形狀 » 青草方塊)；水桶、熔岩桶、牛奶桶、粉雪桶 » 木棍。
+prankchest.wbw.other.note=其他方塊 » 青草方塊。其他物品 (食物、藥水、書本、鞘翅、圖騰、組合包和裡面的東西等) 都會消失。
+
+prankchest.safe.title=不會降級的東西
+prankchest.safe.shulker=界伏蚌盒，連同裡面的所有東西
+prankchest.safe.eggs=生成蛋
+prankchest.safe.buckets=裝有生物的桶子 (魚、鈍口螈、蝌蚪)
+prankchest.safe.grass=青草方塊
+prankchest.safe.ours=P-儲物箱和 P-書本
+prankchest.safe.before=儲物箱跟 P-儲物箱相連之前，裡面原本就有的東西
+
+prankchest.tips.title=小技巧
+prankchest.tips.members=把朋友設為成員，不要設為操作者：操作者可以打開設定。
+prankchest.tips.mark=幫自己的 P-儲物箱做個記號 (告示牌、物品框架)，它們看起來跟其他儲物箱沒兩樣。
+prankchest.tips.inspect=拿著 P-書本點一下儲物箱，就能知道它是不是 P-儲物箱，還有多少東西在等著降級。
+prankchest.tips.book=書本弄丟了？用 /prankchest:book 再拿一本；用 /prankchest:book <玩家> 可以給朋友一本。
+prankchest.tips.shulker=自己的貴重物品就放在界伏蚌盒裡吧，P-儲物箱絕對不會動它。
+
+prankchest.settings.title=設定
+prankchest.settings.body=變更會立即套用到這個世界裡的所有 P-儲物箱。
+prankchest.opt.delay=降級延遲
+prankchest.opt.sound=降級音效
+prankchest.settings.btn.sound_on=物品損壞音效：開啟
+prankchest.settings.btn.sound_off=物品損壞音效：關閉
+prankchest.settings.btn.reset=重設為預設值
+prankchest.settings.reset.title=要重設所有設定嗎？
+prankchest.settings.reset.values=會恢復成降級延遲 %s、音效關閉。
+prankchest.settings.reset.yes=重設
+prankchest.settings.reset.no=取消
+prankchest.settings.reset.done=§7[P-儲物箱]§r 設定已重設：降級延遲 %s，音效關閉。
+prankchest.settings.sound.on=§7[P-儲物箱]§r 音效已開啟：P-儲物箱裡的東西降級時，會發出物品損壞的聲音，附近的人都聽得到。
+prankchest.settings.sound.off=§7[P-儲物箱]§r 音效已關閉。
+
+prankchest.delay.title=降級延遲
+prankchest.delay.body=東西放進 P-儲物箱之後，要過多久才會降級。目前：%s。
+prankchest.delay.note=調短時，已經在跑的計時也會跟著縮短；調長則只影響之後放進去的東西。
+prankchest.delay.game_hour=(遊戲內 1 小時)
+prankchest.delay.game_day=(遊戲內 1 天)
+prankchest.delay.custom=自訂…
+prankchest.delay.custom.title=自訂延遲
+prankchest.delay.custom.label=輸入秒數，或是像 1:30、2分、1分30秒、1小時 這樣的寫法 (1 秒到 24 小時)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§c看不懂這個時間。例如：90、1.5、1:30、2分。
+prankchest.delay.error.range=§c只能設定 1 秒到 24 小時。
+prankchest.delay.set=§7[P-儲物箱]§r 降級延遲：%s。
+prankchest.delay.usage=§7[P-儲物箱]§r 降級延遲：%s。修改方式：/prankchest:delay <秒數>，也可以加上單位：2 m、1.5 h。
+
+prankchest.time.s=%s 秒
+prankchest.time.min=%s 分鐘
+prankchest.time.h=%s 小時
+
+prankchest.inspect.title=檢查儲物箱
+prankchest.inspect.prank=§a這是 P-儲物箱。
+prankchest.inspect.double_one=§a這個大型儲物箱有一半是 P-儲物箱，放在哪一邊都會降級。
+prankchest.inspect.double_both=§a這個大型儲物箱兩邊都是 P-儲物箱。
+prankchest.inspect.normal=§7這是一般的儲物箱。
+prankchest.inspect.waiting=等待降級：%s 格。距離下次降級還有 %s。
+prankchest.inspect.waiting_soon=等待降級：%s 格。馬上就要降級了。
+prankchest.inspect.none_waiting=沒有東西在等待降級。
+prankchest.inspect.settled=不會再變：%s 格。
+prankchest.inspect.unloaded=§7儲物箱的狀態還沒載入，請稍後再試。
+
+prankchest.version.title=版本 %s
+prankchest.version.where=新版本會在 CurseForge 和 MCPEDL 上推出。
+prankchest.version.how=更新方式：
+prankchest.version.step1=1. 用 Minecraft 開啟新檔案。
+prankchest.version.step2=2. 世界設定 > 行為套件 > 可使用：啟用版本號碼最大的 Prank Chest 套件。如果跳出確認視窗，請選擇「仍要新增套件」。
+prankchest.version.step3=3. 在「啟動」分頁移除版本號碼較小的那個。如果跳出確認視窗，請選擇「單純繼續」。
+prankchest.version.step4=4. 重新開啟世界。你的 P-儲物箱、計時和設定都會保留。
+prankchest.version.works=§7[P-儲物箱]§r 這個世界裡運作的是版本 %s。
+
+prankchest.two.title=Prank Chest %s 等待中
+prankchest.two.intro=這個世界還開著舊版的 Prank Chest。同時只能有一個版本運作，所以新版本只好先等著。
+prankchest.two.step1=1. 離開世界，打開它的設定 (鉛筆圖示)。
+prankchest.two.step2=2. 行為套件 > 啟動：移除所有名稱裡沒有版本號碼的「Prank Chest」。
+prankchest.two.step3=3. 遊戲會警告資料可能遺失。選擇「單純繼續」就好：你的 P-儲物箱和設定都會保留。
+prankchest.two.step4=4. 重新開啟世界。聊天視窗會顯示「運作的是版本 %s」。
+prankchest.two.ok=確定
+prankchest.two.chat=§7[P-儲物箱]§r 版本 %s 正在等待：舊版還開著。請移除舊版：世界設定 > 行為套件 > 啟動 > 沒有版本號碼的「Prank Chest」。
+prankchest.two.newer=§7[P-儲物箱]§r 這個版本 (%s) 沒有作用：這個世界也開著一個較新的版本 (%s)。請移除版本號碼較小的那個：世界設定 > 行為套件 > 啟動。
+
+prankchest.cmd.player_only=請以玩家身分執行這個指令。
+prankchest.cmd.no_access=§c只有操作者可以這麼做。
+
+prankchest.item.prank_chest=P-儲物箱
+prankchest.settings.reset.body=會恢復成降級延遲 50 秒、音效關閉。
+prankchest.unit.s=秒
+prankchest.unit.min=分鐘
+prankchest.unit.h=小時

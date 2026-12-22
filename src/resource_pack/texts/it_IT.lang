@@ -1,0 +1,144 @@
+P-Chest=P-Baule
+P-Book=P-Libro
+
+prankchest.book.title=P-Libro
+prankchest.book.intro=Un baule che sembra normale e funziona come tutti gli altri, ma che zitto zitto peggiora quello che ci metti.
+prankchest.book.stats=P-bauli: %s, pile in attesa: %s, tempo d'attesa: %s
+prankchest.book.btn.delay=Attesa: %s
+prankchest.book.btn.how=Come funziona
+prankchest.book.btn.wbw=Cosa diventa cosa
+prankchest.book.btn.safe=Cosa è al sicuro
+prankchest.book.btn.tips=Consigli
+prankchest.book.btn.settings=Impostazioni
+prankchest.book.btn.back=Indietro
+prankchest.book.btn.next=Avanti
+prankchest.book.page=Pagina %s di %s
+prankchest.book.welcome=§7[P-Baule]§r Hai ricevuto il P-libro: la guida e le impostazioni. Le impostazioni le vedono solo gli operatori.
+prankchest.book.given_to=§7[P-Baule]§r %s ha ricevuto il P-libro.
+prankchest.book.pending_for=§7[P-Baule]§r %s ha l'inventario pieno: il P-libro arriva appena c'è posto.
+prankchest.book.got=§7[P-Baule]§r Hai ricevuto il P-libro.
+prankchest.book.full=§7[P-Baule]§r Hai l'inventario pieno: il P-libro arriva appena c'è posto.
+prankchest.book.close_chat=§7[P-Baule]§r Chiudi la chat per vedere il P-libro.
+
+prankchest.how.title=Come funziona
+prankchest.how.1.craft=Ricetta: assi tutt'intorno, un gancio per filo d'inciampo in alto, polvere di pietrarossa al centro.
+prankchest.how.1.look=Sembra un baule normale e funziona allo stesso modo: impossibile distinguerli.
+prankchest.how.1.place=Posizionalo come un baule. Accanto a un altro baule diventa un baule grande.
+prankchest.how.2.delay=Quello che ci metti scende di un gradino dopo l'attesa (adesso %s).
+prankchest.how.2.delay_any=Quello che ci metti, dopo un po', scende di un gradino.
+prankchest.how.2.once=Una volta sola: gli oggetti che restano lì non vengono più toccati.
+prankchest.how.2.again=Tolti e rimessi (in questo o in un altro P-baule): dopo l'attesa peggiorano di nuovo.
+prankchest.how.2.inside=Spostare gli oggetti all'interno del baule non conta.
+prankchest.how.2.added=Se ne aggiungi a una pila, peggiorano solo quelli nuovi.
+prankchest.how.3.double=Unito a un baule normale: quello che c'era già nel baule normale è al sicuro.
+prankchest.how.3.break=Se rompi un P-baule, ottieni un P-baule.
+prankchest.how.3.piston=I pistoni possono spingerlo: resta sempre un P-baule e i suoi timer continuano.
+prankchest.how.3.hopper=Peggiorano anche gli oggetti portati dalle tramogge.
+prankchest.how.3.unloaded=Se è lontano (chunk non caricato) non succede niente; quello che doveva cambiare cambia appena si carica.
+
+prankchest.wbw.title=Cosa diventa cosa
+prankchest.wbw.intro=Un gradino più giù a ogni passaggio in un P-baule. Più oggetti dopo una freccia: uno solo, a caso.
+prankchest.wbw.ingots=Lingotti e gemme
+prankchest.wbw.ores=Minerali
+prankchest.wbw.blocks=Metalli grezzi e blocchi
+prankchest.wbw.food=Cibo d'oro
+prankchest.wbw.tools=Attrezzi e armi
+prankchest.wbw.armor=Armature
+prankchest.wbw.horse=Armature per cavalli
+prankchest.wbw.stone=Pietra, legno, secchi
+prankchest.wbw.other=Tutto il resto
+prankchest.wbw.or=o
+prankchest.wbw.vanish=sparisce
+prankchest.wbw.any_log=un tronco a caso
+prankchest.wbw.any_dirt=un tipo di terra a caso
+prankchest.wbw.tools.note=Asce, pale e zappe: come il piccone; lance: come la spada (lancia d'oro » bastone). Incantesimi e usura si conservano, quando possibile.
+prankchest.wbw.armor.note=Lo stesso per gambiere e stivali; gli elmi saltano la cotta di maglia.
+prankchest.wbw.stone.note=Blocchi di pietra interi (pietra, pietrisco, ardesia profonda, granito, arenaria…) » un tronco a caso; tronchi, legno e assi » un tipo di terra a caso (scalini, lastre e altre forme » blocco d'erba); secchi d'acqua, di lava, di latte o di neve fresca » bastone.
+prankchest.wbw.other.note=Qualsiasi altro blocco » blocco d'erba. Qualsiasi altro oggetto (cibo, pozioni, libri, elitre, totem, sacchetti con il loro contenuto…) sparisce.
+
+prankchest.safe.title=Cosa è al sicuro
+prankchest.safe.shulker=Le scatole di Shulker, con tutto il contenuto.
+prankchest.safe.eggs=Le uova generatrici.
+prankchest.safe.buckets=I secchi con una creatura (pesce, assolotto, girino).
+prankchest.safe.grass=Il blocco d'erba.
+prankchest.safe.ours=I P-bauli e il P-libro.
+prankchest.safe.before=Quello che c'era in un baule prima che diventasse parte di un P-baule.
+
+prankchest.tips.title=Consigli
+prankchest.tips.members=Rendi i tuoi amici Membri, non Operatori: gli operatori possono aprire le impostazioni.
+prankchest.tips.mark=Segna i tuoi P-bauli (un cartello, una cornice): sembrano bauli qualsiasi.
+prankchest.tips.inspect=Tocca un baule con il libro per controllarlo: P-baule o no, e cosa c'è in attesa.
+prankchest.tips.book=Hai perso il libro? /prankchest:book te ne dà un altro; /prankchest:book <giocatore> ne dà uno a un amico.
+prankchest.tips.shulker=Tieni i tuoi tesori in una scatola di Shulker: i P-bauli non la toccano mai.
+
+prankchest.settings.title=Impostazioni
+prankchest.settings.body=Le modifiche valgono subito, per tutti i P-bauli di questo mondo.
+prankchest.opt.delay=Attesa del P-baule
+prankchest.opt.sound=Suono del P-baule
+prankchest.settings.btn.sound_on=Suono di rottura: sì
+prankchest.settings.btn.sound_off=Suono di rottura: no
+prankchest.settings.btn.reset=Ripristina predefinite
+prankchest.settings.reset.title=Impostazioni predefinite?
+prankchest.settings.reset.values=Attesa %s, niente suono.
+prankchest.settings.reset.yes=Ripristina
+prankchest.settings.reset.no=Annulla
+prankchest.settings.reset.done=§7[P-Baule]§r Impostazioni ripristinate: attesa %s, niente suono.
+prankchest.settings.sound.on=§7[P-Baule]§r Suono attivato: quando qualcosa peggiora, il P-baule fa il rumore di un oggetto che si rompe, e nei paraggi lo sentono tutti.
+prankchest.settings.sound.off=§7[P-Baule]§r Suono disattivato.
+
+prankchest.delay.title=Attesa del P-baule
+prankchest.delay.body=Quanto tempo resta un oggetto in un P-baule prima di peggiorare. Adesso: %s.
+prankchest.delay.note=Se la riduci, si accorciano anche i timer già partiti; se la aumenti, vale solo per quello che ci metti dopo.
+prankchest.delay.game_hour=(1 ora nel gioco)
+prankchest.delay.game_day=(1 giorno nel gioco)
+prankchest.delay.custom=Personalizzata…
+prankchest.delay.custom.title=Attesa personalizzata
+prankchest.delay.custom.label=Secondi, oppure per esempio 1:30, 2m, 1m30s, 1h (da 1 s a 24 h)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cNon ho capito. Esempi: 90, 1.5, 1:30, 2m.
+prankchest.delay.error.range=§cDa 1 secondo a 24 ore.
+prankchest.delay.set=§7[P-Baule]§r Attesa: %s.
+prankchest.delay.usage=§7[P-Baule]§r Attesa: %s. Per cambiarla: /prankchest:delay <secondi>, oppure con un'unità: 2 m, 1.5 h.
+
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
+
+prankchest.inspect.title=Controllo del baule
+prankchest.inspect.prank=§aQuesto è un P-baule.
+prankchest.inspect.double_one=§aBaule grande con una metà P-baule: è truccato tutto il baule.
+prankchest.inspect.double_both=§aP-baule grande (entrambe le metà).
+prankchest.inspect.normal=§7Un baule normale.
+prankchest.inspect.waiting=Pile in attesa: %s. Prossimo cambio tra %s.
+prankchest.inspect.waiting_soon=Pile in attesa: %s. Prossimo cambio: a momenti.
+prankchest.inspect.none_waiting=Niente in attesa.
+prankchest.inspect.settled=Pile che non cambieranno più: %s.
+prankchest.inspect.unloaded=§7Lo stato del baule non è ancora caricato: riprova tra un attimo.
+
+prankchest.version.title=Versione %s
+prankchest.version.where=Le nuove versioni escono su CurseForge e MCPEDL.
+prankchest.version.how=Come aggiornare:
+prankchest.version.step1=1. Apri il nuovo file con Minecraft.
+prankchest.version.step2=2. Impostazioni del mondo > Pacchetti di comportamenti > Disponibile: attiva il pacchetto Prank Chest con il numero più alto. Se il gioco lo chiede, scegli “Aggiungi comunque il pacchetto”.
+prankchest.version.step3=3. Attivo: rimuovi quello con il numero più basso. Se il gioco lo chiede, scegli “Continua senza copia”.
+prankchest.version.step4=4. Torna nel mondo. I tuoi P-bauli, i loro timer e le impostazioni restano.
+prankchest.version.works=§7[P-Baule]§r Questo mondo usa la versione %s.
+
+prankchest.two.title=Prank Chest %s in attesa
+prankchest.two.intro=In questo mondo è ancora attiva una versione vecchia dell'add-on. Ne può funzionare una sola, quindi la nuova aspetta.
+prankchest.two.step1=1. Esci dal mondo e apri le sue impostazioni (la matita).
+prankchest.two.step2=2. Pacchetti di comportamenti > Attivo: rimuovi tutti i pacchetti “Prank Chest” senza numero.
+prankchest.two.step3=3. Il gioco avvisa che si possono perdere dati. Scegli “Continua senza copia”: P-bauli e impostazioni restano.
+prankchest.two.step4=4. Torna nel mondo. La chat dirà che questo mondo usa la versione %s.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-Baule]§r La versione %s aspetta: è ancora attiva una versione vecchia dell'add-on. Rimuovila: impostazioni del mondo > Pacchetti di comportamenti > Attivo > “Prank Chest” senza numero.
+prankchest.two.newer=§7[P-Baule]§r Questa versione (%s) non fa niente: in questo mondo è attiva anche una versione più recente (%s). Rimuovi quella con il numero più basso: impostazioni del mondo > Pacchetti di comportamenti > Attivo.
+
+prankchest.cmd.player_only=Usa questo comando da giocatore.
+prankchest.cmd.no_access=§cPossono farlo solo gli operatori.
+
+prankchest.item.prank_chest=P-Baule
+prankchest.settings.reset.body=Attesa 50 s, niente suono.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

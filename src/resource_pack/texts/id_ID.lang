@@ -1,0 +1,144 @@
+P-Chest=P-Peti
+P-Book=P-Buku
+
+prankchest.book.title=P-Buku
+prankchest.book.intro=Peti yang tampak dan bekerja seperti peti lain, tapi diam-diam membuat item yang kamu masukkan jadi lebih buruk.
+prankchest.book.stats=P-peti: %s, tumpukan menunggu: %s, jeda: %s
+prankchest.book.btn.delay=Jeda: %s
+prankchest.book.btn.how=Cara kerjanya
+prankchest.book.btn.wbw=Apa berubah jadi apa
+prankchest.book.btn.safe=Yang selalu aman
+prankchest.book.btn.tips=Tips
+prankchest.book.btn.settings=Pengaturan
+prankchest.book.btn.back=Kembali
+prankchest.book.btn.next=Berikutnya
+prankchest.book.page=Halaman %s dari %s
+prankchest.book.welcome=§7[P-Peti]§r Kamu mendapat P-buku: panduan dan pengaturan. Hanya operator yang bisa melihat pengaturannya.
+prankchest.book.given_to=§7[P-Peti]§r P-buku diberikan kepada %s.
+prankchest.book.pending_for=§7[P-Peti]§r Persediaan %s penuh: P-buku akan datang begitu ada tempat.
+prankchest.book.got=§7[P-Peti]§r Kamu mendapat P-buku.
+prankchest.book.full=§7[P-Peti]§r Persediaanmu penuh: P-buku akan datang begitu ada tempat.
+prankchest.book.close_chat=§7[P-Peti]§r Tutup obrolan untuk melihat P-buku.
+
+prankchest.how.title=Cara kerjanya
+prankchest.how.1.craft=Resep: papan di sekelilingnya, kait kawat pemicu di atas, debu batu merah di tengah.
+prankchest.how.1.look=Tampilan dan cara kerjanya persis peti biasa, tidak bisa dibedakan.
+prankchest.how.1.place=Letakkan seperti peti biasa. Di sebelah peti lain, keduanya jadi peti besar.
+prankchest.how.2.delay=Item yang kamu masukkan turun satu tingkat setelah jeda (sekarang %s).
+prankchest.how.2.delay_any=Item yang dimasukkan turun satu tingkat setelah beberapa saat.
+prankchest.how.2.once=Hanya sekali: item yang tetap di sana tidak akan berubah lagi.
+prankchest.how.2.again=Diambil lalu dimasukkan lagi (ke P-peti ini atau yang lain): turun tingkat lagi setelah jeda.
+prankchest.how.2.inside=Memindahkan item di dalam peti tidak dihitung.
+prankchest.how.2.added=Menambah tumpukan: hanya item tambahan yang turun tingkat.
+prankchest.how.3.double=Digabung dengan peti biasa: isi yang sudah ada di peti biasa itu tetap aman.
+prankchest.how.3.break=P-peti yang dihancurkan jatuh sebagai P-peti.
+prankchest.how.3.piston=Piston bisa mendorongnya: tetap P-peti, dan hitungan waktunya terus berjalan.
+prankchest.how.3.hopper=Item yang dibawa penampung juga turun tingkat.
+prankchest.how.3.unloaded=Saat kamu jauh (bongkah tidak dimuat), tidak terjadi apa-apa; yang tertunda langsung berubah begitu dimuat.
+
+prankchest.wbw.title=Apa berubah jadi apa
+prankchest.wbw.intro=Satu tingkat setiap kali item dimasukkan. Beberapa item setelah panah: salah satunya, secara acak.
+prankchest.wbw.ingots=Batangan dan permata
+prankchest.wbw.ores=Bijih
+prankchest.wbw.blocks=Bijih mentah dan blok
+prankchest.wbw.food=Makanan emas
+prankchest.wbw.tools=Alat dan senjata
+prankchest.wbw.armor=Baju zirah
+prankchest.wbw.horse=Baju zirah kuda
+prankchest.wbw.stone=Batu, kayu, ember
+prankchest.wbw.other=Semua yang lain
+prankchest.wbw.or=atau
+prankchest.wbw.vanish=lenyap
+prankchest.wbw.any_log=batang kayu acak
+prankchest.wbw.any_dirt=jenis tanah acak
+prankchest.wbw.tools.note=Kapak, sekop, dan cangkul berubah seperti beliung; tombak seperti pedang (tombak emas » tongkat). Sihir dan daya tahannya ikut terbawa selama cocok.
+prankchest.wbw.armor.note=Celana ketat dan sepatu bot juga; helm melewatkan tingkat rantai besi.
+prankchest.wbw.stone.note=Blok batu utuh (batu, batu bulat, batu tulis dalam, granit, batu pasir…) » batang kayu acak; batang, kayu, dan papan » jenis tanah acak (tangga, lempeng, dan bentuk lain » blok rumput); ember air, lahar, susu, atau serbuk salju » tongkat.
+prankchest.wbw.other.note=Semua blok lain » blok rumput. Semua item lain (makanan, ramuan, buku, sayap elytra, totem, bundel beserta isinya…) lenyap.
+
+prankchest.safe.title=Yang selalu aman
+prankchest.safe.shulker=Kotak shulker beserta semua isinya.
+prankchest.safe.eggs=Telur kemunculan.
+prankchest.safe.buckets=Ember berisi hewan (ikan, axolotl, berudu).
+prankchest.safe.grass=Blok rumput.
+prankchest.safe.ours=P-peti dan P-buku.
+prankchest.safe.before=Apa pun yang sudah ada di peti sebelum peti itu jadi bagian P-peti.
+
+prankchest.tips.title=Tips
+prankchest.tips.members=Jadikan temanmu Anggota, bukan Operator: operator bisa membuka pengaturan.
+prankchest.tips.mark=Pasang tanda atau bingkai item di P-petimu agar tidak tertukar: tampilannya sama dengan peti lain.
+prankchest.tips.inspect=Ketuk peti dengan buku ini untuk memeriksanya: P-peti atau bukan, dan apa yang menunggu.
+prankchest.tips.book=Bukunya hilang? /prankchest:book memberi yang baru, /prankchest:book <pemain> memberi satu untuk teman.
+prankchest.tips.shulker=Simpan barang berhargamu di kotak shulker: P-peti tidak pernah menyentuhnya.
+
+prankchest.settings.title=Pengaturan
+prankchest.settings.body=Perubahan langsung berlaku di semua P-peti di dunia ini.
+prankchest.opt.delay=Jeda turun tingkat
+prankchest.opt.sound=Suara turun tingkat
+prankchest.settings.btn.sound_on=Suara item rusak: aktif
+prankchest.settings.btn.sound_off=Suara item rusak: nonaktif
+prankchest.settings.btn.reset=Atur ulang ke default
+prankchest.settings.reset.title=Atur ulang pengaturan?
+prankchest.settings.reset.values=Jeda %s, tanpa suara.
+prankchest.settings.reset.yes=Atur ulang
+prankchest.settings.reset.no=Batal
+prankchest.settings.reset.done=§7[P-Peti]§r Pengaturan diatur ulang: jeda %s, tanpa suara.
+prankchest.settings.sound.on=§7[P-Peti]§r Suara aktif: saat isi P-peti turun tingkat, terdengar suara item rusak, dan semua orang di sekitar bisa mendengarnya.
+prankchest.settings.sound.off=§7[P-Peti]§r Suara nonaktif.
+
+prankchest.delay.title=Jeda turun tingkat
+prankchest.delay.body=Berapa lama item berada di P-peti sebelum turun tingkat. Sekarang: %s.
+prankchest.delay.note=Kalau dikurangi, hitungan yang sudah berjalan ikut memendek; kalau ditambah, hanya berlaku untuk item yang masuk nanti.
+prankchest.delay.game_hour=(1 jam permainan)
+prankchest.delay.game_day=(1 hari permainan)
+prankchest.delay.custom=Atur sendiri…
+prankchest.delay.custom.title=Atur jeda sendiri
+prankchest.delay.custom.label=Detik, atau misalnya 1:30, 2 menit, 1 menit 30 detik, 1 jam (1 detik sampai 24 jam)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cTidak terbaca. Contoh: 90, 1.5, 1:30, 2 menit.
+prankchest.delay.error.range=§cDari 1 detik sampai 24 jam.
+prankchest.delay.set=§7[P-Peti]§r Jeda: %s.
+prankchest.delay.usage=§7[P-Peti]§r Jeda: %s. Ubah: /prankchest:delay <detik>, atau dengan satuan: 2 m, 1.5 h.
+
+prankchest.time.s=%s detik
+prankchest.time.min=%s menit
+prankchest.time.h=%s jam
+
+prankchest.inspect.title=Pemeriksaan peti
+prankchest.inspect.prank=§aIni P-peti.
+prankchest.inspect.double_one=§aPeti besar, separuhnya P-peti: seluruh peti kena prank.
+prankchest.inspect.double_both=§aP-peti besar (kedua bagiannya).
+prankchest.inspect.normal=§7Peti biasa.
+prankchest.inspect.waiting=Tumpukan menunggu: %s. Berikutnya %s lagi.
+prankchest.inspect.waiting_soon=Tumpukan menunggu: %s. Berikutnya sebentar lagi.
+prankchest.inspect.none_waiting=Tidak ada yang menunggu.
+prankchest.inspect.settled=Tumpukan yang tidak akan berubah lagi: %s.
+prankchest.inspect.unloaded=§7Data peti ini belum dimuat, coba beberapa saat lagi.
+
+prankchest.version.title=Versi %s
+prankchest.version.where=Versi baru dirilis di CurseForge dan MCPEDL.
+prankchest.version.how=Cara memperbarui:
+prankchest.version.step1=1. Buka file baru dengan Minecraft.
+prankchest.version.step2=2. Pengaturan dunia > Paket perilaku > Tersedia: aktifkan paket Prank Chest dengan nomor terbesar. Jika game bertanya, pilih “Tetap tambahkan paket”.
+prankchest.version.step3=3. Aktif: hapus yang nomornya lebih kecil. Jika game bertanya, pilih “Lanjutkan saja”.
+prankchest.version.step4=4. Buka lagi duniamu. P-peti, hitungan waktunya, dan pengaturanmu tetap ada.
+prankchest.version.works=§7[P-Peti]§r Versi %s berjalan di dunia ini.
+
+prankchest.two.title=Prank Chest %s menunggu
+prankchest.two.intro=Versi lama add-on ini masih aktif di dunia ini. Hanya satu yang bisa berjalan, jadi yang baru menunggu.
+prankchest.two.step1=1. Keluar dari dunia ini dan buka pengaturannya (ikon pensil).
+prankchest.two.step2=2. Paket perilaku > Aktif: hapus semua paket “Prank Chest” tanpa nomor.
+prankchest.two.step3=3. Game akan memperingatkan soal data yang hilang. Pilih “Lanjutkan saja”: P-peti dan pengaturanmu tetap ada.
+prankchest.two.step4=4. Buka lagi duniamu. Di obrolan akan muncul: versi %s berjalan.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-Peti]§r Versi %s menunggu: versi lama add-on ini masih aktif. Hapus yang lama: pengaturan dunia > Paket perilaku > Aktif > “Prank Chest” tanpa nomor.
+prankchest.two.newer=§7[P-Peti]§r Versi ini (%s) tidak melakukan apa-apa: versi yang lebih baru (%s) juga aktif di dunia ini. Hapus yang nomornya lebih kecil: pengaturan dunia > Paket perilaku > Aktif.
+
+prankchest.cmd.player_only=Jalankan perintah ini sebagai pemain.
+prankchest.cmd.no_access=§cIni hanya untuk operator.
+
+prankchest.item.prank_chest=P-Peti
+prankchest.settings.reset.body=Jeda 50 detik, tanpa suara.
+prankchest.unit.s=detik
+prankchest.unit.min=menit
+prankchest.unit.h=jam

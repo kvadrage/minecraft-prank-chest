@@ -1,18 +1,21 @@
 # Загрузка Prank Chest на CurseForge (и MCPEDL) — пошагово
 
+Страница уже опубликована (проект 1871047, https://www.curseforge.com/minecraft-bedrock/addons/prank-chest, она же
+https://mcpedl.com/prank-chest/). Для новой версии нужен только **раздел 7**, остальное — как страница создавалась.
+
 Всё нужное лежит в этой папке (`store/curseforge/`):
 
 | Файл | Куда |
 |---|---|
 | `summary.txt` | поле **Summary** |
 | `description.md` | поле **Description** (режим **Markdown**) |
-| `changelog-v0.5.1.md` | поле **Changelog** при загрузке файла |
+| `changelog-v0.5.2.md` | поле **Changelog** при загрузке файла (у 0.5.1 был `changelog-v0.5.1.md`) |
 | `images/avatar-400x400.png` | **Avatar / Logo** |
 | `images/gallery-*.png` | вкладка **Images** (подписи — в разделе 3) |
 | `images/mcpedl-banner-720x340.png` | вкладка **Images**, название картинки строго `MCPEDL` |
-| `src/make_store_images.py` | как собраны картинки (из кадров настоящей игры) |
+| `src/make_store_images.py` | как собраны картинки: аватар вырезан из иконки пака, остальные — кадры настоящей игры |
 
-Файл аддона: `PrankChest-v0.5.1.mcaddon` — из релиза
+Файл первой загрузки: `PrankChest-v0.5.1.mcaddon` — из релиза
 https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1 (тот же файл, что прошёл бета-тест; сборка
 `npm run build` даёт те же файлы в другом zip). Для игр 1.21.50–1.21.9x можно отдельным файлом
 выложить `PrankChest-v0.4.0.mcaddon` (релиз https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0) с
@@ -20,11 +23,11 @@ https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1 (тот ж
 
 ## 0. Картинки уже готовы
 
-Все картинки сняты 2026-12-12 в настоящей игре (Android 1.26.70.3, эмулятор, `tools/client-emu`) и собраны
+Аватар с 0.5.2 — та же картинка, что иконка пака в игре: нарисованный сундук с красным глазом (решение владельца,
+2026-12-21). Галерея и баннер сняты 2026-12-12 в настоящей игре (Android 1.26.70.3, эмулятор, `tools/client-emu`) и собраны
 скриптом `src/make_store_images.py`. Исходные кадры лежат в
 `docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12/` и в git не входят.
-Сгенерированных ИИ картинок на странице нет, поэтому пометка про ИИ не нужна. Правило CurseForge «AI Misleading
-Content Disclosure» касается только ИИ-картинок в витрине.
+В галерее только кадры настоящей игры, поэтому пометка по правилу «AI Misleading Content Disclosure» не нужна.
 
 ## 1. Создать проект
 
@@ -114,5 +117,15 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 ## 7. Следующие версии
 
-Новая версия = новый файл на CurseForge с changelog (без изменений не перезаливать). Версию в
-манифестах обязательно поднимать — иначе игра не заменит старый пак при импорте.
+1. Версию поднять везде (манифесты, имена и описания паков, `main.js`, `package.json`): сборка сверяет сама. Файл с
+   тем же номером игра не примет.
+2. Вкладка **Files** → **Upload File**: `PrankChest-v<версия>.mcaddon` из релиза на GitHub, Display Name
+   `Prank Chest <версия>`, Release Type **Release**, Supported Versions — от **1.21.100** до самой новой в списке,
+   Changelog — `changelog-v<версия>.md`.
+3. Для 0.5.2 ещё: **Description** заменить целиком на `description.md` (теперь только английский, со списком языков и
+   порядком обновления), **Avatar** — на `images/avatar-400x400.png`. Файл ждёт модерации, и всё это время
+   скачивается старая версия, поэтому новое в описании помечено словами «from 0.5.2 on». Ссылки на GitHub только в самом низу
+   описания (правило CurseForge про внешние страницы).
+4. Старый файл не удалять: по нему видно, что было раньше, а в мирах он работает дальше.
+5. Импорт новой версии **не заменяет** старую: в описании, в релизе и в P-книге один и тот же порядок: включить новую,
+   потом удалить старую.

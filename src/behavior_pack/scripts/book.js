@@ -10,11 +10,13 @@
 
 import { system } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { tr, cat, lines, ICON, BULLET, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES } from "./guide_content.js";
+import { tr, cat, lines, ICON, BULLET, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES, UPDATE_STEPS, TWO_VERSIONS_STEPS } from "./guide_content.js";
 import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SECOND } from "./settings.js";
 
 /**
  * @typedef {{
+ *   version: string,
+ *   asleep: () => boolean,
  *   settings: { delay: number, sound: boolean, debug: boolean },
  *   saveSettings: () => void,
  *   isAdmin: (player: any) => boolean,
@@ -30,6 +32,7 @@ import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SEC
 const PAGE_TURN = "item.book.page_turn";
 const BUSY_RETRIES = 240; // × 5 ticks = 60 s: the chat (after a command) or another screen is still open
 const BUSY_HINT_AFTER = 6; // then tell the player once to close it
+const SEEN_TICKS = 20; // the window about two versions counts as read after a second on the screen
 
 const sleep = (ticks) => new Promise((r) => system.runTimeout(() => r(undefined), ticks));
 
@@ -45,9 +48,12 @@ export function useFormClasses(ui) {
 export function createBook(ctx) {
     /** Show a form; wait while the player's screen is busy (chat still closing, …). */
     async function show(form, player, page) {
+        const asleep = () => page !== "two" && ctx.asleep(); // another version works here now: no form, no answer
         ctx.onShow?.(page, player);
         for (let i = 0; i < BUSY_RETRIES; i++) {
+            if (asleep()) return undefined;
             let r;
+            const shown = system.currentTick;
             try {
                 r = await form.show(player);
             } catch (e) {
@@ -55,7 +61,7 @@ export function createBook(ctx) {
                 return undefined; // player left, server stopping, …
             }
             if (r.canceled && r.cancelationReason === FormCancelationReason.UserBusy) {
-                if (i === BUSY_HINT_AFTER) {
+                if (i === BUSY_HINT_AFTER && page !== "two") {
                     try {
                         player.sendMessage(tr("prankchest.book.close_chat"));
                     } catch { /* player left */ }
@@ -63,7 +69,9 @@ export function createBook(ctx) {
                 await sleep(5);
                 continue;
             }
-            return r;
+            // gone at once: the game closed it (a loading screen, another window), nobody has read it
+            if (page === "two" && r.canceled && system.currentTick - shown < SEEN_TICKS) return undefined;
+            return asleep() ? undefined : r;
         }
         return undefined;
     }
@@ -181,14 +189,35 @@ export function createBook(ctx) {
             }
         }
         buttons.push({ label: tr("prankchest.settings.btn.reset"), icon: ICON.reset, go: () => confirmReset(player, up) });
+        buttons.push({ label: tr("prankchest.version.title", ctx.version), icon: ICON.version, go: () => openVersion(player, up) });
         if (up) buttons.push(back(up));
         await menu(player, "settings", tr("prankchest.settings.title"), tr("prankchest.settings.body"), buttons);
+    }
+
+    /** Which version runs here and how to update it: the game keeps the old one switched on. */
+    async function openVersion(player, up) {
+        if (!ctx.isAdmin(player)) return;
+        await menu(player, "version", tr("prankchest.version.title", ctx.version),
+            lines(tr("prankchest.version.where"), cat("\n", tr("prankchest.version.how")), ...UPDATE_STEPS.map((k) => tr(k))),
+            [back(() => openSettings(player, up))]);
+    }
+
+    /**
+     * An older version is active in this world as well, so this one does nothing: say which to remove, and where.
+     * @returns {Promise<boolean>} whether the player has seen it
+     */
+    async function openTwoVersions(player) {
+        const f = new UI.ActionFormData()
+            .title(tr("prankchest.two.title", ctx.version))
+            .body(lines(tr("prankchest.two.intro"), ...TWO_VERSIONS_STEPS.map((k, i) => cat(i ? "" : "\n", tr(k, ctx.version)))))
+            .button(tr("prankchest.two.ok"), ICON.check);
+        return !!(await show(f, player, "two"));
     }
 
     async function confirmReset(player, up) {
         const f = new UI.MessageFormData()
             .title(tr("prankchest.settings.reset.title"))
-            .body(tr("prankchest.settings.reset.body"))
+            .body(tr("prankchest.settings.reset.values", durationRaw(defaults().delay)))
             .button1(tr("prankchest.settings.reset.no"))
             .button2(tr("prankchest.settings.reset.yes"));
         const r = await show(f, player, "reset");
@@ -268,5 +297,5 @@ export function createBook(ctx) {
         ]);
     }
 
-    return { openMain, openSettings, openDelay, openInspect };
+    return { openMain, openSettings, openDelay, openInspect, openVersion, openTwoVersions };
 }

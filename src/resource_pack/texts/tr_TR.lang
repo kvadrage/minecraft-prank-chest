@@ -1,0 +1,144 @@
+P-Chest=P-Sandık
+P-Book=P-Kitap
+
+prankchest.book.title=P-Kitap
+prankchest.book.intro=Görünüşü de işleyişi de bildiğiniz sandık ama içine koyduklarınızı çaktırmadan kötüleştirir.
+prankchest.book.stats=P-sandık: %s, bekleyen yığın: %s, gecikme: %s
+prankchest.book.btn.delay=Gecikme: %s
+prankchest.book.btn.how=Nasıl çalışır
+prankchest.book.btn.wbw=Ne neye dönüşür
+prankchest.book.btn.safe=Güvende olanlar
+prankchest.book.btn.tips=İpuçları
+prankchest.book.btn.settings=Ayarlar
+prankchest.book.btn.back=Geri
+prankchest.book.btn.next=İleri
+prankchest.book.page=Sayfa %s / %s
+prankchest.book.welcome=§7[P-Sandık]§r P-kitap artık sizde: rehber ve ayarlar. Ayarları yalnızca operatörler görür.
+prankchest.book.given_to=§7[P-Sandık]§r P-kitap verildi: %s.
+prankchest.book.pending_for=§7[P-Sandık]§r %s adlı oyuncunun envanteri dolu: Yer açılır açılmaz P-kitap gelecek.
+prankchest.book.got=§7[P-Sandık]§r P-kitap artık sizde.
+prankchest.book.full=§7[P-Sandık]§r Envanteriniz dolu: Yer açılır açılmaz P-kitap gelecek.
+prankchest.book.close_chat=§7[P-Sandık]§r P-kitabı görmek için sohbeti kapatın.
+
+prankchest.how.title=Nasıl çalışır
+prankchest.how.1.craft=Tarif: kenarlara kalas, üst ortaya tetikleyici mekanizma kancası, tam ortaya redstone tozu.
+prankchest.how.1.look=Normal bir sandıktan farksız görünür ve çalışır, ayırt edemezsiniz.
+prankchest.how.1.place=Sandık gibi yerleştirilir. Başka bir sandığın yanına konursa büyük sandık olur.
+prankchest.how.2.delay=İçine koyduklarınız, gecikme süresi (şu an %s) dolunca bir kademe kötüleşir.
+prankchest.how.2.delay_any=İçine koyduklarınız bir süre sonra bir kademe kötüleşir.
+prankchest.how.2.once=Yalnızca bir kez: Orada duran eşyalara bir daha dokunulmaz.
+prankchest.how.2.again=Çıkarıp yeniden koyarsanız (bu ya da başka bir P-sandığa), gecikme süresi dolunca yine kötüleşir.
+prankchest.how.2.inside=Eşyaların yerini sandığın içinde değiştirmek sayılmaz.
+prankchest.how.2.added=Yığına eşya eklerseniz yalnızca eklenenler kötüleşir.
+prankchest.how.3.double=Normal bir sandıkla birleşirse o sandıkta önceden duranlar güvendedir.
+prankchest.how.3.break=Kırılan P-sandık yine P-sandık olarak düşer.
+prankchest.how.3.piston=Pistonlar onu itebilir: P-sandık olarak kalır, geri sayım da sürer.
+prankchest.how.3.hopper=Hunilerin getirdiği eşyalar da kötüleşir.
+prankchest.how.3.unloaded=Uzaktayken (chunk yüklü değil) hiçbir şey olmaz; süresi dolmuş eşyalar chunk yüklenince hemen değişir.
+
+prankchest.wbw.title=Ne neye dönüşür
+prankchest.wbw.intro=Eşyalar her konduğunda bir kademe iner. Oktan sonra birden fazla eşya varsa rastgele birine dönüşür.
+prankchest.wbw.ingots=Külçeler ve değerli taşlar
+prankchest.wbw.ores=Cevherler
+prankchest.wbw.blocks=Ham cevherler ve bloklar
+prankchest.wbw.food=Altın yiyecekler
+prankchest.wbw.tools=Aletler ve silahlar
+prankchest.wbw.armor=Zırhlar
+prankchest.wbw.horse=At zırhı
+prankchest.wbw.stone=Taş, odun, kovalar
+prankchest.wbw.other=Geri kalan her şey
+prankchest.wbw.or=veya
+prankchest.wbw.vanish=yok olur
+prankchest.wbw.any_log=rastgele bir kütük
+prankchest.wbw.any_dirt=rastgele bir toprak türü
+prankchest.wbw.tools.note=Baltalar, kürekler ve çapalar kazma gibi, mızraklar kılıç gibi değişir (altın mızrak » sopa). Büyüler ve yıpranma, uygun olduğu sürece korunur.
+prankchest.wbw.armor.note=Bacak zırhları ve botlar da böyle; miğferler zincirli kademesini atlar.
+prankchest.wbw.stone.note=Tam taş bloklar (taş, kırık taş, derin taş, granit, kumtaşı…) » rastgele bir kütük; kütükler, odunlar ve kalaslar » rastgele bir toprak türü (merdivenler, basamaklar ve diğer şekiller » çim blok); su, lav, süt veya kar tozu kovaları » sopa.
+prankchest.wbw.other.note=Diğer bütün bloklar » çim blok. Diğer bütün eşyalar (yiyecek, iksir, kitap, elytra, totem, içindekilerle birlikte paket…) yok olur.
+
+prankchest.safe.title=Güvende olanlar
+prankchest.safe.shulker=İçindekilerle birlikte shulker kutuları.
+prankchest.safe.eggs=Çağırma yumurtaları.
+prankchest.safe.buckets=İçinde canlı olan kovalar (balık, aksolotl, iribaş).
+prankchest.safe.grass=Çim blok.
+prankchest.safe.ours=P-sandıklar ve P-kitap.
+prankchest.safe.before=Bir sandık P-sandığın parçası olmadan önce içinde ne varsa.
+
+prankchest.tips.title=İpuçları
+prankchest.tips.members=Arkadaşlarınızı Operatör değil, Üye yapın: Operatörler ayarları açabilir.
+prankchest.tips.mark=P-sandıklarınızı işaretleyin (levha, eşya çerçevesi): Diğer sandıklardan farksız görünürler.
+prankchest.tips.inspect=Kontrol etmek için sandığa kitapla dokunun: P-sandık mı, içinde ne bekliyor, görürsünüz.
+prankchest.tips.book=Kitabı mı kaybettiniz? /prankchest:book yenisini verir; /prankchest:book <oyuncu> bir arkadaşınıza verir.
+prankchest.tips.shulker=Değerli eşyalarınızı shulker kutusunda saklayın: P-sandıklar ona asla dokunmaz.
+
+prankchest.settings.title=Ayarlar
+prankchest.settings.body=Değişiklikler bu dünyadaki bütün P-sandıklarda hemen geçerli olur.
+prankchest.opt.delay=Kötüleşme gecikmesi
+prankchest.opt.sound=Kötüleşme sesi
+prankchest.settings.btn.sound_on=Eşya kırılma sesi: açık
+prankchest.settings.btn.sound_off=Eşya kırılma sesi: kapalı
+prankchest.settings.btn.reset=Varsayılana sıfırla
+prankchest.settings.reset.title=Ayarlar sıfırlansın mı?
+prankchest.settings.reset.values=Gecikme %s, ses kapalı.
+prankchest.settings.reset.yes=Sıfırla
+prankchest.settings.reset.no=İptal
+prankchest.settings.reset.done=§7[P-Sandık]§r Ayarlar sıfırlandı: gecikme %s, ses kapalı.
+prankchest.settings.sound.on=§7[P-Sandık]§r Ses açık: P-sandıkta bir şey kötüleşince eşya kırılma sesi çıkar; yakındaki herkes duyar.
+prankchest.settings.sound.off=§7[P-Sandık]§r Ses kapalı.
+
+prankchest.delay.title=Kötüleşme gecikmesi
+prankchest.delay.body=Eşyaların kötüleşmesi için P-sandıkta durması gereken süre. Şu an: %s.
+prankchest.delay.note=Süreyi kısaltırsanız işleyen geri sayımlar da kısalır; uzatırsanız yalnızca sonradan konanlar etkilenir.
+prankchest.delay.game_hour=(1 oyun saati)
+prankchest.delay.game_day=(1 oyun günü)
+prankchest.delay.custom=Özel…
+prankchest.delay.custom.title=Özel gecikme
+prankchest.delay.custom.label=Saniye ya da örneğin 1:30, 2 dk, 1 dk 30 sn, 1 sa (1 sn ile 24 sa arası)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cAnlaşılmadı. Örnekler: 90, 1.5, 1:30, 2 dk.
+prankchest.delay.error.range=§c1 saniye ile 24 saat arası.
+prankchest.delay.set=§7[P-Sandık]§r Gecikme: %s.
+prankchest.delay.usage=§7[P-Sandık]§r Gecikme: %s. Değiştirmek için: /prankchest:delay <saniye> veya birimle: 2 m, 1.5 h.
+
+prankchest.time.s=%s sn
+prankchest.time.min=%s dk
+prankchest.time.h=%s sa
+
+prankchest.inspect.title=Sandık kontrolü
+prankchest.inspect.prank=§aBu bir P-sandık.
+prankchest.inspect.double_one=§aBüyük sandık, bir yarısı P-sandık: Şaka bütün sandıkta geçerli.
+prankchest.inspect.double_both=§aBüyük P-sandık (iki yarısı da).
+prankchest.inspect.normal=§7Normal bir sandık.
+prankchest.inspect.waiting=Bekleyen yığın: %s. Sonraki değişim: %s sonra.
+prankchest.inspect.waiting_soon=Bekleyen yığın: %s. Sonraki değişim: her an.
+prankchest.inspect.none_waiting=Bekleyen bir şey yok.
+prankchest.inspect.settled=Artık değişmeyecek yığın: %s.
+prankchest.inspect.unloaded=§7Sandığın durumu henüz yüklenmedi, birazdan yeniden deneyin.
+
+prankchest.version.title=Sürüm %s
+prankchest.version.where=Yeni sürümler CurseForge ve MCPEDL'de yayımlanır.
+prankchest.version.how=Nasıl güncellenir:
+prankchest.version.step1=1. Yeni dosyayı Minecraft ile açın.
+prankchest.version.step2=2. Dünya ayarları > Davranış paketleri > Kullanılabilir: Numarası en büyük olan Prank Chest paketini etkinleştirin. Oyun sorarsa “Yine de paketi ekle” seçeneğini seçin.
+prankchest.version.step3=3. Etkin: Numarası küçük olanı kaldırın. Oyun sorarsa “Sadece devam et” seçeneğini seçin.
+prankchest.version.step4=4. Dünyayı yeniden açın. P-sandıklar, geri sayımlar ve ayarlar olduğu gibi kalır.
+prankchest.version.works=§7[P-Sandık]§r Bu dünyada %s sürümü çalışıyor.
+
+prankchest.two.title=Prank Chest %s bekliyor
+prankchest.two.intro=Bu dünyada eklentinin eski bir sürümü hâlâ açık. Yalnızca biri çalışabilir, o yüzden yenisi bekliyor.
+prankchest.two.step1=1. Dünyadan çıkın ve ayarlarını açın (kalem simgesi).
+prankchest.two.step2=2. Davranış paketleri > Etkin: Numarasız bütün “Prank Chest” paketlerini kaldırın.
+prankchest.two.step3=3. Oyun veri kaybı konusunda uyarır. “Sadece devam et” seçeneğini seçin: P-sandıklarınız ve ayarlarınız kalır.
+prankchest.two.step4=4. Dünyayı yeniden açın. Sohbette %s sürümünün çalıştığı yazacak.
+prankchest.two.ok=Tamam
+prankchest.two.chat=§7[P-Sandık]§r %s sürümü bekliyor: Eklentinin eski bir sürümü hâlâ açık. Onu kaldırın: dünya ayarları > Davranış paketleri > Etkin > numarasız “Prank Chest”.
+prankchest.two.newer=§7[P-Sandık]§r Bu sürüm (%s) hiçbir şey yapmıyor: Bu dünyada daha yeni bir sürüm (%s) de açık. Numarası küçük olanı kaldırın: dünya ayarları > Davranış paketleri > Etkin.
+
+prankchest.cmd.player_only=Bu komutu oyuncu olarak çalıştırın.
+prankchest.cmd.no_access=§cBunu yalnızca operatörler yapabilir.
+
+prankchest.item.prank_chest=P-Sandık
+prankchest.settings.reset.body=Gecikme 50 sn, ses kapalı.
+prankchest.unit.s=sn
+prankchest.unit.min=dk
+prankchest.unit.h=sa

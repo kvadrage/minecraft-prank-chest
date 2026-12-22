@@ -6,18 +6,24 @@ A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a v
 configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 
 ## Current version
-**v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (**Latest**;
-tag on the merge commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon`
-= the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design
+**v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
+`feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
+rehearsal on retail 1.26.71.1). Two versions in one world do no harm any more, the version in the packs' names and
+descriptions, update steps in the P-Book, 16 new language files; GitHub and store texts in English only, listing the
+in-game languages; the pack icon stays and is the store avatar too. Design and **rules every later version must keep**:
+`docs/v0.5.2-DESIGN.md` (§6); notes `docs/v0.5.2-RN.md`. Any fix now becomes 0.5.3.
+
+**v0.5.1** — released 2026-12-12 at the owner's OK after the beta tester's pass: GitHub release `v0.5.1` (tag on the merge
+commit of `feat/v0.5-book-settings` into `main`, `--no-ff --signoff`), asset `PrankChest-v0.5.1.mcaddon` = the very file of the pre-release `v0.5.1-beta` (sha256 15bf1c1e…; tag `v0.5.1-beta` on 2533668, same src/). Design
 `docs/v0.5-DESIGN.md` (all 4 owner decisions taken 2026-11-29: Script API 2.1.0 / Bedrock 1.21.100+; the P-Book's rules
 pages for anyone holding it, delay/settings/counters/chest check for operators only; vanilla written-book icon; delay
 presets + custom), notes `docs/v0.5.1-RN.md`. 0.5.0 was the internal test build; the owner bumped it to 0.5.1 on
-2026-12-12 (devices that saw 0.5.0 keep it otherwise). Any fix now becomes 0.5.2 (the build guard refuses a changed src/
-under a tagged version). **CurseForge:** project "Prank Chest" (id 1871047, slug `prank-chest`, Addons → Multiplayer +
+2026-12-12 (devices that saw 0.5.0 keep it otherwise). The build guard refuses a changed src/ under a tagged
+version. **CurseForge:** project "Prank Chest" (id 1871047, slug `prank-chest`, Addons → Multiplayer +
 Vanilla+, Survival, Apache-2.0, distribution to 3rd party allowed for MCPEDL) created 2026-12-12 at the owner's OK; the
-file "Prank Chest 0.5.1" (the same sha256 15bf1c1e…, Release, game versions 1.21.100 … 26.70) and 9 real-game images
-submitted for moderation, auto-publish once approved. The page texts and images are `store/curseforge/` (checked for
-facts and the Anti-Griefing rule). Next: approval, then the owner links CurseForge on mcpedl.com (Connected Accounts).
+file "Prank Chest 0.5.1" (the same sha256 15bf1c1e…, Release, game versions 1.21.100 … 26.70) and 9 real-game images;
+approved and live, also on MCPEDL (mcpedl.com/prank-chest/). The page texts and images are `store/curseforge/` (checked
+for facts and the Anti-Griefing rule).
 
 **v0.4.0** — the first working version: tag `v0.4.0-beta` (GitHub pre-release) and then tag `v0.4.0`
 (GitHub release marked **Latest**, with publish fixes: README warning/install guide, Mojang disclaimer, contact
@@ -54,25 +60,29 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 - Merge to `main` only after in-game testing passes
 - Keep commits atomic with clear messages
 - Sign off every commit (`git commit -s`); releases are GitHub releases with the built `.mcaddon` attached
+- README, release notes and the store page are in **English only** and list the in-game languages (owner, 2026-12-21);
+  internal working papers may stay Russian
 
 ## Tech stack
 - `@minecraft/server` **stable 2.1.0** + `@minecraft/server-ui` **2.0.0** (v0.5; v0.4 was 1.16.0). Don't go above
   2.6.0 / server-ui 2.0.0: the user's Windows game (1.26.13) supports stable up to that (iPad 1.26.66: server 2.11.0,
   server-ui 2.3.0) — so no DDUI, no pack settings (`getPackSettings` 2.8.0), no form images yet.
+  (Since 2026-12-21 the owner has no Windows device: Android, iPad on 26.71, PS5. The minimum 1.21.100 stays for now.)
   2.x vs 1.x: no `beforeEvents.itemUseOn`, `worldInitialize` → `afterEvents.worldLoad`, `isValid` is a property,
   `GameMode.Creative`, the module runs in *early execution* (world reads throw until the world is loaded).
 - Target: Bedrock 1.21.100+ (`min_engine_version` 1.21.100, item `format_version` 1.21.50).
-  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1 and 1.26.70.3; load + smoke test on 1.21.100.7.
-  Retail Android 1.26.70.3 (Google Play, emulator) walked through the whole P-Book in both languages (2026-12-12).
-- Behavior pack + a **name-only resource pack** (lang files for "P-Chest" / "P-сундук"; no textures, no icon —
-  the item must look exactly like a vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid
-  so importing v0.3.x replaces the old texture-overriding pack.
+  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; load + smoke test on 1.21.100.7.
+  Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
+  1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0).
+- Behavior pack + a **name-only resource pack** (lang files; no textures, no icon — the item must look exactly like a
+  vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid.
 
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.5.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP
-  pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way)
+  manifest.json                 ← v0.5.2, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
+                                  ends with the version and the description names it (the game's pack list shows only icon + name)
+  pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way); the owner's choice, also the store avatar
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
                                   that reads as the English name — see Verified facts: BDS prints it as is in /give feedback)
   items/prank_book.json         ← P-Book (display_name `P-Book`): vanilla atlas icon book_written (from the BP item, no RP texture), menu_category
@@ -86,25 +96,32 @@ src/behavior_pack/
   scripts/commands.js           ← /prankchest:… custom commands (GameDirectors, cheatsRequired:false)
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
+  scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
 src/resource_pack/
-  manifest.json                 ← v0.5.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
-  texts/{en_US,en_GB,ru_RU}.lang ← item names (keys `P-Chest` → P-Chest / P-сундук, `P-Book` → P-Book / P-книга) + all P-Book/settings texts
-                                  (en_GB = copy of en_US; no value may start/end with a space; same keys and %s everywhere)
-tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content + lang files (npm test)
-tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README)
+  manifest.json                 ← v0.5.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  texts/<19 languages>.lang     ← item names (keys `P-Chest`, `P-Book`: "P-" + the game's word) + all P-Book/settings texts; en_US is
+                                  the master: same keys in the same order, same %s; no value may start/end with a space. **Never
+                                  change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
+                                  **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
+                                  test against the release tags; the ones only 0.4.0/0.5.1 use stand at the end)
+tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages
+                                  (npm test); game_words.json = the retail client's own words per language
+tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
+                                  two_versions.mjs = this source together with the released versions
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
-                                  versions disagree (manifests, BP→RP dep, main.js VERSION, package.json) or if src/ differs
+                                  versions disagree (manifests, names, descriptions, BP→RP dep, main.js VERSION, package.json) or if src/ differs
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
                                   without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only)
-store/curseforge/               ← CurseForge/MCPEDL page: description.md (EN then RU, Markdown; the disclaimer is its last line),
-                                  summary.txt, changelog, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
-                                  frames (2026-12-12) composed by src/make_store_images.py (no AI art on the page; avatar 400×400,
-                                  banner titled "MCPEDL" 720×340); texts checked for facts and the CurseForge Anti-Griefing rule
+store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
+                                  summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
+                                  frames (2026-12-12) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
+                                  400×400 = cut out of pack_icon.png; texts checked for facts and the CurseForge Anti-Griefing rule
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
                                   another container holds port 19132 — e.g. another add-on's play server)
 tools/client-emu/               ← real rendering client: retail Minecraft in an Android emulator (avd.sh), a disposable
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
+                                  languages/ = every page in every language, photographed in one session (README there)
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
@@ -136,7 +153,7 @@ One world dynamic property per prank chest: id `prankchest:chest|<dimId>|x|y|z`
 `{"v":3,"s":[[slot,id,[[n,due,c?],…],f?],…],"x":[[id,[[n,due,c?],…],exp,f|null,slot?],…],"z":size,"d":scheme,"t":seen,"h":half}`
 (`t` must stay last — `stripSeen`; slots serialized sorted). v1/v2 rows `[slot,id,n,due,f?]` (≤ v0.3.2) are still
 read as one part; their limbo `l` is dropped.
-Survives reloads. Settings in `prankchest:settings` (`{delay, debug}`).
+Survives reloads. Settings in `prankchest:settings` (v2: only what differs from the defaults, see P-Book and settings).
 v0.2's single `prankchest:registry` JSON is migrated once on load and deleted.
 
 ### Timer / downgrade (`reconcile()` in prank_logic.js) — rule decided by the user 2026-11-28
@@ -267,7 +284,7 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   delay/settings buttons, counters, the chest check; everyone holding the book reads the rules. Rights are re-checked
   before every write (book.js).
 - `prankchest:book`: given automatically once per world to the first operator who joins (`afterEvents.playerSpawn`
-  initialSpawn + 40 ticks; world property `prankchest:book_given` is set only once the automatic book is really in the
+  initialSpawn + 40 ticks, later while this copy still checks for other versions, never from a sleeping one; world property `prankchest:book_given` is set only once the automatic book is really in the
   inventory), else by `/prankchest:book [player]`; keepOnDeath; full inventory → `pendingBooks`, retried every 40 ticks
   (in memory; the giver is told it's pending; an unsaved pending automatic book is offered again on the next join).
   Not locked (the owner's "не выпадает" meant delivery, not dropping). Exempt from downgrades (`prankchest:*`).
@@ -286,12 +303,16 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   (white speaker; `mute_on` is the crossed-out chat bubble), "what isn't touched" = `textures/ui/icon_lock`.
 - Looks checked on the retail client (2026-12-12, fixes from the client-emulation run): **no colour codes in button
   labels** (light grey #C6C6C6, green while pressed: §7 grey was 1.36:1, §2 green 1.82:1) — `render_forms.mjs` fails the
-  E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙ ", `ARROW` "»"
-  in guide_content.js; no "•", "→", "✔"): one other glyph turns the whole element into a thin fallback font — unit test
+  E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙" + a no-break space,
+  `ARROW` "»" in guide_content.js; no "•", "→", "✔"): one other glyph turns the whole element into a thin fallback font — unit test
   on the lang files + render_forms on the rendered pages. `lines()` joins with "§r\n" (a colour code carries across a
-  newline in a form body: the chest check's 2nd line came out green). Durations put a no-break space between number and
-  unit (`durationRaw`; the game wrapped "delay: 50 / s"). Stats line uses commas ("·" looks like a minus in the pixel
-  font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
+  newline in a form body: the chest check's 2nd line came out green). Durations come from the lang files
+  (`prankchest.time.s|min|h` = "%s", a no-break space, the unit; no space in Korean; `durationRaw` nests them): the game
+  wrapped "delay: 50 / s". In Japanese and Chinese no-break spaces stand **only** there, after a bullet and after a step's
+  number (unit test): the game breaks at spaces first (a lone "3." on a line) and cuts a longer run anywhere, with a hyphen
+  inside Latin words ("P-⏎rank Chest"). (The French and German files also have them in their punctuation: « … », " :", " …".) Whatever is shown can be typed into the Custom… field: `UNIT_WORDS` (settings.js) knows the
+  units of every language, the last number may go without one ("1h30"). Stats line uses commas ("·" looks like a minus
+  in the pixel font). Material colours reach 3:1 on the sky-backed panel (#2A323A) with the colours the client really renders (unit
   test `RENDERED`; the panel is translucent, so over snow it is less): emerald is `§a` (§q was #13A045, green on the
   grass behind the panel); netherite §j 3.0:1 and lapis §t 3.5:1 are the lowest kept.
 - Commands (`commands.js`, registered in `system.beforeEvents.startup`): `/prankchest:book [player]`, `:settings`,
@@ -306,11 +327,29 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   Member (1), commandPermissionLevel Any (0) and it is writable (tests set GameDirectors); `afterEvents.itemUse` fires for
   the plain custom item.
 
+### Two versions in one world (v0.5.2, `versions.js`; design and reasons: docs/v0.5.2-DESIGN.md)
+- Importing a new version keeps the old one, and both behavior packs can be on in a world: both scripts run, share the
+  world properties, and ruin items together (0.4.0 + 0.5.1: iron sword → stick in 2 min, then gone). Only one copy may work.
+- `guard` in main.js: `checking` (the first 3 s after the load) → `working` | `asleep`. Copies from 0.5.2 on say
+  `prankchest:hello {"v","id"}`: the newest works. For 0.4.0–0.5.1 the newest talking copy leaves a mark (`probe`) in
+  `prankchest:settings` and sends `prankchest:debug` with the value already set: an old copy rewrites the settings from
+  memory, the mark is gone → this copy sleeps and the first operator per load gets a window (book.js `openTwoVersions`),
+  only from `welcome()`, 40 ticks after their spawn. If the game closes it within a second (`SEEN_TICKS`) or the screen is
+  busy for a minute, a chat line comes instead. It works only after two looks (at 10 and 60 ticks) without an answer.
+- **Only a `working` copy changes what is in chests or writes world properties** (`saveState`, `saveSettings`,
+  `forgetSaved`, the version, the book); while checking, changes wait in memory (`dirty`, `goneKeys`, `saveWaits`). Any
+  new write must follow this rule.
+- `prankchest:version` = the version whose "is running in this world" line an operator has read; another value (`"0"` = an
+  older version was found here at the last load) or none (a new world, or one that 0.4.0 left without a trace) → the line is
+  due (`confirmVersion`, from `welcome()`). Not a base for migrations: on a server where no operator has joined it is still
+  the older one.
+
 ### Admin commands (cheats/operator)
 `/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
 `/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
 (debug logs every placement event: tick, cells, held item, marker), `/scriptevent prankchest:scan [radius]` (chests
-around the player, `PRANK` = registered; from the server console it scans around every player).
+around the player, `PRANK` = registered; from the server console it scans around every player). A player who isn't an
+operator is ignored here too (another pack's `player.runCommand` gets past the game's own check; E2E V7).
 Play-server console: `BDS_CONTAINER=prankchest-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0`
 counts a player's items without removing them.
 
@@ -328,7 +367,34 @@ counts a player's items without removing them.
   ({sz 54, half 1, slots [0,30]} → {sz 27, half 0, [3]}) and would re-prank protected items once paired again. So
   `processChest` waits while the container is smaller than recorded and a lateral neighbour's chunk is unloaded
   (`lateralNeighbourUnloaded`); E2E "chunk border: a half that reads as single…" simulates it deterministically.
-- Minecraft replaces an imported pack only if its version is higher; a changed build with the same version is ignored.
+- **Importing a higher version keeps the old one beside it**, and a world stays on the version it has until somebody
+  switches it (retail 1.26.71.1); a changed build with the same version is ignored. *Available* lists first the packs this
+  world has used before, then the others in the order of their import: the new version is the last one, below an old
+  "Prank Chest" (so every text says "with the highest number"). *Technical details* of two active packs with one uuid show
+  the same version for both: only the name tells them apart. In a world both can be active: the behavior pack activated
+  last is the upper one, with resource packs the *old* one stays on top (its texts win for the keys it has; texts and
+  languages that only the new one has do show, also for a guest of a server that lists both). Two packs whose script
+  *module* has the same uuid and version: BDS runs only one of them. Settings → Storage → Behavior packs / Resource packs →
+  *Manage* shows the number of every stored version and deletes one; worlds that had it on open as before.
+  Update order in every text: activate the new pack ("Add the pack anyway"), then remove the old one ("Just continue").
+- **Realms** (the owner's Realm 26.71.1, retail Android 1.26.71.1, 2026-12-21/22, one run per case; how to test there:
+  ADDON-PIPELINE §15): the add-on works, `/prankchest:` commands with cheats off too. The Realm's screens show only the
+  newest version of a pack that the device has: with 0.5.1 on there and 0.5.2 on the device they say "Active packs (0)" and
+  "No active behavior packs", and 0.5.1 works. Activating 0.5.2 in *Edit world* + *Save changes* replaces 0.5.1 by itself
+  (chests, timers, settings stay; no window, the line once). *Save changes* with a hidden older version and nothing
+  activated may really switch it off (a report, REALMS-14390): *Discard changes*. A world uploaded with both behavior packs
+  on runs 0.5.2 alone but with the resource pack of 0.5.1 (`prankchest.time.s` on the screen); removing 0.5.2 and
+  activating it again in one visit repairs it. Not settled: a world updated by our steps and then uploaded (a minute after
+  the session before, the Realm still ran the old world; three minutes were enough in another case). *Restore* from a
+  save switches *Shared packs* off.
+- **The creative search matches the name in the game's language**: "P-Chest" finds the item only in an English game,
+  "P-" in every one (retail 1.26.71.1, English and German; of the 29 vanilla languages only Danish and Norwegian have an
+  item name with "p-", one pottery sherd each). So README and store page say: type **P-**.
+- **A world loaded once without the add-on loses P-Chest items and P-Books**: in normal chests (every tested BDS build,
+  `two_versions.mjs` C6) and in the inventory (retail 1.26.71.1, 2026-12-21); world properties and placed chests stay.
+- `system.sendScriptEvent` reaches every script of the world, the sender too, with `sourceType` Server (like the server's
+  console; a player's `/scriptevent` is Entity). A no-break space at the end of the message arrives.
+- A language without a lang file in the pack shows the en_US texts (retail 1.26.71.1, Danish).
 - Gmail refuses `.mcaddon` attachments ("executables and archives" policy) — share the release link instead; on iOS
   the import is Safari download → Files → Share → Minecraft (tapping the file only previews it).
 - A pack depending on `@minecraft/server` 2.1.0 + `server-ui` 2.0.0 + `server-gametest` 1.0.0-beta loads and runs the
@@ -353,7 +419,7 @@ counts a player's items without removing them.
   (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Retail client in the Android emulator** (2026-12-12, `tools/client-emu/`, ADDON-PIPELINE §15): Minecraft
-  1.26.70.3 from Google Play (versionCode 972607003, auto-update off) on AVD `PrankChest_API35` (API 35 Play image,
+  1.26.70.3 from Google Play (versionCode 972607003, auto-update off; since 2026-12-21 it is 1.26.71.1, 972607101) on AVD `PrankChest_API35` (API 35 Play image,
   arm64, `emulator-5570`, `-gpu software` = GLES 3.1 — Bedrock needs 3.1, `-gpu host` gives 3.0 on Apple Silicon)
   joins a BDS 1.26.70.3 scene over NetherNet through the emulator NAT (Add Server, Mac LAN IP, one-time "Trust and
   Join"), adb touches (a 145 ms stationary swipe — plain taps get lost) + screencap 2400×1080, macOS Vision OCR
@@ -374,15 +440,24 @@ counts a player's items without removing them.
   until the version changes or the cached pack is deleted — bump the version for every build handed out; for local
   experiments `tools/client-emu/scene.sh start` gives the scene's packs 0.5.<n> derived from their content (any change →
   a new version; `SCENE_PACK_PATCH=<n>` pins it, `=keep` keeps the source versions).
-- **Pixel font (retail 1.26.70.3, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «», ·), Cyrillic,
-  "—", "…", "×", "≤", "∙", "■", "»"; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►".
-  The game's line wrap respects U+00A0 (vanilla lang uses it: "%s\u00a0%%").
+- **Pixel font (retail 1.26.70.3 and 1.26.71.1, tested in chat):** stay pixel: ASCII, Latin-1 (incl. no-break space, «»,
+  ·, º ª) except Ù Ò Ì, Cyrillic incl. Ukrainian, Polish, Turkish, Czech, Hungarian, Greek letters, "—", "–", "…", "×", "≤",
+  "∙", "■", ’ “ ” „; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►", Romanian ș ț.
+  Japanese, Korean and Chinese are drawn in that font by the game itself; ja_JP and zh_TW have glyph pages of their own
+  (narrower kana), used only when the game runs in that language: look at those two in a game set to them.
+- **Line wrap (retail 1.26.71.1):** U+00A0 doesn't break (vanilla lang uses it: "%s\u00a0%%"). The game breaks at spaces
+  first; a run without spaces that fits a whole line but not the rest of this one moves to the next line; a longer run is
+  cut in place at any character (also right before 。), with a hyphen added where neither side of the cut is CJK. A form
+  line holds 25 full-width characters, ASCII counts half.
+- **A chat line that reaches the client while its loading screen is still up is shown twice** (retail 1.26.71.1 joining a
+  server, 2026-12-21: `say` from the console and the game's own "server is slow" line too; the next line once; in a local
+  world once). So a doubled "You got the P-Book" right after joining isn't sent twice — the log's `books given 1` tells.
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.
 
 ## Playtest from another device
-`tools/playtest/start.sh` starts BDS (default 1.26.66.1 — must equal the client's version) with the real BP+RP
+`tools/playtest/start.sh` starts BDS (default 1.26.71.1 — must equal the client's version) with the real BP+RP
 (mounted live from `src/`), creative flat world, cheats (`ALLOW_CHEATS=false` to test `/prankchest:` without them),
 everyone operator (`DEFAULT_PLAYER_PERMISSION_LEVEL=member` for the P-Book member view), online-mode on,
 `texturepack-required`. Changing those env vars recreates the container (its log starts over).
@@ -394,12 +469,18 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
-  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"player V9" = QUESTIONS.md
+  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11" = QUESTIONS.md
   checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
   builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
-  forms into `tests/e2e/.build/forms-{ru_RU,en_US}.md` (RP + BDS vanilla lang; a missing key fails the run); `--smoke` for builds older than 1.21.120 (no world-level simulated
+  forms into `tests/e2e/.build/forms-<language>.md`, every language (RP + BDS vanilla lang; a missing key or a missing value fails the run);
+  `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCD]` — this source, the real 0.5.1 and 0.4.0 (from their tags) and a
+  stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
+  test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
+  back to 0.5.1 and again to this one), and an operator who joins while the check still runs. The first load after 0.5.1
+  is a check of "player V1" in run.sh. Before every release, on every supported build.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).
@@ -407,6 +488,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   next to a vanilla chest and opens the chest check (before a release / after a game update; needs the owner's
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
+  After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, about a minute per language.
 Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the iPad/Windows layouts.
 
 ## Deleted (do not re-add)
@@ -416,6 +499,5 @@ Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the i
 - BP `texts/` (item names live in the RP)
 
 ## Migration (v0.2 → v0.3)
-Same BP uuid, version bumped → re-import replaces it; the v0.2 registry is migrated automatically.
-The RP keeps the old "Prank Chest Resources" uuid, so re-importing replaces it (now names only).
+The v0.2 registry is migrated automatically once the new version is active in the world and the old one removed.
 v0.1.x → v0.3: `/kill @e[type=prankchest:prank_chest]` first (old entity chests).

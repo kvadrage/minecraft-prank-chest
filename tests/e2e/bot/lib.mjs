@@ -110,16 +110,17 @@ export function nodeOf(m, key) {
 }
 export function textOf(m) {
     if (!m || typeof m !== "object") return typeof m === "string" ? m : "";
+    if (Array.isArray(m)) return m.map(textOf).join(""); // with: ["50"]
     return (m.text ?? "") + (m.with ? textOf(m.with) : "") + (Array.isArray(m.rawtext) ? m.rawtext.map(textOf).join("") : "");
 }
 /** A durationRaw as "50 s" (units kept). */
 export function durText(m) {
     const walk = (x) => {
         if (!x || typeof x !== "object") return "";
-        if (typeof x.translate === "string" && x.translate.startsWith("prankchest.unit.")) return x.translate.slice("prankchest.unit.".length);
+        if (typeof x.translate === "string" && x.translate.startsWith("prankchest.time.")) return `${textOf(x.with)} ${x.translate.slice("prankchest.time.".length)}`;
         return (x.text ?? "") + (Array.isArray(x.rawtext) ? x.rawtext.map(walk).join("") : "");
     };
-    return walk(m).replace(/§./g, "").replace("✔", "").replace(/\u00a0/g, " ").trim(); // no-break space in durations
+    return walk(m).replace(/§./g, "").trim();
 }
 export const argOf = (m, key, i) => textOf(nodeOf(m, key)?.with?.rawtext?.[i]);
 export const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);

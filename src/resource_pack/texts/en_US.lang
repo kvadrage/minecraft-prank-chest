@@ -79,11 +79,11 @@ prankchest.settings.btn.sound_on=Sound when items break: on
 prankchest.settings.btn.sound_off=Sound when items break: off
 prankchest.settings.btn.reset=Reset to defaults
 prankchest.settings.reset.title=Reset the settings?
-prankchest.settings.reset.body=Delay 50 s, sound off.
+prankchest.settings.reset.values=Delay %s, sound off.
 prankchest.settings.reset.yes=Reset
 prankchest.settings.reset.no=Cancel
 prankchest.settings.reset.done=§7[P-Chest]§r Settings reset: delay %s, sound off.
-prankchest.settings.sound.on=§7[P-Chest]§r Sound on: a P-chest now makes the "item broke" sound when something in it gets worse — everyone nearby hears it.
+prankchest.settings.sound.on=§7[P-Chest]§r Sound on: a P-chest makes the "item broke" sound when something in it gets worse — everyone nearby hears it.
 prankchest.settings.sound.off=§7[P-Chest]§r Sound off.
 
 prankchest.delay.title=Downgrade delay
@@ -93,16 +93,16 @@ prankchest.delay.game_hour=(1 in-game hour)
 prankchest.delay.game_day=(1 in-game day)
 prankchest.delay.custom=Custom…
 prankchest.delay.custom.title=Custom delay
-prankchest.delay.custom.label=Seconds, or for example 1:30, 2m, 1m30s, 1h (1 s to 24 h)
+prankchest.delay.custom.label=Seconds, or for example 1:30, 2m, 1m30s, 1h (1 s to 24 h)
 prankchest.delay.custom.placeholder=90
 prankchest.delay.error.format=§cCan't read that. Examples: 90, 1.5, 1:30, 2m.
-prankchest.delay.error.range=§cFrom 1 second to 24 hours.
+prankchest.delay.error.range=§cFrom 1 second to 24 hours.
 prankchest.delay.set=§7[P-Chest]§r Delay: %s.
 prankchest.delay.usage=§7[P-Chest]§r Delay: %s. Change it: /prankchest:delay <seconds> — or with a unit: 2 m, 1.5 h.
 
-prankchest.unit.s=s
-prankchest.unit.min=min
-prankchest.unit.h=h
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
 
 prankchest.inspect.title=Chest check
 prankchest.inspect.prank=§aThis is a P-chest.
@@ -115,5 +115,30 @@ prankchest.inspect.none_waiting=Nothing is waiting.
 prankchest.inspect.settled=Stacks that won't change again: %s.
 prankchest.inspect.unloaded=§7The chest's state isn't loaded yet — try again in a moment.
 
+prankchest.version.title=Version %s
+prankchest.version.where=New versions come out on CurseForge and MCPEDL.
+prankchest.version.how=How to update:
+prankchest.version.step1=1. Open the new file with Minecraft.
+prankchest.version.step2=2. The world's settings > Behavior packs > Available: activate the Prank Chest pack with the highest number. If the game asks, choose "Add the pack anyway".
+prankchest.version.step3=3. Active: remove the one with the lower number. If the game asks, choose "Just continue".
+prankchest.version.step4=4. Open the world again. Your P-chests, their timers and your settings stay.
+prankchest.version.works=§7[P-Chest]§r Version %s is running in this world.
+
+prankchest.two.title=Prank Chest %s is waiting
+prankchest.two.intro=An older version of this add-on is still on in this world. Only one can work, so the new one waits.
+prankchest.two.step1=1. Leave the world and open its settings (the pencil).
+prankchest.two.step2=2. Behavior packs > Active: remove every pack called "Prank Chest" without a number.
+prankchest.two.step3=3. The game warns about lost data. Choose "Just continue": your P-chests and settings stay.
+prankchest.two.step4=4. Open the world again. The chat will say that version %s is running.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-Chest]§r Version %s waits: an older version of this add-on is still on. Remove it: the world's settings > Behavior packs > Active > "Prank Chest" without a number.
+prankchest.two.newer=§7[P-Chest]§r This version (%s) does nothing: a newer one (%s) is on in this world too. Remove the one with the lower number: the world's settings > Behavior packs > Active.
+
 prankchest.cmd.player_only=Run this command as a player.
 prankchest.cmd.no_access=§cOnly operators can do that.
+
+prankchest.item.prank_chest=P-Chest
+prankchest.settings.reset.body=Delay 50 s, sound off.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

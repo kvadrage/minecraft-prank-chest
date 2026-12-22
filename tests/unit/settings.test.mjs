@@ -91,8 +91,43 @@ test("parseSeconds: the formats the book promises", () => {
     for (const [t, want] of Object.entries(cases)) assert.equal(parseSeconds(t), want, t);
 });
 
+test("parseSeconds: units of the other languages, wide digits, Turkish capitals", () => {
+    const cases = {
+        "2 хв": 120, "1 год 30 хв": 5400, "30 sn": 30, "2 dk": 120, "2 DAKİKA": 120, "1 saat": 3600, "30秒": 30, "1分30秒": 90, "1時間": 3600,
+        "2分钟": 120, "1小时": 3600, "2 分鐘": 120, "30초": 30, "1시간 30분": 5400, "1 Std. 5 Min.": 3900, "2 minuty": 120, "1 godz.": 3600,
+        "2 menit": 120, "10 detik": 10, "1 ora": 3600, "５０": 50, "１：３０": 90, "１，５": 1.5, "２ｍ": 120,
+        "1h30": 5400, "1 h 30": 5400, "1m30": 90, "1 min 30": 90, "1h 5 min 30": 3930, "1 ora 30": 5400,
+    };
+    for (const [text, seconds] of Object.entries(cases)) assert.equal(parseSeconds(text), seconds, text);
+});
+
+test("parseSeconds: every word for a unit, language by language", () => {
+    // [hours, minutes, seconds], written out on purpose: a word under the wrong unit turns 5 minutes into 5 seconds
+    const words = {
+        en: ["h hr hrs hour hours", "m min mins minute minutes", "s sec secs second seconds"],
+        ru: ["ч час часа часов", "м мин минута минуту минуты минут", "с сек секунда секунду секунды секунд"],
+        uk: ["год година годину години годин", "хв хвилина хвилину хвилини хвилин", "с сек секунда секунду секунди секунд"],
+        es: ["h hs hora horas", "m min minuto minutos", "s seg segs segundo segundos"],
+        pt: ["h hs hora horas", "m min minuto minutos", "s seg segs segundo segundos"],
+        fr: ["h heure heures", "m min minute minutes", "s sec seconde secondes"],
+        de: ["h std stunde stunden", "m min minute minuten", "s sek sekunde sekunden"],
+        it: ["h ora ore", "m min minuto minuti", "s sec secondo secondi"],
+        pl: ["h godz godzina godzinę godziny godzin", "m min minuta minutę minuty minut", "s sek sekunda sekundę sekundy sekund"],
+        tr: ["sa saat", "dk dakika", "sn saniye"],
+        id: ["jam", "mnt menit", "dtk detik"],
+        ja: ["時間", "分", "秒"],
+        ko: ["시간", "분", "초"],
+        zh: ["小时 小時", "分钟 分鐘", "秒 秒钟 秒鐘"],
+    };
+    for (const [lang, units] of Object.entries(words)) {
+        units.forEach((list, i) => {
+            for (const w of list.split(" ")) assert.equal(parseSeconds(`2 ${w}`), 2 * [3600, 60, 1][i], `${lang}: ${w}`);
+        });
+    }
+});
+
 test("parseSeconds: rejects what isn't a duration", () => {
-    for (const t of ["", "  ", "abc", "1:", ":30", "1:60", "30s 1m", "1m1m", "1h30", "-5", "5x", "1..5", "1:2:3:4", "m"]) {
+    for (const t of ["", "  ", "abc", "1:", ":30", "1:60", "30s 1m", "1m1m", "1 30", "30s 5", "1h30 5s", "-5", "5x", "1..5", "1:2:3:4", "m"]) {
         assert.equal(parseSeconds(t), undefined, JSON.stringify(t));
     }
 });
@@ -136,9 +171,10 @@ test("durationParts / durationText", () => {
     assert.equal(durationText(MAX_DELAY), "24 h");
 });
 
-test("durationRaw is a RawMessage with unit keys", () => {
+test("durationRaw leaves the way a duration is written to the language", () => {
+    assert.deepEqual(durationRaw(1000), { rawtext: [{ translate: "prankchest.time.s", with: ["50"] }] });
     assert.deepEqual(durationRaw(1800), { rawtext: [
-        { text: "1\u00a0" }, { translate: "prankchest.unit.min" }, { text: " 30\u00a0" }, { translate: "prankchest.unit.s" },
+        { translate: "prankchest.time.min", with: ["1"] }, { text: " " }, { translate: "prankchest.time.s", with: ["30"] },
     ] });
 });
 

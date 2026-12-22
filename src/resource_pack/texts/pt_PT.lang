@@ -1,0 +1,144 @@
+P-Chest=P-Baú
+P-Book=P-Livro
+
+prankchest.book.title=P-Livro
+prankchest.book.intro=Um baú que parece normal e funciona como qualquer outro, mas que, às escondidas, piora o que lá guardas.
+prankchest.book.stats=P-baús: %s, pilhas em espera: %s, tempo de espera: %s
+prankchest.book.btn.delay=Tempo de espera: %s
+prankchest.book.btn.how=Como funciona
+prankchest.book.btn.wbw=O que se transforma em quê
+prankchest.book.btn.safe=O que nunca muda
+prankchest.book.btn.tips=Dicas
+prankchest.book.btn.settings=Definições
+prankchest.book.btn.back=Voltar
+prankchest.book.btn.next=Seguinte
+prankchest.book.page=Página %s de %s
+prankchest.book.welcome=§7[P-Baú]§r Recebeste o P-livro: o guia e as definições. Só os operadores veem as definições.
+prankchest.book.given_to=§7[P-Baú]§r P-livro entregue a %s.
+prankchest.book.pending_for=§7[P-Baú]§r O inventário de %s está cheio: o P-livro chega assim que houver espaço.
+prankchest.book.got=§7[P-Baú]§r Recebeste o P-livro.
+prankchest.book.full=§7[P-Baú]§r Tens o inventário cheio: o P-livro chega assim que houver espaço.
+prankchest.book.close_chat=§7[P-Baú]§r Fecha o chat para veres o P-livro.
+
+prankchest.how.title=Como funciona
+prankchest.how.1.craft=Receita: tábuas à volta, um gancho para fio de armadilha em cima e pó de redstone no meio.
+prankchest.how.1.look=É igualzinho a um baú normal e funciona da mesma maneira: ninguém nota a diferença.
+prankchest.how.1.place=Coloca-se como um baú. Ao lado de outro baú, forma um baú grande.
+prankchest.how.2.delay=O que lá guardas piora um nível depois do tempo de espera (agora: %s).
+prankchest.how.2.delay_any=O que lá guardas piora um nível passado algum tempo.
+prankchest.how.2.once=Só uma vez: o que fica lá dentro não volta a mudar.
+prankchest.how.2.again=Se tirares algo e o voltares a guardar (neste P-baú ou noutro), piora outra vez depois da espera.
+prankchest.how.2.inside=Mudar os itens de sítio dentro do baú não conta.
+prankchest.how.2.added=Se juntares itens a uma pilha, só os novos pioram.
+prankchest.how.3.double=Se juntares um P-baú a um baú normal, o que já estava no normal fica a salvo.
+prankchest.how.3.break=Se partires um P-baú, cai um P-baú.
+prankchest.how.3.piston=Um pistão pode empurrá-lo: continua a ser um P-baú e os temporizadores não param.
+prankchest.how.3.hopper=O que os funis lá metem também piora.
+prankchest.how.3.unloaded=Longe de ti (chunk não carregado), nada acontece; o que já devia ter mudado muda assim que voltares.
+
+prankchest.wbw.title=O que se transforma em quê
+prankchest.wbw.intro=Sempre que guardas algo, piora um nível. Se uma seta apontar para vários itens, sai um deles, ao acaso.
+prankchest.wbw.ingots=Lingotes e gemas
+prankchest.wbw.ores=Minérios
+prankchest.wbw.blocks=Metais brutos e blocos
+prankchest.wbw.food=Comida de ouro
+prankchest.wbw.tools=Ferramentas e armas
+prankchest.wbw.armor=Armadura
+prankchest.wbw.horse=Armadura para cavalo
+prankchest.wbw.stone=Pedra, madeira e baldes
+prankchest.wbw.other=Tudo o resto
+prankchest.wbw.or=ou
+prankchest.wbw.vanish=desaparece
+prankchest.wbw.any_log=qualquer toro
+prankchest.wbw.any_dirt=qualquer tipo de terra
+prankchest.wbw.tools.note=Os machados, as pás e as enxadas mudam como a picareta; as lanças, como a espada (lança de ouro » pau). Os encantamentos e o desgaste mantêm-se sempre que possível.
+prankchest.wbw.armor.note=O mesmo para perneiras e botas; os capacetes saltam a cota de malha.
+prankchest.wbw.stone.note=Blocos inteiros de pedra (pedra, pedra arredondada, ardósia, granito, arenito…) » qualquer toro; toros, madeira e tábuas » qualquer tipo de terra (escadas, lajes e outras formas » bloco de erva); baldes de água, lava, leite ou neve em pó » pau.
+prankchest.wbw.other.note=Qualquer outro bloco » bloco de erva. Qualquer outro item (comida, poções, livros, élitros, totens, pacotes com tudo lá dentro…) desaparece.
+
+prankchest.safe.title=O que nunca muda
+prankchest.safe.shulker=As caixas de Shulker, com tudo o que têm dentro.
+prankchest.safe.eggs=Os ovos de geração.
+prankchest.safe.buckets=Os baldes com uma criatura (peixe, axolote, girino).
+prankchest.safe.grass=O bloco de erva.
+prankchest.safe.ours=Os P-baús e o P-livro.
+prankchest.safe.before=O que já estava num baú antes de ele passar a fazer parte de um P-baú.
+
+prankchest.tips.title=Dicas
+prankchest.tips.members=Põe os teus amigos como Membros, não Operadores: os operadores podem abrir as definições.
+prankchest.tips.mark=Marca os teus P-baús (com uma tabuleta ou uma moldura): são iguais a qualquer outro baú.
+prankchest.tips.inspect=Toca num baú com o livro para veres se é um P-baú e o que está em espera.
+prankchest.tips.book=Perdeste o livro? Com /prankchest:book recebes outro; com /prankchest:book <jogador> dás um livro a um amigo.
+prankchest.tips.shulker=Guarda as tuas coisas valiosas numa caixa de Shulker: os P-baús nunca lhe tocam.
+
+prankchest.settings.title=Definições
+prankchest.settings.body=As alterações aplicam-se de imediato em todos os P-baús deste mundo.
+prankchest.opt.delay=Tempo de espera
+prankchest.opt.sound=Som ao piorar
+prankchest.settings.btn.sound_on=Som de item a partir-se: sim
+prankchest.settings.btn.sound_off=Som de item a partir-se: não
+prankchest.settings.btn.reset=Repor predefinições
+prankchest.settings.reset.title=Repor as predefinições?
+prankchest.settings.reset.values=%s de espera, sem som.
+prankchest.settings.reset.yes=Repor
+prankchest.settings.reset.no=Cancelar
+prankchest.settings.reset.done=§7[P-Baú]§r Predefinições repostas: %s de espera, sem som.
+prankchest.settings.sound.on=§7[P-Baú]§r Som ligado: quando algo piora num P-baú, soa como um item a partir-se, e todos os que estão perto ouvem.
+prankchest.settings.sound.off=§7[P-Baú]§r Som desligado.
+
+prankchest.delay.title=Tempo de espera
+prankchest.delay.body=Quanto tempo os itens ficam num P-baú antes de piorarem. Agora: %s.
+prankchest.delay.note=Se o diminuíres, os temporizadores em curso ficam mais curtos; se o aumentares, só conta para o que guardares depois.
+prankchest.delay.game_hour=(1 hora no jogo)
+prankchest.delay.game_day=(1 dia no jogo)
+prankchest.delay.custom=Personalizado…
+prankchest.delay.custom.title=Tempo personalizado
+prankchest.delay.custom.label=Segundos ou, por exemplo, 1:30, 2m, 1m30s, 1h (de 1 s a 24 h)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cNão percebi. Exemplos: 90, 1.5, 1:30, 2m.
+prankchest.delay.error.range=§cDe 1 segundo a 24 horas.
+prankchest.delay.set=§7[P-Baú]§r Tempo de espera: %s.
+prankchest.delay.usage=§7[P-Baú]§r Tempo de espera: %s. Para mudar: /prankchest:delay <segundos> ou com uma unidade: 2 m, 1.5 h.
+
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
+
+prankchest.inspect.title=Verificação do baú
+prankchest.inspect.prank=§aIsto é um P-baú.
+prankchest.inspect.double_one=§aBaú grande com uma metade P-baú: a brincadeira vale para o baú todo.
+prankchest.inspect.double_both=§aP-baú grande (as duas metades).
+prankchest.inspect.normal=§7Um baú normal.
+prankchest.inspect.waiting=Pilhas em espera: %s. Próxima mudança em %s.
+prankchest.inspect.waiting_soon=Pilhas em espera: %s. Mudança a qualquer momento.
+prankchest.inspect.none_waiting=Nada em espera.
+prankchest.inspect.settled=Pilhas que já não mudam: %s.
+prankchest.inspect.unloaded=§7O estado do baú ainda não carregou. Tenta outra vez daqui a pouco.
+
+prankchest.version.title=Versão %s
+prankchest.version.where=As versões novas saem no CurseForge e no MCPEDL.
+prankchest.version.how=Como atualizar:
+prankchest.version.step1=1. Abre o ficheiro novo com o Minecraft.
+prankchest.version.step2=2. Definições do mundo > Packs de comportamentos > Disponível: ativa o pack Prank Chest com o número mais alto. Se o jogo perguntar, escolhe “Adicionar o pack na mesma”.
+prankchest.version.step3=3. Ativo: remove o que tiver o número mais baixo. Se o jogo perguntar, escolhe “Continuar só”.
+prankchest.version.step4=4. Volta a abrir o mundo. Os teus P-baús, os temporizadores e as definições mantêm-se.
+prankchest.version.works=§7[P-Baú]§r Neste mundo está a funcionar a versão %s.
+
+prankchest.two.title=Prank Chest %s em espera
+prankchest.two.intro=Este mundo ainda tem ativa uma versão mais antiga deste suplemento. Só pode funcionar uma, por isso a nova fica em espera.
+prankchest.two.step1=1. Sai do mundo e abre as definições dele (o lápis).
+prankchest.two.step2=2. Packs de comportamentos > Ativo: remove todos os packs chamados “Prank Chest”, sem número.
+prankchest.two.step3=3. O jogo avisa que podes perder dados. Escolhe “Continuar só”: os teus P-baús e as tuas definições continuam lá.
+prankchest.two.step4=4. Volta a abrir o mundo. O chat vai dizer que está a funcionar a versão %s.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-Baú]§r A versão %s está em espera: ainda está ativa uma versão mais antiga deste suplemento. Remove-a: definições do mundo > Packs de comportamentos > Ativo > “Prank Chest” sem número.
+prankchest.two.newer=§7[P-Baú]§r Esta versão (%s) não faz nada: neste mundo também está ativa uma mais recente (%s). Remove a que tem o número mais baixo: definições do mundo > Packs de comportamentos > Ativo.
+
+prankchest.cmd.player_only=Usa este comando como jogador.
+prankchest.cmd.no_access=§cSó os operadores podem fazer isso.
+
+prankchest.item.prank_chest=P-Baú
+prankchest.settings.reset.body=50 s de espera, sem som.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

@@ -1,0 +1,144 @@
+P-Chest=P-skrzynia
+P-Book=P-książka
+
+prankchest.book.title=P-książka
+prankchest.book.intro=Skrzynia, która wygląda i działa jak każda inna, ale po cichu zamienia to, co do niej włożysz, w coś gorszego.
+prankchest.book.stats=P-skrzynie: %s, czekające stosy: %s, opóźnienie: %s
+prankchest.book.btn.delay=Opóźnienie: %s
+prankchest.book.btn.how=Jak to działa
+prankchest.book.btn.wbw=Co w co się zamienia
+prankchest.book.btn.safe=Co jest bezpieczne
+prankchest.book.btn.tips=Wskazówki
+prankchest.book.btn.settings=Ustawienia
+prankchest.book.btn.back=Wstecz
+prankchest.book.btn.next=Dalej
+prankchest.book.page=Strona %s z %s
+prankchest.book.welcome=§7[P-skrzynia]§r Dostajesz P-książkę: poradnik i ustawienia. Ustawienia widzą tylko operatorzy.
+prankchest.book.given_to=§7[P-skrzynia]§r P-książkę dostaje %s.
+prankchest.book.pending_for=§7[P-skrzynia]§r Gracz %s ma pełny ekwipunek: P-książka pojawi się, gdy tylko zwolni się miejsce.
+prankchest.book.got=§7[P-skrzynia]§r Dostajesz P-książkę.
+prankchest.book.full=§7[P-skrzynia]§r Masz pełny ekwipunek: P-książka pojawi się, gdy tylko zwolni się miejsce.
+prankchest.book.close_chat=§7[P-skrzynia]§r Zamknij czat, aby zobaczyć P-książkę.
+
+prankchest.how.title=Jak to działa
+prankchest.how.1.craft=Przepis: deski dookoła, u góry zaczep linki, w środku pył czerwienitu.
+prankchest.how.1.look=Wygląda i działa dokładnie jak zwykła skrzynia – nie do odróżnienia.
+prankchest.how.1.place=Stawiasz ją jak zwykłą skrzynię. Obok innej skrzyni tworzy dużą skrzynię.
+prankchest.how.2.delay=To, co włożysz, staje się o stopień gorsze – z opóźnieniem (teraz %s).
+prankchest.how.2.delay_any=To, co włożysz, po pewnym czasie staje się o stopień gorsze.
+prankchest.how.2.once=Tylko raz: przedmioty, które dalej tam leżą, już się nie zmieniają.
+prankchest.how.2.again=Wyjęte i włożone z powrotem (do tej lub innej P-skrzyni): po tym samym czasie znów stają się gorsze.
+prankchest.how.2.inside=Przekładanie przedmiotów wewnątrz skrzyni się nie liczy.
+prankchest.how.2.added=Dokładasz do stosu: gorsze staje się tylko to, co dołożysz.
+prankchest.how.3.double=Połączona ze zwykłą skrzynią: to, co już leżało w zwykłej, jest bezpieczne.
+prankchest.how.3.break=Rozbita P-skrzynia wypada jako P-skrzynia.
+prankchest.how.3.piston=Tłoki mogą ją przesuwać: nadal jest P-skrzynią, a odliczanie trwa dalej.
+prankchest.how.3.hopper=To, co wrzucą lejki, też staje się gorsze.
+prankchest.how.3.unloaded=Gdy jesteś daleko (chunk niewczytany), nic się nie dzieje; zaległe zmiany nastąpią zaraz po wczytaniu.
+
+prankchest.wbw.title=Co w co się zamienia
+prankchest.wbw.intro=Jeden stopień za każdym razem, gdy coś włożysz. Kilka przedmiotów po strzałce: losowo jeden z nich.
+prankchest.wbw.ingots=Sztabki i klejnoty
+prankchest.wbw.ores=Rudy
+prankchest.wbw.blocks=Surowe metale i bloki
+prankchest.wbw.food=Złote jedzenie
+prankchest.wbw.tools=Narzędzia i broń
+prankchest.wbw.armor=Zbroja
+prankchest.wbw.horse=Zbroja dla konia
+prankchest.wbw.stone=Kamień, drewno, wiadra
+prankchest.wbw.other=Cała reszta
+prankchest.wbw.or=albo
+prankchest.wbw.vanish=znika
+prankchest.wbw.any_log=losowa kłoda
+prankchest.wbw.any_dirt=losowy rodzaj ziemi
+prankchest.wbw.tools.note=Siekiery, łopaty i motyki zmieniają się tak jak kilof, a włócznie tak jak miecz (złota włócznia » patyk). Zaklęcia i zużycie zostają, jeśli pasują.
+prankchest.wbw.armor.note=Tak samo nogawice i buty; hełmy pomijają kolczugę.
+prankchest.wbw.stone.note=Pełne kamienne bloki (kamień, bruk, łupek, granit, piaskowiec…) » losowa kłoda; kłody, drewno i deski » losowy rodzaj ziemi (schody, półbloki i inne kształty » blok trawy); wiadra wody, lawy, mleka lub sypkiego śniegu » patyk.
+prankchest.wbw.other.note=Każdy inny blok » blok trawy. Każdy inny przedmiot (jedzenie, mikstury, książki, elytry, totemy, zestawy z całą zawartością…) znika.
+
+prankchest.safe.title=Co jest bezpieczne
+prankchest.safe.shulker=Shulkerowe skrzynie, z całą zawartością.
+prankchest.safe.eggs=Jajka spawnowania.
+prankchest.safe.buckets=Wiadra ze stworzeniami (ryba, aksolotl, kijanka).
+prankchest.safe.grass=Blok trawy.
+prankchest.safe.ours=P-skrzynie i P-książka.
+prankchest.safe.before=To, co leżało w skrzyni, zanim stała się częścią P-skrzyni.
+
+prankchest.tips.title=Wskazówki
+prankchest.tips.members=Daj znajomym rolę „Członek”, nie „Operator”: operatorzy mogą otworzyć ustawienia.
+prankchest.tips.mark=Oznacz swoje P-skrzynie (tabliczką, ramką na przedmiot): wyglądają jak wszystkie inne.
+prankchest.tips.inspect=Stuknij skrzynię książką, aby ją sprawdzić: czy to P-skrzynia i co w niej czeka.
+prankchest.tips.book=Książka zginęła? /prankchest:book da ci nową, a /prankchest:book <gracz> da ją znajomemu.
+prankchest.tips.shulker=Własne skarby trzymaj w shulkerowej skrzyni: P-skrzynie nigdy jej nie ruszają.
+
+prankchest.settings.title=Ustawienia
+prankchest.settings.body=Zmiany działają od razu, we wszystkich P-skrzyniach tego świata.
+prankchest.opt.delay=Opóźnienie pogorszenia
+prankchest.opt.sound=Dźwięk pogorszenia
+prankchest.settings.btn.sound_on=Dźwięk psucia: wł.
+prankchest.settings.btn.sound_off=Dźwięk psucia: wył.
+prankchest.settings.btn.reset=Przywróć domyślne
+prankchest.settings.reset.title=Zresetować ustawienia?
+prankchest.settings.reset.values=Opóźnienie %s, bez dźwięku.
+prankchest.settings.reset.yes=Zresetuj
+prankchest.settings.reset.no=Anuluj
+prankchest.settings.reset.done=§7[P-skrzynia]§r Zresetowano: opóźnienie %s, bez dźwięku.
+prankchest.settings.sound.on=§7[P-skrzynia]§r Dźwięk włączony: gdy coś w P-skrzyni staje się gorsze, słychać odgłos psującego się narzędzia – usłyszy go każdy w pobliżu.
+prankchest.settings.sound.off=§7[P-skrzynia]§r Dźwięk wyłączony.
+
+prankchest.delay.title=Opóźnienie pogorszenia
+prankchest.delay.body=Jak długo przedmioty leżą w P-skrzyni, zanim staną się gorsze. Teraz: %s.
+prankchest.delay.note=Krótszy czas działa też na trwające już odliczanie, a dłuższy tylko na to, co włożysz później.
+prankchest.delay.game_hour=(1 godzina w grze)
+prankchest.delay.game_day=(1 dzień w grze)
+prankchest.delay.custom=Własne…
+prankchest.delay.custom.title=Własne opóźnienie
+prankchest.delay.custom.label=Sekundy albo na przykład 1:30, 2m, 1m30s, 1h (od 1 s do 24 h)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cNie rozumiem. Przykłady: 90, 1.5, 1:30, 2m.
+prankchest.delay.error.range=§cOd 1 sekundy do 24 godzin.
+prankchest.delay.set=§7[P-skrzynia]§r Opóźnienie: %s.
+prankchest.delay.usage=§7[P-skrzynia]§r Opóźnienie: %s. Zmiana: /prankchest:delay <sekundy> albo z jednostką: 2 m, 1.5 h.
+
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
+
+prankchest.inspect.title=Sprawdzanie skrzyni
+prankchest.inspect.prank=§aTo jest P-skrzynia.
+prankchest.inspect.double_one=§aDuża skrzynia, jedna połowa to P-skrzynia: psikus działa w całej.
+prankchest.inspect.double_both=§aDuża P-skrzynia (obie połowy).
+prankchest.inspect.normal=§7Zwykła skrzynia.
+prankchest.inspect.waiting=Czekające stosy: %s. Następna zmiana za %s.
+prankchest.inspect.waiting_soon=Czekające stosy: %s. Następna zmiana: lada chwila.
+prankchest.inspect.none_waiting=Nic nie czeka.
+prankchest.inspect.settled=Stosy, które już się nie zmienią: %s.
+prankchest.inspect.unloaded=§7Stan skrzyni jeszcze się nie wczytał – spróbuj za chwilę.
+
+prankchest.version.title=Wersja %s
+prankchest.version.where=Nowe wersje pojawiają się na CurseForge i MCPEDL.
+prankchest.version.how=Jak zaktualizować:
+prankchest.version.step1=1. Otwórz nowy plik w Minecrafcie.
+prankchest.version.step2=2. Ustawienia świata > Pakiety zachowań > Dostępne: aktywuj pakiet Prank Chest z najwyższym numerem. Jeśli gra zapyta, wybierz „Mimo to dodaj pakiet”.
+prankchest.version.step3=3. Aktywne: usuń ten z niższym numerem. Jeśli gra zapyta, wybierz „Tylko kontynuuj”.
+prankchest.version.step4=4. Wróć do świata. P-skrzynie, ich odliczanie i ustawienia zostają.
+prankchest.version.works=§7[P-skrzynia]§r W tym świecie działa wersja %s.
+
+prankchest.two.title=Prank Chest %s czeka
+prankchest.two.intro=W tym świecie wciąż jest włączona starsza wersja dodatku. Działać może tylko jedna, więc nowa czeka.
+prankchest.two.step1=1. Wyjdź ze świata i otwórz jego ustawienia (ołówek).
+prankchest.two.step2=2. Pakiety zachowań > Aktywne: usuń każdy pakiet „Prank Chest” bez numeru.
+prankchest.two.step3=3. Gra ostrzeże przed utratą danych. Wybierz „Tylko kontynuuj”: P-skrzynie i ustawienia zostaną.
+prankchest.two.step4=4. Wróć do świata. Na czacie zobaczysz, że działa wersja %s.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-skrzynia]§r Wersja %s czeka: wciąż jest włączona starsza wersja dodatku. Usuń ją: ustawienia świata > Pakiety zachowań > Aktywne > „Prank Chest” bez numeru.
+prankchest.two.newer=§7[P-skrzynia]§r Ta wersja (%s) nic nie robi: w tym świecie jest też włączona nowsza (%s). Usuń tę z niższym numerem: ustawienia świata > Pakiety zachowań > Aktywne.
+
+prankchest.cmd.player_only=Użyj tego polecenia jako gracz.
+prankchest.cmd.no_access=§cTylko operatorzy mogą to robić.
+
+prankchest.item.prank_chest=P-skrzynia
+prankchest.settings.reset.body=Opóźnienie 50 s, bez dźwięku.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

@@ -1,6 +1,6 @@
 {
   "id": "api35-2400x1080-touch-default-software",
-  "version_name": "1.26.70.3",
+  "version_name": "1.26.71.1",
   "size": [2400, 1080],
   "join": [
     {
@@ -15,7 +15,7 @@
   "press_ms": 145,
   "trust": {"label": "Trust and Join", "box": [705, 630, 980, 132]},
   "pixel_font": true,
-  "aliases": {"Read": ["fiead"], "Back": ["басk"], "Reset to defaults": ["fieset to defaults"]},
+  "aliases": {"Read": ["fiead", "riead", "peay", "peau", "feay", "pead", "fead"], "Back": ["басk"], "Reset to defaults": ["fieset to defaults"]},
   "book_slot": [750, 1015],
   "auto_selected": true,
   "welcome_box": [0, 125, 966, 300],

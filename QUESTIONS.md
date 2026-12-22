@@ -1,6 +1,18 @@
-# QUESTIONS — status for v0.5.1 (released 2026-12-12) and v0.4.0
+# QUESTIONS — what only a person can check, and what has been answered
 
-The beta tester's pass of `docs/v0.5-BETA-TEST-ru.md` on v0.5.1: done (the owner's go-ahead to release, 2026-12-12).
+**v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
+`docs/v0.5.2-DESIGN.md` §8. Open:
+- an iPad on 26.71: the update of a world that has 0.5.1, step by step as in the README; the window about the old version
+  (switch both on once); do the pages of the P-Book fit the screen?
+- a PS5, joining a friend's world: does the item have its name, does the book open for an operator?
+- a second player on the Realm: does the game ask about the packs (*Shared packs* on and off), are the names and the book's
+  texts there?
+- a local world updated by the README's steps and then put on a Realm (*Replace World*): are the texts right? Look at least
+  three minutes after anybody has played there;
+- Windows, the sounds and how loud they are;
+- the 12 new languages: no native speaker has read them.
+
+**v0.5.1** (released 2026-12-12): the beta tester's pass of `docs/v0.5-BETA-TEST-ru.md` is done (the owner's go-ahead).
 
 ## Answered (verified on Bedrock Dedicated Server 1.26.13.1 and 1.26.66.1 by `tests/e2e`)
 
@@ -37,11 +49,12 @@ container in the same order, and the half placed **first** owns slots 0–26;
 
 ## Still needs a real game client (a headless server can't show these)
 
-### v0.5.1 (before it is released — ≈ 20–30 min on the iPad, then Windows as a *Member*)
+### v0.5 (done for v0.5.1 before its release: ≈ 20–30 min on the iPad, then Windows as a *Member*; for the next time)
 
-Import `PrankChest-v0.5.1.mcaddon` (it replaces v0.4.0), open a world where you are the host, cheats **off**.
+Import the new `.mcaddon`, open a world where you are the host, cheats **off**. (If the world had an older version:
+activate the new pack, then remove the old one; the import alone replaces nothing.)
 
-**Already covered by the scripted player** (E2E tests "player V1"…"player V9": simulated players + recorded forms,
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
@@ -58,10 +71,12 @@ can judge** — so these are what to look at by hand (the beta tester, `docs/v0.
 - V5: how loud the break sound is;
 - that it is fun and nothing feels off.
 
-V1. **The book arrives** (the headless tests can't make a simulated player a real *Operator*; the bots and the retail
-    Android game in a local world did — 2026-12-12 — so on your device it is a re-check) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the
-    normal written-book icon (with a shimmer) in the inventory. If not: type `/prankchest:book`. If that
-    command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
+V1. **The book arrives** and the chat says which version runs (the headless tests can't make a simulated player a real
+    *Operator*; the bots and the retail Android game in a local world did — 2026-12-12 — so on your device it is a
+    re-check) — a few seconds after you join: «Тебе выдана P-книга…» and a **P-книга** with the normal written-book icon
+    (with a shimmer) in the inventory. Since v0.5.2 also «В этом мире работает версия …», once per world and only for you
+    (on a server the game shows both lines twice while it is still loading). If there is no book: type `/prankchest:book`.
+    If that command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
     it too. The main page shows «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and 6 buttons with icons.
 V3. **Pages** — Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
@@ -84,6 +99,11 @@ V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no
     (Not on the LAN playtest server: there everyone is an operator — `deop <name>` in its console first.)
 V9. **Placement after the API update** — place a P-сундук from a stack and the **last one** of a stack: both are
     P-сундуки (`/prankchest:scan` → `PRANK`).
+V10. (only for the bots, see above)
+V11. **The version (v0.5.2)** — Настройки → «Версия …»: the number and four steps for an update, nothing cut off. Then
+    switch the previous version on as well and open the world: a window «Prank Chest … ждёт» says what to remove, and the
+    P-сундуки go on working under the old version. Remove the old one as the window says → «В этом мире работает версия …»
+    in the chat, all P-сундуки and settings still there.
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

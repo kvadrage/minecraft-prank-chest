@@ -1,0 +1,144 @@
+P-Chest=P-Truhe
+P-Book=P-Buch
+
+prankchest.book.title=P-Buch
+prankchest.book.intro=Eine Truhe, die aussieht und funktioniert wie jede andere – aber heimlich schlechter macht, was du reinlegst.
+prankchest.book.stats=P-Truhen: %s, wartende Stapel: %s, Wartezeit: %s
+prankchest.book.btn.delay=Wartezeit: %s
+prankchest.book.btn.how=So funktioniert's
+prankchest.book.btn.wbw=Was wird zu was?
+prankchest.book.btn.safe=Was verschont bleibt
+prankchest.book.btn.tips=Tipps
+prankchest.book.btn.settings=Einstellungen
+prankchest.book.btn.back=Zurück
+prankchest.book.btn.next=Weiter
+prankchest.book.page=Seite %s von %s
+prankchest.book.welcome=§7[P-Truhe]§r Hier ist das P-Buch: Anleitung und Einstellungen. Die Einstellungen sehen nur Operatoren.
+prankchest.book.given_to=§7[P-Truhe]§r P-Buch an %s gegeben.
+prankchest.book.pending_for=§7[P-Truhe]§r Das Inventar von %s ist voll: Das P-Buch kommt, sobald Platz ist.
+prankchest.book.got=§7[P-Truhe]§r Hier ist dein P-Buch.
+prankchest.book.full=§7[P-Truhe]§r Dein Inventar ist voll: Das P-Buch kommt, sobald Platz ist.
+prankchest.book.close_chat=§7[P-Truhe]§r Schließe den Chat, um das P-Buch zu sehen.
+
+prankchest.how.title=So funktioniert's
+prankchest.how.1.craft=Rezept: rundherum Bretter, oben ein Haken, in der Mitte Redstone-Staub.
+prankchest.how.1.look=Sieht aus wie eine normale Truhe und funktioniert genauso – du erkennst keinen Unterschied.
+prankchest.how.1.place=Platziere sie wie eine Truhe. Neben einer anderen Truhe wird daraus eine große Truhe.
+prankchest.how.2.delay=Was du reinlegst, wird nach der Wartezeit (jetzt %s) eine Stufe schlechter.
+prankchest.how.2.delay_any=Was du reinlegst, wird nach einer Weile eine Stufe schlechter.
+prankchest.how.2.once=Nur einmal: Was danach liegen bleibt, wird nie wieder angerührt.
+prankchest.how.2.again=Raus und wieder rein (egal in welche P-Truhe): nach der Wartezeit noch eine Stufe schlechter.
+prankchest.how.2.inside=Umräumen innerhalb der Truhe zählt nicht.
+prankchest.how.2.added=Zu einem Stapel dazugelegt: Nur das Neue wird schlechter.
+prankchest.how.3.double=An eine normale Truhe angebaut: Was schon in der normalen Truhe lag, ist sicher.
+prankchest.how.3.break=Eine abgebaute P-Truhe bleibt eine P-Truhe.
+prankchest.how.3.piston=Kolben können sie verschieben: Sie bleibt eine P-Truhe und ihre Timer laufen weiter.
+prankchest.how.3.hopper=Was durch Trichter reinkommt, wird auch schlechter.
+prankchest.how.3.unloaded=Weit weg (Chunk nicht geladen) passiert nichts; was überfällig ist, ändert sich, sobald der Chunk lädt.
+
+prankchest.wbw.title=Was wird zu was?
+prankchest.wbw.intro=Mit jedem Reinlegen eine Stufe schlechter. Mehrere Gegenstände hinter einem Pfeil: zufällig einer davon.
+prankchest.wbw.ingots=Barren und Edelsteine
+prankchest.wbw.ores=Erze
+prankchest.wbw.blocks=Rohmetalle und Blöcke
+prankchest.wbw.food=Goldenes Essen
+prankchest.wbw.tools=Werkzeuge und Waffen
+prankchest.wbw.armor=Rüstung
+prankchest.wbw.horse=Rossharnische
+prankchest.wbw.stone=Stein, Holz, Eimer
+prankchest.wbw.other=Alles andere
+prankchest.wbw.or=oder
+prankchest.wbw.vanish=verschwindet
+prankchest.wbw.any_log=irgendein Stamm
+prankchest.wbw.any_dirt=irgendeine Erdsorte
+prankchest.wbw.tools.note=Äxte, Schaufeln und Hacken wie die Spitzhacke; Speere wie das Schwert (Goldspeer » Stock). Verzauberungen und Abnutzung bleiben erhalten, wo es passt.
+prankchest.wbw.armor.note=Beinschutz und Stiefel genauso; Helme überspringen das Kettenhemd.
+prankchest.wbw.stone.note=Ganze Steinblöcke (Stein, Bruchstein, Tiefenschiefer, Granit, Sandstein …) » irgendein Stamm; Stämme, Holz und Bretter » irgendeine Erdsorte (Treppen, Stufen und andere Formen » Grasblock); Eimer mit Wasser, Lava, Milch oder Pulverschnee » Stock.
+prankchest.wbw.other.note=Jeder andere Block » Grasblock. Jeder andere Gegenstand (Essen, Tränke, Bücher, Elytren, Totems, Bündel samt Inhalt …) verschwindet.
+
+prankchest.safe.title=Was verschont bleibt
+prankchest.safe.shulker=Shulker-Kisten mit allem, was drin ist.
+prankchest.safe.eggs=Spawn-Eier.
+prankchest.safe.buckets=Eimer mit einer Kreatur drin (Fisch, Axolotl, Kaulquappe).
+prankchest.safe.grass=Der Grasblock.
+prankchest.safe.ours=P-Truhen und das P-Buch.
+prankchest.safe.before=Alles, was in einer Truhe lag, bevor sie Teil einer P-Truhe wurde.
+
+prankchest.tips.title=Tipps
+prankchest.tips.members=Gib Freunden die Rolle Mitglied, nicht Operator: Operatoren können die Einstellungen öffnen.
+prankchest.tips.mark=Markiere deine eigenen P-Truhen (Schild, Rahmen): Sie sehen aus wie jede andere Truhe.
+prankchest.tips.inspect=Tippe mit dem Buch auf eine Truhe, um sie zu prüfen: P-Truhe oder nicht, und was noch wartet.
+prankchest.tips.book=Buch verloren? /prankchest:book gibt dir ein neues, /prankchest:book <Spieler> gibt einem Freund eins.
+prankchest.tips.shulker=Leg deine eigenen Schätze in eine Shulker-Kiste: P-Truhen rühren sie nie an.
+
+prankchest.settings.title=Einstellungen
+prankchest.settings.body=Änderungen gelten sofort und für alle P-Truhen in dieser Welt.
+prankchest.opt.delay=Wartezeit
+prankchest.opt.sound=Sound der P-Truhe
+prankchest.settings.btn.sound_on=Sound beim Kaputtgehen: an
+prankchest.settings.btn.sound_off=Sound beim Kaputtgehen: aus
+prankchest.settings.btn.reset=Auf Standard zurücksetzen
+prankchest.settings.reset.title=Einstellungen zurücksetzen?
+prankchest.settings.reset.values=Wartezeit %s, Sound aus.
+prankchest.settings.reset.yes=Zurücksetzen
+prankchest.settings.reset.no=Abbrechen
+prankchest.settings.reset.done=§7[P-Truhe]§r Zurückgesetzt: Wartezeit %s, Sound aus.
+prankchest.settings.sound.on=§7[P-Truhe]§r Sound an: Wird in einer P-Truhe etwas schlechter, klingt es, als ob ein Gegenstand kaputtgeht – das hören alle in der Nähe.
+prankchest.settings.sound.off=§7[P-Truhe]§r Sound aus.
+
+prankchest.delay.title=Wartezeit der P-Truhe
+prankchest.delay.body=So lange liegt etwas in einer P-Truhe, bevor es schlechter wird. Jetzt: %s.
+prankchest.delay.note=Kürzer: Auch laufende Timer werden kürzer. Länger: Gilt nur für das, was danach reinkommt.
+prankchest.delay.game_hour=(1 Stunde im Spiel)
+prankchest.delay.game_day=(1 Tag im Spiel)
+prankchest.delay.custom=Eigene Wartezeit …
+prankchest.delay.custom.title=Eigene Wartezeit
+prankchest.delay.custom.label=Sekunden oder zum Beispiel 1:30, 2m, 1m30s, 1h (1 s bis 24 h)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§cNicht verstanden. Beispiele: 90, 1.5, 1:30, 2m.
+prankchest.delay.error.range=§cVon 1 Sekunde bis 24 Stunden.
+prankchest.delay.set=§7[P-Truhe]§r Wartezeit: %s.
+prankchest.delay.usage=§7[P-Truhe]§r Wartezeit: %s. Ändern: /prankchest:delay <Sekunden> – oder mit Einheit: 2 m, 1.5 h.
+
+prankchest.time.s=%s s
+prankchest.time.min=%s min
+prankchest.time.h=%s h
+
+prankchest.inspect.title=Truhen-Check
+prankchest.inspect.prank=§aDas ist eine P-Truhe.
+prankchest.inspect.double_one=§aGroße Truhe, eine Hälfte ist eine P-Truhe: Die ganze Truhe macht mit.
+prankchest.inspect.double_both=§aGroße P-Truhe (beide Hälften).
+prankchest.inspect.normal=§7Normale Truhe.
+prankchest.inspect.waiting=Wartende Stapel: %s. Nächste Änderung in %s.
+prankchest.inspect.waiting_soon=Wartende Stapel: %s. Nächste Änderung: jeden Moment.
+prankchest.inspect.none_waiting=Es wartet nichts.
+prankchest.inspect.settled=Stapel, die sich nicht mehr ändern: %s.
+prankchest.inspect.unloaded=§7Die Truhe ist noch nicht ganz geladen – versuch es gleich noch mal.
+
+prankchest.version.title=Version %s
+prankchest.version.where=Neue Versionen gibt es auf CurseForge und MCPEDL.
+prankchest.version.how=So geht das Update:
+prankchest.version.step1=1. Öffne die neue Datei mit Minecraft.
+prankchest.version.step2=2. Welteinstellungen > Verhaltenspakete > Verfügbar: Aktiviere das Paket „Prank Chest“ mit der höchsten Nummer. Wenn das Spiel fragt, wähle „Paket trotzdem hinzufügen“.
+prankchest.version.step3=3. Aktiv: Entferne das Paket mit der niedrigeren Nummer. Wenn das Spiel fragt, wähle „Nur fortfahren“.
+prankchest.version.step4=4. Geh zurück in die Welt. Deine P-Truhen, Timer und Einstellungen bleiben erhalten.
+prankchest.version.works=§7[P-Truhe]§r In dieser Welt läuft Version %s.
+
+prankchest.two.title=Prank Chest %s wartet
+prankchest.two.intro=In dieser Welt ist noch eine ältere Version dieses Add-Ons aktiv. Nur eine kann laufen, deshalb wartet die neue.
+prankchest.two.step1=1. Verlasse die Welt und öffne ihre Einstellungen (der Stift).
+prankchest.two.step2=2. Verhaltenspakete > Aktiv: Entferne alle Pakete namens „Prank Chest“ ohne Nummer.
+prankchest.two.step3=3. Das Spiel warnt vor Datenverlust. Wähle „Nur fortfahren“: Deine P-Truhen und Einstellungen bleiben erhalten.
+prankchest.two.step4=4. Geh zurück in die Welt. Im Chat steht dann: In dieser Welt läuft Version %s.
+prankchest.two.ok=OK
+prankchest.two.chat=§7[P-Truhe]§r Version %s wartet: Eine ältere Version dieses Add-Ons ist noch aktiv. Entferne sie: Welteinstellungen > Verhaltenspakete > Aktiv > „Prank Chest“ ohne Nummer.
+prankchest.two.newer=§7[P-Truhe]§r Diese Version (%s) tut nichts: In dieser Welt ist auch eine neuere (%s) aktiv. Entferne die mit der niedrigeren Nummer: Welteinstellungen > Verhaltenspakete > Aktiv.
+
+prankchest.cmd.player_only=Führe diesen Befehl als Spieler aus.
+prankchest.cmd.no_access=§cDas können nur Operatoren.
+
+prankchest.item.prank_chest=P-Truhe
+prankchest.settings.reset.body=Wartezeit 50 s, Sound aus.
+prankchest.unit.s=s
+prankchest.unit.min=min
+prankchest.unit.h=h

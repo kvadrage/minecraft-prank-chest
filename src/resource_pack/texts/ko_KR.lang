@@ -1,0 +1,144 @@
+P-Chest=P-상자
+P-Book=P-책
+
+prankchest.book.title=P-책
+prankchest.book.intro=P-상자는 겉모습도 쓰는 법도 평범한 상자와 똑같습니다. 하지만 안에 넣은 아이템을 몰래 더 나쁜 것으로 바꿔 놓습니다.
+prankchest.book.stats=P-상자: %s개, 바뀔 아이템: %s칸, 대기 시간: %s
+prankchest.book.btn.delay=대기 시간: %s
+prankchest.book.btn.how=작동 방식
+prankchest.book.btn.wbw=무엇이 무엇으로 바뀔까?
+prankchest.book.btn.safe=바뀌지 않는 것
+prankchest.book.btn.tips=팁
+prankchest.book.btn.settings=설정
+prankchest.book.btn.back=뒤로
+prankchest.book.btn.next=다음
+prankchest.book.page=페이지 %s/%s
+prankchest.book.welcome=§7[P-상자]§r P-책을 받았습니다. 설명서와 설정이 들어 있습니다. 설정은 운영자에게만 보입니다.
+prankchest.book.given_to=§7[P-상자]§r %s 님에게 P-책을 주었습니다.
+prankchest.book.pending_for=§7[P-상자]§r %s 님의 보관함이 가득 찼습니다. 자리가 생기면 바로 P-책이 들어갑니다.
+prankchest.book.got=§7[P-상자]§r P-책을 받았습니다.
+prankchest.book.full=§7[P-상자]§r 보관함이 가득 찼습니다. 자리가 생기면 바로 P-책이 들어옵니다.
+prankchest.book.close_chat=§7[P-상자]§r 채팅을 닫으면 P-책이 열립니다.
+
+prankchest.how.title=작동 방식
+prankchest.how.1.craft=제작법: 한가운데에 레드스톤 가루, 그 위에 철사 덫 갈고리, 나머지 칸은 모두 판자.
+prankchest.how.1.look=일반 상자와 겉모습도 쓰는 법도 똑같아서 구별할 수 없습니다.
+prankchest.how.1.place=놓는 방법도 상자와 같습니다. 다른 상자 옆에 놓으면 큰 상자가 됩니다.
+prankchest.how.2.delay=넣은 아이템은 대기 시간(지금은 %s)이 지나면 한 단계 낮은 아이템으로 바뀝니다.
+prankchest.how.2.delay_any=넣은 아이템은 시간이 좀 지나면 한 단계 낮은 아이템으로 바뀝니다.
+prankchest.how.2.once=딱 한 번만 바뀝니다. 그대로 두면 더는 바뀌지 않습니다.
+prankchest.how.2.again=꺼냈다가 다시 넣으면(다른 P-상자에 넣어도) 대기 시간이 지난 뒤 또 바뀝니다.
+prankchest.how.2.inside=상자 안에서 자리만 옮기면 새로 넣은 것으로 치지 않습니다.
+prankchest.how.2.added=이미 있는 묶음에 더 넣으면 새로 넣은 만큼만 바뀝니다.
+prankchest.how.3.double=일반 상자와 이어 붙여도 일반 상자에 원래 있던 아이템은 안전합니다.
+prankchest.how.3.break=P-상자를 부수면 P-상자가 그대로 나옵니다.
+prankchest.how.3.piston=피스톤으로 밀어도 여전히 P-상자이고, 타이머도 계속 돌아갑니다.
+prankchest.how.3.hopper=호퍼가 넣은 아이템도 똑같이 바뀝니다.
+prankchest.how.3.unloaded=멀리 있어서 청크를 불러오지 않은 동안에는 아무 일도 없습니다. 시간이 다 된 아이템은 청크를 불러오자마자 바뀝니다.
+
+prankchest.wbw.title=무엇이 무엇으로 바뀔까?
+prankchest.wbw.intro=넣을 때마다 한 단계씩 바뀝니다. 화살표 뒤에 여러 개가 있으면 그중 하나가 무작위로 나옵니다.
+prankchest.wbw.ingots=주괴와 보석
+prankchest.wbw.ores=광석
+prankchest.wbw.blocks=원석과 블록
+prankchest.wbw.food=황금 음식
+prankchest.wbw.tools=도구와 무기
+prankchest.wbw.armor=방어구
+prankchest.wbw.horse=말 갑옷
+prankchest.wbw.stone=돌, 나무, 양동이
+prankchest.wbw.other=그 밖의 모든 것
+prankchest.wbw.or=또는
+prankchest.wbw.vanish=사라짐
+prankchest.wbw.any_log=원목 중 하나
+prankchest.wbw.any_dirt=흙 종류 중 하나
+prankchest.wbw.tools.note=도끼, 삽, 괭이는 곡괭이와 같고 창은 검과 같습니다(황금 창 » 막대기). 마법 부여와 닳은 정도는 가능한 만큼 유지됩니다.
+prankchest.wbw.armor.note=레깅스와 부츠도 똑같습니다. 투구는 체인메일을 건너뜁니다.
+prankchest.wbw.stone.note=온전한 돌 블록(돌, 조약돌, 심층암, 화강암, 사암 등) » 원목 중 하나. 원목, 나무, 판자 » 흙 종류 중 하나(계단, 반 블록 등 다른 모양 » 잔디 블록). 물, 용암, 우유, 가루눈 양동이 » 막대기.
+prankchest.wbw.other.note=그 밖의 블록 » 잔디 블록. 그 밖의 아이템(음식, 물약, 책, 겉날개, 토템, 꾸러미와 그 내용물 등)은 사라집니다.
+
+prankchest.safe.title=바뀌지 않는 것
+prankchest.safe.shulker=셜커 상자(안에 든 아이템까지 모두)
+prankchest.safe.eggs=생성 알
+prankchest.safe.buckets=생물이 담긴 양동이(물고기, 아홀로틀, 올챙이)
+prankchest.safe.grass=잔디 블록
+prankchest.safe.ours=P-상자와 P-책
+prankchest.safe.before=P-상자와 이어 붙이기 전부터 상자에 들어 있던 아이템
+
+prankchest.tips.title=팁
+prankchest.tips.members=친구에게는 운영자 말고 멤버 권한을 주세요. 운영자는 설정을 열 수 있습니다.
+prankchest.tips.mark=내 P-상자에는 표지판이나 아이템 액자로 표시해 두세요. 겉모습은 다른 상자와 똑같습니다.
+prankchest.tips.inspect=P-책을 들고 상자를 탭하면 P-상자인지 아닌지, 바뀔 아이템이 몇 칸인지 알 수 있습니다.
+prankchest.tips.book=책을 잃어버렸다면 /prankchest:book 명령어로 새로 받으세요. /prankchest:book <플레이어> 명령어로는 친구에게 줄 수 있습니다.
+prankchest.tips.shulker=내 귀중품은 셜커 상자에 넣어 두세요. P-상자는 셜커 상자를 건드리지 않습니다.
+
+prankchest.settings.title=설정
+prankchest.settings.body=변경 사항은 이 세계의 모든 P-상자에 바로 적용됩니다.
+prankchest.opt.delay=대기 시간
+prankchest.opt.sound=바뀔 때 나는 소리
+prankchest.settings.btn.sound_on=아이템 부서지는 소리 켜짐
+prankchest.settings.btn.sound_off=아이템 부서지는 소리 꺼짐
+prankchest.settings.btn.reset=기본값으로 초기화
+prankchest.settings.reset.title=설정을 초기화할까요?
+prankchest.settings.reset.values=대기 시간 %s, 소리 꺼짐으로 돌아갑니다.
+prankchest.settings.reset.yes=초기화
+prankchest.settings.reset.no=취소
+prankchest.settings.reset.done=§7[P-상자]§r 설정을 초기화했습니다. 대기 시간 %s, 소리 꺼짐.
+prankchest.settings.sound.on=§7[P-상자]§r 소리 켜짐: P-상자 안의 아이템이 더 나쁜 것으로 바뀔 때 아이템이 부서지는 소리가 납니다. 근처에 있는 모두에게 들립니다.
+prankchest.settings.sound.off=§7[P-상자]§r 소리 꺼짐.
+
+prankchest.delay.title=대기 시간
+prankchest.delay.body=P-상자에 넣은 아이템이 바뀌기까지 걸리는 시간입니다. 지금은 %s입니다.
+prankchest.delay.note=줄이면 이미 돌아가는 타이머도 짧아집니다. 늘리면 그 뒤에 넣는 아이템부터 적용됩니다.
+prankchest.delay.game_hour=(게임 속 1시간)
+prankchest.delay.game_day=(게임 속 하루)
+prankchest.delay.custom=직접 입력…
+prankchest.delay.custom.title=시간 직접 입력
+prankchest.delay.custom.label=초 단위 숫자를 넣거나 1:30, 2분, 1분 30초, 1시간처럼 입력하세요(1초~24시간)
+prankchest.delay.custom.placeholder=90
+prankchest.delay.error.format=§c알아볼 수 없는 시간입니다. 예: 90, 1.5, 1:30, 2분.
+prankchest.delay.error.range=§c1초부터 24시간까지만 됩니다.
+prankchest.delay.set=§7[P-상자]§r 대기 시간: %s.
+prankchest.delay.usage=§7[P-상자]§r 대기 시간: %s. 바꾸려면 /prankchest:delay <초> 명령어를 쓰세요. 2 m, 1.5 h처럼 단위를 붙여도 됩니다.
+
+prankchest.time.s=%s초
+prankchest.time.min=%s분
+prankchest.time.h=%s시간
+
+prankchest.inspect.title=상자 검사
+prankchest.inspect.prank=§a이 상자는 P-상자입니다.
+prankchest.inspect.double_one=§a한쪽이 P-상자인 큰 상자입니다. 어느 쪽에 넣어도 바뀝니다.
+prankchest.inspect.double_both=§a양쪽 모두 P-상자인 큰 상자입니다.
+prankchest.inspect.normal=§7일반 상자입니다.
+prankchest.inspect.waiting=바뀔 아이템: %s칸. 다음 변화는 %s 뒤입니다.
+prankchest.inspect.waiting_soon=바뀔 아이템: %s칸. 이제 곧 바뀝니다.
+prankchest.inspect.none_waiting=바뀔 아이템이 없습니다.
+prankchest.inspect.settled=더는 바뀌지 않는 아이템: %s칸.
+prankchest.inspect.unloaded=§7상자의 상태를 아직 불러오지 못했습니다. 잠시 후 다시 시도하세요.
+
+prankchest.version.title=버전 %s
+prankchest.version.where=새 버전은 CurseForge와 MCPEDL에 올라옵니다.
+prankchest.version.how=업데이트 방법:
+prankchest.version.step1=1. 새 파일을 Minecraft로 여세요.
+prankchest.version.step2=2. 세계 설정 > 행동 팩 > 사용 가능: 버전 번호가 가장 높은 Prank Chest 팩을 활성화하세요. 확인 창이 뜨면 '그래도 팩 추가'를 선택하세요.
+prankchest.version.step3=3. '사용 중' 탭에서 버전 번호가 낮은 것을 제거하세요. 확인 창이 뜨면 '계속하기'를 선택하세요.
+prankchest.version.step4=4. 세계를 다시 여세요. P-상자와 타이머, 설정은 그대로 남아 있습니다.
+prankchest.version.works=§7[P-상자]§r 이 세계에서는 %s 버전이 작동 중입니다.
+
+prankchest.two.title=Prank Chest %s 대기 중
+prankchest.two.intro=이 세계에 이 애드온의 이전 버전이 아직 켜져 있습니다. 하나만 작동할 수 있어서 새 버전은 기다리고 있습니다.
+prankchest.two.step1=1. 세계에서 나간 뒤 그 세계의 설정(연필 아이콘)을 여세요.
+prankchest.two.step2=2. 행동 팩 > 사용 중: 번호가 없는 'Prank Chest' 팩을 모두 제거하세요.
+prankchest.two.step3=3. 데이터가 손실될 수 있다는 경고가 나오면 '계속하기'를 선택하세요. P-상자와 설정은 그대로 남습니다.
+prankchest.two.step4=4. 세계를 다시 여세요. %s 버전이 작동 중이라고 채팅에 나옵니다.
+prankchest.two.ok=확인
+prankchest.two.chat=§7[P-상자]§r %s 버전이 기다리고 있습니다. 이 애드온의 이전 버전이 아직 켜져 있습니다. 이전 버전을 제거하세요: 세계 설정 > 행동 팩 > 사용 중 > 번호가 없는 'Prank Chest'.
+prankchest.two.newer=§7[P-상자]§r 이 버전(%s)은 아무 일도 하지 않습니다. 이 세계에는 더 새로운 버전(%s)도 켜져 있습니다. 버전 번호가 낮은 것을 제거하세요: 세계 설정 > 행동 팩 > 사용 중.
+
+prankchest.cmd.player_only=이 명령어는 플레이어가 실행해야 합니다.
+prankchest.cmd.no_access=§c운영자만 할 수 있습니다.
+
+prankchest.item.prank_chest=P-상자
+prankchest.settings.reset.body=대기 시간 50초, 소리 꺼짐으로 돌아갑니다.
+prankchest.unit.s=초
+prankchest.unit.min=분
+prankchest.unit.h=시간

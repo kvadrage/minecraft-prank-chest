@@ -1,13 +1,13 @@
 {
     "format_version": 2,
     "header": {
-        "name": "Prank Chest Resources",
-        "description": "Names for Prank Chest (P-Chest / P-сундук). Comes with the Prank Chest behavior pack.",
+        "name": "Prank Chest Resources 0.5.2",
+        "description": "Names and texts for Prank Chest 0.5.2. Comes with the Prank Chest behavior pack. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
         "uuid": "084bec7c-e550-4a0c-ae13-a9afdd97ff7e",
         "version": [
             0,
             5,
-            1
+            2
         ],
         "min_engine_version": [
             1,
@@ -22,7 +22,7 @@
             "version": [
                 0,
                 5,
-                1
+                2
             ]
         }
     ],

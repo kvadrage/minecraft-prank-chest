@@ -38,7 +38,9 @@ export function lines(...parts) {
 // A text element with one character the pixel font lacks is drawn entirely in a thin fallback font (retail
 // 1.26.70.3, tested in chat): "•", "→", "✔", "✓", "▪", "►" switch; "∙", "»", "—", "…", "×", "≤", "«", "■" don't.
 // Unit test: lang values only use characters known to stay in the pixel font.
-export const BULLET = "∙ ";
+// The space after the bullet doesn't break: the game wraps at spaces first, and a sentence without any (Japanese, Chinese)
+// is one long word that moves to the next line and leaves the bullet alone on its own.
+export const BULLET = "∙\u00a0";
 export const ARROW = "»";
 
 // ── Icons (vanilla texture paths; not an API — a missing one only loses the picture) ──
@@ -56,6 +58,7 @@ export const ICON = {
     soundOn: "textures/ui/sound_glyph_color_2x",
     soundOff: "textures/ui/sound_glyph_2x",
     reset: "textures/ui/refresh_light",
+    version: "textures/items/name_tag",
 };
 
 // ── Material colours (Bedrock formatting codes) ─────────────────────────────────
@@ -225,6 +228,11 @@ export const TIP_LINES = [
     { key: "prankchest.tips.shulker" },
 ];
 
+/** Settings → Version: how to update (the game keeps the old version switched on until it is removed). */
+export const UPDATE_STEPS = ["prankchest.version.step1", "prankchest.version.step2", "prankchest.version.step3", "prankchest.version.step4"];
+/** The window an operator gets when a version before 0.5.2 is active in the world too. */
+export const TWO_VERSIONS_STEPS = ["prankchest.two.step1", "prankchest.two.step2", "prankchest.two.step3", "prankchest.two.step4"];
+
 /** Every lang key this module can produce (dynamic ones included) — for the lang-file test. */
 export function langKeys() {
     const keys = new Set(["prankchest.wbw.or", "prankchest.wbw.vanish", "prankchest.wbw.any_log", "prankchest.wbw.any_dirt"]);
@@ -238,5 +246,6 @@ export function langKeys() {
     }
     for (const k of SAFE_LINES) keys.add(k);
     for (const t of TIP_LINES) keys.add(t.key);
+    for (const k of [...UPDATE_STEPS, ...TWO_VERSIONS_STEPS]) keys.add(k);
     return keys;
 }

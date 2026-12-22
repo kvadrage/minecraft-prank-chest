@@ -12,7 +12,7 @@ vision = work / "vision"
 captures = work / "captures"
 refs = work / "references"
 pages = ("welcome read main how1 how2 how3 wbw wbw.ingots wbw.ores wbw.blocks wbw.food "
-         "wbw.tools wbw.armor wbw.horse wbw.stone wbw.other safe tips settings reset "
+         "wbw.tools wbw.armor wbw.horse wbw.stone wbw.other safe tips settings reset version "
          "delay delay.custom delay.custom.invalid inspect prank.placed vanilla.placed").split()
 
 

@@ -20,6 +20,7 @@
     "src/behavior_pack/scripts/guide_content.js",
     "src/behavior_pack/scripts/book.js",
     "src/behavior_pack/scripts/commands.js",
+    "src/behavior_pack/scripts/versions.js",
     "tools/console.d.ts"
   ]
 }

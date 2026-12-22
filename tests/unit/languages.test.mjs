@@ -1,0 +1,168 @@
+// The add-on's texts in every language: complete, showable by the game, and in the game's own words.
+// (Whether they read well is for people: docs/v0.5.2-DESIGN.md §5.)
+// Run: node --test tests/unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseDelay, parseSeconds, OPTIONS, durationParts } from "../../src/behavior_pack/scripts/settings.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const TEXTS = join(HERE, "../../src/resource_pack/texts");
+const LANGS = JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"));
+const WORDS = JSON.parse(readFileSync(join(HERE, "game_words.json"), "utf8"));
+/** What the game's language list has (1.26.71.1). */
+const GAME = ["en_US", "en_GB", "de_DE", "es_ES", "es_MX", "fr_FR", "fr_CA", "it_IT", "ja_JP", "ko_KR", "pt_BR", "pt_PT", "ru_RU", "zh_CN", "zh_TW",
+    "nl_NL", "bg_BG", "cs_CZ", "da_DK", "el_GR", "fi_FI", "hu_HU", "id_ID", "nb_NO", "pl_PL", "sk_SK", "sv_SE", "tr_TR", "uk_UA"];
+/** Shown in the game's thin fallback font, as all of the game's own texts are in these languages. */
+const EAST_ASIAN = ["ja_JP", "ko_KR", "zh_CN", "zh_TW"];
+/** What the delay field offers as examples for 2 min, 1 min 30 s and 1 h, where "2m, 1m30s, 1h" isn't what people type. */
+const EXAMPLES = {
+    ru_RU: ["2м", "1м30с", "1ч"], uk_UA: ["2 хв", "1 хв 30 с", "1 год"], tr_TR: ["2 dk", "1 dk 30 sn", "1 sa"], id_ID: ["2 menit", "1 menit 30 detik", "1 jam"],
+    ja_JP: ["2分", "1分30秒", "1時間"], ko_KR: ["2분", "1분 30초", "1시간"], zh_CN: ["2分", "1分30秒", "1小时"], zh_TW: ["2分", "1分30秒", "1小時"],
+};
+
+function readLang(code) {
+    const out = new Map();
+    for (const line of readFileSync(join(TEXTS, `${code}.lang`), "utf8").split("\n")) {
+        if (!line.trim() || line.startsWith("##")) continue;
+        const i = line.indexOf("=");
+        assert.ok(i > 0, `${code}: bad line ${line}`);
+        assert.ok(!out.has(line.slice(0, i)), `${code}: ${line.slice(0, i)} twice`);
+        out.set(line.slice(0, i), line.slice(i + 1));
+    }
+    return out;
+}
+const EN = readLang("en_US");
+const each = (fn) => { for (const code of LANGS) fn(code, readLang(code), WORDS[code]); };
+const all = (text, re) => text.match(re) ?? [];
+
+test("languages.json names every file there is, and only languages the game has", () => {
+    assert.deepEqual(readdirSync(TEXTS).filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5)).sort(), [...LANGS].sort());
+    assert.deepEqual(LANGS.filter((c) => !GAME.includes(c)), []);
+    assert.deepEqual(LANGS.filter((c) => !WORDS[c]), [], "add the language to game_words.json");
+});
+
+test("every text exists in every language, with the same placeholders and colour codes", () => {
+    each((code, lang) => {
+        assert.deepEqual([...lang.keys()], [...EN.keys()], `${code}: the same keys in the same order as en_US`);
+        for (const [k, en] of EN) {
+            const v = lang.get(k);
+            assert.ok(v, `${code} ${k}: empty`);
+            // the values come in the order of the English text; a language that needs another order has to be reworded
+            assert.deepEqual(all(v, /%[^ ]?/g).map((p) => p.slice(0, 2)), all(en, /%[^ ]?/g).map((p) => p.slice(0, 2)), `${code} ${k}: placeholders`);
+            assert.deepEqual(all(v, /§./g), all(en, /§./g), `${code} ${k}: colour codes`);
+            assert.deepEqual(all(v, /\/prankchest:\w+/g), all(en, /\/prankchest:\w+/g), `${code} ${k}: commands`);
+        }
+    });
+});
+
+test("no text of a released version is gone, and each still takes the same values", (t) => {
+    // A server can run a released behavior pack with this resource pack. Without its texts its P-Book would show their keys.
+    // (v0.1.0 never worked in the game.)
+    const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    let tags = [];
+    try {
+        tags = git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0");
+    } catch { /* not a git repository */ }
+    if (!tags.length) return t.skip("no release tags in this copy");
+    for (const tag of tags) {
+        for (const line of git("show", `${tag}:src/resource_pack/texts/en_US.lang`).split("\n").filter((l) => /^[^#=]+=/.test(l))) {
+            const k = line.slice(0, line.indexOf("="));
+            assert.equal(EN.has(k) ? all(EN.get(k), /%s/g).length : "gone", all(line, /%s/g).length, `${tag}: ${k}`);
+        }
+    }
+});
+
+test("the texts kept for 0.4.0 and 0.5.1 say what their successors say", () => {
+    each((code, lang) => {
+        const time = (u, n) => lang.get(`prankchest.time.${u}`).replace("%s", n);
+        assert.equal(lang.get("prankchest.item.prank_chest"), lang.get("P-Chest"), code);
+        for (const u of ["s", "min", "h"]) assert.equal(lang.get(`prankchest.unit.${u}`), time(u, "").trim(), `${code} ${u}`);
+        assert.equal(lang.get("prankchest.settings.reset.body"), lang.get("prankchest.settings.reset.values").replace("%s", time("s", "50")), code);
+    });
+});
+
+test("nothing the game would cut off or show wrong", () => {
+    // the pixel font (seen on retail 1.26.70.3 and 1.26.71.1); one character it lacks puts the whole text into the thin
+    // fallback font. Missing: Ù Ò Ì, "•", "→", "✔", ș ț. Not tried: anything not in this list.
+    const pixel = /^[\x20-\x7e\u00a0¡§«»¿×ÀÁÂÃÄÇÈÉÊËÍÎÏÑÓÔÕÖÚÛÜßàáâãäæçèéêëìíîïñòóôõöùúûüÿœŒĄĆĘŁŃŚŹŻąćęłńśźżĞİŞğışА-Яа-яЁёҐЄІЇґєії—–…≤∙’“”„]*$/u;
+    each((code, lang) => {
+        for (const [k, v] of lang) {
+            const at = `${code} ${k}: ${v}`;
+            assert.equal(v, v.trim(), at);
+            assert.ok(!/ {2}|\t|#|\u200b|\ufeff/.test(v), at);
+            assert.equal(v, v.normalize("NFC"), `${at} (letters and accents must be one character)`);
+            if (!EAST_ASIAN.includes(code)) assert.ok(pixel.test(v), `${at}: ${[...v].filter((c) => !pixel.test(c))}`);
+        }
+    });
+});
+
+test("the items are called P- and the game's word, everywhere, and never like the vanilla trapped chest", () => {
+    each((code, lang, w) => {
+        assert.equal(lang.get("P-Chest").toLowerCase(), `p-${w.chest}`.toLowerCase(), code);
+        assert.equal(lang.get("P-Book").toLowerCase(), `p-${w.book}`.toLowerCase(), code);
+        assert.equal(lang.get("prankchest.book.title"), lang.get("P-Book"), code);
+        for (const [k, v] of lang) {
+            const at = `${code} ${k}: ${v}`;
+            if (EN.get(k).startsWith("§7[P-Chest]§r ")) assert.ok(v.startsWith(`§7[${lang.get("P-Chest")}]§r `), at);
+            assert.ok(!v.toLowerCase().includes(w.trappedChest.toLowerCase()), at);
+        }
+    });
+});
+
+test("the update steps name tabs and buttons exactly as the game does", () => {
+    const uses = {
+        "prankchest.version.step2": ["behaviorPacks", "available", "addAnyway"], "prankchest.version.step3": ["active", "justContinue"],
+        "prankchest.two.step2": ["behaviorPacks", "active"], "prankchest.two.step3": ["justContinue"],
+        "prankchest.two.chat": ["behaviorPacks", "active"], "prankchest.two.newer": ["behaviorPacks", "active"],
+    };
+    each((code, lang, w) => {
+        for (const [k, words] of Object.entries(uses)) {
+            for (const n of words) assert.ok(lang.get(k).includes(w[n]), `${code} ${k}: "${w[n]}" is missing in: ${lang.get(k)}`);
+        }
+        for (const k of ["prankchest.version.step2", "prankchest.two.step2", "prankchest.two.chat"]) assert.ok(lang.get(k).includes("Prank Chest"), `${code} ${k}`);
+        for (const k of [...lang.keys()].filter((x) => /\.step\d$/.test(x))) assert.ok(lang.get(k).startsWith(`${k.at(-1)}.`), `${code} ${k}: starts with its number`);
+        for (const n of ["CurseForge", "MCPEDL"]) assert.ok(lang.get("prankchest.version.where").includes(n), `${code}: ${n}`);
+    });
+});
+
+test("what the book shows as a delay can be typed into its own field, in every language", () => {
+    each((code, lang) => {
+        const unit = (u) => lang.get(`prankchest.time.${u}`);
+        // the game's own way: "50 s" that is never split at the end of a line, and nothing between the two in Korean
+        for (const u of ["s", "min", "h"]) assert.match(unit(u), code === "ko_KR" ? /^%s\p{L}+$/u : /^%s\u00a0\p{L}+$/u, `${code} ${u}`);
+        for (const ticks of [...OPTIONS.find((o) => o.id === "delay").presets, 1800, 72000, 78000]) {
+            const shown = durationParts(ticks).map(([n, u]) => unit(u).replace("%s", n)).join(" ");
+            for (const typed of [shown, shown.replaceAll("\u00a0", " "), shown.replace(/\s/g, "")]) assert.deepEqual(parseDelay(typed), { ticks }, `${code}: "${typed}"`);
+        }
+        const own = EXAMPLES[code] ?? ["2m", "1m30s", "1h"];
+        assert.deepEqual(own.map(parseSeconds), [120, 90, 3600], `${code}: the field understands its own examples`);
+        const plain = (k) => lang.get(k).replaceAll("\u00a0", " ");
+        for (const example of ["1:30", ...own]) assert.ok(plain("prankchest.delay.custom.label").includes(example), `${code}: ${example}`);
+        for (const example of ["90", "1:30", own[0]]) assert.ok(plain("prankchest.delay.error.format").includes(example), `${code}: ${example}`);
+        for (const example of ["2 m", "1.5 h"]) assert.ok(lang.get("prankchest.delay.usage").includes(example), `${code}: ${example}`); // the command's own units
+        assert.ok(all(lang.get("prankchest.delay.custom.label"), /\d+/g).includes("24"), `${code}: up to 24 h`);
+    });
+});
+
+test("the game's line breaks tear nothing apart", () => {
+    // It wraps at spaces first: a number loses its unit there. In Japanese and Chinese, a sentence without a space is one
+    // long word that moves to the next line and leaves "3." alone (seen on retail 1.26.71.1).
+    each((code, lang) => {
+        for (const k of ["custom.label", "error.format", "error.range"]) {
+            const v = lang.get(`prankchest.delay.${k}`);
+            assert.ok(!/\d \p{L}/u.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
+        }
+        if (!["ja_JP", "zh_CN", "zh_TW"].includes(code)) return;
+        for (const [k, v] of lang) {
+            if (/\.step\d$/.test(k)) assert.match(v, /^\d\.\u00a0/, `${code} ${k}: a no-break space after the step's number`);
+            assert.ok(!/\d [\u3040-\u30ff\u3400-\u9fff]/.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
+            // and nowhere else: without places to break a line the game cuts words, and version numbers too
+            const wrong = k.startsWith("prankchest.time.") ? /(?<!%s)\u00a0/ : /(?<!\d|^\d\.)\u00a0/;
+            assert.ok(!wrong.test(v), `${code} ${k}: an ordinary space here: ${v}`);
+        }
+    });
+});

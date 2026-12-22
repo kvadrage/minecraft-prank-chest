@@ -262,6 +262,9 @@ export function serialize(st) {
 export function deserialize(raw) {
     const st = emptyState();
     const data = JSON.parse(raw);
+    // Written by a later version, in a format we don't know: read nothing, not even the scheme `d`. Then the first
+    // reconcile protects what lies in the chest instead of making all of it worse once more.
+    if (data?.v > 3) return st;
     const v3 = data?.v === 3;
     for (const row of data?.s ?? []) {
         if (!Array.isArray(row)) continue;

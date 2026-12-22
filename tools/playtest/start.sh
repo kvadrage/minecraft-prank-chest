@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start a LAN Bedrock server with the Prank Chest addon (live from src/).
-#   tools/playtest/start.sh            # BDS 1.26.66.1
+#   tools/playtest/start.sh            # BDS 1.26.71.1
 #   BDS_VERSION=1.26.13.1 tools/playtest/start.sh
 #   tools/playtest/start.sh stop
 #   ALLOW_CHEATS=false tools/playtest/start.sh      # check that /prankchest: works without cheats
@@ -9,7 +9,7 @@
 # The client's Minecraft version must be the same as BDS_VERSION.
 set -euo pipefail
 cd "$(dirname "$0")"
-export BDS_VERSION="${BDS_VERSION:-1.26.66.1}"
+export BDS_VERSION="${BDS_VERSION:-1.26.71.1}"
 C=prankchest-play
 DATA=".data-$BDS_VERSION"
 if [[ "${1:-}" == "stop" ]]; then docker compose down; exit 0; fi
