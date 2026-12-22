@@ -2066,6 +2066,12 @@ async function runAll(filter) {
 
 // Persistence across a server restart.
 const PERSIST_PROP = "prankchest_test:persist";
+/** Double chests over a chunk border, for every facing and either half placed first: whose slots are whose after a restart? */
+const PAIRS = [["north", 0], ["north", 1], ["south", 0], ["south", 1], ["west", 0], ["west", 1], ["east", 0], ["east", 1]].map(([dir, higher], i) => {
+    const across = i < 4 ? (n) => [15 + n, 2 + 2 * i] : (n) => [2 * i - 6, 15 + n]; // x 15|16 and z 15|16 are chunk borders
+    return { dir, first: across(higher), second: across(1 - higher), name: `facing ${dir}, the ${higher ? "higher" : "lower"} one first` };
+});
+const chestAt = ([x, z], dir) => block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": dir }));
 const LOSE_PROP = "prankchest_test:lose"; // two P-chests: right after the next load one is blown up, one pushed by a piston
 const LOSE = { boom: 50, push: 86, z: 26 };
 const savedKey = (x, z) => `prankchest:chest|${key(x, Y, z)}`;
@@ -2085,6 +2091,15 @@ async function loseChestsEarly() {
     await sleep(5);
     lostEarly.drops = itemsNear(boom, Y, z, 6).counts;
 }
+/** Size and the two marked slots of a pair, the same through either half. */
+function pairOf(p) {
+    const seen = [p.first, p.second].map(([x, z]) => {
+        const c = container(x, Y, z);
+        return [c?.size, ...[0, 27].map((i) => (c && i < c.size ? slotInfo(c, i)?.id.slice(10) : undefined))].join(" ");
+    });
+    return seen[0] === seen[1] ? seen[0] : seen.join(" | ");
+}
+
 async function persistA() {
     results.length = 0;
     currentTest = "persist (before restart)";
@@ -2102,6 +2117,13 @@ async function persistA() {
         dbl = check("double chest across a chunk border: protected + settled", d && slotInfo(d, 0)?.id === "minecraft:diamond" && slotInfo(d, 30)?.id === "minecraft:gold_ingot",
             d && [slotInfo(d, 0), slotInfo(d, 30), cbState(CB.xb)]);
     } else check("double chest chunks loaded", false);
+    for (const p of PAIRS) {
+        chestAt(p.first, p.dir);
+        container(p.first[0], Y, p.first[1]).setItem(0, new ItemStack("minecraft:stick", 1)); // while it stands alone
+        chestAt(p.second, p.dir);
+        container(p.first[0], Y, p.first[1]).setItem(27, new ItemStack("minecraft:bone", 1));
+    }
+    check("double chests, every facing and order: the one placed first has slots 0–26", PAIRS.every((p) => pairOf(p) === "54 stick bone"), PAIRS.map(pairOf));
     const x = 70, z = 20;
     const { ok } = await placePrank("pc_persist", x, z);
     if (!check("fixture placed", ok)) return;
@@ -2156,6 +2178,14 @@ async function persistB() {
     info("restored state", st ? [...st.slots] : null);
     check("settled + pending parts restored", JSON.stringify(st?.slots.get(0)?.parts?.map((p) => [p.n, p.due === PC.SETTLED])) === "[[7,true],[3,false]]", st?.slots.get(0));
     check("active timer restored", st?.slots.get(1)?.parts?.[0]?.due === saved.due1, { now: st?.slots.get(1), saved: saved.due1 });
+    check("double chests: the same slots after the restart", PAIRS.every((p) => pairOf(p) === "54 stick bone"), PAIRS.map(pairOf));
+    for (const p of PAIRS) block(p.first[0], Y, p.first[1]).setType("minecraft:air");
+    await sleep(3);
+    check("…without the first half the second has its own in slots 0–26", PAIRS.every((p) => pairOf({ first: p.second, second: p.second }) === "27 bone "), PAIRS.map((p) => pairOf({ first: p.second, second: p.second })));
+    for (const p of PAIRS) chestAt(p.first, p.dir);
+    await sleep(3);
+    check("…and with a new neighbour it is the first", PAIRS.every((p) => pairOf(p) === "54 bone "), PAIRS.map(pairOf));
+    for (const p of PAIRS) for (const [px, pz] of [p.first, p.second]) cmd(`setblock ${px} ${Y} ${pz} air`);
     if (saved.dbl) {
         await waitFor(() => block(CB.xb, Y, CB.z), 400, 5);
         const sizes = [];

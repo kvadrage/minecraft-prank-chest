@@ -18,9 +18,12 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../..");
-const WORK = join(HERE, ".build/two");
+const SOURCE = process.env.E2E_SOURCE ?? ROOT;
+const RUN = process.env.E2E_RUN; // a name lets it run beside other runs (all.mjs)
+const WORK = join(HERE, RUN ? `.build/run-${RUN}` : ".build/two");
+const BUILD = join(HERE, RUN ? `.build/run-${RUN}/prank_chest_bp` : ".build/prank_chest_bp");
 const IMAGE = "itzg/minecraft-bedrock-server:latest";
-const NOW = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/manifest.json"), "utf8")).header.version.join(".");
+const NOW = JSON.parse(readFileSync(join(SOURCE, "src/behavior_pack/manifest.json"), "utf8")).header.version.join(".");
 const NEXT = "0.9.9";
 const DELAY = 40; // ticks until an item gets worse
 const WATCH = 200; // ticks to look at it: long enough for four wrong changes more
@@ -60,10 +63,10 @@ function pack(name) {
     if (existsSync(dir)) return dir;
     mkdirSync(dir, { recursive: true });
     if (name === "now") {
-        execFileSync("python3", [join(HERE, "build_test_pack.py")]);
-        cpSync(join(HERE, ".build/prank_chest_bp"), dir, { recursive: true });
+        execFileSync("python3", [join(HERE, "build_test_pack.py")], { env: { ...process.env, E2E_BUILD: BUILD } });
+        cpSync(BUILD, dir, { recursive: true });
     } else if (name === "next") {
-        cpSync(join(ROOT, "src/behavior_pack"), dir, { recursive: true });
+        cpSync(join(SOURCE, "src/behavior_pack"), dir, { recursive: true });
         const js = join(dir, "scripts/main.js");
         writeFileSync(js, readFileSync(js, "utf8").replace(/export const VERSION = "[^"]+"/, `export const VERSION = "${NEXT}"`));
     } else {
@@ -91,7 +94,7 @@ const header = (name) => JSON.parse(readFileSync(join(pack(name), "manifest.json
 class Server {
     constructor(build, chain) {
         this.build = build;
-        this.name = `prankchest-two-${build}-${chain}`;
+        this.name = `prankchest-${RUN ?? "two"}-${build}-${chain}`;
         this.dir = join(WORK, `${build}-${chain}`);
         const cache = join(HERE, `.data-${build}`);
         rmSync(this.dir, { recursive: true, force: true });

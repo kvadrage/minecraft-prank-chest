@@ -11,13 +11,14 @@ Simulated players only show up as real Player objects in packs that themselves b
 Never ship this build.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent.parent
+ROOT = Path(os.environ.get("E2E_SOURCE", HERE.parent.parent))  # all.mjs: a copy, so that every run tests the same
 SRC = ROOT / "src" / "behavior_pack"
-OUT = HERE / ".build" / "prank_chest_bp"
+OUT = HERE / os.environ.get("E2E_BUILD", ".build/prank_chest_bp")  # run.sh sets it for a run with a name
 
 server_version = sys.argv[1] if len(sys.argv) > 1 else None
 
@@ -39,7 +40,7 @@ def put(src: Path, dst: Path):
 for src in SRC.rglob("*"):
     if src.is_file() and src.name != ".DS_Store":
         put(src, OUT / src.relative_to(SRC))
-for js in (HERE / "scripts").glob("*.js"):
+for js in (ROOT / "tests" / "e2e" / "scripts").glob("*.js"):
     put(js, OUT / "scripts" / js.name)
 
 manifest = json.loads((SRC / "manifest.json").read_text())

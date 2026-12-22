@@ -7,6 +7,8 @@
 #   BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # oldest supported game (Script API 2.1.0): load + script-only checks
 #   tests/e2e/run.sh --nocheats      # cheats OFF: the tests tagged { nocheats: true } (the players' /prankchest: commands)
 #   tests/e2e/run.sh --bots          # cheats OFF, REAL clients (bedrock-protocol bots, tests/e2e/bot): V1–V9
+#   E2E_RUN=<name> tests/e2e/run.sh  # beside other runs: own container, port, build and copy of the server
+#                                    # (tests/e2e/all.mjs runs everything that way)
 #
 # Requires Docker. First run downloads the itzg/minecraft-bedrock-server image and the
 # BDS build (accepts the Minecraft EULA via EULA=TRUE in docker-compose.yml).
@@ -36,8 +38,32 @@ if [[ $BOTS == 1 && -z "${BOT_PROTOCOL:-}" ]]; then
 fi
 C=prankchest-bds
 DATA=".data-$BDS_VERSION"
+BUILD=".build"
+if [[ -n "${E2E_RUN:-}" ]]; then
+  [[ "$E2E_RUN" =~ ^[a-z0-9.-]+$ ]] || { echo "E2E_RUN: small letters, digits, dots and dashes only" >&2; exit 2; }
+  C="prankchest-bds-$E2E_RUN"
+  BUILD=".build/run-$E2E_RUN"
+  if docker ps --format '{{.Names}}' | grep -qx "$C"; then echo "a run named $E2E_RUN is going on" >&2; exit 2; fi
+  if docker inspect prankchest-bds --format '{{.State.Running}} {{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null | grep -q "^true.*/$DATA "; then
+    echo "prankchest-bds is using $DATA right now, it can't be copied" >&2; exit 2
+  fi
+  grep -qs gametest "$DATA/worlds/prank-e2e/level.dat" || { echo "no server files for $BDS_VERSION yet: run it once without E2E_RUN" >&2; exit 2; }
+  rm -rf "$BUILD"
+  mkdir -p "$BUILD"
+  cp -cR "$DATA" "$BUILD/data" 2>/dev/null || cp -R "$DATA" "$BUILD/data" # -c: a clone, it takes no time and no space
+  DATA="$BUILD/data"
+  export COMPOSE_PROJECT_NAME="prankchest-e2e-${E2E_RUN//./-}" E2E_DATA="./$DATA"
+  export E2E_BOT_PORT="${E2E_BOT_PORT:-$(python3 -I -c 'import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
+fi
+export BDS_CONTAINER="$C" E2E_BUILD="./$BUILD/prank_chest_bp"
 WORLD="$DATA/worlds/prank-e2e"
-LOG_OUT="$(pwd)/.build/e2e-$BDS_VERSION.log"
+LOG_OUT="$(pwd)/$BUILD/e2e-$BDS_VERSION.log"
+finish() { # leave nothing behind from a run with a name, however it ends
+  [[ $KEEP == 1 || -z "${E2E_RUN:-}" ]] && return
+  docker compose down --timeout 5 >/dev/null 2>&1 || true
+  rm -rf "$DATA"
+}
+trap finish EXIT
 
 log_lines() { docker logs "$C" 2>&1 | wc -l | tr -d ' '; }
 since() { docker logs "$C" 2>&1 | tail -n +"$1"; }
@@ -76,7 +102,8 @@ if [[ $BOTS == 1 && -f "$DATA/server.properties" ]]; then
 fi
 python3 - "$WORLD" <<'EOF'
 import json, sys, pathlib
-m = json.loads(pathlib.Path(".build/prank_chest_bp/manifest.json").read_text())
+import os
+m = json.loads(pathlib.Path(os.environ["E2E_BUILD"], "manifest.json").read_text())
 pathlib.Path(sys.argv[1], "world_behavior_packs.json").write_text(
     json.dumps([{"pack_id": m["header"]["uuid"], "version": m["header"]["version"]}]))
 EOF
@@ -133,7 +160,7 @@ fi
 
 # ── the P-Book pages the scripted players saw, as readable text, every language ──
 RENDER_OK=1
-node render_forms.mjs "$LOG_OUT" "$DATA/resource_packs/vanilla/texts" .build || RENDER_OK=0
+node render_forms.mjs "$LOG_OUT" "$DATA/resource_packs/vanilla/texts" "$BUILD" || RENDER_OK=0
 
 # ── report ──
 python3 - "$LOG_OUT" "$BDS_VERSION" "$LOAD_ERRORS" "$RENDER_OK" <<'EOF'

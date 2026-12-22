@@ -9,8 +9,9 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 **v0.6 in the making** (started 2026-12-22 at the owner's word, branch `feat/v0.6-new-chests`, nothing published): a chest
 that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a critique by fresh eyes: one block,
 one habit; the bite costs no health; §12 = what fell out and why; §13 waits for the owner**), working drafts with their own
-checks in `drafts/v0.6/` (own pack uuids, not part of the build, src/ untouched). Films for the owner: `dist/drafts-0.6/`
-(gitignored).
+checks in `drafts/v0.6/` (own pack uuids, not part of the build). Films for the owner: `dist/drafts-0.6/` (gitignored).
+In src/ so far: phase 1 of its §11, one base for all kinds of chests (`kinds.js` and "One base for all kinds" in main.js);
+P-Chests behave as in 0.5.2. The version number is still 0.5.2, so nothing can be built from this branch until it is raised.
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -102,6 +103,7 @@ src/behavior_pack/
   scripts/guide_content.js      ← pure: P-Book page model, "what becomes what" chains from the table, icons, RawMessage helpers
   scripts/book.js               ← server-ui forms (thin; rights re-checked before every write)
   scripts/commands.js           ← /prankchest:… custom commands (GameDirectors, cheatsRequired:false)
+  scripts/kinds.js              ← pure: the kinds of chests and the item of each (so far only `worse` = the P-Chest)
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
   scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
@@ -112,7 +114,7 @@ src/resource_pack/
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
                                   **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
                                   test against the release tags; the ones only 0.4.0/0.5.1 use stand at the end)
-tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages
+tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds
                                   (npm test); game_words.json = the retail client's own words per language
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
                                   two_versions.mjs = this source together with the released versions
@@ -137,18 +139,25 @@ drafts/v0.6/                    ← the look test of 0.6: behavior_pack + resour
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
-## Architecture (v0.3–v0.5)
+## Architecture (v0.3–v0.6)
+### Kinds of chests (`kinds.js`, since the work on v0.6)
+Every chest of the add-on is a vanilla chest with one habit; the item that places it says which. Placing, breaking,
+explosions and pistons don't know habits: a marker, a "held item", a "last one used up" and a pending drop carry the
+`kind`, and main.js answers through `kindAt(key)`, `anyChests()`, `place(block, kind)`, `forget(key, reason)` and
+`move(keys, vector)`. Below, "the prank item" is any item of `KINDS`. P-Chests (`worse`) keep `registry`, their records and
+`processChest()`; another kind must never be saved under `prankchest:chest|` (0.5.2 and older take it for a P-Chest).
+
 ### Placement — engine does it
 `items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
 (so it gets the vanilla chest's 3D icon). The engine places a real chest: correct facing, double-chest
 pairing, sound, item consumption, and right-clicking an existing chest with the item opens it.
 The script marks the chest:
-1. `beforeEvents.playerInteractWithBlock` records, per player, `{tick, cells}` — the clicked block and the cell next
+1. `beforeEvents.playerInteractWithBlock` records, per player, `{tick, cells, kind}` — the clicked block and the cell next
    to the clicked face — when the held item is the prank item. (v0.4 also used `beforeEvents.itemUseOn`; Script API
    2.x removed it. `playerInteractWithBlock` also fires for GameTest simulated players when *placing* — E2E
    `interact: 1` — just not when they open a chest.)
 2. `afterEvents.playerPlaceBlock` (filtered to `minecraft:chest`): if the chest landed in one of those cells
-   within 1 tick → consume that marker and `registerChest()`. Fallbacks: the player still holds a prank item
+   within 1 tick → consume that marker and `place()` it, for a P-Chest `registerChest()`. Fallbacks: the player still holds a prank item
    (creative / stack left) → register (`stats.placedByHeldItem`); or the player held exactly ONE prank item in the
    selected slot ≤ 2 ticks ago (`trackHeldPrankItems()` every tick, `lastPrankHeld`) and that slot is empty now → the
    last one was used up placing it (`stats.placedByLastItem`; E2E tests it with the marker switched off via
@@ -226,11 +235,11 @@ Breaking is NOT cancelled (tool durability, contents, creative behaviour all van
 `beforeEvents.playerBreakBlock` (survival/adventure only) and `beforeEvents.explosion` add a *pending drop*
 for the prank chest's position (not when `doTileDrops` is off); `afterEvents.entitySpawn` replaces the nearest
 single `minecraft:chest` item entity spawned within 1.5 (break) / 2.5 (explosion) blocks — only once the block
-is really gone — with one `prankchest:prank_chest` (name tag kept). A fallback scan runs 2 ticks later. `afterEvents.playerBreakBlock` / `afterEvents.blockExplode`
+is really gone — with one item of the chest's kind (name tag kept). A fallback scan runs 2 ticks later. `afterEvents.playerBreakBlock` / `afterEvents.blockExplode`
 unregister. Any other removal (/setblock, /fill, …) is caught by the poll (block no longer a chest).
 
 ### Pistons
-Bedrock pistons push chests. `afterEvents.pistonActivate` moves the registry entries (and their saved state)
+Bedrock pistons push chests. `afterEvents.pistonActivate` moves the entries (and their saved state, `move()`)
 to the destination immediately: push vector from the piston's `facing_direction` (2→+z, 3→−z, 4→+x, 5→−x;
 vertical pistons inferred from the attached block next to the head), negated when retracting.
 While the chest is a `minecraft:moving_block` (or its cell is the piston arm) the poll skips it — with a watcher
@@ -519,6 +528,9 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs. The first load after 0.5.1
   is a check of "player V1" in run.sh. Before every release, on every supported build.
+- **Everything at once: `node tests/e2e/all.mjs [words …]`** — the full suite on 1.26.71.1 and 1.26.13.1, cheats off, bots,
+  smoke and `two_versions.mjs`, side by side, each on a server of its own (`E2E_RUN=<name>`: own container, port, build and
+  a copy of `.data-<build>`; nothing stays but the logs `.build/run-<name>*`). `SERVERS=<n>` at a time.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).

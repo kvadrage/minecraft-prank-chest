@@ -17,7 +17,7 @@ if (!logPath || !vanillaDir || !outDir) {
     console.error("usage: render_forms.mjs <e2e log> <vanilla texts dir> <out dir>");
     process.exit(2);
 }
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = process.env.E2E_SOURCE ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 function readLang(path) {
     const out = new Map();

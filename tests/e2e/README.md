@@ -6,6 +6,9 @@ chests, blow them up, push them with pistons, feed them with hoppers, and the se
 restarted mid-test to check persistence. Works on macOS (Apple Silicon) and Linux.
 
 ```bash
+node tests/e2e/all.mjs                    # everything below on every supported game version, side by side
+node tests/e2e/all.mjs full bots          # only the runs whose name contains one of these words
+
 tests/e2e/run.sh                          # BDS 1.26.13.1
 BDS_VERSION=1.26.66.1 tests/e2e/run.sh    # any other BDS build
 tests/e2e/run.sh --keep                   # leave the server running afterwards
@@ -18,6 +21,12 @@ node tests/e2e/two_versions.mjs 1.26.71.1 # this version and the released ones a
 
 Exit code `0` means every check passed and the content log had no errors while loading.
 The full log of the last run is in `tests/e2e/.build/e2e-<version>.log`.
+
+`all.mjs` gives every run a server of its own: with `E2E_RUN=<name>` set, `run.sh` and `two_versions.mjs` use their own
+container (`prankchest-bds-<name>`), port, build and a copy of `.data-<version>/`, and remove them at the end. The logs
+stay in `.build/run-<name>/`, the output in `.build/run-<name>.txt`. All runs test the source as it was at the start.
+Four servers at a time, each takes up to a gigabyte (`SERVERS=2` for a smaller computer). The first time, each version
+needs one ordinary `run.sh`, which downloads the server.
 
 ## What it needs
 
@@ -36,6 +45,7 @@ The full log of the last run is in `tests/e2e/.build/e2e-<version>.log`.
 | `scripts/e2e_tests.js` | The test suite (`scriptevent prankchest_test:run`, `persist_a`, `persist_b`) |
 | `bds-cmd.sh` | Sends a console command to the server |
 | `run.sh` | Builds, boots, runs the suite, restarts the server for the persistence test, prints a report |
+| `all.mjs` | Every run on every supported version, side by side |
 | `render_forms.mjs` | Turns the forms the scripted player saw into readable pages, one file per language (`.build/forms-<lang>.md`) |
 | `two_versions.mjs` | Its own servers (`prankchest-two-…`): this version next to the real 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 11 minutes per game version |
 

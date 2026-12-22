@@ -71,6 +71,7 @@ Default if no answer by <date>: A / wait.
 | Resource | Owner | Rule |
 |---|---|---|
 | container `prankchest-bds`, UDP 19140 (E2E, bots) | the run that holds the E2E lock | take the lock (below) before `tests/e2e/run.sh` |
+| containers `prankchest-bds-<name>`, `prankchest-two-*` (`tests/e2e/all.mjs`, `E2E_RUN=<name>`) | the run that started them | no lock needed; look at the memory first (`docker stats`), each server takes up to a gigabyte |
 | container `prankchest-play`, TCP+UDP 19132 (LAN playtest for devices) | the owner / Claude | never stop it; read-only use (join it) is fine |
 | ports 19150–19199, containers `prankchest-x-<agent>-*` | free for experiments | pick unused ones, list them in STATUS.md, remove them when done |
 | `tests/e2e/.data-*`, `tests/e2e/.build` | E2E runs | don't edit by hand while a run is going |
