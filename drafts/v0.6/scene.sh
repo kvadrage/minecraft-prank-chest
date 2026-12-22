@@ -6,11 +6,13 @@
 #   drafts/v0.6/scene.sh do bots '{"id":1,"op":"faces"}'     # a director's command (film/director.js), prints the answer
 #   drafts/v0.6/scene.sh console bots "say hi" | log bots | stop bots
 #
+# YARD=1 start …: the yard to try the chests in (yard/yard.js, signs in Russian) instead of the film set.
 # BDS=<version> picks the server (default 1.26.66.1 for bots, 1.26.71.1 for the client); it is copied from tests/e2e/.data-<version>.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 op="${1:?start|do|console|log|stop}"; kind="${2:?bots|client}"
 case "$kind" in bots) version="${BDS:-1.26.66.1}"; port=19141;; client) version="${BDS:-1.26.71.1}"; port=19155;; *) echo "bots or client" >&2; exit 2;; esac
+set=film; [[ -z "${YARD:-}" ]] || set=yard
 port="${PORT:-$port}"; name="prankchest-draft-$kind${TAG:-}"; dir="$here/.scene/$kind${TAG:-}" # TAG + PORT: several bot servers side by side
 
 case "$op" in
@@ -39,10 +41,10 @@ for asset in "$binary" behavior_packs resource_packs config/default data definit
   mkdir -p "$(dirname "$dir/$asset")"; rm -rf "${dir:?}/$asset"; cp -Rc "$cache/$asset" "$dir/$asset"
 done
 cp "$cache/worlds/prank-e2e/level.dat" "$dir/worlds/scene/level.dat" # flat, with the Beta APIs experiment (simulated players)
-cp -R "$here/behavior_pack" "$dir/development_behavior_packs/draft_bp"; cp "$here"/film/*.js "$dir/development_behavior_packs/draft_bp/scripts/"
+cp -R "$here/behavior_pack" "$dir/development_behavior_packs/draft_bp"; cp "$here/$set"/*.js "$dir/development_behavior_packs/draft_bp/scripts/"
 cp -R "$here/film/structures" "$dir/development_behavior_packs/draft_bp/structures"
 cp -R "$here/resource_pack" "$dir/resource_packs/draft_rp"
-python3 - "$dir" <<'PY'
+python3 - "$dir" "$set" <<'PY'
 import hashlib, json, pathlib, sys
 d = pathlib.Path(sys.argv[1]); bp, rp = d / "development_behavior_packs/draft_bp", d / "resource_packs/draft_rp"
 h = hashlib.sha1()
@@ -53,8 +55,8 @@ for kind, pack in (("behavior", bp), ("resource", rp)):
     m = json.loads((pack / "manifest.json").read_text())
     for part in [m["header"], *m["modules"], *[x for x in m.get("dependencies", []) if x.get("uuid") == rid]]: part["version"] = v
     if kind == "behavior":
-        m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
-        next(x for x in m["modules"] if x["type"] == "script")["entry"] = "scripts/film_entry.js"
+        if sys.argv[2] == "film": m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
+        next(x for x in m["modules"] if x["type"] == "script")["entry"] = f"scripts/{sys.argv[2]}_entry.js"
     (pack / "manifest.json").write_text(json.dumps(m, indent=1))
     (d / f"worlds/scene/world_{kind}_packs.json").write_text(json.dumps([{"pack_id": m["header"]["uuid"], "version": v}]))
 print("packs", ".".join(map(str, v)))

@@ -11,7 +11,7 @@ that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edi
 one habit; the bite costs no health; §12 = what fell out and why; §13 waits for the owner**), working drafts with their own
 checks in `drafts/v0.6/` (own pack uuids, not part of the build). Films for the owner: `dist/drafts-0.6/` (gitignored).
 In src/ so far: phase 1 of its §11, one base for all kinds of chests (`kinds.js` and "One base for all kinds" in main.js);
-P-Chests behave as in 0.5.2. The version number is still 0.5.2, so nothing can be built from this branch until it is raised.
+P-Chests behave as in 0.5.2 (all 25 runs of `all.mjs release`, 40 random worlds, the retail game). The version number is still 0.5.2, so nothing can be built from this branch until it is raised.
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -137,7 +137,9 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
 drafts/v0.6/                    ← the look test of 0.6: behavior_pack + resource_pack (entity `prankchest:face`, made by make_face.py),
                                   habits/pictures + unit tests (`node --test 'drafts/v0.6/*.test.mjs'`), preview.mjs (offline renderer),
                                   scene.sh (throw-away servers, TAG/PORT for several side by side), film/ = director (scriptevent
-                                  `prankdraft:do`), set, shuffle_check.mjs (simulated players), bot_check.mjs (real-client bots)
+                                  `prankdraft:do`), set, shuffle_check.mjs (simulated players), bot_check.mjs (real-client bots);
+                                  yard/ = both chests to try by hand: `YARD=1 drafts/v0.6/scene.sh start client` (BDS 1.26.71.1, port
+                                  19155, signs in Russian), shuffle chests by the design's rule, yard_check.mjs (bot)
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
@@ -394,8 +396,9 @@ counts a player's items without removing them.
   half first, over chunk borders). When it goes, the second one has its own things in 0–26, and with a new
   neighbour it is the first.
 - **A placement refused with `ev.cancel` in `playerInteractWithBlock`** (bots on 1.21.100.7, 1.26.13.1 and 1.26.66.1,
-  2026-12-22): no chest, nothing used up. The server sends the blocks again but nothing about the inventory, so a client
-  that has already counted one item less may keep showing that: write the held stack back once.
+  2026-12-22): no chest, nothing used up. The server sends the blocks again but nothing about the inventory, and it needn't:
+  in the retail game (Android 1.26.71.1, filmed) a chest flashes up for a tenth of a second and is gone, and the hand is
+  right again by itself, also with the last item and five taps in a row. Nothing has to be written back.
 - **Another pack that cancels the same tap** (same three builds): a pack above ours → our handler isn't called at all; one
   below ours → ours runs first and sees `cancel: false`. So "nobody refused this tap" is only known a tick later.
 - A dynamic property on a *player* survives leaving, a restart of the server and a higher version of the pack (same builds).

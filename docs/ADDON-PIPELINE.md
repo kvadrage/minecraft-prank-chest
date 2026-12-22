@@ -171,8 +171,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 
 **Taps** (`beforeEvents.playerInteractWithBlock`; 1.21.100.7, 1.26.13.1, 1.26.66.1 with bots, retail 1.26.71.1; December 2026):
 - A cancelled tap on a chest: no lid, no window, nothing in the hand is used (an ender pearl isn't thrown). A cancelled
-  *placement*: no block, nothing used up, and the server sends the blocks again, but not the inventory. The player's game has
-  already counted one less, so write the held stack back once (what a real client shows without that: not looked at yet).
+  *placement*: no block, nothing used up, and the server sends the blocks again, but not the inventory. It needn't: in the
+  retail game (Android 1.26.71.1, filmed) the block flashes up for a tenth of a second and is gone, and the hand is right again
+  by itself, also with the last item and five taps in a row. Nothing has to be written back.
 - **Several packs**: if a pack above ours cancels, our handler isn't called at all. If one below ours cancels, ours ran before
   it and saw `cancel: false`. So "let through" never proves that the block's window opened.
 - A button held down comes again and again (about 10 taps in 2 s), only the first with `isFirstEvent`; also 2, 4, 6 and 8
@@ -518,8 +519,8 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   memory: 0.5 to 0.9 GB each, look at `docker stats` for the others' first. `E2E_RUN=<name>` gives a run its own container,
   compose project, free port, build folder and an APFS clone of `.data-<version>` (never clone one that a server is using);
   `E2E_SOURCE` is a copy of the source from the start, so that all runs test the same while you go on editing. What its review
-  found, for the next runner of this kind: **one at a time** (a lock file with the process id: a second start had replaced the
-  first one's source, and half of its runs tested something else); **count what really passed**, not what didn't fail
+  found, for the next runner of this kind: **one at a time** (a lock file with the process id: without it a second start replaces
+  the first one's source, and its later runs test something else); **count what really passed**, not what didn't fail
   (`SERVERS=0` said "12 of 12 runs passed" without playing anything); save `docker logs` *before* the container goes, or a run
   that hangs leaves no trace; stopped from outside, stop the children's process groups, so that they tidy up; whatever installs
   something (`bot/setup.sh`) runs once before the queue.
