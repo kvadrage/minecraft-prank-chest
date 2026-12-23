@@ -2108,10 +2108,13 @@ test("player V13: the chest check tells the chests apart, and why one keeps stil
     const calm = await check1("whoever has been bitten reads how long the peace lasts", single.bite, [C + "bite", C + "calm"]);
     check("V13 …in whole minutes, never more than there are left", durArg(calm?.body, C + "calm", 0) === "7 min", durArg(calm?.body, C + "calm", 0));
     await check1("…but not where nothing bites anyway", single.lid, [C + "bite", Q + "lid"]);
-    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 700 }));
+    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 719 }));
     const soon = await check1("…the last minute", 63, [C + "shuffle", C + "other_bite", C + "calm"]);
-    check("V13 …in seconds", /^3[0-5] s$/.test(durArg(soon?.body, C + "calm", 0)), durArg(soon?.body, C + "calm", 0));
-    // switched off
+    check("V13 …in seconds, never more than there are left", durArg(soon?.body, C + "calm", 0) === "35 s", durArg(soon?.body, C + "calm", 0));
+    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 19 }));
+    await check1("…and in the last second nothing", 63, [C + "shuffle", C + "other_bite"]);
+    // switched off: no word of the peace either
+    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 5000 }));
     PC.settings.bite = PC.settings.shuffle = false;
     PC.saveSettings();
     await check1("both switched off", 62, [C + "bite", Q + "off", C + "other_shuffle", Q + "off"]);

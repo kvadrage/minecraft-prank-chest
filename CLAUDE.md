@@ -17,8 +17,8 @@ as in 0.5.2.
 - **The file on trial:** `dist/PrankChest-v0.6.0.mcaddon`, sha256 5b5efae0…, local tag `v0.6.0-internal` (never push it). **Any
   change in src/ from here on is 0.6.1**: the build refuses it under 0.6.0, and a game that has a 0.6.0 refuses another one.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
-  versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code; the file itself in the retail Android game,
-  along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
+  versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code of 0.6.0; the file itself in the retail Android
+  game, along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
 - **src/ is 0.6.1 in the works, not built, not handed out.** The tester's sheet speaks of 0.6.0 until there is a new build. So far:
   - two sentences of the P-Chomper's page say exactly what the game does, in all 19 files, at the owner's word (2026-12-23): with the
     bone *you* won't be bitten (whoever tapped, nobody else), and a *block* on top keeps it quiet (a thrown item doesn't);
@@ -27,7 +27,10 @@ as in 0.5.2.
   - all 33 new texts were read once more in 18 languages by somebody who had nothing but the text, compared with what the game does,
     and held against the code sentence by sentence: ten more lines in eight languages corrected (mostly a missing subject). What was
     knowingly left as it is: §8 of the design;
-  - one line of code: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`).
+  - one line of code: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`);
+  - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed. **Open:** photographs of the pages with
+    the lines da18226 changed (`tools/client-emu/languages/`: the P-Chomper's page in all 19 languages, the tips in Italian, the
+    chest check in Indonesian, Ukrainian and both Chinese); the unit test counts their rows, nobody has seen them on a phone yet.
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner (two lines are proposed to them: `QUESTIONS.md`). 16 more languages
   follow them (translated, read by somebody who saw the translation before the English, the corrected lines once more by a third; no
