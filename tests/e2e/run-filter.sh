@@ -11,6 +11,9 @@ python3 build_test_pack.py >/dev/null
 START=$(( $(docker logs "$C" 2>&1 | wc -l) + 1 ))
 ./bds-cmd.sh reload
 for i in $(seq 1 60); do docker logs "$C" 2>&1 | tail -n +"$START" | grep -q "PRANK_E2E_LOADED" && break; sleep 1; done
+if docker logs "$C" 2>&1 | tail -n +"$START" | grep -q "Custom Command reload failed"; then # parameters or only the description
+  echo "A /prankchest: command has changed, and /reload can't take that over: docker restart $C, then once more." >&2; exit 3
+fi
 sleep 2
 for attempt in 1 2 3; do
   ./bds-cmd.sh "scriptevent prankchest_test:run ${1:-}"
