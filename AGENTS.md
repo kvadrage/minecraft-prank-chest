@@ -29,6 +29,6 @@ Hard rules (details and reasons in PROTOCOL.md):
 - Messages to the owner are in Russian; files in the repo are in English (Russian only where the file is Russian).
 
 Useful commands: `npm test` (unit), `npm run typecheck`, `node tests/e2e/all.mjs [release|words]` (the end-to-end
-tests side by side on servers of their own, ~10 min; one at a time on this Mac, a second one refuses to start),
+tests side by side on servers of their own, ~15 min; one at a time on this Mac, a second one refuses to start),
 `tests/e2e/run.sh [--smoke|--nocheats|--bots|--keep]` (headless BDS in Docker, ~10 min full), `tests/e2e/bot/setup.sh` (real-client bots), `tools/playtest/start.sh`
 (LAN BDS for devices), `tools/build-mcaddon.sh`.

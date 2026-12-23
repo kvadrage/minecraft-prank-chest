@@ -184,8 +184,11 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   it and saw `cancel: false`. So "let through" never proves that the block's window opened.
 - A button held down comes again and again (about 10 taps in 2 s), only the first with `isFirstEvent`; also 2, 4, 6 and 8
   ticks after the tap that opened a window. Give one press one verdict, also when it has slid over to the next block by then.
-- **Whoever taps has closed the window they had**, also if neither head nor feet have moved since: usual with a phone or a
-  controller. "Has anybody got it open?" has to leave out the one who taps.
+- **Whoever taps has closed the window they had**, whatever block they tap, also if neither head nor feet have moved since:
+  usual with a phone or a controller. "Has anybody got it open?" has to leave out the one who taps. But not in the first ten
+  ticks after the tap that opened it: a second click arrives before the window does.
+- **Shift comes up before the button does.** In a press that began sneaking the later events come standing. Whatever depends on
+  sneaking has to keep the answer of the first one for those ten ticks.
 - **Sneaking, on a chest**: an empty hand or an axe opens it; with a sword, food, a bone or an ender pearl nothing happens; a
   block, a torch or a water bucket is placed in front of it. Never promise "sneak, and it opens".
 - Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
@@ -531,11 +534,17 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   `/reload` and runs a subset on a running server (not for new files or changed command parameters).
 - Changing env (cheats, default permission) **recreates the container → its log starts over**: compute log offsets
   after `docker compose up -d`, or wait by timestamp (`docker logs --since`).
+- **What a run has to look at besides its checks** (December 2026: both had gone unread for months): the *exit code* of every
+  program that plays (a bot that crashes half-way leaves fewer checks, not a failed one, and `|| true` hides it), and *script
+  errors in the server's log while the tests play*, not only while the pack loads: `[A-Za-z]*Error: |Unhandled|ran with error`
+  without your own output and the few harmless ones (`FormRejectError: Player quit before responding`). The same goes for a
+  stand-in of the game: collect `console.warn` and end the world on an error; it showed a TypeError in 14 of 24 random worlds.
+  And don't swallow exceptions with a debug message in the add-on: nobody will ever read it.
 - **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks (a new file moved over it
   with `mv` is fine: the running bash keeps the old one).
-- **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 12 runs on four game versions, among
-  them two full suites of 9 minutes each, in about ten minutes instead of an hour; `all.mjs release` adds the other
-  combinations (25 runs, about half an hour). A server mostly waits for ticks (5–8 % of a core), what counts is
+- **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 14 runs on four game versions, among
+  them two full suites of 10 minutes each, in about 15 minutes instead of an hour and a half; `all.mjs release` adds the other
+  combinations (31 runs, about 40 minutes). A server mostly waits for ticks (5–8 % of a core), what counts is
   memory: 0.5 to 0.9 GB each, look at `docker stats` for the others' first. `E2E_RUN=<name>` gives a run its own container,
   compose project, free port, build folder and an APFS clone of `.data-<version>` (never clone one that a server is using);
   `E2E_SOURCE` is a copy of the source from the start, so that all runs test the same while you go on editing. What its review
@@ -557,8 +566,9 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   `selectedSlotIndex`, `lookAtBlock`, `useItemInSlotOnBlock(slot, pos, face, faceLocation)` (fires
   `playerInteractWithBlock` and places blocks), `useItemInSlot` (fires `afterEvents.itemUse`), `breakBlock`,
   `teleport`, `remove()`/`disconnect()`.
-- `playerInteractWithBlock` fires for simulated players when placing/using on blocks — **not** when they "open" a
-  chest; and `isFirstEvent` is always **false** for them → treat a tap as a new press if `isFirstEvent` or no tap from
+- `playerInteractWithBlock` fires for simulated players when they use something in the hand on a block
+  (`useItemInSlotOnBlock`), a chest too, and can be cancelled there: so a tap on a chest is testable. **Not** for
+  `interactWithBlock` = bare hands (that opens the chest, and the script hears nothing); `isFirstEvent` is always **false** for them → treat a tap as a new press if `isFirstEvent` or no tap from
   that player in the last ~10 ticks.
 - They are Members (`playerPermissionLevel` 1, `commandPermissionLevel` 0). `commandPermissionLevel` is writable
   (tests set `GameDirectors`); **`/op` from a script does not make them Operators** → the Operator branch needs a
@@ -570,6 +580,11 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch. A second one
   with the same name is called "name(2)", and removing by name then takes the older one. Where something waits until nobody
   looks, remove all of them at the *start* of a test: one left over 12 blocks away made three checks fail, in the full suite only.
+  Those of a run that was cut off are still there after `/reload`, unknown to the new script: go through `world.getAllPlayers()`
+  once at the start (names with your prefix, `remove()`).
+- **They can use what is in their hand only every ten ticks.** Earlier `useItemInSlotOnBlock` returns false and no event comes
+  (1.26.13.1, 1.26.71.1). A test of two quick taps was green without its second tap. Let the helper that taps throw when the
+  script heard nothing or saw another state (standing instead of sneaking) than the test meant; play quick taps with bots.
 - **They can ride, swim and fly**: `boat.getComponent("minecraft:rideable").addRider(sim)`, `swim()` in water two blocks deep,
   `fly()` in Creative; in a boat `isOnGround` is true, in a minecart it isn't. (`glide()` right after a teleport doesn't start.)
 - **Count what your script does to them, not where they end up**: wrap `Player.prototype.applyKnockback` and the like. Somebody in
@@ -578,6 +593,16 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   may pick some up. Count within three blocks, plus what their bag has gained.
 - **A test that turns the player round between two taps hides the bugs of everybody who doesn't turn.** Tap twice from the same
   spot, with the head as it was, at least once for every rule about "they have just opened it".
+- **"It waits while X" passes for every other reason to wait as well.** "The chest keeps still while its window is open" was
+  green because the player was looking at it, and there the rule about looking had held it back: without the rule about the
+  window nothing changed. Take the other reasons away (turn the head, send the friend off) and ask for the precondition in the
+  same check (the scripts count it as open, *and* nothing has moved).
+- **Lanes side by side see each other.** Eleven players in a row, eight blocks apart, and a friend who looks at one chest looks
+  at its neighbours too: two more "keeps still" lanes were green thanks to that friend. Keep lanes further apart than the rule
+  reaches, or put the one with a friend at the end.
+- **Break the rules on purpose, several in one build**: six rules broken in a copy, one run of the tests that belong to them
+  (three minutes), and every new check has to fail once. A result thrown away (`await waitFor(…)` alone on a line) and a fixture
+  that is exempt from its own check are the two things to look for when one doesn't.
 - `import * as gametest from "@minecraft/server-gametest"`: before 1.21.120 there is no `spawnSimulatedPlayer`, and a named
   import of it stops the whole script. A player sees what a sim holds only after the slot has changed (`selectedSlotIndex`).
 - Things a script can't make (a filled bundle, a map, a shulker box with things in it): `loot insert`, breaking a filled
@@ -774,7 +799,7 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 3. `python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision <vision> --locale en_US|ru_RU
    --profile tools/client-emu/api35-<locale>.json --scene-ip <Mac-LAN-IP> --stage-chests --timeout 60
    --out <new dir>` — joins (accepts the "Trust and Join" prompt only for that exact endpoint), waits for the welcome
-   chat line, taps Read, walks all 21 operator pages with every scroll position, places a P-Chest and a vanilla
+   chat line, taps Read, walks all 24 operator pages with every scroll position, places a P-Chest and a vanilla
    chest three blocks apart (scene console: `give`, `tp`), opens the chest check. `manifest.json` `complete: true`.
 4. Save & Quit in the game, `scene.sh stop`. `tools/client-emu/audit.py` on both locales (raw keys, blank icons,
    text near the panel edges, chest crops) → exit 1 on a finding; `selftest.sh` checks the checker itself.
@@ -836,7 +861,7 @@ a P-Chest item that must change ONCE changed every 50 s until it was gone. Items
   a server that lists both (retail 1.26.71.1);
 - raise the versions of the MODULES too: of two packs whose script module has the same uuid and version BDS runs only
   one (1.26.71.1) — then nothing notices the other;
-- test it with the real releases (`two_versions.mjs`: about 11 minutes per build), also the way the README describes, where
+- test it with the real releases (`two_versions.mjs`: about 20 minutes per build, 7 with its cases side by side), also the way the README describes, where
   the world is never opened with both: the item changes exactly once, only
   one copy writes, the window comes to the right player, and a control case with two old releases still shows the defect.
 - say "the one with the highest number", not "the new one": *Available* lists first the packs this world has used
@@ -1167,7 +1192,7 @@ Device notes:
 - Experimental items: constructible, not storable → `ItemTypes.get`.
 - String command params: no `30`, no `1:30`.
 - Script-run commands bypass rights and cheats; `/op` from a script doesn't op a simulated player.
-- Simulated players: `isFirstEvent` always false; no `playerInteractWithBlock` when they open a chest.
+- Simulated players: `isFirstEvent` always false; `playerInteractWithBlock` on a chest only with something in the hand.
 - `world.beforeEvents` handlers are read-only; so are custom command callbacks.
 - `show()` → `UserBusy` while the chat is open.
 - jsp-raknet speaks RakNet 10 → patch to 11; raknet-native won't build on macOS arm64 without cmake; the bots'

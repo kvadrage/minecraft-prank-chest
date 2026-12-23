@@ -9,8 +9,8 @@ A Minecraft Bedrock Edition add-on: three chests that look and work exactly like
   back, and it turns into iron. 😈
 - **P-Chomper** bites. A mouth full of teeth, a snap, and you stand a step or two further back. No harm done: tap it again and
   it opens.
-- **P-Shuffler** rearranges its things as soon as nobody looks. Nothing is ever missing. On a PC or a console it sometimes
-  leaves you a smile.
+- **P-Shuffler** rearranges its things as soon as nobody looks. It takes nothing and adds nothing. On a PC or a console it
+  sometimes leaves you a smile.
 
 **Download:** [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) ·
 [MCPEDL](https://mcpedl.com/prank-chest/) ·
@@ -26,16 +26,16 @@ A Minecraft Bedrock Edition add-on: three chests that look and work exactly like
 The **P-Chest destroys things on purpose**. Use it in worlds where everyone is in on the joke, or keep a backup. (The
 P-Chomper and the P-Shuffler cost nothing: no health, no items.)
 
-- Whatever is put into a prank chest changes after about a minute. **Most items simply
+- Whatever is put into a P-Chest changes after about a minute. **Most items simply
   vanish** — elytra, totems, tridents, enchanted and written books, maps, music discs,
   potions, food, bundles *with everything inside them*. Most blocks become grass blocks
   (a dragon egg or a beacon too). Nothing comes back.
-- Hoppers or farms that unload into a prank chest get everything they deliver downgraded —
+- Hoppers or farms that unload into a P-Chest get everything they deliver downgraded —
   most farm output (crops, mob drops) simply vanishes.
 - None of the three can be told apart from a normal chest by looking at it once it is placed, not even by you. Mark yours (a
   sign, a hidden note) if it stands next to real chests; operators can check a chest with the P-Book.
-- Placing a prank chest next to a normal chest makes the whole double chest a prank chest
-  (what was already in it is safe; what goes in afterwards is not).
+- Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest
+  (what was already in it is safe; what goes in afterwards is not). It works on a P-Shuffler's or a P-Chomper's half too.
 - **Achievements are switched off for good in any world that has this add-on** (true for
   every add-on that isn't from the Marketplace).
 - Never touched: shulker boxes (and their contents), spawn eggs, buckets with a creature.
@@ -85,13 +85,13 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 - **Put something in or take something out, close it and turn away.** As soon as nobody within 16 blocks looks at it, everything
   in it changes places. Open it again and look closely: the things form a pattern, on a PC or a console sometimes a face.
 - **It never takes, adds or changes anything.** Names, enchantments, filled bundles, books and maps come through untouched.
-- **To keep things in place**, open it sneaking, with an empty hand. With a hopper beside, above or below it, it does nothing.
+- **To keep things in place**, sneak and open it with an empty hand. With a hopper beside, above or below it, it does nothing.
 
 ## P-Chest
 
 - **Timed downgrade.** Whatever you put in is downgraded once, a configurable time later
   (default 1000 ticks = 50 s = one in-game hour). Left lying there it stays that way; take it
-  out and put it back (into this or another prank chest) and it is downgraded again after the
+  out and put it back (into this or another P-Chest) and it is downgraded again after the
   same time. Rearranging inside the chest doesn't count; adding items to a stack only
   downgrades the added ones. Name, lore, compatible enchantments and wear are kept — a
   *Sharpness V* netherite sword can become a *Sharpness V* diamond (or golden) sword.
@@ -130,7 +130,7 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 - Updating the add-on (or the game) never pranks what is already in a chest: items that
   only become downgradable with the new version are left alone; things stored afterwards
   are pranked.
-- Placing a prank chest next to a normal chest makes the whole double chest a prank chest,
+- Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest,
   but items that were already in the normal chest are left alone.
 
 ## The P-Book and the settings
@@ -270,7 +270,7 @@ Need cheats / operator (also from the server console):
 | Command | Does |
 |---|---|
 | `/scriptevent prankchest:delay <ticks>` | Set the downgrade delay (20 ticks = 1 s). Saved in the world. |
-| `/scriptevent prankchest:status` | Number of prank chests, running timers, downgrades since the world was loaded |
+| `/scriptevent prankchest:status` | The same counters as above |
 | `/scriptevent prankchest:sound on` / `off` | The downgrade sound (item break) |
 | `/scriptevent prankchest:debug on` / `off` | Verbose messages in the content log (incl. every placement) |
 | `/scriptevent prankchest:scan [radius]` | Lists the chests around you (default radius 8) and marks ours, as above |
@@ -281,10 +281,11 @@ Need cheats / operator (also from the server console):
 src/behavior_pack/        the add-on
   items/                  the three chests: each places a vanilla chest via minecraft:block_placer; the P-Book
   recipes/                crafting recipes
-  entities/face.json      the picture of a P-Chomper: mouth, tongue, eye
+  entities/face.json      the picture over a P-Chomper or a rattling P-Shuffler: mouth, tongue, eye
   scripts/main.js         events, registry, downgrade, drops, pistons, P-Book wiring
   scripts/kinds.js        the kinds of chests and the item of each (pure JS)
   scripts/tricks.js       the records of the chests that bite and shuffle
+  scripts/blocks.js, keys.js   what the scripts ask the world about a chest; where it stands, as text
   scripts/bite.js, shuffle.js   what they do; quiet.js: why one keeps still; pictures.js: what the P-Shuffler lays
   scripts/eyes.js, habits.js, face.js   who looks where, the pauses and distances, the picture's show
   scripts/downgrades.js   the downgrade scheme (pure JS)
@@ -294,7 +295,7 @@ src/behavior_pack/        the add-on
   scripts/book.js         P-Book forms (server-ui)
   scripts/commands.js     /prankchest: commands
   scripts/versions.js     two versions in one world: which one works (pure JS)
-src/resource_pack/        texts (item names, the P-Book; 19 language files) and the picture of the P-Chomper; nothing of the
+src/resource_pack/        texts (item names, the P-Book; 19 language files) and that picture; nothing of the
                           game's own is replaced
 tests/unit/               Node unit tests (timer logic, scheme, languages …) → npm test
 tests/model/              a stand-in for the game: this source and the released one in the same random worlds
