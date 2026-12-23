@@ -2104,9 +2104,9 @@ test("player V13: the chest check tells the chests apart, and why one keeps stil
     await check1("…the P-Chomper's half", 71, [C + "bite", C + "other_worse", I + "waiting"]);
     await check1("a normal chest joined to a P-Shuffler", 74, [C + "plain", C + "other_shuffle"]);
     // somebody a P-Chomper leaves alone reads for how long
-    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 7 * 1200 + 100 }));
+    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 7 * 1200 + 900 }));
     const calm = await check1("whoever has been bitten reads how long the peace lasts", single.bite, [C + "bite", C + "calm"]);
-    check("V13 …in whole minutes", durArg(calm?.body, C + "calm", 0) === "8 min" || durArg(calm?.body, C + "calm", 0) === "7 min", durArg(calm?.body, C + "calm", 0));
+    check("V13 …in whole minutes, never more than there are left", durArg(calm?.body, C + "calm", 0) === "7 min", durArg(calm?.body, C + "calm", 0));
     await check1("…but not where nothing bites anyway", single.lid, [C + "bite", Q + "lid"]);
     host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 700 }));
     const soon = await check1("…the last minute", 63, [C + "shuffle", C + "other_bite", C + "calm"]);

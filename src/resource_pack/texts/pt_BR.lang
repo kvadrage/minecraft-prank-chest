@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Longe de você (chunk não carregado), nada acontece; 
 
 prankchest.chomper.tap=Toque nele e ele morde: um nhac, um tranco e um empurrão, mas não dói. Toque de novo e ele abre, e por um tempo os P-nhacs deixam você em paz.
 prankchest.chomper.eye=Se ninguém por perto está olhando, um olho espia. Você se vira e ele some.
-prankchest.chomper.sneak=Ele não morde se você se agachar e tocar nele com a mão vazia, ou se tiver algo em cima dele.
-prankchest.chomper.bone=Toque nele com um osso: 20 minutos sem mordidas, e o osso continua seu.
+prankchest.chomper.sneak=Ele não morde se você se agachar e tocar nele com a mão vazia, ou se tiver um bloco em cima dele.
+prankchest.chomper.bone=Toque nele com um osso: você fica 20 minutos sem levar mordida, e o osso continua seu.
 prankchest.chomper.craft=Receita: tábuas em volta, um gancho disparador em cima e um osso no meio.
 prankchest.chomper.again=Para ver outra mordida na hora, desative e ative os P-nhacs abaixo.
 

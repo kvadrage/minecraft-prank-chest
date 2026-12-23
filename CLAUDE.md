@@ -19,16 +19,21 @@ as in 0.5.2.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
   versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code; the file itself in the retail Android game,
   along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
-- **src/ is 0.6.1 in the works, not built, not handed out**: lines on the P-Chomper's page in French, Polish, Indonesian, Ukrainian,
-  Turkish and Simplified Chinese, shorter, or exact again (only somebody *near* the chest holds the eye back). Every changed line
-  was read by somebody who had only the translation, compared with the English by another, and photographed in the retail game.
-  The code is the one on trial; the everyday set of tests (14 runs) passed with the version 0.6.1. The tester's sheet speaks of
-  0.6.0 until there is a new build. Two sentences of that page could be exacter in all languages: `QUESTIONS.md`, the owner decides.
+- **src/ is 0.6.1 in the works, not built, not handed out.** The tester's sheet speaks of 0.6.0 until there is a new build. So far:
+  - two sentences of the P-Chomper's page say exactly what the game does, in all 19 files, at the owner's word (2026-12-23): with the
+    bone *you* won't be bitten (whoever tapped, nobody else), and a *block* on top keeps it quiet (a thrown item doesn't);
+  - other lines of that page in French, Polish, Indonesian, Ukrainian, Turkish and Simplified Chinese are shorter, or exact again
+    (only somebody *near* the chest holds the eye back);
+  - all 33 new texts were read once more in 18 languages by somebody who had nothing but the text, compared with what the game does,
+    and held against the code sentence by sentence: ten more lines in eight languages corrected (mostly a missing subject). What was
+    knowingly left as it is: §8 of the design;
+  - one line of code: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`).
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
-  approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw the
-  translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to change in
-  all of them, `npm test` says "todo 1" while one is missing. Then the store page (drafts in `dist/drafts-0.6/store/`), a review
-  with the lenses store and store-policy, the release set again, the line "Tested on … Not checked: …" in the notes, the owner's OK.
+  approved (2026-12-23): they don't change without the owner (two lines are proposed to them: `QUESTIONS.md`). 16 more languages
+  follow them (translated, read by somebody who saw the translation before the English, the corrected lines once more by a third; no
+  native speaker): a text that changes has to change in all of them, `npm test` says "todo 1" while one is missing. Then the store
+  page (drafts in `dist/drafts-0.6/store/`), a review with the lenses store and store-policy, the release set again, the line
+  "Tested on … Not checked: …" in the notes, the owner's OK.
 - Films and drafts for the owner: `dist/drafts-0.6/` (gitignored). The drafts the first films were made with, a film director and a
   yard to try both chests by hand are gone from the tree: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
 
@@ -136,7 +141,7 @@ src/behavior_pack/
   scripts/blocks.js             ← what everything asks the world: container, `otherHalf()` (exact, may write a barrier for a moment, not in
                                   before-events), `halves()` (never writes), neighbours, unloaded chunks
   scripts/tricks.js             ← pure: the records of the chests that bite and shuffle (`prankchest:trick|…`)
-  scripts/quiet.js              ← `whyQuiet()`: off / something on the lid / a hopper; said when placing and in the chest check
+  scripts/quiet.js              ← `whyQuiet()`: off / a block on the lid / a hopper; said when placing and in the chest check
   scripts/habits.js             ← pure: every number of the bite, the eye and the shuffle (`RULES`; a unit test has them once more as
                                   the texts and the design promise them), the shy eye, room for the push and what nobody is pushed
                                   onto (`TRICKY`), what the world remembers about a player
@@ -207,7 +212,8 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   opens nothing. (A shovel is in that list for the sake of 1.21.100: on newer games such a tap counts as an opening, though
   nothing opens.)
 - **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking → opens;
-  mouth full → stays shut; switched off, something on the lid, somebody else has it open → opens; a bone → lick; calm → opens;
+  mouth full → stays shut; switched off, a block on the lid (a carpet will do, a thrown item doesn't count), somebody else has it
+  open → opens; a bone → lick (spares whoever tapped, from every P-Chomper, and nobody else); calm → opens;
   else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
   One press, one verdict (`presses`, kept for every chest: a press can slide over to the other half): a button that stays down is
   heard again every 2 ticks. The P-Book (operator) comes first.
@@ -614,7 +620,7 @@ counts a player's items without removing them.
   in front of it, a pickaxe, a sword, food or a bone does nothing. So never promise "sneak, and it opens". Spectators' taps
   reach `beforeEvents.playerInteractWithBlock` (no window follows).
 - **A chest's touch box is taller than its picture** (about 0.95 blocks against 0.875; retail 1.26.71.1, 2026-12-23): to put
-  something on the lid while sneaking, a finger has to aim at the very upper edge or just above it; lower, a carpet lands on the
+  a carpet on the lid while sneaking, a finger has to aim at the very upper edge or just above it; lower, the carpet lands on the
   ground in front. A carpet laid that way does keep a P-Chomper quiet.
 - **Hurt without harm**: `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the client tilts and
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one

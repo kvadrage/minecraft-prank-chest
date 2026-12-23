@@ -42,9 +42,9 @@ prankchest.how.3.hopper=Was durch Trichter reinkommt, wird auch schlechter.
 prankchest.how.3.unloaded=Weit weg (Chunk nicht geladen) passiert nichts; was überfällig ist, ändert sich, sobald der Chunk lädt.
 
 prankchest.chomper.tap=Tippst du ihn an, beißt er: Schnapp, Ruck, Schubs – aber es tut nicht weh. Tippst du noch mal, geht er auf, und P-Beißer lassen dich eine Weile in Ruhe.
-prankchest.chomper.eye=Guckt in der Nähe keiner, lugt ein Auge raus. Dreh dich um – weg ist es.
-prankchest.chomper.sneak=Er beißt nicht, wenn du schleichst und ihn mit leerer Hand antippst oder wenn etwas obendrauf liegt.
-prankchest.chomper.bone=Tippe ihn mit einem Knochen an: 20 Minuten kein Biss, und den Knochen behältst du.
+prankchest.chomper.eye=Guckt in der Nähe keiner, lugt ein Auge raus. Guckst du hin, ist es weg.
+prankchest.chomper.sneak=Er beißt nicht, wenn du schleichst und ihn mit leerer Hand antippst oder wenn ein Block obendrauf steht.
+prankchest.chomper.bone=Tippe ihn mit einem Knochen an: 20 Minuten beißt dich keiner, und den Knochen behältst du.
 prankchest.chomper.craft=Rezept: rundherum Bretter, oben ein Haken, in der Mitte ein Knochen.
 prankchest.chomper.again=Gleich noch ein Biss? Schalte unten die P-Beißer aus und wieder an.
 

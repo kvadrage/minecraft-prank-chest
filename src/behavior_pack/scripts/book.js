@@ -330,14 +330,15 @@ export function createBook(ctx) {
         const ls = [tr(info.here === "worse" ? "prankchest.inspect.prank" : `prankchest.check.${info.here ?? "plain"}`), why(info.quietHere)];
         if (info.double) ls.push(tr(`prankchest.check.other_${info.there ?? "plain"}`), why(info.quietThere));
         const bites = (info.here === "bite" && !info.quietHere) || (info.there === "bite" && !info.quietThere);
-        if (bites && info.calm) ls.push(tr("prankchest.check.calm", durationRaw(roughly(info.calm))));
+        const calm = roughly(info.calm);
+        if (bites && calm) ls.push(tr("prankchest.check.calm", durationRaw(calm)));
         return ls;
     }
 
-    /** Whole minutes, the last one in seconds. */
+    /** Whole minutes, the last one in seconds. Rounded down: it is a promise. */
     function roughly(ticks) {
         const unit = ticks > 60 * TICKS_PER_SECOND ? 60 * TICKS_PER_SECOND : TICKS_PER_SECOND;
-        return Math.ceil(ticks / unit) * unit;
+        return Math.floor(ticks / unit) * unit;
     }
 
     /** @param {any} player @param {ChestInfo} info */

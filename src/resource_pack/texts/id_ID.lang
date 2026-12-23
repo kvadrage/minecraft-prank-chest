@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Saat kamu jauh (bongkah tidak dimuat), tidak terjadi a
 
 prankchest.chomper.tap=Ketuk, kamu digigit: hap, tersentak, terdorong, tapi tidak sakit. Ketuk lagi, petinya terbuka, dan kamu aman dari semua P-tukang gigit untuk sementara.
 prankchest.chomper.eye=Saat tidak ada orang di dekatnya yang melihat, sebuah mata mengintip. Begitu kamu menoleh, hilang.
-prankchest.chomper.sneak=Tidak menggigit kalau diketuk sambil menyelinap dengan tangan kosong, atau ada sesuatu di atasnya.
-prankchest.chomper.bone=Ketuk dengan tulang: 20 menit bebas gigitan, tulangnya tetap milikmu.
+prankchest.chomper.sneak=Tidak menggigit kalau diketuk sambil menyelinap dengan tangan kosong, atau ada blok di atasnya.
+prankchest.chomper.bone=Ketuk dengan tulang: 20 menit kamu tidak digigit, tulangnya tetap milikmu.
 prankchest.chomper.craft=Resep: papan di sekelilingnya, kait kawat pemicu di atas, tulang di tengah.
 prankchest.chomper.again=Mau langsung digigit lagi? Nonaktifkan, lalu aktifkan lagi di bawah.
 
@@ -146,7 +146,7 @@ prankchest.check.calm=Kamu aman dari semua P-tukang gigit selama %s lagi.
 
 prankchest.quiet.off=Peti seperti ini dinonaktifkan di dunia ini.
 prankchest.quiet.lid=Perlu ruang kosong di atasnya untuk menggigit.
-prankchest.quiet.hopper=Diam saja selama ada penampung yang menempel.
+prankchest.quiet.hopper=Tidak mengacak selama ada penampung yang menempel.
 prankchest.bite.chomp=Hap!
 prankchest.hint.bite=Peti ini menggigit, tapi gigitannya tidak sakit. Ketuk lagi untuk membukanya. Ketuk sambil menyelinap dengan tangan kosong, dan kamu tidak digigit.
 prankchest.hint.shuffle=Peti ini suka mengacak-acak isinya. Buka sambil menyelinap dengan tangan kosong, dan dia akan menahan diri.

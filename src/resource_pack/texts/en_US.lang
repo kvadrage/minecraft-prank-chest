@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Far away (chunk not loaded) nothing happens; overdue i
 
 prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push, but it doesn't hurt. The next tap opens it, and P-chompers leave you alone for a while.
 prankchest.chomper.eye=While nobody near it looks, an eye peeps out. Turn around, and it is gone.
-prankchest.chomper.sneak=No bite if you sneak and tap it with an empty hand, or if something lies on top.
-prankchest.chomper.bone=Tap it with a bone: no bites for 20 minutes, and you keep the bone.
+prankchest.chomper.sneak=No bite if you sneak and tap it with an empty hand, or if a block sits on top.
+prankchest.chomper.bone=Tap it with a bone: you won't be bitten for 20 minutes, and you keep the bone.
 prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
 prankchest.chomper.again=To see a bite again right away, switch P-chompers off and on below.
 

@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Gdy jesteś daleko (chunk niewczytany), nic się nie d
 
 prankchest.chomper.tap=Stuknij, a ugryzie: kłapnie zębami, szarpnie cię i odepchnie, ale to nie boli. Stuknij jeszcze raz, a się otworzy i P-kłapacze na trochę dadzą ci spokój.
 prankchest.chomper.eye=Gdy nikt w pobliżu nie patrzy, spod wieka zerka oko. Spojrzysz i znika.
-prankchest.chomper.sneak=Nie gryzie, gdy skradasz się i stukasz pustą ręką albo gdy coś na nim leży.
-prankchest.chomper.bone=Stuknij kością: 20 minut bez gryzienia, a kość ci zostaje.
+prankchest.chomper.sneak=Nie gryzie, gdy skradasz się i stukasz pustą ręką albo gdy stoi na nim blok.
+prankchest.chomper.bone=Stuknij kością: przez 20 minut cię nie gryzą, a kość ci zostaje.
 prankchest.chomper.craft=Przepis: deski dookoła, u góry zaczep linki, w środku kość.
 prankchest.chomper.again=Aby od razu ugryzł jeszcze raz, wyłącz i włącz P-kłapacze poniżej.
 

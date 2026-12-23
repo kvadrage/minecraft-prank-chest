@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=离得太远（区块没有加载）时什么都不会
 
 prankchest.chomper.tap=点一下就会被它咬一口：画面一抖，人也被推开，不过不疼。再点一下就能打开，之后一段时间，P-咬人精都不会找你麻烦。
 prankchest.chomper.eye=趁附近没人看，一只眼睛会从盖子底下偷偷往外瞧。你一回头，它就不见了。
-prankchest.chomper.sneak=潜行并空手点它，或者上面放着东西时，都不会挨咬。
-prankchest.chomper.bone=拿着骨头点它，20 分钟内都不会挨咬，骨头还是你的。
+prankchest.chomper.sneak=潜行并空手点它，或者上面放着方块时，都不会挨咬。
+prankchest.chomper.bone=拿着骨头点它，20 分钟内你都不会挨咬，骨头还是你的。
 prankchest.chomper.craft=合成方法：中间放骨头，正上方放绊线钩，其余格子全放木板。
 prankchest.chomper.again=想马上再看它咬一次，把下面的开关关掉再打开就行。
 
@@ -126,7 +126,7 @@ prankchest.time.h=%s 小时
 
 prankchest.inspect.title=检查箱子
 prankchest.inspect.prank=§a这是 P-箱子。
-prankchest.inspect.double_one=§a这个大箱子有一半是 P-箱子，放在哪边都会降级。
+prankchest.inspect.double_one=§a这个大箱子有一半是 P-箱子，东西放进哪边都会降级。
 prankchest.inspect.double_both=§a这个大箱子两半都是 P-箱子。
 prankchest.inspect.normal=§7这是普通箱子。
 prankchest.inspect.waiting=等待降级：%s 格。离下次降级还有 %s。
@@ -138,7 +138,7 @@ prankchest.inspect.unloaded=§7箱子的状态还没加载好，请稍后再试�
 prankchest.check.bite=§a这是 P-咬人精。
 prankchest.check.shuffle=§a这是 P-捣乱精。
 prankchest.check.plain=§7这一半是普通箱子。
-prankchest.check.other_worse=另一半是 P-箱子，放在哪边都会降级。
+prankchest.check.other_worse=另一半是 P-箱子，东西放进哪边都会降级。
 prankchest.check.other_bite=另一半是 P-咬人精。
 prankchest.check.other_shuffle=另一半是 P-捣乱精。
 prankchest.check.other_plain=另一半是普通箱子。

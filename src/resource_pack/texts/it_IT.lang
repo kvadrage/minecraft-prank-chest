@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Se è lontano (chunk non caricato) non succede niente;
 
 prankchest.chomper.tap=Toccalo e ti morde: zac, uno scossone e una spinta, ma non fa male. Toccalo di nuovo: si apre, e per un po' i P-mordicchioni ti lasciano in pace.
 prankchest.chomper.eye=Se nessuno lì vicino guarda, un occhio fa capolino. Ti giri, ed è sparito.
-prankchest.chomper.sneak=Non morde se lo tocchi muovendoti furtivamente a mani vuote, o se c'è qualcosa sopra.
-prankchest.chomper.bone=Toccalo con un osso: niente morsi per 20 minuti, e l'osso resta a te.
+prankchest.chomper.sneak=Non morde se lo tocchi muovendoti furtivamente a mani vuote, o se c'è un blocco sopra.
+prankchest.chomper.bone=Toccalo con un osso: per 20 minuti nessuno ti morde, e l'osso resta a te.
 prankchest.chomper.craft=Ricetta: assi tutt'intorno, un gancio per filo d'inciampo in alto, un osso al centro.
 prankchest.chomper.again=Vuoi subito un altro morso? Disattiva e riattiva qui sotto i P-mordicchioni.
 
@@ -85,7 +85,7 @@ prankchest.safe.before=Quello che c'era in un baule prima che diventasse parte d
 prankchest.tips.title=Consigli
 prankchest.tips.members=Rendi i tuoi amici Membri, non Operatori: gli operatori possono aprire le impostazioni.
 prankchest.tips.mark=Segna i tuoi P-bauli (un cartello, una cornice): sembrano bauli qualsiasi.
-prankchest.tips.check=Tocca un baule con il libro per controllarlo: qual è e cosa sta combinando.
+prankchest.tips.check=Tocca un baule con il libro per controllarlo: vedrai qual è e cosa sta combinando.
 prankchest.tips.book=Hai perso il libro? /prankchest:book te ne dà un altro; /prankchest:book <giocatore> ne dà uno a un amico.
 prankchest.tips.shulker=Tieni i tuoi tesori in una scatola di Shulker: i P-bauli non la toccano mai.
 

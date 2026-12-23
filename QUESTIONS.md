@@ -4,12 +4,14 @@
 walked through by the tester's list, as far as one player without sound can (`docs/v0.6-DESIGN.md` §10). Open, and only a person
 can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest,
 Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker
-has read the new texts yet. The owner has read the English and the Russian ones: they stay as they are (2026-12-23).
-Readers who had nothing but the page in their own language (seven languages) found two sentences of the P-Chomper's page open. The
-approved English and Russian are just as open, so this changes only at the owner's word, and then in all 19 files:
-- the bone, "no bites for 20 minutes": for whom? (Asked in four languages.) In the game it spares whoever tapped with it, from every
-  P-Chomper; others get bitten;
-- "if something lies on top": a block or a thrown item? (Asked in two.) In the game only a block counts, a carpet will do.
+has read the new texts yet. The owner has read the English and the Russian ones: they stay as they are (2026-12-23), except for
+two sentences of the P-Chomper's page that readers found open (whom does the bone spare? what counts as "something on top"?). At
+the owner's word they say it exactly from 0.6.1 on, in all 19 files: *you* won't be bitten, and a *block* on top. The trial build
+0.6.0 still has the old ones. Proposed since, for the owner to decide:
+- Russian, above the hotbar and in the chest check: «Пока его касается воронка, **он** ничего не делает.» Without «он» it can be
+  read as if the hopper did nothing;
+- English, the eye: "If nobody nearby is looking, an eye peeps out. Turn around and it's gone." instead of "While nobody near it
+  looks, an eye peeps out. Turn around, and it is gone." Three readers out of three stumbled over "near it looks".
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:

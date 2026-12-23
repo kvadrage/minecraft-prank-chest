@@ -78,7 +78,7 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
   friends further away can see it behind your back.
 - **To open it safely**, sneak and tap it with an empty hand. Or give it a **bone**: it licks you, and for 20 minutes no
   P-Chomper touches you. You keep the bone.
-- **It keeps still** with anything on top of it, even a carpet, and while somebody has it open.
+- **It keeps still** with a block on top of it (a carpet will do), and while somebody has it open.
 
 ## P-Shuffler
 

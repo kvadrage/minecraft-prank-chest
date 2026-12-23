@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Uzaktayken (chunk yüklü değil) hiçbir şey olmaz; 
 
 prankchest.chomper.tap=Dokununca hart diye ısırır: Sizi sarsar, iter ama canınızı yakmaz. Bir daha dokununca açılır, P-ısırganlar da bir süre size ilişmez.
 prankchest.chomper.eye=Yakındakiler bakmazken içinden bir göz izler. Dönüp bakınca kaybolur.
-prankchest.chomper.sneak=Gizlice dolaşırken boş elle dokunursanız ya da üstünde bir şey varsa ısırmaz.
-prankchest.chomper.bone=Kemikle dokunun: 20 dakika ısırık yok, kemik de sizde kalır.
+prankchest.chomper.sneak=Gizlice dolaşırken boş elle dokunursanız ya da üstünde blok varsa ısırmaz.
+prankchest.chomper.bone=Kemikle dokunun: 20 dakika boyunca sizi ısırmazlar, kemik de sizde kalır.
 prankchest.chomper.craft=Tarif: kenarlara kalas, üst ortaya tetikleyici mekanizma kancası, tam ortaya kemik.
 prankchest.chomper.again=Hemen bir daha ısırsın isterseniz aşağıdaki düğmeyle kapatıp açın.
 

@@ -13,8 +13,9 @@ function next(block, way) {
 }
 
 /**
- * off = switched off in this world; lid = something lies on it, so the mouth can't open; hopper = one touches it, and whoever
- * built that wants the things to stay where they are. Both halves of a double chest count.
+ * off = switched off in this world; lid = a block right above it (a carpet will do, a thrown item doesn't count), so the mouth
+ * can't open; hopper = one touches it, and whoever built that wants the things to stay where they are. Both halves of a double
+ * chest count.
  * @param {import("./kinds.js").Kind} kind
  * @param {any} block the chest
  * @param {{ bite: boolean, shuffle: boolean }} settings

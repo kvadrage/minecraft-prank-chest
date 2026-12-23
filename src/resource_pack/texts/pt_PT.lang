@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Longe de ti (chunk não carregado), nada acontece; o q
 
 prankchest.chomper.tap=Toca-lhe e levas dentada, abanão e empurrão, mas não dói. Toca-lhe outra vez e ele abre-se, e os P-dentadas deixam-te em paz durante um bocado.
 prankchest.chomper.eye=Se ninguém por perto olha, um olho espreita. Viras-te e já lá não está.
-prankchest.chomper.sneak=Não morde se te agachares e lhe tocares com a mão vazia, ou se tiver alguma coisa em cima.
-prankchest.chomper.bone=Toca-lhe com um osso: 20 minutos sem dentadas, e ficas com o osso.
+prankchest.chomper.sneak=Não morde se te agachares e lhe tocares com a mão vazia, ou se tiver um bloco em cima.
+prankchest.chomper.bone=Toca-lhe com um osso: 20 minutos sem te morderem, e ficas com o osso.
 prankchest.chomper.craft=Receita: tábuas à volta, um gancho para fio de armadilha em cima e um osso no meio.
 prankchest.chomper.again=Queres já outra dentada? Desliga e liga os P-dentadas aqui em baixo.
 

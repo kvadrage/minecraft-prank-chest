@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Si estás lejos (chunk sin cargar), nada cambia; lo qu
 
 prankchest.chomper.tap=Tócalo y te da una mordida, una sacudida y un empujón, pero no duele. Al siguiente toque se abre, y los P-mordelones te dejan en paz un rato.
 prankchest.chomper.eye=Si los que están cerca no miran, se asoma un ojo. Volteas y ya no está.
-prankchest.chomper.sneak=No muerde si te agachas y lo tocas con la mano vacía, o si tiene algo encima.
-prankchest.chomper.bone=Tócalo con un hueso: 20 minutos sin mordidas, y te quedas con el hueso.
+prankchest.chomper.sneak=No muerde si te agachas y lo tocas con la mano vacía, o si tiene un bloque encima.
+prankchest.chomper.bone=Tócalo con un hueso: no te muerden en 20 minutos y conservas el hueso.
 prankchest.chomper.craft=Receta: tablones alrededor, un gancho de hilo de activación arriba y un hueso en el centro.
 prankchest.chomper.again=Para ver otra mordida ya, desactiva y activa los P-mordelones aquí abajo.
 

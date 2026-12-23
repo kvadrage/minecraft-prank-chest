@@ -167,6 +167,15 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
                 block(x, Y + 1, z).setType("minecraft:air");
                 return `${first}, ${await outcome(p, x)}`;
             }, "open, bite"],
+            // the P-Book says "a block" for a reason
+            ["a thrown apple lies on the lid", async (p, x) => {
+                const apple = dim().spawnItem(new ItemStack("minecraft:apple", 1), { x: x + 0.5, y: Y + 1, z: z + 0.5 });
+                apple.clearVelocity();
+                await sleep(20);
+                const what = await outcome(p, x), l = apple.isValid ? apple.location : undefined;
+                const there = l && Math.abs(l.x - x - 0.5) < 0.5 && Math.abs(l.z - z - 0.5) < 0.5 && l.y > Y + 0.8 && l.y < Y + 1.1;
+                return there ? what : `${what}, and the apple isn't on the lid: ${json(l)}`;
+            }, "bite"],
             ["creative", async (p, x) => { p.setGameMode(GameMode.Creative); return outcome(p, x); }, "bite"],
             ["at peace", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x); }, "open"],
             ["at peace, with a bone", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x, { item: BONE }); }, "lick"],
@@ -419,6 +428,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await sleep(12);
         const other = await tap(sim, x + 4, z, { item: STICK });
         check("no other biting chest touches them now", other === false && stats.bites === before.bites, { other });
+        const guest = spawnSim("pc_no_friend", x + 1, z - 2, 0);
+        await sleep(12);
+        const theirs = await tap(guest, x, z), mouth = act(x, z);
+        check("it is a friend to nobody else: the next one is bitten", theirs === true && mouth === "bite" && stats.bites === before.bites + 1 && stats.licks === before.licks + 1 && you(sim).calm > system.currentTick + RULES.calm[1] - 400, { theirs, mouth, calm: you(sim).calm, now: system.currentTick });
+        dropSim("pc_no_friend");
         at(sim, x, z - 2, 90);
         await sleep(RULES.enough + 5);
         at(sim, x, z - 2);

@@ -345,6 +345,16 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     after it for the cure. The translator and two readers who had the English at hand had let it through. Whoever compares needs
     to know what the code does, too: a line shortened from "while nobody nearby looks" to "while nobody looks" passed as good
     enough, and was untrue (somebody further away may well be looking).
+    Ask the reader for every line: what happens, when, **to whom** (one player or everybody), does it mean this one or all of
+    them, and what does a word like "something" take in? Texts that the owner had approved and several people had let through
+    still had: "no bites for 20 minutes" (for whom? it spares only whoever tapped), "if something lies on top" (a thrown item as
+    well? only a block counts), a Korean "for a while none of them bites" (that promised peace to everybody), a Chinese "whichever
+    side it is put, it gets worse" (the chest?). **A line that stands alone needs its subject:** in Russian and Ukrainian
+    "while a hopper touches it, does nothing" reads as if the hopper did nothing, in Indonesian as an order to keep still;
+  - then the other way round: somebody who has the code looks for a case in which each sentence is untrue. Decide case by case
+    (exact wording that helps nobody stays out, and is written down), and expect that sometimes the code is the one to change:
+    "for another 2 min" was rounded up, with 61 seconds to go. Time that is left is a promise: round it down;
+  - English needs a native ear like the others: "you get no bites" is what an angler says ("you won't be bitten").
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
   Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
@@ -1116,6 +1126,8 @@ Device notes:
   happen needs one that something did:** "no normal chest dropped" also holds when nothing dropped at all, "the guest
   changed nothing" when the command never ran, "the line came" when its number is missing. Assert the count, the return
   value and the argument too. The cheapest proof is a copy of the source with the guard broken: the test must fail there.
+  A check that takes two answers ("8 min" or "7 min", as the clock runs) misses what lies between them, here which way it is
+  rounded: choose the input so that only one answer is right.
 - **Research + empirical verify** against a live server (two agents, unique bot names, no restarts).
 - **Another agent (Codex) as executor** for a research/experiment task: a task folder with BRIEF / STATUS /
   FINDINGS / QUESTIONS (`docs/agents/PROTOCOL.md`), its own branch, owner-only steps (purchases, sign-ins) asked in

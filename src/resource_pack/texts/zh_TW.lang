@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=距離太遠 (區塊沒有載入) 時什麼都不會�
 
 prankchest.chomper.tap=點一下就會被咬一口：畫面一震，人也被推開，但是不會痛。再點一下就能打開，之後一陣子 P-愛咬鬼都不會再咬你。
 prankchest.chomper.eye=附近沒有人在看的時候，蓋子底下會有一隻眼睛往外偷看。你一轉頭，它就不見了。
-prankchest.chomper.sneak=潛行並空手點它就不會被咬，上面有放東西的時候也不會。
-prankchest.chomper.bone=拿著骨頭點它，20 分鐘內都不會被咬，骨頭也還是你的。
+prankchest.chomper.sneak=潛行並空手點它就不會被咬，上面有放方塊的時候也不會。
+prankchest.chomper.bone=拿著骨頭點它，20 分鐘內你都不會被咬，骨頭也還是你的。
 prankchest.chomper.craft=合成：骨頭放正中間，絆線鉤放在它上面那格，其餘格子全放木材。
 prankchest.chomper.again=想馬上再看它咬一次，把下面的開關關掉再打開就行了。
 
@@ -126,7 +126,7 @@ prankchest.time.h=%s 小時
 
 prankchest.inspect.title=檢查儲物箱
 prankchest.inspect.prank=§a這是 P-儲物箱。
-prankchest.inspect.double_one=§a這個大型儲物箱有一半是 P-儲物箱，放在哪一邊都會降級。
+prankchest.inspect.double_one=§a這個大型儲物箱有一半是 P-儲物箱，東西放進哪一邊都會降級。
 prankchest.inspect.double_both=§a這個大型儲物箱兩邊都是 P-儲物箱。
 prankchest.inspect.normal=§7這是一般的儲物箱。
 prankchest.inspect.waiting=等待降級：%s 格。距離下次降級還有 %s。
@@ -138,7 +138,7 @@ prankchest.inspect.unloaded=§7儲物箱的狀態還沒載入，請稍後再試�
 prankchest.check.bite=§a這是 P-愛咬鬼。
 prankchest.check.shuffle=§a這是 P-搗蛋鬼。
 prankchest.check.plain=§7這一邊是一般的儲物箱。
-prankchest.check.other_worse=另一邊是 P-儲物箱，放在哪一邊都會降級。
+prankchest.check.other_worse=另一邊是 P-儲物箱，東西放進哪一邊都會降級。
 prankchest.check.other_bite=另一邊是 P-愛咬鬼。
 prankchest.check.other_shuffle=另一邊是 P-搗蛋鬼。
 prankchest.check.other_plain=另一邊是一般的儲物箱。

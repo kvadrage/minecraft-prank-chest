@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=遠く離れてチャンクが読み込まれていな
 
 prankchest.chomper.tap=タップするとガブッとかみつきます。画面が揺れて後ろに押されますが、痛くはありません。もう一度タップすれば開き、しばらくは P-かみつき魔にかまれません。
 prankchest.chomper.eye=近くで誰も見ていないすきに、ふたの下から目玉がのぞきます。振り向くと、もういません。
-prankchest.chomper.sneak=しのび足で、手に何も持たずにタップすればかまれません。上に何かあるときもかまれません。
-prankchest.chomper.bone=骨を持ってタップすると、20 分間はかまれません。骨はなくなりません。
+prankchest.chomper.sneak=しのび足で、手に何も持たずにタップすればかまれません。上にブロックがあるときもかまれません。
+prankchest.chomper.bone=骨を持ってタップした人は、20 分間かまれません。骨はなくなりません。
 prankchest.chomper.craft=作り方: 真ん中に骨、その上にトリップワイヤーフック、残りはすべて板材。
 prankchest.chomper.again=かみつくところをすぐにまた見たいときは、下のボタンで一度オフにしてからオンに戻します。
 

@@ -41,10 +41,10 @@ prankchest.how.3.piston=피스톤으로 밀어도 여전히 P-상자이고, 타�
 prankchest.how.3.hopper=호퍼가 넣은 아이템도 똑같이 바뀝니다.
 prankchest.how.3.unloaded=멀리 있어서 청크를 불러오지 않은 동안에는 아무 일도 없습니다. 시간이 다 된 아이템은 청크를 불러오자마자 바뀝니다.
 
-prankchest.chomper.tap=탭하면 덥석 깨뭅니다. 화면이 흔들리고 뒤로 밀려나지만 아프지는 않습니다. 한 번 더 탭하면 열리고, 한동안은 어떤 P-깨물이도 물지 않습니다.
+prankchest.chomper.tap=탭하면 덥석 깨뭅니다. 화면이 흔들리고 뒤로 밀려나지만 아프지는 않습니다. 한 번 더 탭하면 열리고, 한동안은 어떤 P-깨물이에게도 물리지 않습니다.
 prankchest.chomper.eye=근처에서 아무도 보고 있지 않으면 뚜껑 틈으로 눈 하나가 빼꼼 내다봅니다. 돌아보면 어느새 사라지고 없습니다.
-prankchest.chomper.sneak=웅크린 채 빈손으로 탭하거나 위에 무언가 놓여 있으면 물지 않습니다.
-prankchest.chomper.bone=뼈다귀를 들고 탭하면 20분 동안 물리지 않습니다. 뼈다귀는 그대로 남습니다.
+prankchest.chomper.sneak=웅크린 채 빈손으로 탭하거나 위에 블록이 놓여 있으면 물지 않습니다.
+prankchest.chomper.bone=뼈다귀를 들고 탭한 사람은 20분 동안 물리지 않습니다. 뼈다귀는 그대로 남습니다.
 prankchest.chomper.craft=제작법: 한가운데에 뼈다귀, 그 위에 철사 덫 갈고리, 나머지 칸은 모두 판자.
 prankchest.chomper.again=무는 모습을 바로 다시 보려면 아래 버튼으로 P-깨물이를 껐다가 켜세요.
 

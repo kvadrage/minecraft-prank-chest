@@ -43,8 +43,8 @@ prankchest.how.3.unloaded=Trop loin (chunk non chargé), rien ne se passe ; ce 
 
 prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça secoue, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre, et les P-mordeurs vous oublient un moment.
 prankchest.chomper.eye=Si personne autour ne regarde, un œil en dépasse. Retournez-vous : rien.
-prankchest.chomper.sneak=Il ne mord pas si vous le touchez en vous faufilant la main vide, ou s'il y a quelque chose dessus.
-prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans morsure, et vous gardez l'os.
+prankchest.chomper.sneak=Il ne mord pas si vous le touchez en vous faufilant la main vide, ou s'il y a un bloc dessus.
+prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans vous faire mordre, et vous gardez l'os.
 prankchest.chomper.craft=Recette : planches autour, crochet de déclenchement en haut, os au milieu.
 prankchest.chomper.again=Désactivez-le puis réactivez-le ci-dessous : il remordra aussitôt.
 
