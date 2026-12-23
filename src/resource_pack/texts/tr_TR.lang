@@ -2,6 +2,7 @@ P-Chest=P-Sandık
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-Kitap
+entity.prankchest:face.name=Sandık
 
 prankchest.book.title=P-Kitap
 prankchest.book.intro=Görünüşü de işleyişi de bildiğiniz sandık ama içine koyduklarınızı çaktırmadan kötüleştirir.

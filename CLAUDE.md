@@ -9,11 +9,13 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 **v0.6 in the making** (started 2026-12-22 at the owner's word, branch `feat/v0.6-new-chests`, nothing published): a chest
 that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a critique by fresh eyes: one block,
 one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided: both chests with our own
-pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**), working drafts with their own
-checks in `drafts/v0.6/` (own pack uuids, not part of the build). Films for the owner: `dist/drafts-0.6/` (gitignored).
-In src/ so far (version 0.6.0): phases 1 and 2 of its §11, one base for all kinds of chests and the two new ones with their items,
-recipes, records, drops and pistons; P-Chests behave as in 0.5.2. The texts are done in English and Russian only: the other 17
-languages show the English ones until the owner has read those.
+pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**). Films for the
+owner: `dist/drafts-0.6/` (gitignored); the drafts they were made with, a film director and a yard to try both chests by hand, are
+gone from the tree since the real thing works: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
+In src/ so far (version 0.6.0): phases 1 to 5 of its §11, one base for all kinds of chests, the two new ones with their items,
+recipes, records, drops and pistons, and their habits with the picture; P-Chests behave as in 0.5.2. Missing: phase 6, the
+switches and pages in the P-Book, the chest check, the line after an update. The texts are done in English and Russian only: the
+other 17 languages show the English ones until the owner has read those.
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -85,8 +87,10 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; load + smoke test on 1.21.100.7.
   Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
   1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0).
-- Behavior pack + a **name-only resource pack** (lang files; no textures, no icon — the item must look exactly like a
-  vanilla chest everywhere, incl. the inventory). The RP reuses the v0.2 RP uuid.
+- Behavior pack + a resource pack: lang files and, since 0.6, the picture over the chests that bite and shuffle. **In the
+  resource pack only new files under our own names: nothing at a path that the game uses, no `minecraft:icon`** (unit test
+  `face.test.mjs`): the items must look exactly like a vanilla chest everywhere, incl. the inventory, and in 0.2 our textures
+  replaced every chest in the world. The RP reuses the v0.2 RP uuid.
 
 ## File structure
 ```
@@ -102,6 +106,7 @@ src/behavior_pack/
   items/{biting,shuffle}_chest.json ← P-Chomper and P-Shuffler (0.6), made like prank_chest.json
   recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook; biting_chest.json has
                                   a bone in the middle, shuffle_chest.json a stick
+  entities/face.json            ← the picture, `prankchest:face` (format 1.21.40, see "The chests that bite and shuffle")
   scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands, P-Book wiring
   scripts/settings.js           ← pure: OPTIONS registry, v2 storage, delay parsing/formatting (no Minecraft imports)
   scripts/guide_content.js      ← pure: P-Book page model, "what becomes what" chains from the table, icons, RawMessage helpers
@@ -113,6 +118,12 @@ src/behavior_pack/
                                   before-events), `halves()` (never writes), neighbours, unloaded chunks
   scripts/tricks.js             ← pure: the records of the chests that bite and shuffle (`prankchest:trick|…`)
   scripts/quiet.js              ← `whyQuiet()`: off / something on the lid / a hopper; said when placing and in the chest check
+  scripts/habits.js             ← pure: every number of the bite, the eye and the shuffle (`RULES`), the shy eye, room for the push,
+                                  what the world remembers about a player
+  scripts/pictures.js           ← pure: the smile, "HA", stripes: where every stack of a P-Shuffler goes
+  scripts/eyes.js               ← who is near, where do they look, who has which chest open, calm and hints per player
+  scripts/face.js               ← the picture: starts, sounds, sparks, ends (`Show`)
+  scripts/{bite,shuffle}.js     ← the two habits
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
   scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
@@ -123,8 +134,11 @@ src/resource_pack/
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
                                   **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
                                   test against the release tags; the ones only 0.4.0/0.5.1 use stand at the end)
+  entity/, models/, animations/, animation_controllers/, render_controllers/, textures/prankchest/face.png
+                                ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
-                                  same_as_released (npm test); game_words.json = the retail client's own words per language
+                                  habits, pictures, face, kinds_life, same_as_released (npm test); game_words.json = the retail
+                                  client's own words per language
 tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs); life.mjs, the
                                   random life of a world with P-Chests: for comparing two versions of the scripts; kinds_life.mjs, the
                                   same with all kinds: knows what stands where and asks the scripts whether they know it too
@@ -144,12 +158,8 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
                                   languages/ = every page in every language, photographed in one session (README there)
-drafts/v0.6/                    ← the look test of 0.6: behavior_pack + resource_pack (entity `prankchest:face`, made by make_face.py),
-                                  habits/pictures + unit tests (`node --test 'drafts/v0.6/*.test.mjs'`), preview.mjs (offline renderer),
-                                  scene.sh (throw-away servers, TAG/PORT for several side by side), film/ = director (scriptevent
-                                  `prankdraft:do`), set, shuffle_check.mjs (simulated players), bot_check.mjs (real-client bots);
-                                  yard/ = both chests to try by hand: `YARD=1 drafts/v0.6/scene.sh start client` (BDS 1.26.71.1, port
-                                  19155, signs in Russian), shuffle chests by the design's rule, yard_check.mjs (bot)
+tools/face/                     ← make_face.py writes model, texture and animations of the picture into src/resource_pack (run it after a
+                                  change, a unit test compares); preview.mjs draws them without the game
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
@@ -167,6 +177,27 @@ word for word; breaking, blowing up or replacing the chest clears it, a piston t
 P-Chest's wins: only an older version can have written it later. Whoever places one of our chests reads its name on the action
 bar, and why it will keep still if it will (`sayPlaced`, `quiet.js`). Asleep beside 0.4.0–0.5.1 this version refuses to place the new
 items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the chat): the game would use them up for a plain chest.
+
+### The chests that bite and shuffle (0.6; rules and reasons: docs/v0.6-DESIGN.md §1–§5)
+- They run only while `guard.role()` is "working" (main.js `awake()`), every second tick and only for chests with a player within 16
+  blocks (`playTricks`); at most one shuffle per look. 200 of them around three players: 1–2 ms per tick (E2E, `clock.js`).
+- **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking or only
+  looking on (spectator, Visitor) → opens; mouth full → stays shut; switched off, something on the lid, somebody has it open →
+  opens; a bone → lick; calm → opens; else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
+  One press, one verdict (`presses`): a button that stays down is heard again every 2 ticks. The P-Book (operator) comes first.
+- **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
+  golden ones; the push goes at most 2 blocks and only onto ground that `roomBehind()` finds safe. Record, block and setting are asked
+  again at the snap.
+- **A shuffler is armed** by a tap that opened it or a chest beside it (`shuffle.tapped`, remembers its own 27 slots; opened again: the
+  first memory stays; a sneaking tap disarms; so does a restart) and compares once, when nobody has it open and nobody within 16
+  blocks has looked for 1.5 s. Swaps (`Container.swapItems`, whole stacks only) all in one tick, the rattle afterwards is theatre.
+- **"Has it open"** = `viewers` in main.js (also what makes P-Chests watch cursors) until the head has turned against the view it
+  had 20 ticks after the tap, or 0.3 blocks walked, death, 12 blocks, 10 minutes (`eyes.js`). There is no usable closing event.
+- **The picture**: an entity in the chest's cell, a little larger than the chest, `transient`, without a collision box; properties
+  `act`, `facing`, `wide`; the default act draws nothing, because the first packet carries the defaults. At most 8 at a time, a bite
+  always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest.
+- `prankchest:you` on the player = `{"v":1,"calm":<tick>,"told":["bite"]}`: one calm for all biting chests, hints read; unknown
+  fields are kept, a calm further away than a day counts as none.
 
 ### Placement — engine does it
 `items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
@@ -474,7 +505,9 @@ counts a player's items without removing them.
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
   tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). 67/67 on BDS 1.26.13.1 and 1.26.66.1;
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
-  (V1–V9 of QUESTIONS.md). Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
+  (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
+  shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the
+  button, sneak, click in a chest window). `ONLY=<part of a scene's name>` runs single scenes. Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Retail client in the Android emulator** (2026-12-12, `tools/client-emu/`, ADDON-PIPELINE §15): Minecraft
   1.26.70.3 from Google Play (versionCode 972607003, auto-update off; since 2026-12-21 it is 1.26.71.1, 972607101) on AVD `PrankChest_API35` (API 35 Play image,
@@ -566,17 +599,19 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
   `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset on a server that
   `run.sh --keep` has left running; `E2E_ONLY="name,…" tests/e2e/run.sh` = only these from the start, without the restart test.
-  The tests of the 0.6 chests are in `scripts/kinds_tests.js` (own area z 32–63); `{ smoke: true }` = needs no player, runs in the
-  oldest game too. Recipes are tried with a crafter block (it follows the recipes of the crafting table).
+  The tests of the 0.6 chests are in `scripts/kinds_tests.js` (records, drops, pistons) and `scripts/habits_tests.js` (bite,
+  eye, picture, shuffle), both in an area of their own (z 32–63); `{ smoke: true }` = needs no player, runs in the oldest game too. Recipes are tried with a crafter block (it follows the recipes of the crafting table). `clock.js` is loaded
+  before main.js and times its ticks. `structures/pc/box.mcstructure` (made by `make_box.mjs`) = a chest of things no command
+  can make: filled bundles, written books, maps, locked items.
 - `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
   this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
   is a check of "player V1" in run.sh. Before every release, on every supported build.
-- **After every change: `node tests/e2e/all.mjs`** (13 runs, about 12 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
-  off on three builds, bots on two, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
-  release`** (29 runs, about half an hour) — also the full suite on 1.26.66.1 and `two_versions.mjs` on 1.26.66.1, 1.26.13.1
+- **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
+  off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
+  release`** (30 runs, about 40 min) — also the full suite on 1.26.66.1 and `two_versions.mjs` on 1.26.66.1, 1.26.13.1
   and 1.21.100.7. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
@@ -594,8 +629,8 @@ Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the i
 
 ## Deleted (do not re-add)
 - v0.1 entity/custom-block files (`blocks/`, `entities/`, `loot_tables/`, RP entity/animation/model/render files)
-- RP textures/`item_texture.json` (v0.2): they overrode the vanilla chest textures for every chest. The RP is back in
-  v0.3.1 for names only — never put textures or a `minecraft:icon` in it
+- RP textures at the game's own paths/`item_texture.json` (v0.2): they overrode the vanilla chest textures for every chest.
+  Never again a file at a path that the game uses, or a `minecraft:icon`
 - BP `texts/` (item names live in the RP)
 
 ## Migration (v0.2 → v0.3)

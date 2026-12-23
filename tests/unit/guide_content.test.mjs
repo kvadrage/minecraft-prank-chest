@@ -247,22 +247,6 @@ test("Russian texts call it «P-сундук», never «сундук-ловуш�
     for (const [k, v] of readLang("ru_RU")) assert.ok(!/ловушк/i.test(v), `${k}: ${v}`);
 });
 
-test("the resource pack stays names-only: no textures, no item_texture.json, no icon in the prank chest item", () => {
-    const rp = join(ROOT, "src/resource_pack");
-    const files = [];
-    const walk = (d) => {
-        for (const f of readdirSync(d, { withFileTypes: true })) {
-            if (f.isDirectory()) walk(join(d, f.name));
-            else files.push(join(d, f.name).slice(rp.length + 1));
-        }
-    };
-    walk(rp);
-    assert.deepEqual(files.filter((f) => f !== "pack_icon.png" && !f.startsWith("texts/") && f !== "manifest.json"), []);
-    assert.ok(!existsSync(join(rp, "textures")));
-    const chest = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/items/prank_chest.json"), "utf8"));
-    assert.equal(chest["minecraft:item"].components["minecraft:icon"], undefined, "the P-chest must keep the vanilla chest icon");
-});
-
 test("item names are lang keys that read as the English name: a dedicated server shows the key itself", () => {
     // BDS fills item names into vanilla command feedback (/give, …) from its own English table, which has no
     // add-on keys, so it prints the display_name value as is. Retail 1.26.70.3 on BDS 1.26.70.3 showed

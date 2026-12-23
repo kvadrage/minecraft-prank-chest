@@ -6,8 +6,8 @@ chests, blow them up, push them with pistons, feed them with hoppers, and the se
 restarted mid-test to check persistence. Works on macOS (Apple Silicon) and Linux.
 
 ```bash
-node tests/e2e/all.mjs                    # what every change needs, side by side (about ten minutes)
-node tests/e2e/all.mjs release            # what a release needs: more game versions (about half an hour)
+node tests/e2e/all.mjs                    # what every change needs, side by side (about 15 minutes)
+node tests/e2e/all.mjs release            # what a release needs: more game versions (about 40 minutes)
 node tests/e2e/all.mjs full bots          # only the runs whose name contains one of these words
 
 tests/e2e/run.sh                          # the full suite on BDS 1.26.13.1
@@ -58,6 +58,10 @@ ordinary `run.sh`, which downloads the server.
 | `build_test_pack.py` | Copies `src/behavior_pack` to `.build/prank_chest_bp`, adds the tests and a dependency on `@minecraft/server-gametest` |
 | `enable_beta_apis.py` | Turns on the *Beta APIs* experiment in the test world's `level.dat` (needed for simulated players) |
 | `scripts/e2e_tests.js` | The test suite (`scriptevent prankchest_test:run`, `persist_a`, `persist_b`) |
+| `scripts/kinds_tests.js`, `scripts/habits_tests.js` | The chests that bite and shuffle: records, drops, pistons; and what they do |
+| `scripts/clock.js` | Loaded before the add-on: how long its ticks take |
+| `bot/` | Real clients (bedrock-protocol): `run_bots.mjs` = the P-Book, the commands, placing; `run_kinds.mjs` = the chests that bite and shuffle; `lib.mjs`, `items.mjs`, `hands.mjs` = the client |
+| `make_box.mjs`, `structures/pc/box.mcstructure` | A chest with things no command can make: filled bundles, written books, maps, locked items |
 | `bds-cmd.sh` | Sends a console command to the server |
 | `run.sh` | Builds, boots, runs the suite, restarts the server for the persistence test, prints a report |
 | `all.mjs` | The runs that a change or a release needs, side by side |

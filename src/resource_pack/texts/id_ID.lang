@@ -2,6 +2,7 @@ P-Chest=P-Peti
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-Buku
+entity.prankchest:face.name=Peti
 
 prankchest.book.title=P-Buku
 prankchest.book.intro=Peti yang tampak dan bekerja seperti peti lain, tapi diam-diam membuat item yang kamu masukkan jadi lebih buruk.

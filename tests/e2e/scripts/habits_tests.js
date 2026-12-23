@@ -1,0 +1,1000 @@
+// What the chests that bite and shuffle do (bite.js, shuffle.js, eyes.js, face.js): whom, when, and that it costs nobody
+// anything. With simulated players, who tap with something in the hand: with bare hands the game doesn't tell the scripts about
+// them. What a real client sees of it is checked by the bots (bot/run_kinds.mjs).
+//
+// e2e_tests.js brings the helpers. The area is that of kinds_tests.js (z 32–63), which has left it empty.
+import { world, system, ItemStack, ItemLockMode, BlockPermutation, Direction, GameMode, EquipmentSlot, EnchantmentType } from "@minecraft/server";
+import { __internals as PC, stats } from "./main.js";
+import { KINDS } from "./kinds.js";
+import { RULES } from "./habits.js";
+import { picture, rearrange } from "./pictures.js";
+import { FACE } from "./face.js";
+import { clock } from "./clock.js";
+
+const CHEST = "minecraft:chest", STICK = "minecraft:stick", BONE = "minecraft:bone";
+const YOU = "prankchest:you";
+const Z = 32; // the first row of the area
+const json = JSON.stringify;
+
+/** Every tap the scripts have heard of, and whether the chest stayed shut. */
+const taps = [];
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => taps.push({ id: ev.player.id, shut: ev.cancel, first: ev.isFirstEvent, tick: system.currentTick }));
+/** Everybody who was hurt. */
+const hurts = [];
+world.afterEvents.entityHurt.subscribe((ev) => hurts.push({ id: ev.hurtEntity.id, damage: ev.damage, cause: ev.damageSource.cause, tick: system.currentTick }));
+
+export function habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, put, chat, hasKey, FLOOR_Y, Y }) {
+    const dim = () => world.getDimension("overworld");
+    const faces = () => dim().getEntities({ type: FACE }).map((e) => ({ x: e.location.x, y: e.location.y, z: e.location.z, act: e.getProperty("prankchest:act"), wide: e.getProperty("prankchest:wide"), facing: e.getProperty("prankchest:facing") }));
+    /** What the picture over the chest at x, z does; undefined = there is none, or it is so new that it doesn't show yet. */
+    const act = (x, z) => faces().find((f) => f.act !== "none" && Math.abs(f.x - x - 0.5) <= 0.5 && Math.abs(f.z - z - 0.5) <= 0.5)?.act;
+    const health = (p) => p.getComponent("minecraft:health").currentValue;
+    const you = (p) => JSON.parse(p.getDynamicProperty(YOU) ?? "{}");
+    /** As if they had never met one of these chests, or as if their peace were over. */
+    const forgetAll = (p) => p.setDynamicProperty(YOU, undefined);
+    const trick = (x, z) => PC.tricks.all.get(key(x, Y, z));
+    const clean = async () => {
+        cmd(`tickingarea add 0 -64 ${Z} 95 -40 ${Z + 31} pc_kinds true`); // fails harmlessly if it is there already
+        await waitFor(() => [0, 48, 95].every((x) => [Z, Z + 16, Z + 31].every((z) => block(x, FLOOR_Y, z))), 600, 10);
+        cmd(`fill 0 ${Y} ${Z} 95 ${Y + 4} ${Z + 31} air`);
+        cmd(`fill 0 ${FLOOR_Y} ${Z} 95 ${FLOOR_Y} ${Z + 31} stone`);
+        await waitFor(() => PC.registry.size + PC.tricks.all.size === 0, 80, 5);
+        PC.settings.bite = PC.settings.shuffle = true;
+    };
+    /** Somebody who stands two blocks in front of the chest at x, z and looks at it. */
+    const stand = (name, x, z, mode) => spawnSim(name, x, z - 2, 0, mode);
+    const at = (p, x, z, yaw = 0) => p.teleport({ x: x + 0.5, y: Y, z: z + 0.5 }, { rotation: { x: 0, y: yaw } });
+    /** One tap on the chest at x, z. @returns {Promise<boolean | undefined>} did it stay shut? undefined = the scripts didn't hear of it */
+    async function tap(p, x, z, { item = STICK, sneak = false, face = Direction.North } = {}) {
+        p.isSneaking = sneak;
+        p.setItem(new ItemStack(item, 1), 0, true);
+        p.lookAtBlock({ x, y: Y, z });
+        await sleep(1);
+        const n = taps.length;
+        p.useItemInSlotOnBlock(0, { x, y: Y, z }, face, { x: 0.5, y: 0.5, z: 0 });
+        await sleep(2);
+        try { p.stopInteracting(); } catch { /* */ }
+        return taps.slice(n).find((t) => t.id === p.id)?.shut;
+    }
+    /**
+     * They close the window and turn away: the scripts compare with where they looked a second after the tap. To the
+     * north, away from the whole row of chests: along the row they would look at the chests of the others.
+     */
+    async function close(...players) {
+        await sleep(RULES.held + 14);
+        for (const p of players) p.teleport(p.location, { rotation: { x: 0, y: 180 } });
+        await sleep(4);
+    }
+
+    test("the bite: what the first tap does, and what it costs", async () => {
+        await clean();
+        chat.on(true);
+        const x = 6, z = Z + 12, sim = stand("pc_bitten", x, z);
+        put("bite", x, z);
+        container(x, Y, z).setItem(3, new ItemStack("minecraft:diamond", 5));
+        for (const [slot, id] of [[EquipmentSlot.Head, "iron_helmet"], [EquipmentSlot.Chest, "leather_chestplate"]]) sim.getComponent("minecraft:equippable").setEquipment(slot, new ItemStack(`minecraft:${id}`, 1));
+        const worn = () => [EquipmentSlot.Head, EquipmentSlot.Chest].map((s) => {
+            const it = sim.getComponent("minecraft:equippable").getEquipment(s); // kept: a component dies with its item
+            return it?.getComponent("minecraft:durability")?.damage;
+        });
+        await sleep(20);
+        const start = { ...sim.location }, before = { ...stats }, h = hurts.length, c = chat.list.length, t = system.currentTick;
+        const shut = await tap(sim, x, z);
+        const seen = [], low = [];
+        for (let i = 0; i < 40; i++) {
+            const a = act(x, z);
+            if (a !== seen.at(-1)?.[0]) seen.push([a, system.currentTick - t]);
+            if (health(sim) !== 20) low.push([health(sim), system.currentTick - t]);
+            await sleep(1);
+        }
+        check("it stays shut", shut === true && stats.bites === before.bites + 1 && !PC.viewers.has(sim.id), { shut, bites: stats.bites - before.bites });
+        check("a picture with teeth stands there for about a second, then it is a chest again", seen.length === 2 && seen[0][0] === "bite" && seen[1][0] === undefined && seen[1][1] - seen[0][1] >= RULES.show - 3 && seen[1][1] - seen[0][1] <= RULES.show + 3, seen);
+        const hurt = hurts.slice(h).filter((e) => e.id === sim.id);
+        check("one jolt of half a heart, and at no moment a heart is missing", hurt.length === 1 && hurt[0].damage === 1 && hurt[0].cause === "magic" && !low.length, { hurt, low });
+        check("worn armour is as good as before", json(worn()) === "[0,0]", worn());
+        const back = start.z - sim.location.z;
+        check("pushed back by one to two blocks", back > 0.8 && back < 2.2 && Math.abs(sim.location.x - start.x) < 0.2, { back });
+        const said = chat.list.slice(c).filter((m) => m.player === "pc_bitten");
+        check("it explains itself once", said.length === 1 && hasKey(said[0].message, "prankchest.hint.bite"), said);
+        const y = you(sim);
+        check("5 to 20 minutes of peace are noted", y.v === 1 && y.calm - t >= RULES.calm[0] && y.calm - t <= RULES.calm[1] + 5 && json(y.told) === '["bite"]', { y, t });
+        check("the things in it are where they were", container(x, Y, z).getItem(3)?.amount === 5 && container(x, Y, z).emptySlotsCount === 26);
+        at(sim, x, z - 2);
+        await sleep(5);
+        const second = await tap(sim, x, z);
+        check("the next tap opens it", second === false && PC.viewers.get(sim.id)?.x === x && stats.bites === before.bites + 1, { second });
+        put("bite", x + 6, z);
+        at(sim, x + 6, z - 2);
+        await sleep(12);
+        const other = await tap(sim, x + 6, z);
+        check("another biting chest leaves them alone too", other === false && stats.bites === before.bites + 1, { other });
+        // the peace is over
+        sim.setDynamicProperty(YOU, json({ ...y, calm: system.currentTick - 1 }));
+        await close(sim);
+        at(sim, x + 6, z - 2);
+        const c2 = chat.list.length, again = await tap(sim, x + 6, z);
+        await sleep(30);
+        check("later it bites again, without another word", again === true && stats.bites === before.bites + 2 && !chat.list.slice(c2).some((m) => m.player === "pc_bitten"), { again, said: chat.list.slice(c2) });
+        chat.on(false);
+        dropSim("pc_bitten");
+        await clean();
+    });
+
+    test("the bite: whom it bites and whom it lets through", async () => {
+        await clean();
+        const z = Z + 12, wrong = [];
+        /** What a tap comes to: "bite", "lick", or "open". */
+        async function outcome(p, x, how) {
+            await sleep(RULES.held + 1); // a new press
+            const shut = await tap(p, x, z, how);
+            return shut ? act(x, z) ?? "shut" : shut === false ? "open" : "the scripts didn't hear of it";
+        }
+        const expect = (what, is, should) => { if (json(is) !== json(should)) wrong.push({ what, is, should }); };
+        // everybody has a chest and a place of their own, so they can all play at the same time
+        const lanes = [
+            ["bare", async (p, x) => outcome(p, x), "bite"],
+            ["sneaking", async (p, x) => outcome(p, x, { sneak: true }), "open"],
+            ["sneaking with a bone", async (p, x) => outcome(p, x, { sneak: true, item: BONE }), "open"],
+            ["a bone", async (p, x) => outcome(p, x, { item: BONE }), "lick"],
+            ["a chest of ours in the hand", async (p, x) => outcome(p, x, { item: KINDS.shuffle.item }), "bite"],
+            ["something on the lid", async (p, x) => { block(x, Y + 1, z).setType("minecraft:stone"); return outcome(p, x); }, "open"],
+            ["a carpet on the lid, a bone in the hand", async (p, x) => { block(x, Y + 1, z).setType("minecraft:red_carpet"); return outcome(p, x, { item: BONE }); }, "open"],
+            ["creative", async (p, x) => { p.setGameMode(GameMode.Creative); return outcome(p, x); }, "bite"],
+            ["at peace", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x); }, "open"],
+            ["at peace, with a bone", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x, { item: BONE }); }, "lick"],
+            ["a peace longer than a day comes from another world", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 30000 })); return outcome(p, x); }, "bite"],
+            ["a memory nobody can read", async (p, x) => { p.setDynamicProperty(YOU, "?"); return outcome(p, x); }, "bite"],
+        ];
+        await Promise.all(lanes.map(async ([name, play, should], i) => {
+            const x = 4 + 7 * i, p = stand(`pc_who_${i}`, x, z);
+            put("bite", x, z);
+            await sleep(5);
+            const is = await play(p, x);
+            expect(name, is, should);
+            dropSim(`pc_who_${i}`);
+        }));
+        check(`${lanes.length} ways to come up to it`, !wrong.length, wrong);
+        // switched off
+        wrong.length = 0;
+        await clean();
+        {
+            const p = stand("pc_off", 4, z);
+            put("bite", 4, z);
+            PC.settings.bite = false;
+            await sleep(3);
+            expect("switched off", await outcome(p, 4), "open");
+            expect("switched off, with a bone", await outcome(p, 4, { item: BONE }), "open");
+            PC.settings.bite = true;
+            PC.settings.shuffle = false;
+            await close(p);
+            expect("only the other kind is switched off", await outcome(p, 4), "bite");
+            PC.settings.shuffle = true;
+            dropSim("pc_off");
+        }
+        // spectators: the script hears them tap, nothing opens
+        {
+            const p = stand("pc_ghost", 11, z);
+            put("bite", 11, z);
+            await sleep(3);
+            p.setGameMode(GameMode.Spectator);
+            await sleep(3);
+            const n = stats.bites, what = await outcome(p, 11);
+            info("a spectator taps", what);
+            expect("a spectator", [stats.bites > n, PC.eyes.onlyLooks(p), PC.eyes.open(block(11, Y, z))], [false, true, false]);
+            dropSim("pc_ghost");
+        }
+        // the other chests stay out of it
+        for (const [i, kind] of ["worse", "shuffle", "normal"].entries()) {
+            const x = 18 + 7 * i, p = stand(`pc_other_${i}`, x, z);
+            put(kind, x, z);
+            await sleep(3);
+            expect(`a ${kind} chest`, await outcome(p, x), "open");
+            await sleep(12);
+            expect(`a ${kind} chest and a bone`, await outcome(p, x, { item: BONE }), "open");
+            dropSim(`pc_other_${i}`);
+        }
+        check("switched off, for spectators, and with other chests it does nothing", !wrong.length, wrong);
+        await clean();
+    });
+
+    test("the bite: two players at one chest", async () => {
+        await clean();
+        const x = 6, z = Z + 12, a = stand("pc_two_a", x, z), b = spawnSim("pc_two_b", x + 1, z - 2, 0);
+        put("bite", x, z);
+        await sleep(20);
+        const before = { ...stats };
+        const [first] = await Promise.all([tap(a, x, z), sleep(4)]);
+        const second = await tap(b, x, z);
+        check("while it bites one, it stays shut for the other, who isn't bitten", first && second && stats.bites === before.bites + 1 && you(b).calm === undefined, { first, second, b: you(b) });
+        await sleep(30);
+        at(b, x + 1, z - 2);
+        await sleep(3);
+        check("afterwards it is their turn", await tap(b, x, z) === true && stats.bites === before.bites + 2);
+        await sleep(30);
+        // one of them opens it; for a third one it stays quiet until it is closed
+        const c = spawnSim("pc_two_c", x - 1, z - 2, 0);
+        at(a, x, z - 2);
+        await sleep(12);
+        const opened = await tap(a, x, z);
+        await sleep(25); // a's view is taken a second after the tap
+        const open = PC.eyes.open(block(x, Y, z)), c1 = await tap(c, x, z);
+        check("somebody has it open: nobody is bitten", opened === false && open && c1 === false && stats.bites === before.bites + 2, { opened, open, c1 });
+        await close(a, c);
+        at(c, x - 1, z - 2);
+        await sleep(4);
+        const closed = !PC.eyes.open(block(x, Y, z)), c2 = await tap(c, x, z);
+        check("they have turned away, so it is closed: the next one is bitten", closed && c2 === true && stats.bites === before.bites + 3, { closed, c2, viewers: [...PC.viewers.values()].map((v) => [v.player.name, v.closed]) });
+        // sneaking in the middle of a bite opens it, and the picture goes
+        forgetAll(b);
+        await sleep(30);
+        at(b, x + 1, z - 2);
+        at(a, x, z - 2);
+        await sleep(12);
+        const bitten = await tap(b, x, z), mouth = act(x, z), sneak = await tap(a, x, z, { sneak: true });
+        await sleep(2);
+        check("somebody who sneaks opens it in the middle of a bite, and the picture goes", bitten && mouth === "bite" && sneak === false && act(x, z) === undefined, { bitten, mouth, sneak, now: act(x, z) });
+        // a button that stays down
+        forgetAll(c);
+        await close(a);
+        at(c, x - 1, z - 2);
+        await sleep(12);
+        // a real client says so every few ticks (bot/run_kinds.mjs), a simulated player can't: from here on by hand
+        const press = (isFirstEvent) => {
+            const ev = { player: c, block: block(x, Y, z), itemStack: undefined, isFirstEvent, cancel: false };
+            PC.bite.tapped(ev);
+            return ev.cancel;
+        };
+        const n = stats.bites, held = [await tap(c, x, z)];
+        for (let i = 0; i < 9; i++) { // two seconds, longer than the bite
+            await sleep(4);
+            held.push(press(false));
+        }
+        check("a button that stays down is one press: one bite, and it stays shut", stats.bites === n + 1 && held.every((h) => h === true), held);
+        check("the next press opens it", press(true) === false && press(false) === false && stats.bites === n + 1);
+        for (const s of ["a", "b", "c"]) dropSim(`pc_two_${s}`);
+        await clean();
+    });
+
+    test("the bite: a bone makes a friend", async () => {
+        await clean();
+        chat.on(true);
+        const x = 6, z = Z + 12, sim = stand("pc_friend", x, z);
+        put("bite", x, z);
+        put("bite", x + 4, z);
+        await sleep(20);
+        const start = sim.location, h = hurts.length, c = chat.list.length, before = { ...stats }, t = system.currentTick;
+        const shut = await tap(sim, x, z, { item: BONE });
+        const face = act(x, z), left = sim.getComponent("minecraft:inventory").container.getItem(0);
+        await sleep(RULES.lick + 4);
+        const y = you(sim);
+        check("it licks: no jolt, no push, no word, a day of peace", shut === true && face === "lick" && stats.licks === before.licks + 1 && stats.bites === before.bites && hurts.length === h && Math.abs(sim.location.z - start.z) < 0.05
+            && chat.list.length === c && y.calm >= t + RULES.friend && y.calm <= t + RULES.friend + 5 && act(x, z) === undefined, { shut, face, y, t });
+        check("the bone isn't used up", left?.typeId === BONE && left.amount === 1, left?.typeId);
+        const second = await tap(sim, x, z, { item: BONE });
+        check("with the bone still in the hand it opens", second === false && stats.licks === before.licks + 1, { second });
+        at(sim, x + 4, z - 2);
+        await sleep(12);
+        const other = await tap(sim, x + 4, z, { item: STICK });
+        check("no other biting chest touches them now", other === false && stats.bites === before.bites, { other });
+        at(sim, x, z - 2, 90);
+        await sleep(RULES.enough + 5);
+        at(sim, x, z - 2);
+        await sleep(3);
+        const later = await tap(sim, x, z, { item: BONE });
+        check("ten seconds later it would like another lick", later === true && stats.licks === before.licks + 2, { later });
+        chat.on(false);
+        dropSim("pc_friend");
+        await clean();
+    });
+
+    test("the bite: no jolt for the weak, and nothing at all is lost", async () => {
+        await clean();
+        const z = Z + 12;
+        // [name, before the bite, is there a jolt?]
+        const lanes = [
+            ["six hearts", (p) => p.getComponent("minecraft:health").setCurrentValue(12), true],
+            ["three and a half hearts", (p) => p.getComponent("minecraft:health").setCurrentValue(7), true],
+            ["three hearts", (p) => p.getComponent("minecraft:health").setCurrentValue(6), false],
+            ["half a heart", (p) => p.getComponent("minecraft:health").setCurrentValue(1), false],
+            ["golden hearts", (p) => p.addEffect("minecraft:absorption", 400, { amplifier: 1 }), false],
+            ["regeneration", (p) => p.addEffect("minecraft:regeneration", 400, { amplifier: 0 }), true],
+            ["creative", (p) => p.setGameMode(GameMode.Creative), false],
+            ["resistance", (p) => p.addEffect("minecraft:resistance", 400, { amplifier: 4 }), undefined], // a jolt or not, it doesn't matter
+        ];
+        cmd("gamerule naturalregeneration false");
+        cmd("difficulty hard");
+        const is = await Promise.all(lanes.map(async ([name, prepare], i) => {
+            const x = 4 + 8 * i, p = stand(`pc_weak_${i}`, x, z);
+            put("bite", x, z);
+            await sleep(10);
+            prepare(p);
+            await sleep(5);
+            const inv = p.getComponent("minecraft:inventory").container;
+            inv.setItem(9, new ItemStack("minecraft:diamond", 7));
+            const h = hurts.length, was = health(p), low = [];
+            const shut = await tap(p, x, z), from = p.location.z;
+            for (let k = 0; k < 30; k++) {
+                if (health(p) < was) low.push(health(p));
+                await sleep(1);
+            }
+            const jolts = hurts.slice(h).filter((e) => e.id === p.id).length, r = { name, shut, jolts, was, now: health(p), low, pushed: +(from - p.location.z).toFixed(2), things: inv.getItem(9)?.amount };
+            dropSim(`pc_weak_${i}`);
+            return r;
+        }));
+        cmd("difficulty normal");
+        cmd("gamerule naturalregeneration true");
+        const wrong = is.filter((r, i) => r.shut !== true || (lanes[i][2] !== undefined && r.jolts !== Number(lanes[i][2])) || r.low.length || r.now < r.was || r.pushed < 0.8 || r.things !== 7);
+        check("bitten on Hard: a jolt only for those with more than three hearts and no golden ones, a push for all, no heart is missing", !wrong.length, wrong.length ? wrong : undefined);
+        info("the bite on Hard", is.map((r) => `${r.name}: ${r.jolts} jolt, ${r.was} → ${r.now}, ${r.pushed}`));
+        await clean();
+    });
+
+    test("the bite: where the push ends", async () => {
+        await clean();
+        cmd("gamerule randomtickspeed 0"); // a field without water would soon be dirt
+        const z = Z + 20, top = FLOOR_Y; // the chests stand at z, the players two blocks north of them
+        // [what is behind them, how it is built (0 = their own cell, 1 = the one behind …), at least and at most so far back, how they stand]
+        const fill = (x, from, to, y1, y2, id) => cmd(`fill ${x - 1} ${y1} ${z - 2 - to} ${x + 1} ${y2} ${z - 2 - from} ${id}`);
+        const lanes = [
+            ["flat ground", () => {}, [1.2, 2.1]],
+            ["a wall right behind", (x) => fill(x, 1, 1, Y, Y + 1, "stone"), [0, 0.3]],
+            ["a wall two blocks behind", (x) => fill(x, 2, 2, Y, Y + 1, "stone"), [0.6, 1.2]],
+            ["a hole right behind", (x) => fill(x, 1, 3, top - 2, top, "air"), [0, 0.3]],
+            ["a hole two blocks behind", (x) => fill(x, 2, 4, top - 2, top, "air"), [0.3, 1.3]],
+            ["a hole three blocks behind", (x) => fill(x, 3, 5, top - 2, top, "air"), [1.2, 2.1]],
+            ["ice behind", (x) => fill(x, 1, 5, top, top, "packed_ice"), [0, 0.3]],
+            ["ice under the feet", (x) => fill(x, 0, 0, top, top, "blue_ice"), [0, 0.3]],
+            ["slabs", (x) => fill(x, -1, 6, Y, Y, "smooth_stone_slab"), [1.2, 2.1], { y: 0.5 }],
+            ["carpets", (x) => fill(x, 0, 6, Y, Y, "red_carpet"), [1.2, 2.1], { y: 0.0625 }],
+            ["water two blocks behind", (x) => fill(x, 2, 4, top, top, "water"), [0.3, 1.3]],
+            ["lava two blocks behind", (x) => fill(x, 2, 4, top, top, "lava"), [0.3, 1.3]],
+            ["an open trapdoor over a shaft", (x) => { fill(x, 1, 2, top - 2, top, "air"); fill(x, 1, 2, top, top, 'trapdoor ["open_bit"=true,"direction"=0,"upside_down_bit"=true]'); }, [0, 0.3]],
+            ["a fence behind", (x) => fill(x, 1, 1, Y, Y, "oak_fence"), [0, 0.3]],
+            ["standing on the chest", () => {}, [0, 0.3], { y: 1, z: 2 }],
+            ["a whole block down", (x) => fill(x, 1, 6, top, top, "air"), [0, 0.3]],
+            ["a pressure plate behind", (x) => fill(x, 1, 2, Y, Y, "stone_pressure_plate"), [0, 0.3]],
+            ["a field behind", (x) => fill(x, 1, 3, top, top, "farmland"), [0, 0.3]],
+            ["a cactus two blocks behind", (x) => { fill(x, 2, 2, top, top, "sand"); cmd(`setblock ${x} ${Y} ${z - 4} cactus`); }, [0, 1.2]],
+            ["grass and flowers", (x) => { fill(x, 0, 4, top, top, "grass_block"); fill(x, 0, 3, Y, Y, "short_grass"); }, [1.2, 2.1]],
+            ["a tunnel two blocks high", (x) => fill(x, -1, 6, Y + 2, Y + 2, "stone"), [0.8, 2.1]],
+        ];
+        cmd(`fill 0 ${top - 3} ${z - 9} 95 ${top - 1} ${z + 1} stone`);
+        const is = await Promise.all(lanes.map(async ([name, build, , how = {}], i) => {
+            const x = 3 + 4 * i, p = spawnSim(`pc_push_${i}`, x, z - 2, 0), from = { x: x + 0.5, y: Y + (how.y ?? 0), z: z - 1.5 + (how.z ?? 0) };
+            put("bite", x, z);
+            await sleep(2);
+            build(x);
+            p.teleport(from, { rotation: { x: 0, y: 0 } });
+            await sleep(18);
+            const was = { ...p.location }, shut = await tap(p, x, z);
+            await sleep(45);
+            const now = p.location, r = { name, shut, from: +(was.y - Y).toFixed(3), back: +Math.hypot(now.x - was.x, now.z - was.z).toFixed(2), down: +(was.y - now.y).toFixed(2), health: health(p) };
+            dropSim(`pc_push_${i}`);
+            return r;
+        }));
+        const wrong = is.filter((r, i) => !r.shut || r.back < lanes[i][2][0] || r.back > lanes[i][2][1] || r.down > 0.55 || r.health !== 20);
+        check(`${lanes.length} places: nobody lands in trouble`, !wrong.length, wrong.length ? wrong : undefined);
+        info("the push", is.map((r) => `${r.name}: ${r.back}`));
+        cmd("gamerule randomtickspeed 1");
+        cmd(`fill 0 ${top - 3} ${z - 9} 95 ${top - 1} ${z + 1} stone`);
+        await clean();
+    });
+
+    test("the eye: when it looks out, and from whom it hides", async () => {
+        await clean();
+        chat.on(true);
+        const z = Z + 12;
+        /** The next look comes at once if nothing holds it back. */
+        const curious = (x) => { const t = trick(x, z); t.mood.shy.next = 0; t.mood.shy.looks = 3; };
+        /** Watches the chest at x for so many ticks: what is to be seen there, one after the other. */
+        async function watch(x, ticks) {
+            const seen = [];
+            for (let i = 0; i < ticks; i++) {
+                const a = act(x, z) ?? "-";
+                if (a !== seen.at(-1)) seen.push(a);
+                await sleep(1);
+            }
+            return seen.join(" ");
+        }
+        // everybody stands with their back to a chest of their own, all at the same time; other chests are far enough away
+        const lanes = [
+            ["a back is turned", () => {}, "- peek"],
+            ["somebody looks at it", (p, x) => at(p, x, z - 3, 0), "-"],
+            ["…and looks past it, at the edge of the view", (p, x) => at(p, x, z - 3, 50), "-"],
+            ["a wall in between", (p, x) => cmd(`fill ${x - 3} ${Y} ${z - 1} ${x + 3} ${Y + 3} ${z - 1} stone`), "-"],
+            ["something on the lid", (p, x) => block(x, Y + 1, z).setType("minecraft:red_carpet"), "-"],
+            ["a spectator", (p) => p.setGameMode(GameMode.Spectator), "-"],
+            ["invisible", (p) => p.addEffect("minecraft:invisibility", 2000), "-"],
+        ];
+        const is = await Promise.all(lanes.map(async ([, prepare], i) => {
+            const x = 6 + 13 * i, p = spawnSim(`pc_eye_${i}`, x, z - 3, 180);
+            put("bite", x, z);
+            await sleep(3);
+            prepare(p, x);
+            await waitFor(() => trick(x, z)?.mood, 60, 1);
+            if (trick(x, z)?.mood) curious(x);
+            return await watch(x, 60);
+        }));
+        const wrong = lanes.flatMap(([name, , should], i) => (is[i] === should ? [] : [{ name, is: is[i], should }]));
+        check(`${lanes.length} situations`, !wrong.length, wrong);
+        // whoever turns round sees it shut, and a chest a moment later
+        const x = 6, p = world.getPlayers({ name: "pc_eye_0" })[0];
+        await waitFor(() => act(x, z) === undefined, 200, 2);
+        curious(x);
+        const out = await waitFor(() => act(x, z) === "peek", 60, 1);
+        at(p, x, z - 3, 0);
+        const after = await watch(x, 14);
+        check("they turn round: it shuts at once and is a chest again", out && /^(peek )?shut -$/.test(after), { out, after });
+        // a friend further away sees it behind their back
+        at(p, x, z - 3, 180);
+        const friend = spawnSim("pc_eye_friend", x, z - 11, 0);
+        await sleep(30);
+        curious(x);
+        check("somebody further away looks at it: it doesn't mind", await waitFor(() => act(x, z) === "peek", 60, 1));
+        // tapped while the eye is out
+        const opened = await tap(p, x, z, { sneak: true });
+        await sleep(1);
+        check("opened while it looks out: no picture over an open chest", opened === false && act(x, z) === undefined, { opened, act: act(x, z) });
+        await close(p);
+        at(p, x, z - 3, 180);
+        await sleep(30);
+        curious(x);
+        await waitFor(() => act(x, z) === "peek", 60, 1);
+        at(p, x, z - 2, 0);
+        const bitten = await tap(p, x, z);
+        check("tapped while it looks out: it bites, with the same picture", bitten === true && act(x, z) === "bite" && faces().filter((f) => Math.abs(f.x - x) < 2).length === 1, { bitten, act: act(x, z) });
+        // switched off while it looks out
+        await sleep(30);
+        at(p, x, z - 3, 180);
+        await sleep(30);
+        curious(x);
+        const again = await waitFor(() => act(x, z) === "peek", 60, 1);
+        PC.settings.bite = false;
+        await sleep(10);
+        check("switched off while it looks out: it shuts", again && act(x, z) === undefined, { again, act: act(x, z) });
+        chat.on(false);
+        lanes.forEach((_, i) => dropSim(`pc_eye_${i}`));
+        dropSim("pc_eye_friend");
+        await clean();
+    });
+
+    // ── the picture ─────────────────────────────────────────────────────────────
+    test("the picture: over the right block, in every direction, and gone in time", async () => {
+        await clean();
+        const z = Z + 4, wrong = [], FACING = { south: 0, west: 1, north: 2, east: 3 };
+        const near = (a, b) => Math.abs(a - b) < 0.01;
+        const all = () => dim().getEntities({ type: FACE });
+        /** Starts a picture at this block, tells where it is, and takes it away again. */
+        async function where(x, zz) {
+            PC.faces.start(block(x, Y, zz), "peek", 100);
+            await sleep(2);
+            const f = faces();
+            PC.faces.stop(key(x, Y, zz));
+            await sleep(1);
+            return f.length === 1 ? f[0] : { n: f.length };
+        }
+        for (const [i, dir] of Object.keys(FACING).entries()) {
+            const x = 4 + 6 * i, side = dir === "east" || dir === "west", [dx, dz] = side ? [0, 1] : [1, 0];
+            put("bite", x, z, dir);
+            const one = await where(x, z);
+            if (!(near(one.x, x + 0.5) && near(one.y, Y) && near(one.z, z + 0.5) && one.act === "peek" && one.wide === false && one.facing === FACING[dir])) wrong.push({ dir, one });
+            put("normal", x + dx, z + dz, dir);
+            for (const [bx, bz] of [[x, z], [x + dx, z + dz]]) {
+                const two = await where(bx, bz);
+                if (!(near(two.x, x + 0.5 + dx / 2) && near(two.z, z + 0.5 + dz / 2) && two.wide === true && two.facing === FACING[dir])) wrong.push({ dir, two });
+            }
+        }
+        check("on a single chest over it, on a double one between its halves, whichever was asked", !wrong.length, wrong);
+        // four in a row: two double chests, with the same things in them they look alike
+        wrong.length = 0;
+        for (const things of [[], [[3, "minecraft:stone", 2]]]) {
+            cmd(`fill 40 ${Y} ${z} 43 ${Y} ${z} air`);
+            for (const x of [40, 41, 42, 43]) put(x % 2 ? "normal" : "bite", x, z);
+            for (const x of [40, 42]) for (const [s, id, n] of things) container(x, Y, z).setItem(s, new ItemStack(id, n));
+            for (const x of [40, 41, 42, 43]) {
+                const f = await where(x, z);
+                if (!near(f.x, x < 42 ? 41 : 43)) wrong.push([things.length, x, f]);
+            }
+            for (const x of [40, 42]) if (54 - container(x, Y, z).emptySlotsCount !== things.length) wrong.push([things.length, x, "something stayed in it"]);
+        }
+        check("two double chests side by side: always over the right two", !wrong.length, wrong);
+        // the chest goes, by whatever means: so does the picture, or nobody could build there
+        wrong.length = 0;
+        const ways = {
+            "/setblock": (x) => cmd(`setblock ${x} ${Y} ${z + 8} air`),
+            "an explosion": (x) => dim().createExplosion({ x: x + 0.5, y: Y + 0.5, z: z + 9.5 }, 3, { breaksBlocks: true }),
+            "a piston": (x) => { block(x, Y, z + 9).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: 3 })); block(x, FLOOR_Y, z + 9).setType("minecraft:redstone_block"); },
+            "a new neighbour": (x) => { put("normal", x + 1, z + 8); PC.tricks.first(trick(x, z + 8)); },
+        };
+        for (const [i, [way, go]] of Object.entries(ways).entries()) {
+            const x = 6 + 14 * i;
+            put(i === 3 ? "shuffle" : "bite", x, z + 8);
+            PC.faces.start(block(x, Y, z + 8), "peek", 200);
+            await sleep(3);
+            const was = all().length;
+            go(x);
+            const gone = await waitFor(() => !all().length, 12, 1);
+            if (was !== 1 || (!gone && way !== "a new neighbour")) wrong.push({ way, was, now: all().length });
+            for (const f of all()) f.remove();
+            PC.faces.stop(key(x, Y, z + 8));
+        }
+        check("the chest is gone: the picture goes within half a second", !wrong.length, wrong);
+        cmd(`fill 0 ${FLOOR_Y} ${Z} 95 ${FLOOR_Y} ${Z + 31} stone`);
+        // never many
+        const row = Array.from({ length: 10 }, (_, i) => 3 + 3 * i);
+        for (const x of row) put("bite", x, z + 14);
+        const asked = row.map((x) => !!PC.faces.start(block(x, Y, z + 14), "peek", 60));
+        await sleep(2);
+        const eyes = all().length;
+        const must = !!PC.faces.start(block(row[9], Y, z + 14), "bite", 60, true);
+        await sleep(2);
+        const now = faces();
+        check("eight at a time; a bite sends an eye home", asked.filter(Boolean).length === 8 && eyes === 8 && must && now.length === 8 && now.filter((f) => f.act === "bite").length === 1, { asked, eyes, now: now.map((f) => f.act) });
+        // the same picture goes on when something else happens
+        const id = () => all().find((e) => Math.abs(e.location.x - row[9] - 0.5) < 0.5)?.id, before = id();
+        PC.faces.start(block(row[9], Y, z + 14), "lick", 60, true);
+        await sleep(2);
+        check("from one act to the next it is the same picture", before !== undefined && id() === before && act(row[9], z + 14) === "lick", [before, id(), act(row[9], z + 14)]);
+        cmd("kill @e[type=prankchest:face]");
+        await sleep(25); // for a second it is dying
+        PC.faces.start(block(row[9], Y, z + 14), "bite", 20, true);
+        await sleep(2);
+        check("killed by a command: the next one comes all the same", act(row[9], z + 14) === "bite", faces());
+        await sleep(70);
+        check("in the end none is left", all().length === 0, faces());
+        await clean();
+    }, { smoke: true });
+
+    test("the picture: goes away by itself if nobody takes it away", async () => {
+        // the script that made it may be gone: /reload, another add-on, an error
+        const e = dim().spawnEntity(FACE, { x: 80.5, y: Y, z: Z + 28.5 }), t = system.currentTick;
+        await sleep(10);
+        const there = e.isValid, hit = e.applyDamage(5);
+        await waitFor(() => !e.isValid, 440, 10);
+        check("after 20 seconds, and nobody can hit it", there && !hit && !e.isValid && system.currentTick - t >= 380, { there, hit, ticks: system.currentTick - t });
+    }, { smoke: true });
+
+    // ── the shuffle ─────────────────────────────────────────────────────────────
+    /** The 27 slots of this block as text, "" = empty. In a double chest `second` = it was placed second. */
+    const slots = (x, z, second = false) => {
+        const c = container(x, Y, z);
+        return Array.from({ length: 27 }, (_, i) => c.getItem((second ? 27 : 0) + i)).map((it) => (it ? `${it.typeId.slice(10)}*${it.amount}` : ""));
+    };
+    const taken = (list) => list.flatMap((s, i) => (s ? [i] : [])).join();
+    const cells = (n) => { const q = picture(n); return [...q.eyes, ...q.rest].sort((a, b) => a - b).join(); };
+    const same = (a, b) => json([...a].sort()) === json([...b].sort());
+    /** Puts these things into the first slots of the block: [name, amount], … */
+    const lay = (x, z, things, second = false) => things.forEach(([id, n], i) => container(x, Y, z).setItem((second ? 27 : 0) + i, new ItemStack(`minecraft:${id}`, n)));
+    const NINE = [["diamond", 1], ["diamond", 2], ["bread", 3], ["torch", 9], ["oak_log", 5], ["iron_ingot", 6], ["stone", 7], ["coal", 8]];
+
+    test("the shuffle: a smile behind their back", async () => {
+        await clean();
+        chat.on(true);
+        const x = 6, z = Z + 12, sim = stand("pc_shuffled", x, z);
+        put("shuffle", x, z);
+        lay(x, z, NINE);
+        await sleep(20);
+        const before = { ...stats }, c = chat.list.length;
+        const shut = await tap(sim, x, z);
+        await sleep(4);
+        container(x, Y, z).setItem(8, new ItemStack("minecraft:apple", 4)); // the ninth stack
+        const left = slots(x, z);
+        await sleep(40);
+        check("not while they stand there with the window open", shut === false && json(slots(x, z)) === json(left), slots(x, z));
+        await close(sim);
+        const t = system.currentTick, moved = await waitFor(() => json(slots(x, z)) !== json(left), 80, 1), took = system.currentTick - t, now = slots(x, z);
+        await sleep(2);
+        check("they have closed it and look away: the same things, elsewhere, all at once", moved && took >= RULES.unseenToShuffle - 6 && took <= RULES.unseenToShuffle + 6 && same(now, left), { took, now });
+        check("two eyes and a mouth, the eyes are the two diamonds", taken(now) === cells(9) && [now[2], now[6]].every((s) => s.startsWith("diamond*")), taken(now));
+        check("it rattles", act(x, z) === "chew" && stats.shuffles === before.shuffles + 1, act(x, z));
+        at(sim, x, z - 2, 0);
+        await sleep(5);
+        check("they turn round: a chest like any other", act(x, z) === undefined, act(x, z));
+        check("nothing is said yet", !chat.list.slice(c).some((m) => m.player === "pc_shuffled"));
+        await tap(sim, x, z);
+        await close(sim);
+        const said = chat.list.slice(c).filter((m) => m.player === "pc_shuffled");
+        check("they have seen it: one line that explains it", said.length === 1 && hasKey(said[0].message, "prankchest.hint.shuffle") && json(you(sim)) === '{"v":1,"told":["shuffle"]}', { said, you: you(sim) });
+        await sleep(50);
+        check("they have changed nothing: it leaves the things alone", json(slots(x, z)) === json(now) && stats.shuffles === before.shuffles + 1, slots(x, z));
+        // and again
+        at(sim, x, z - 2, 0);
+        await sleep(3);
+        await tap(sim, x, z);
+        container(x, Y, z).setItem(0, new ItemStack("minecraft:stick", 1));
+        await close(sim);
+        const more = await waitFor(() => taken(slots(x, z)) === cells(10), 80, 1);
+        await sleep(5);
+        check("one thing more: another picture, not another word", more && chat.list.slice(c).filter((m) => m.player === "pc_shuffled").length === 1, taken(slots(x, z)));
+        chat.on(false);
+        dropSim("pc_shuffled");
+        await clean();
+    });
+
+    test("the shuffle: when it keeps its hands off", async () => {
+        await clean();
+        const z = Z + 12, HOPPER = "minecraft:hopper", b = {};
+        /** They open it, put something in and close it again; at the end they stand with their side to it. */
+        const visit = async (p, x, how) => { await tap(p, x, z, how); container(x, Y, z).setItem(20, new ItemStack("minecraft:apple", 1)); await close(p); };
+        // [name, what happens, is it shuffled?]; everybody has a chest of their own
+        const lanes = [
+            ["(as ever)", visit, true],
+            ["nothing was changed", async (p, x) => { await tap(p, x, z); await close(p); }, false],
+            ["only looked at, never opened", async (p, x) => { container(x, Y, z).setItem(20, new ItemStack("minecraft:apple", 1)); at(p, x, z - 2, 180); }, false],
+            ["they sneak", (p, x) => visit(p, x, { sneak: true }), false],
+            ["they sneak the second time", async (p, x) => { await visit(p, x); at(p, x, z - 2); await tap(p, x, z, { sneak: true }); await close(p); }, false],
+            ["a hopper beside it", async (p, x) => { block(x + 1, Y, z).setType(HOPPER); await visit(p, x); }, false],
+            ["a hopper under it", async (p, x) => { block(x, FLOOR_Y, z).setType(HOPPER); block(x, FLOOR_Y, z).setPermutation(BlockPermutation.resolve(HOPPER, { toggle_bit: true })); await visit(p, x); }, false],
+            ["they look at it again", async (p, x) => { await visit(p, x); at(p, x, z - 2, 0); }, false],
+            ["somebody ten blocks away looks at it", async (p, x) => { b.friend = spawnSim("pc_off_friend", x, z - 11, 0); await visit(p, x); }, false],
+            ["changed, and changed back the next time", async (p, x) => { await visit(p, x); at(p, x, z - 2); await tap(p, x, z); container(x, Y, z).setItem(20, undefined); await close(p); }, false],
+            ["changed, and only opened the next time", async (p, x) => { await visit(p, x); at(p, x, z - 2); await tap(p, x, z); await close(p); }, true],
+        ];
+        const is = await Promise.all(lanes.map(async ([, play], i) => {
+            const x = 4 + 8 * i, p = stand(`pc_off_${i}`, x, z);
+            put("shuffle", x, z);
+            lay(x, z, NINE);
+            await sleep(5);
+            await play(p, x);
+            const left = slots(x, z);
+            await sleep(60);
+            const now = slots(x, z);
+            return { shuffled: json(now) !== json(left), same: i === 6 || same(now, left) }; // the hopper under it takes things out
+        }));
+        const wrong = lanes.flatMap(([name, , should], i) => (is[i].shuffled === should || i === 6 ? [] : [{ name, ...is[i], should }]));
+        check(`${lanes.length} situations`, !wrong.length && is.every((r) => r.same), wrong.length ? wrong : is);
+        check("a hopper under it: it never shuffled", !trick(4 + 8 * 6, z).mood?.mess, trick(4 + 8 * 6, z).mood);
+        lanes.forEach((_, i) => dropSim(`pc_off_${i}`));
+        dropSim("pc_off_friend");
+        await clean();
+        // switched off; opened by somebody else; the wrong chest opened
+        const x = 6, p = stand("pc_off_p", x, z), q = spawnSim("pc_off_q", x + 1, z - 2, 0);
+        put("shuffle", x, z);
+        lay(x, z, NINE);
+        PC.settings.shuffle = false;
+        await sleep(5);
+        await visit(p, x);
+        const left = slots(x, z);
+        await sleep(50);
+        check("switched off: it keeps still", json(slots(x, z)) === json(left), slots(x, z));
+        PC.settings.shuffle = true;
+        PC.settings.bite = false;
+        at(p, x, z - 2);
+        await sleep(3);
+        await tap(p, x, z);
+        await sleep(20);
+        await tap(q, x, z);
+        container(x, Y, z).setItem(21, new ItemStack("minecraft:cake", 1));
+        const two = slots(x, z);
+        p.teleport(p.location, { rotation: { x: 0, y: 180 } });
+        await sleep(50);
+        check("one has closed it, the other one still has it open: it waits", json(slots(x, z)) === json(two) && PC.eyes.open(block(x, Y, z)), slots(x, z));
+        await close(q);
+        check("both have closed it: now", await waitFor(() => json(slots(x, z)) !== json(two), 60, 1) && same(slots(x, z), two), slots(x, z));
+        PC.settings.bite = true;
+        put("normal", x, z - 1, "south"); // beside it, but not its other half
+        await sleep(40);
+        at(p, x + 0.2, z - 2.5);
+        await sleep(3);
+        const mine = slots(x, z);
+        await tap(p, x, z - 1, { face: Direction.North });
+        container(x, Y, z - 1).setItem(0, new ItemStack("minecraft:cake", 1));
+        await close(p, q);
+        await sleep(50);
+        check("something was put into a chest beside it: that's none of its business", json(slots(x, z)) === json(mine) && slots(x, z - 1)[0] === "cake*1", slots(x, z - 1));
+        for (const s of ["p", "q"]) dropSim(`pc_off_${s}`);
+        await clean();
+    });
+
+    test("the shuffle: in a double chest only its own half", async () => {
+        await clean();
+        const z = Z + 12, TOP = NINE.slice(0, 5), LOW = [["apple", 2], ["string", 3], ["bone", 4], ["flint", 5]];
+        // [the one placed first, the one placed second, which of them is tapped]
+        const pairs = [["shuffle", "normal", 0], ["shuffle", "normal", 1], ["normal", "shuffle", 0], ["normal", "shuffle", 1], ["shuffle", "bite", 0], ["bite", "shuffle", 1], ["shuffle", "shuffle", 0], ["shuffle", "shuffle", 1], ["normal", "normal", 0]];
+        const wrong = [];
+        await Promise.all(pairs.map(async ([a, b, which], i) => {
+            const x = 4 + 10 * i, p = spawnSim(`pc_half_${i}`, x + which, z - 2, 0);
+            p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 5000 })); // the biting half lets them
+            put(a, x, z);
+            put(b, x + 1, z);
+            lay(x, z, TOP);
+            lay(x, z, LOW, true);
+            await sleep(5);
+            await tap(p, x + which, z);
+            container(x, Y, z).setItem(10, new ItemStack("minecraft:cake", 1)); // something new in each half
+            container(x, Y, z).setItem(37, new ItemStack("minecraft:cake", 1));
+            const left = [slots(x, z), slots(x, z, true)], should = [a, b].map((kind, h) => (kind === "shuffle" ? cells([6, 5][h]) : taken(left[h])));
+            await close(p);
+            // one after the other: the second half waits until the first has done rattling, and until no eye looks out of the biting half
+            await waitFor(() => [0, 1].every((h) => taken(slots(x, z, !!h)) === should[h]), 400, 2);
+            await sleep(30);
+            const now = [slots(x, z), slots(x, z, true)];
+            for (const [h, kind] of [a, b].entries()) {
+                if (!same(now[h], left[h]) || taken(now[h]) !== should[h] || (kind !== "shuffle" && json(now[h]) !== json(left[h]))) wrong.push({ pair: [a, b, which], half: h, now: now[h], left: left[h] });
+            }
+            dropSim(`pc_half_${i}`);
+        }));
+        check(`${pairs.length} double chests, tapped on either half: each half shuffles itself or lies still`, !wrong.length, wrong);
+        await clean();
+    });
+
+    test("the shuffle: beside a P-Chest every timer goes on", async () => {
+        await clean();
+        const z = Z + 12, wrong = [];
+        for (const [i, order] of [["worse", "shuffle"], ["shuffle", "worse"]].entries()) {
+            const x = 6 + 12 * i, s = order[0] === "shuffle" ? 0 : 27;
+            put(order[0], x, z);
+            put(order[1], x + 1, z);
+            const p = stand(`pc_timer_${i}`, x, z), c = container(x, Y, z);
+            await sleep(5);
+            c.setItem(s + 4, new ItemStack("minecraft:gold_ingot", 3));
+            const t = system.currentTick, find = (id) => Array.from({ length: 54 }, (_, k) => k).find((k) => c.getItem(k)?.typeId === `minecraft:${id}`);
+            await sleep(3);
+            await tap(p, x, z);
+            c.setItem(s + 5, new ItemStack("minecraft:stick", 1));
+            await close(p); // about 30 ticks
+            const from = find("gold_ingot"), shuffled = await waitFor(() => find("gold_ingot") !== from, 60, 1), at1 = system.currentTick - t;
+            await waitFor(() => find("iron_ingot") !== undefined, 120, 1);
+            const took = system.currentTick - t, where = find("iron_ingot");
+            await sleep(PC.settings.delay + 45);
+            const r = { order, shuffled: at1, worse: took, where, own: where >= s && where < s + 27, later: find("iron_ingot") === where, stick: find("stick") };
+            if (!shuffled || at1 >= PC.settings.delay || took < PC.settings.delay - 1 || took > PC.settings.delay + 25 || !r.own || !r.later) wrong.push(r);
+            info("a P-Chest and a P-Shuffler", r);
+            dropSim(`pc_timer_${i}`);
+        }
+        check("the gold is shuffled, gets worse when its time has come, and only once", !wrong.length, wrong);
+        await clean();
+    });
+
+    test("the shuffle: 300 times, with awkward things", async () => {
+        await clean();
+        const x = 6, z = Z + 12;
+        // a shulker box with things in it, the way the game makes one: broken
+        block(x, Y + 3, z).setType("minecraft:red_shulker_box");
+        const inner = container(x, Y + 3, z);
+        inner.setItem(0, new ItemStack("minecraft:diamond", 5));
+        inner.setItem(26, new ItemStack("minecraft:netherite_ingot", 2));
+        cmd(`setblock ${x} ${Y + 3} ${z} air destroy`);
+        await sleep(4);
+        const drop = dim().getEntities({ type: "minecraft:item", location: { x, y: Y + 1, z }, maxDistance: 8 }).find((e) => e.getComponent("minecraft:item").itemStack.typeId === "minecraft:red_shulker_box");
+        const shulker = drop?.getComponent("minecraft:item").itemStack;
+        drop?.remove();
+        check("(a full shulker box)", !!shulker);
+        const make = (id, n = 1, f) => { const it = new ItemStack(id, n); f?.(it); return it; };
+        const awkward = [
+            make("minecraft:diamond_sword", 1, (it) => { it.nameTag = "Exc §aalibur"; it.setLore(["one", "two"]); it.getComponent("minecraft:durability").damage = 100; it.keepOnDeath = true; it.setDynamicProperty("test:n", 7);
+                it.getComponent("minecraft:enchantable").addEnchantment({ type: new EnchantmentType("sharpness"), level: 3 }); }),
+            make("minecraft:cobblestone", 64), make("minecraft:cobblestone", 13), make("minecraft:ender_pearl", 16), make("minecraft:writable_book"), make("minecraft:milk_bucket"), make("minecraft:filled_map"),
+            make("minecraft:stick", 5, (it) => { it.lockMode = ItemLockMode.inventory; }), make(KINDS.bite.item, 3), make(KINDS.shuffle.item, 64), ...(shulker ? [shulker] : []),
+        ];
+        const print = (it) => {
+            const wear = it.getComponent("minecraft:durability"), magic = it.getComponent("minecraft:enchantable");
+            return [it.typeId, it.amount, it.nameTag, it.getLore(), wear?.damage, it.keepOnDeath, it.lockMode, it.getDynamicPropertyIds().map((id) => [id, it.getDynamicProperty(id)]), magic?.getEnchantments().map((e) => [e.type.id, e.level])].map((v) => json(v) ?? "").join(" ");
+        };
+        put("shuffle", x, z);
+        put("shuffle", x + 2, z);
+        put("normal", x + 3, z);
+        put("normal", x + 5, z);
+        put("shuffle", x + 6, z);
+        await sleep(3);
+        const wrong = [];
+        let done = 0;
+        for (let round = 0; round < 300; round++) {
+            const [bx, from] = [[x, 0], [x + 2, 0], [x + 6, 27]][round % 3], tr = trick(bx, z), c = container(bx, Y, z), n = 1 + (round % 27);
+            if (round < 81 || round % 10 === 0) { // laid anew, at random; else what the last round has left
+                for (let i = 0; i < c.size; i++) c.setItem(i, undefined);
+                const free = Array.from({ length: 27 }, (_, i) => i);
+                for (let i = 0; i < n; i++) c.setItem(from + free.splice(Math.floor(Math.random() * free.length), 1)[0], awkward[i % awkward.length]);
+                if (c.size > 27) c.setItem(27 - from + 7, awkward[0]); // in the half that isn't its own
+            }
+            const read = () => Array.from({ length: c.size }, (_, i) => c.getItem(i)).map((it) => (it ? print(it) : ""));
+            const was = read(), touch = round % 5 === 4;
+            // nobody is near: closed, and nobody has looked for long enough
+            tr.mood = { armed: { was: "", touch } };
+            const now = system.currentTick;
+            PC.shuffle.look(tr, now, true);
+            const did = PC.shuffle.look(tr, now + RULES.unseenToShuffle, true), is = read();
+            const own = is.slice(from, from + 27), before = was.slice(from, from + 27), full = before.filter(Boolean).length;
+            if (did) done++;
+            if (!same(own, before)) wrong.push({ round, what: "not the same things", gone: before.filter((s) => !own.includes(s)), came: own.filter((s) => !before.includes(s)) });
+            if (json([...is.slice(0, from), ...is.slice(from + 27)]) !== json([...was.slice(0, from), ...was.slice(from + 27)])) wrong.push({ round, what: "the other half has changed" });
+            if (!touch && picture(full) && taken(own) !== cells(full)) wrong.push({ round, what: "not the picture", full, taken: taken(own) });
+            if (touch && full <= 13 && taken(own) !== Array.from({ length: full }, (_, i) => 2 * i).join()) wrong.push({ round, what: "not every second slot", full, taken: taken(own) });
+            if (round % 40 === 39) await sleep(1);
+        }
+        check("the same things to the last mark, in its own slots, as the picture wants it", !wrong.length && done > 250, { done, wrong: wrong.slice(0, 5), n: wrong.length });
+        if (shulker) { // what is in the box is seen when it stands somewhere: a dispenser puts it down
+            const c = container(x, Y, z);
+            for (let i = 0; i < 27; i++) c.setItem(i, undefined);
+            c.setItem(3, shulker);
+            for (let i = 0; i < 20; i++) {
+                trick(x, z).mood = { armed: { was: "", touch: false } };
+                PC.shuffle.look(trick(x, z), system.currentTick, true);
+                PC.shuffle.look(trick(x, z), system.currentTick + RULES.unseenToShuffle, true);
+            }
+            const slot = Number(taken(slots(x, z)));
+            block(x, Y, z + 4).setPermutation(BlockPermutation.resolve("minecraft:dispenser", { facing_direction: 1 }));
+            container(x, Y, z + 4).setItem(0, c.getItem(slot));
+            block(x + 1, Y, z + 4).setType("minecraft:redstone_block");
+            await sleep(20);
+            const box = container(x, Y + 1, z + 4), things = box ? Array.from({ length: box.size }, (_, i) => box.getItem(i)).flatMap((it, i) => (it ? [[i, it.typeId, it.amount]] : [])) : undefined;
+            check("what was in the shulker box still is", json(things) === '[[0,"minecraft:diamond",5],[26,"minecraft:netherite_ingot",2]]', { slot, things });
+        }
+        await clean();
+    }, { smoke: true });
+
+    test("the shuffle: many at once take turns", async () => {
+        await clean();
+        const z = Z + 12, n = 12, xs = Array.from({ length: n }, (_, i) => 4 + 2 * i), when = new Map();
+        for (const x of xs) { put("shuffle", x, z); lay(x, z, NINE); }
+        const p = spawnSim("pc_many", 15, z - 5, 180); // among them, with their back to them
+        await sleep(25);
+        const left = slots(xs[0], z);
+        for (const x of xs) trick(x, z).mood = { armed: { was: "", touch: false } };
+        const t = system.currentTick;
+        for (let i = 0; i < 90 && when.size < n; i++) {
+            for (const x of xs) if (!when.has(x) && json(slots(x, z)) !== json(left)) when.set(x, system.currentTick - t);
+            await sleep(1);
+        }
+        const ticks = [...when.values()].sort((a, b) => a - b), most = Math.max(...ticks.map((v) => ticks.filter((w) => w === v).length));
+        check("never two in one tick, and all of them within three seconds; eight rattle at most", ticks.length === n && most === 1 && ticks[n - 1] < 90 && faces().length <= 8, { ticks, faces: faces().length });
+        dropSim("pc_many");
+        await clean();
+    });
+
+    test("the shuffle: whoever dies with the window open has closed it", async () => {
+        await clean();
+        const x = 6, z = Z + 12, sim = stand("pc_dies", x, z);
+        put("shuffle", x, z);
+        lay(x, z, NINE);
+        await sleep(20);
+        await tap(sim, x, z);
+        container(x, Y, z).setItem(20, new ItemStack("minecraft:cake", 1));
+        await sleep(60);
+        const open = PC.eyes.open(block(x, Y, z)), left = slots(x, z);
+        sim.kill();
+        await sleep(4);
+        const now = PC.eyes.open(block(x, Y, z));
+        check("open for three seconds, closed at once", open === true && now === false, { open, now });
+        sim.respawn(); // until then they still see the chest, behind the words on their screen
+        await sleep(2);
+        at(sim, 90, Z + 28, 180);
+        check("…and when they are back to life somewhere else, it shuffles", await waitFor(() => json(slots(x, z)) !== json(left), 80, 1) && same(slots(x, z), left));
+        dropSim("pc_dies");
+        await clean();
+    });
+
+    test("the picture: hoppers don't mind it", async () => {
+        await clean();
+        const z = Z + 12, all = (x, y) => { const c = container(x, y, z); let n = 0; for (let i = 0; i < c.size; i++) n += c.getItem(i)?.amount ?? 0; return n; };
+        // [x, the hopper is over the chest, there is a picture]
+        const lanes = [[6, true, true], [10, true, false], [14, false, true], [18, false, false]];
+        for (const [x, over, picture] of lanes) {
+            const chest = over ? Y : Y + 1, hopper = over ? Y + 1 : Y;
+            block(x, chest, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+            cmd(`setblock ${x} ${hopper} ${z} hopper ["facing_direction"=0]`);
+            container(x, over ? hopper : chest, z).setItem(0, new ItemStack("minecraft:diamond", 9));
+            if (picture) PC.faces.start(block(x, chest, z), "peek", 200);
+        }
+        await sleep(50);
+        const moved = lanes.map(([x]) => all(x, Y)); // a chest under a hopper, or a hopper under a chest
+        check("one over it and one under it move as much as without", moved.every((n) => n >= 3) && Math.abs(moved[0] - moved[1]) <= 1 && Math.abs(moved[2] - moved[3]) <= 1 && faces().length === 2, { moved, faces: faces().length });
+        for (const [x, over] of lanes) PC.faces.stop(key(x, over ? Y : Y + 1, z));
+        await clean();
+    }, { smoke: true });
+
+    test("two hundred of them around three players", async () => {
+        await clean();
+        const cx = 40, cz = Z + 15, cells = [];
+        for (let y = Y; y <= Y + 2; y += 2) for (let dx = -14; dx <= 14; dx += 2) for (let dz = -14; dz <= 14; dz += 2) if (cells.length < 200 && Math.abs(dx) + Math.abs(dz) > 2) cells.push([cx + dx, y, cz + dz]);
+        const players = [0, 1, 2].map((i) => spawnSim(`pc_load_${i}`, cx + i - 1, cz, 60 * i));
+        /** Milliseconds per tick, over ten seconds. */
+        const measure = async () => { await sleep(20); const { spent } = clock; await sleep(200); return +((clock.spent - spent) / 200).toFixed(2); };
+        const none = await measure();
+        cells.forEach(([x, y, z], i) => {
+            block(x, y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+            PC.place(block(x, y, z), i % 2 ? "bite" : "shuffle");
+            container(x, y, z).setItem(i % 27, new ItemStack("minecraft:stone", 3));
+        });
+        await sleep(20);
+        const before = { ...stats }, quiet = await measure(), peeks = stats.peeks - before.peeks;
+        for (const t of PC.tricks.all.values()) if (t.kind === "shuffle") t.mood = { armed: { was: "", touch: false } };
+        for (const p of players) p.teleport(p.location, { rotation: { x: -90, y: 0 } }); // they look up: nobody sees any of them
+        const busy = await measure(), shuffles = stats.shuffles - before.shuffles;
+        for (let i = 0; i < 3; i++) dropSim(`pc_load_${i}`);
+        await sleep(5);
+        const alone = await measure();
+        info("milliseconds per tick", { none, "200 chests": quiet, "…that shuffle": busy, "nobody there": alone, peeks, shuffles });
+        check("a tick stays short: a tenth of the 50 ms it may take", quiet < none + 5 && busy < none + 5 && alone < none + 2, { none, quiet, busy, alone });
+        check("they did something all the while: an eye here and there, a shuffle every other tick", peeks > 0 && shuffles > 50, { peeks, shuffles });
+        await clean();
+    });
+
+    // ── for the bots (bot/run_kinds.mjs): set a scene, look behind it ───────────
+    const list = (c) => Array.from({ length: c.size }, (_, i) => c.getItem(i)).flatMap((it, i) => (it ? [[i, it.typeId, it.amount]] : []));
+    /** @type {Record<string, (req: any, p: any) => any>} */
+    const hook = {
+        async area() { await clean(); return { ok: true }; },
+        /** kind and, to the east of it, `second`, placed after it; items: [[slot, id, n], …], or "box": things whose insides no script can read (make_box.mjs) */
+        async kind({ x, z, kind, second, facing = "north", items = [] }) {
+            for (const dx of second ? [0, 1] : [0]) cmd(`setblock ${x + dx} ${Y} ${z} air`); // whoever had it open has it open no more
+            await sleep(4);
+            if (items === "box") {
+                cmd(`structure load pc:box ${x} ${Y} ${z}`);
+                PC.place(block(x, Y, z), kind);
+            } else put(kind, x, z, facing);
+            if (second) put(second, x + 1, z, facing);
+            await sleep(2);
+            const c = container(x, Y, z);
+            if (items !== "box") for (const [slot, id, n] of items) c.setItem(slot, new ItemStack(id, n));
+            return { size: c.size, items: list(c) };
+        },
+        items: ({ x, z }) => ({ items: list(container(x, Y, z)) }),
+        /** Lays something into a slot, or takes out what is there; `inside`: a bundle filled through the script API, if this game can. */
+        lay({ x, z, slot, item, n = 1, inside }) {
+            const it = item ? new ItemStack(item, n) : undefined, bag = inside && /** @type {any} */ (it.getComponent("minecraft:inventory"))?.container;
+            for (const [id, m] of inside ?? []) bag?.addItem(new ItemStack(id, m));
+            container(x, Y, z).setItem(slot, it);
+            return { filled: !!bag };
+        },
+        faces: () => ({ faces: faces() }),
+        what: ({ x, z }) => ({ type: block(x, Y, z)?.typeId, kind: PC.kindAt(key(x, Y, z)), saved: world.getDynamicProperty(`prankchest:trick|${key(x, Y, z)}`) }),
+        /** What the scripts know about this chest and about this player. */
+        state({ x, z }, p) {
+            const b = block(x, Y, z);
+            return {
+                tick: system.currentTick, act: act(x, z), open: b?.typeId === CHEST ? PC.eyes.open(b) : undefined, mood: PC.tricks.all.get(key(x, Y, z))?.mood?.armed, stats: { ...stats },
+                ...(p ? { you: you(p), health: health(p), at: p.location, sneaking: p.isSneaking, device: p.clientSystemInfo?.platformType, level: p.playerPermissionLevel, ground: p.isOnGround } : {}),
+            };
+        },
+        /** They have never met one of these chests. */
+        forget(_, p) { forgetAll(p); return { ok: true }; },
+        calm({ ticks }, p) { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + ticks })); return { ok: true }; },
+        /** What the scripts have heard and seen since that tick. */
+        heard: ({ since }, p) => ({
+            taps: taps.filter((t) => t.tick >= since && t.id === p.id).map((t) => [t.tick - since, t.first, t.shut]), hurts: hurts.filter((h) => h.tick >= since && h.id === p.id),
+        }),
+        curious({ x, z }) { const s = trick(x, z).mood.shy; s.next = 0; s.looks = 3; return { ok: true }; },
+        show({ x, z, act: a, ticks }) { return { on: !!PC.faces.start(block(x, Y, z), a, ticks) }; },
+        hide({ x, z }) { PC.faces.stop(key(x, Y, z)); return { ok: true }; },
+        /** So many shuffles at once, without waiting for anybody to look away; `every` tick one more for `ticks`, if given. */
+        async shuffle({ x, z, times = 1, touch = false }) {
+            const t = trick(x, z), before = stats.shuffles;
+            for (let i = 0; i < times; i++) {
+                t.mood = { armed: { was: "", touch } };
+                const now = system.currentTick;
+                PC.shuffle.look(t, now, true);
+                PC.shuffle.look(t, now + RULES.unseenToShuffle, true);
+                PC.faces.stop(t.key);
+            }
+            return { n: stats.shuffles - before };
+        },
+        /** Its things change places every tick for a while, as if it shuffled under somebody's hands. */
+        storm({ x, z, ticks }) {
+            const box = container(x, Y, z);
+            for (let k = 0; k < ticks; k++) system.runTimeout(() => {
+                for (const [from, to] of rearrange(Array.from({ length: 27 }, (_, i) => box.getItem(i)?.typeId), Math.random, k % 2 === 0)) box.swapItems(from, to, box);
+            }, k);
+            return { ok: true };
+        },
+        /** Everything in the chest, in the player's hands and on the ground around it. */
+        total({ x, z }, p) {
+            const n = {}, add = (it) => { if (it) n[it.typeId] = (n[it.typeId] ?? 0) + it.amount; }, all = (c) => { for (let i = 0; i < c.size; i++) add(c.getItem(i)); };
+            all(container(x, Y, z));
+            all(p.getComponent("minecraft:inventory").container);
+            add(p.getComponent("minecraft:cursor_inventory")?.item);
+            for (const e of dim().getEntities({ type: "minecraft:item", location: { x, y: Y, z }, maxDistance: 12 })) add(e.getComponent("minecraft:item").itemStack);
+            return { n: Object.fromEntries(Object.entries(n).sort()) };
+        },
+        mode({ mode }, p) { p.setGameMode(mode); return { ok: true }; },
+        hearts({ hearts, golden }, p) {
+            p.removeEffect("minecraft:absorption");
+            if (golden) p.addEffect("minecraft:absorption", 200, { amplifier: 0 });
+            p.getComponent("minecraft:health").setCurrentValue(hearts * 2);
+            return { health: health(p) };
+        },
+        /** Cheats are off in the bots' world, but not for scripts. */
+        run: ({ run }) => ({ n: dim().runCommand(run).successCount }),
+    };
+    return { hook };
+}

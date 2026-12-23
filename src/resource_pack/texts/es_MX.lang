@@ -2,6 +2,7 @@ P-Chest=P-Cofre
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-Libro
+entity.prankchest:face.name=Cofre
 
 prankchest.book.title=P-Libro
 prankchest.book.intro=Un cofre que se ve y funciona como cualquier otro, pero que a escondidas empeora lo que metes en él.

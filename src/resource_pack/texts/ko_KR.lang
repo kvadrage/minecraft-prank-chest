@@ -2,6 +2,7 @@ P-Chest=P-상자
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-책
+entity.prankchest:face.name=상자
 
 prankchest.book.title=P-책
 prankchest.book.intro=P-상자는 겉모습도 쓰는 법도 평범한 상자와 똑같습니다. 하지만 안에 넣은 아이템을 몰래 더 나쁜 것으로 바꿔 놓습니다.

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Draft of 0.6: "somebody lives in this chest". Draws the model, the texture and the animations.
+"""Somebody lives in this chest: draws the model, the texture and the animations of the entity prankchest:face.
 
-    python3 drafts/v0.6/make_face.py        # rewrites the files listed below
+    python3 tools/face/make_face.py [folder]     # rewrites the files listed below, in src/resource_pack or in the folder
 
-Writes into drafts/v0.6/resource_pack:
+A unit test (tests/unit/face.test.mjs) runs it too: the files in src/ are what this script writes, nobody edits them by hand.
+
+Writes:
   models/entity/prankchest_face.geo.json   geometry.prankchest.box   the wood: lid, base, latch (the game's own texture)
                                            geometry.prankchest.face  what is inside: mouth, teeth, tongue, eye (ours)
                                            …box_wide, …face_wide     the same for a double chest: same bones, same animations
@@ -18,19 +20,17 @@ Model space: pixels (16 = one block), the origin in the middle of the chest's fl
 """
 import json
 import math
-import os
 import struct
+import sys
 import zlib
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-RP = HERE / "resource_pack"
+RP = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "src/resource_pack"
 
 INFLATE_WOOD = 0.2    # the wood stands this far outside the real chest …
 INFLATE_MOUTH = 0.08  # … and the inside of the mouth between the two
 PLANE = 7.14          # teeth and eye: between the mouth (7.08) and the wood (7.2)
 GLOW = 3              # alpha of the eye's pixels: the lower, the brighter in the dark (0 = no pixel); retail 26.71
-TEST = bool(os.environ.get("FACE_TEST"))  # rows of the eye with different alphas, to see which ones shine
 
 # ── colours ───────────────────────────────────────────────────────────────────
 PALETTE = {
@@ -195,12 +195,9 @@ def tongue_box(img, u, v, w, h, d, top):
         img.rows(x, v + d, ["q" * n] * h)
 
 
-def glowing(rows, alphas=None):
+def glowing(rows):
     """The eye shines in the dark: the material takes the pixel's alpha for the share of the world's light."""
-    def px(ch, a):
-        c = PALETTE[ch]
-        return c if len(c) == 4 else (*c, a)
-    return [[px(ch, (alphas or [GLOW] * len(rows))[j]) for ch in row] for j, row in enumerate(rows)]
+    return [[PALETTE[ch] if len(PALETTE[ch]) == 4 else (*PALETTE[ch], GLOW) for ch in row] for row in rows]
 
 
 def texture():
@@ -214,10 +211,10 @@ def texture():
     img.rows(16, 26, TEETH_LOW_SIDE)
     img.rows(32, 20, TEETH_UP_FRONT)
     img.rows(32, 26, TEETH_UP_SIDE)
-    img.pixels(48, 20, glowing(EYE, TEST and [1, 64, 160, 255]))
+    img.pixels(48, 20, glowing(EYE))
     img.pixels(56, 20, glowing(PUPIL))
     img.rows(48, 34, EYELID)
-    img.pixels(48, 26, glowing(BIG_EYE, TEST and [1, 2, 3, 30, 90, 180, 255]))
+    img.pixels(48, 26, glowing(BIG_EYE))
     img.pixels(59, 26, glowing(BIG_PUPIL))
     tongue_box(img, 0, 36, 5, 1, 8, TONGUE)
     tongue_box(img, 0, 46, 5, 1, 6, TONGUE_TIP)

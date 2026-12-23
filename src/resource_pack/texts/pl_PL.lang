@@ -2,6 +2,7 @@ P-Chest=P-skrzynia
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-książka
+entity.prankchest:face.name=Skrzynia
 
 prankchest.book.title=P-książka
 prankchest.book.intro=Skrzynia, która wygląda i działa jak każda inna, ale po cichu zamienia to, co do niej włożysz, w coś gorszego.

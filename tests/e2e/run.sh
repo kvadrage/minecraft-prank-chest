@@ -6,7 +6,8 @@
 #   tests/e2e/run.sh --keep          # leave the server running afterwards
 #   BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # oldest supported game (Script API 2.1.0): load + script-only checks
 #   tests/e2e/run.sh --nocheats      # cheats OFF: the tests tagged { nocheats: true } (the players' /prankchest: commands)
-#   tests/e2e/run.sh --bots          # cheats OFF, REAL clients (bedrock-protocol bots, tests/e2e/bot): V1–V9
+#   tests/e2e/run.sh --bots          # cheats OFF, REAL clients (bedrock-protocol bots, tests/e2e/bot): the P-Book and the
+#                                    # commands (run_bots.mjs, V1–V10), then the chests that bite and shuffle (run_kinds.mjs)
 #   E2E_ONLY="placing,pistons" tests/e2e/run.sh   # only the tests whose names contain one of these, without the restart
 #   E2E_RUN=<name> tests/e2e/run.sh  # beside other runs: own container, port, build and copy of the server
 #                                    # (tests/e2e/all.mjs runs everything that way)
@@ -32,9 +33,10 @@ if [[ $NOCHEATS == 1 ]]; then export ALLOW_CHEATS=false; else export ALLOW_CHEAT
 if [[ $BOTS == 1 && -z "${BOT_PROTOCOL:-}" ]]; then
   # protocol of the bots' client (bedrock-protocol 3.61.0 knows up to 1.26.60): BDS 1.26.13.x = 1.26.10 (944), 1.26.66.x = 1.26.60
   case "$BDS_VERSION" in
+    1.21.10?.*) export BOT_PROTOCOL=1.21.100;;
     1.26.6*) export BOT_PROTOCOL=1.26.60;;
     1.26.1*) export BOT_PROTOCOL=1.26.10;;
-    *) echo "run.sh --bots: no bot protocol known for BDS $BDS_VERSION (verified: 1.26.13.x, 1.26.66.x); set BOT_PROTOCOL=<x.y.z> to try one" >&2; exit 2;;
+    *) echo "run.sh --bots: no bot protocol known for BDS $BDS_VERSION (verified: 1.21.100.x, 1.26.13.x, 1.26.66.x); set BOT_PROTOCOL=<x.y.z> to try one" >&2; exit 2;;
   esac
 fi
 C=prankchest-bds
@@ -139,8 +141,10 @@ elif [[ $BOTS == 1 ]]; then
   echo "== real-client bots (cheats off)"
   bot/setup.sh >/dev/null
   # BOT_PROTOCOL: chosen (or refused) at the top of this script
-  node bot/run_bots.mjs >> "$LOG_OUT" 2>&1 || true
-  grep -E 'PRANK_E2E \{"done"' "$LOG_OUT" | tail -1 || true
+  # On the oldest game only the new chests: there they are the only test with a player, and nobody has tried the rest there.
+  [[ "$BDS_VERSION" == 1.21.10?.* ]] || node bot/run_bots.mjs >> "$LOG_OUT" 2>&1 || true
+  node bot/run_kinds.mjs >> "$LOG_OUT" 2>&1 || true
+  grep -E 'PRANK_E2E \{"done"' "$LOG_OUT" || true
 elif [[ $NOCHEATS == 1 ]]; then
   echo "== cheats off: the players' commands"
   run_event "prankchest_test:run #nocheats" 'PRANK_E2E \{"done"' 600

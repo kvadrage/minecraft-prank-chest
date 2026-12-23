@@ -2,6 +2,7 @@ P-Chest=P-箱子
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-书
+entity.prankchest:face.name=箱子
 
 prankchest.book.title=P-书
 prankchest.book.intro=P-箱子看起来、用起来都和普通箱子一样，却会悄悄让放进去的东西变差。

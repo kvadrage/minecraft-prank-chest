@@ -2,7 +2,8 @@
 //
 // Three chests (kinds.js), each a REAL vanilla `minecraft:chest` with a bad habit of its own: the P-Chest makes what is put
 // in it worse, the P-Chomper bites, the P-Shuffler rearranges. This file has what they share (placing, breaking,
-// explosions, pistons, the poll) and the P-Chest; the records of the other two are in tricks.js.
+// explosions, pistons, the poll) and the P-Chest; what the other two do is in bite.js and shuffle.js, their records in
+// tricks.js, their picture in face.js.
 //
 //  * Placement: the custom items (`prankchest:prank_chest` …) have `minecraft:block_placer`
 //    → `minecraft:chest`, so the ENGINE places the chest (facing, double-chest pairing,
@@ -31,6 +32,10 @@ import { makeKey, parseKey, phaseOf } from "./keys.js";
 import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, getDim, lateralNeighbourUnloaded, lateralNeighbours, otherHalf, sharesContainer } from "./blocks.js";
 import { createTricks, POLL_TICKS } from "./tricks.js";
 import { whyQuiet } from "./quiet.js";
+import { createEyes } from "./eyes.js";
+import { createFaces } from "./face.js";
+import { createBite } from "./bite.js";
+import { createShuffle } from "./shuffle.js";
 import { createGuard, isProbe, EVENT_HELLO } from "./versions.js";
 
 export const VERSION = "0.6.0";
@@ -41,6 +46,7 @@ const CONFIG = {
     viewerRange: 12,                // … and every tick while a player who opened it stays this close
     viewerMaxTicks: 12000,          //     (at most 10 min after opening it),
     nearRange: 6,                   //     or while any player is this close (a chest can't be used from further)
+    awakeRange: 24,                 // chests that bite and shuffle do nothing at all while everybody is further away
     downgradeSound: "random.break", // the "item broke" sound (a pickaxe breaking); only when settings.sound is on
     downgradeSoundVolume: 0.8,      //   (off by default: anyone nearby would hear which chest it is)
     downgradeSoundPitch: 1.0,       //   once per chest and downgrade pass
@@ -187,6 +193,8 @@ function fallAsleep() {
     saveWaits = false;
     registry.clear();
     tricks.clear();
+    awake.clear();
+    faces.stopAll();
     pendingDrops.length = 0;
     for (const m of [goneKeys, prankUse, lastPrankHeld, viewers, pendingBooks]) m.clear();
     const why = guard.why();
@@ -477,13 +485,16 @@ function place(block, kind) {
 /** Some chest has just been placed at `block`. One that shuffles and is its other half now was there first, whatever it was before. */
 function joined(block) {
     const other = tricks.all.size ? otherHalf(block) : undefined;
-    const t = other && tricks.all.get(blockKey(other));
+    if (!other) return;
+    const key = blockKey(other), t = tricks.all.get(key);
     if (t) tricks.first(t);
+    faces.stop(key); // drawn for a single chest
 }
 
 /** The chest at `key` is gone, or a normal one stands there now. @returns {boolean} was it one of ours? */
 function forget(key, reason) {
     const kind = kindAt(key);
+    faces.stop(key);
     unregisterChest(key, reason);
     if (tricks.remove(key)) debug(`Forgot ${kind ?? "a later version's chest"} at ${key} (${reason})`);
     return kind !== undefined;
@@ -495,6 +506,7 @@ function move(keys, v) {
     // land on the cell another moved chest just left.
     const states = keys.flatMap((k) => registry.get(k) ?? []);
     for (const st of states) unregisterChest(st.key, "moved by piston");
+    for (const key of keys) faces.stop(key);
     const moved = tricks.move(keys, v);
     // what is still known about a cell that one of them has landed on belongs to a chest that went away unnoticed
     for (const t of moved) unregisterChest(t.key, "another chest was pushed here");
@@ -541,6 +553,8 @@ function checkTrick(t, now) {
     const block = chestBlock(t, now);
     // while a chunk beside it isn't loaded a half can read as single (see processChest)
     if (block && t.half && getContainer(block)?.size === 27 && !lateralNeighbourUnloaded(t)) tricks.first(t);
+    if (block && (t.mood?.armed || eyes.near(t, CONFIG.awakeRange))) awake.add(t);
+    else awake.delete(t);
 }
 
 /** All of our chests look alike, in the hand too: whoever places one reads which it was, and why it will keep still if it will. */
@@ -618,6 +632,7 @@ export const stats = {
     interact: 0, placed: 0, placedByHeldItem: 0, placedByLastItem: 0, broken: 0, exploded: 0,
     dropsConverted: 0, downgrades: 0, vanished: 0, pistonMoves: 0,
     booksGiven: 0, bookOpens: 0, inspects: 0, formsShown: 0, sounds: 0,
+    peeks: 0, bites: 0, licks: 0, shuffles: 0,
 };
 
 // ── Placement ──────────────────────────────────────────────────────────────────
@@ -704,12 +719,27 @@ function usedUpLastPrankItem(player) {
 // inside the chest UI. (There is no "container opened/closed" event: opening fires
 // beforeEvents.playerInteractWithBlock for real clients, not for GameTest simulated players,
 // and a player can only have one chest open, so the last one they opened wins.)
-/** @type {Map<string, { player: any, dimId: string, x: number, y: number, z: number, since: number }>} */
+/** @type {Map<string, import("./eyes.js").Viewer>} */
 const viewers = new Map();
 
 function noteViewer(player, block) {
     const l = block.location;
-    viewers.set(player.id, { player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: system.currentTick });
+    /** @type {import("./eyes.js").Viewer} */
+    const v = { player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: system.currentTick };
+    viewers.set(player.id, v);
+    return v;
+}
+
+/** Whoever has opened a chest is gone, far away, or it was long ago. */
+function hasLeft(v, now) {
+    const r = CONFIG.viewerRange;
+    try {
+        const p = v.player, l = p.location;
+        return !(p.isValid && now - v.since <= CONFIG.viewerMaxTicks && p.dimension.id === v.dimId &&
+            Math.abs(l.x - v.x - 0.5) <= r && Math.abs(l.y - v.y - 0.5) <= r && Math.abs(l.z - v.z - 0.5) <= r);
+    } catch {
+        return true; // player left
+    }
 }
 
 /** chest key → players who have it (or its other half) open and are still close, or are near it. */
@@ -738,16 +768,8 @@ function watchedChests(now) {
                 Math.abs(st.z + 0.5 - l.z) <= near) add(st.key, p);
         }
     }
-    const r = CONFIG.viewerRange;
     for (const [id, v] of viewers) {
-        let ok = false;
-        try {
-            const p = v.player;
-            const l = p.location;
-            ok = p.isValid && now - v.since <= CONFIG.viewerMaxTicks && p.dimension.id === v.dimId &&
-                Math.abs(l.x - v.x - 0.5) <= r && Math.abs(l.y - v.y - 0.5) <= r && Math.abs(l.z - v.z - 0.5) <= r;
-        } catch { /* player left */ }
-        if (!ok) {
+        if (hasLeft(v, now)) {
             viewers.delete(id);
             continue;
         }
@@ -757,6 +779,54 @@ function watchedChests(now) {
         }
     }
     return out;
+}
+
+// ── What the chests that bite and shuffle do ───────────────────────────────────
+const eyes = createEyes({
+    viewers, hasLeft,
+    closed: (v) => {
+        if (v.mess) eyes.tell(v.player, "shuffle", tr("prankchest.hint.shuffle"));
+    },
+});
+const faces = createFaces({ warn: (text) => console.warn(`${LOG} ${text}`) });
+const bite = createBite({ tricks, settings, eyes, faces, stats, debug });
+const shuffle = createShuffle({ tricks, settings, eyes, faces, stats, debug });
+/** Those with somebody around, or with something left to do. @type {Set<import("./tricks.js").Trick>} */
+const awake = new Set();
+
+/** Every second tick: does an eye look out, is it time to shuffle? */
+function playTricks(now) {
+    eyes.tick(now);
+    let shuffled = false; // one chest at a time, so that a storage room full of them doesn't stutter
+    for (const t of awake) {
+        try {
+            if (tricks.all.get(t.key) !== t) awake.delete(t);
+            else if (t.kind === "bite") bite.look(t, now);
+            else if (shuffle.look(t, now, !shuffled)) shuffled = true;
+        } catch (e) {
+            console.warn(`${LOG} Error processing ${t.key}: ${e}`);
+        }
+    }
+}
+
+/** Somebody taps a chest (before-event). @returns {boolean} true: it bites and stays shut */
+function tapChest(ev) {
+    const habits = tricks.all.size > 0 && guard.role() === "working";
+    try {
+        if (habits && bite.tapped(ev)) return true;
+    } catch (e) {
+        console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
+    }
+    const viewer = noteViewer(ev.player, ev.block);
+    if (!habits) return false;
+    try {
+        faces.stop(blockKey(ev.block)); // no picture over an open chest
+        if (eyes.onlyLooks(ev.player)) viewer.closed = true;
+        else shuffle.tapped(ev, viewer);
+    } catch (e) {
+        console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
+    }
+    return false;
 }
 
 /** @type {Map<string, number>} player id → tick of the last placement that was called off */
@@ -790,7 +860,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
         bookOnBlock(ev);
         if (ev.cancel) return;
     }
-    if (ready && ev.block.typeId === CHEST) noteViewer(ev.player, ev.block);
+    if (ready && ev.block.typeId === CHEST && tapChest(ev)) return;
     const kind = kindOfItem(ev.itemStack?.typeId);
     if (!kind) return;
     stats.interact++;
@@ -1431,6 +1501,9 @@ function tick() {
                 console.warn(`${LOG} Error processing ${t.key}: ${e}`);
             }
         }
+        if (now % 2 === 0) playTricks(now);
+        if (now % 20 === 0) bite.tidy(now);
+        faces.tick(now);
     }
     if (pendingDrops.length) prunePendingDrops();
     if (prankUse.size) prunePrankUse();
@@ -1826,7 +1899,8 @@ system.runInterval(tick, 1);
 export const __internals = {
     registry, tricks, kindAt, place, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
-    guard,
+    guard, eyes, faces, bite, shuffle, awake,
+    whyQuiet: (kind, block) => whyQuiet(kind, block, settings),
     setMarkersEnabled: (on) => { markersEnabled = on; },
     isAdmin, giveBook, autoGiveBook, inspectInfo, summary, nameOf, book, statusText, scanText,
     lastSound: () => lastSound,

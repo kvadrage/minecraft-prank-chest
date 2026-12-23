@@ -4,11 +4,8 @@
 // looked at through the add-on test build's hooks: console `scriptevent prankchest_test:bot {…}` →
 // log line `PRANK_BOT {…}` (tests/e2e/scripts/e2e_tests.js, botHook).
 import { createClient } from "bedrock-protocol";
-import { execFileSync, spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { spawn } from "node:child_process";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
 export const SERVER = {
     host: "127.0.0.1",
     port: Number(process.env.E2E_BOT_PORT ?? 19140),
@@ -19,8 +16,15 @@ export const SERVER = {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── server console + log ─────────────────────────────────────────────────────
+/** The way into the server's console (see bds-cmd.sh), kept open: starting `docker exec` for every line would stop all bots for a tenth of a second. */
+let typing;
 export function consoleCmd(c) {
-    execFileSync(join(HERE, "..", "bds-cmd.sh"), [c], { env: { ...process.env, BDS_CONTAINER: SERVER.container }, stdio: ["ignore", "ignore", "inherit"] });
+    typing ??= spawn("docker", ["exec", "-i", SERVER.container, "bash", "-c", `
+        for p in /proc/[0-9]*; do
+          case "$(tr "\\0" " " < "$p/cmdline" 2>/dev/null)" in ./bedrock_server-*) while IFS= read -r l; do printf "%s\\n" "$l" > "$p/fd/0"; done; exit 0;; esac
+        done
+        echo "bedrock_server process not found" >&2; exit 2`], { stdio: ["pipe", "ignore", "inherit"] });
+    typing.stdin.write(c + "\n");
 }
 
 class LogTail {
@@ -84,13 +88,18 @@ export function out(obj) {
     // packet data carries BigInts (entity ids)
     process.stdout.write("PRANK_E2E " + JSON.stringify(obj, (k, v) => (typeof v === "bigint" ? String(v) : v)) + "\n");
 }
-export function check(name, cond, detail) {
-    const r = { test: currentTest, check: name, pass: !!cond, detail };
+export function check(name, cond, detail, test = currentTest) {
+    const r = { test, check: name, pass: !!cond, detail };
     results.push(r);
     out(r);
     return !!cond;
 }
-export const info = (name, detail) => out({ test: currentTest, info: name, detail });
+export const info = (name, detail, test = currentTest) => out({ test, info: name, detail });
+/** A test beside others that go on at the same time: its own check() and info(). */
+export function scene(test) {
+    out({ test, start: true });
+    return { check: (name, cond, detail) => check(name, cond, detail, test), info: (name, detail) => info(name, detail, test) };
+}
 
 // ── RawMessage helpers (forms and chat arrive as rawtext JSON) ───────────────
 export function hasKey(m, key) {

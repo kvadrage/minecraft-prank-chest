@@ -2,6 +2,7 @@ P-Chest=P-Baú
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-Livro
+entity.prankchest:face.name=Baú
 
 prankchest.book.title=P-Livro
 prankchest.book.intro=Um baú que parece normal e funciona como qualquer outro, mas que, às escondidas, piora o que lá guardas.

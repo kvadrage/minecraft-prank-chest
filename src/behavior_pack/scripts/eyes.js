@@ -1,0 +1,142 @@
+// Who is there, where do they look, and who has which chest open: what the chests that bite and shuffle know about people.
+// Also what the world remembers about each of them (habits.js, readYou).
+import { world, system, GameMode, PlayerPermissionLevel } from "@minecraft/server";
+import { angleTo, readYou, writeYou } from "./habits.js";
+import { CHEST, blockKey, halves } from "./blocks.js";
+import { makeKey } from "./keys.js";
+
+const PROP_YOU = "prankchest:you"; // a property of the player
+
+// With a chest window open nobody can turn the head or walk. There is no event for closing it that works in every game version
+// and also after a death or a lost connection, so: whoever turns or walks has closed it. The view is compared with the one
+// they had a second after the tap, not with the way to the chest: on a phone a finger opens a chest at the edge of the screen.
+const OPEN_AFTER = 20;
+const TURNED = 0.9995; // the cosine of not quite two degrees
+const WALKED = 0.3; //    blocks
+
+/** Somebody who has opened a chest (main.js), and what is added here. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, then?: any, closed?: boolean, mess?: boolean }} Viewer */
+/** @typedef {{ x: number, y: number, z: number }} Place */
+/** @typedef {{ player: any, dimId: string, at: Place, head: Place, view: Place, invisible: boolean }} Person */
+
+export const middleOf = ({ x, y, z }) => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 });
+
+/**
+ * @param {{ viewers: Map<string, Viewer>, hasLeft: (v: Viewer, now: number) => boolean, closed: (v: Viewer) => void }} ctx
+ *   closed: is told once when somebody has closed the chest they had opened
+ */
+export function createEyes({ viewers, hasLeft, closed }) {
+    let readAt = -1;
+    /** @type {Person[]} */
+    let people = [];
+
+    /** Everybody except spectators, read once per tick. */
+    function everybody() {
+        if (readAt === system.currentTick) return people;
+        readAt = system.currentTick;
+        people = world.getAllPlayers().flatMap((player) => {
+            try {
+                if (player.getGameMode() === GameMode.Spectator) return [];
+                return [{
+                    player, dimId: player.dimension.id, at: player.location, head: player.getHeadLocation(), view: player.getViewDirection(),
+                    invisible: !!player.getEffect("minecraft:invisibility"),
+                }];
+            } catch {
+                return []; // just leaving
+            }
+        });
+        return people;
+    }
+
+    /** Is anybody near this chest? */
+    function near(cell, range) {
+        return everybody().some((p) => p.dimId === cell.dimId && Math.abs(p.at.x - cell.x) < range && Math.abs(p.at.z - cell.z) < range && Math.abs(p.at.y - cell.y) < range);
+    }
+
+    /** Whoever is less than `range` blocks from this chest, and how many degrees off it they look. */
+    function around(cell, range) {
+        const m = middleOf(cell);
+        return everybody().flatMap((p) => {
+            const dx = p.at.x - m.x, dz = p.at.z - m.z;
+            if (p.dimId !== cell.dimId || Math.abs(dx) >= range || Math.abs(dz) >= range || Math.hypot(dx, p.at.y - cell.y, dz) >= range) return [];
+            return [{ ...p, angle: angleTo(p.head, p.view, m) }];
+        });
+    }
+
+    /** Could they see this chest if they turned round, or does something stand in between? @param {Person} p */
+    function sees(p, cell) {
+        const m = middleOf(cell), way = { x: m.x - p.head.x, y: m.y - p.head.y, z: m.z - p.head.z }, far = Math.hypot(way.x, way.y, way.z) || 1;
+        try {
+            const hit = p.player.dimension.getBlockFromRay(p.head, { x: way.x / far, y: way.y / far, z: way.z / far },
+                { maxDistance: Math.ceil(far) + 1, includePassableBlocks: false, includeLiquidBlocks: false });
+            const l = hit?.block.location;
+            return !!l && hit.block.typeId === CHEST && l.y === cell.y && Math.abs(l.x - cell.x) + Math.abs(l.z - cell.z) <= 1; // or its other half
+        } catch {
+            return false;
+        }
+    }
+
+    /** @param {Viewer} v */
+    function hasClosed(v, now) {
+        if (hasLeft(v, now)) return true;
+        try {
+            const p = v.player;
+            if (p.getComponent("minecraft:health")?.currentValue <= 0) return true;
+            if (now - v.since < OPEN_AFTER) return false;
+            const at = p.location, view = p.getViewDirection();
+            v.then ??= { at, view };
+            const { at: a, view: b } = v.then;
+            return view.x * b.x + view.y * b.y + view.z * b.z < TURNED || Math.hypot(at.x - a.x, at.z - a.z) > WALKED;
+        } catch {
+            return true;
+        }
+    }
+
+    /** What the world remembers about this player. */
+    const you = (player) => readYou(player.getDynamicProperty(PROP_YOU), system.currentTick);
+
+    return {
+        near,
+        around,
+        sees,
+
+        /** Spectators and visitors: the script hears them tap, but nothing opens. */
+        onlyLooks: (player) => player.getGameMode() === GameMode.Spectator || player.playerPermissionLevel === PlayerPermissionLevel.Visitor,
+
+        /** Every second tick. */
+        tick(now) {
+            for (const [id, v] of viewers) {
+                if (!v.closed && hasClosed(v, now)) {
+                    v.closed = true;
+                    closed(v);
+                }
+                if (v.closed && hasLeft(v, now)) viewers.delete(id);
+            }
+        },
+
+        /** Has anybody this chest open, no matter which half they tapped? */
+        open(block) {
+            if (!viewers.size) return false;
+            const keys = halves(block).map(blockKey);
+            for (const v of viewers.values()) if (!v.closed && keys.includes(makeKey(v.dimId, v.x, v.y, v.z))) return true;
+            return false;
+        },
+
+        /** Has a bite or a bone earned them some peace? */
+        calm: (player) => you(player).calm > 0,
+
+        /** No biting chest touches them for so long. */
+        leaveAlone(player, ticks) {
+            player.setDynamicProperty(PROP_YOU, writeYou({ ...you(player), calm: system.currentTick + ticks }));
+        },
+
+        /** A hint that everybody reads once in this world. */
+        tell(player, hint, text) {
+            try {
+                const y = you(player);
+                if (y.told.includes(hint)) return;
+                player.sendMessage(text);
+                player.setDynamicProperty(PROP_YOU, writeYou({ ...y, told: [...y.told, hint] }));
+            } catch { /* they have left: next time */ }
+        },
+    };
+}

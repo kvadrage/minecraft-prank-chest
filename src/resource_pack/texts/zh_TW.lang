@@ -2,6 +2,7 @@ P-Chest=P-儲物箱
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-書本
+entity.prankchest:face.name=儲物箱
 
 prankchest.book.title=P-書本
 prankchest.book.intro=P-儲物箱的外觀和用法都跟一般儲物箱一樣，卻會偷偷讓你放進去的東西變差。

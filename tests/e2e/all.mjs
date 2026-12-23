@@ -2,8 +2,8 @@
 // The end-to-end tests side by side: each run has a server of its own (run.sh with E2E_RUN), so they can't disturb each
 // other. Needs the server files of every build (.data-<build>, made by one ordinary run.sh each).
 //
-//   node tests/e2e/all.mjs                    # what every change needs (about ten minutes)
-//   node tests/e2e/all.mjs release            # what a release needs: the rest on the other builds too (half an hour)
+//   node tests/e2e/all.mjs                    # what every change needs (about 15 minutes)
+//   node tests/e2e/all.mjs release            # what a release needs: the rest on the other builds too (40 minutes)
 //   node tests/e2e/all.mjs full bots-1.26.66  # only the runs whose name contains one of these words
 //   SERVERS=2 node tests/e2e/all.mjs          # servers at a time (4 if not said; each takes up to a gigabyte)
 //
@@ -31,6 +31,7 @@ const RUNS = {
     "two-1.26.71.1-e": two("1.26.71.1", "E"),
     "bots-1.26.66.1": run("1.26.66.1", "--bots"), // the newest server the bots can join
     "bots-1.26.13.1": run("1.26.13.1", "--bots"),
+    "bots-1.21.100.7": run("1.21.100.7", "--bots"), // the oldest game, only the chests that bite and shuffle
     "nocheats-1.26.71.1": run("1.26.71.1", "--nocheats"),
     "nocheats-1.26.66.1": run("1.26.66.1", "--nocheats"),
     "nocheats-1.26.13.1": run("1.26.13.1", "--nocheats"),
@@ -90,7 +91,7 @@ process.on("exit", () => rmSync(LOCK, { force: true }));
 const SOURCE = join(HERE, ".build/all");
 rmSync(SOURCE, { recursive: true, force: true });
 mkdirSync(SOURCE, { recursive: true });
-for (const d of ["src", "tests/e2e/scripts"]) cpSync(join(HERE, "../..", d), join(SOURCE, d), { recursive: true });
+for (const d of ["src", "tests/e2e/scripts", "tests/e2e/structures"]) cpSync(join(HERE, "../..", d), join(SOURCE, d), { recursive: true });
 let commit = "?";
 try { commit = execFileSync("git", ["describe", "--always", "--dirty=, edited", "--exclude=*"], { cwd: HERE, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* no git here */ }
 if (todo.some((n) => n.startsWith("bots"))) execFileSync("bot/setup.sh", { cwd: HERE, stdio: ["ignore", "ignore", "inherit"] }); // once, not in two runs at a time

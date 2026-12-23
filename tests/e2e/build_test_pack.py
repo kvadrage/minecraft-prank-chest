@@ -2,7 +2,7 @@
 """Build the TEST variant of the behavior pack into tests/e2e/.build/prank_chest_bp.
 
 The test variant is the real pack (src/behavior_pack) plus:
-  * scripts/e2e_entry.js + scripts/e2e_tests.js from tests/e2e/scripts
+  * the test scripts from tests/e2e/scripts and a chest full of awkward things from tests/e2e/structures (make_box.mjs)
   * a manifest whose script entry is e2e_entry.js and that also depends on
     @minecraft/server-gametest (needed for simulated players).
 
@@ -42,6 +42,8 @@ for src in SRC.rglob("*"):
         put(src, OUT / src.relative_to(SRC))
 for js in (ROOT / "tests" / "e2e" / "scripts").glob("*.js"):
     put(js, OUT / "scripts" / js.name)
+for box in (ROOT / "tests" / "e2e" / "structures").rglob("*.mcstructure"):
+    put(box, OUT / box.relative_to(ROOT / "tests" / "e2e"))
 
 manifest = json.loads((SRC / "manifest.json").read_text())
 manifest["header"]["name"] = manifest["header"]["name"] + " (E2E TEST BUILD)"

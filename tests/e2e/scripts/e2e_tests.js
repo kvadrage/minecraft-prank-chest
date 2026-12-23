@@ -11,6 +11,7 @@ import { useFormClasses } from "./book.js";
 import { REGISTERED as COMMAND_DEFS } from "./commands.js";
 import { durationText } from "./settings.js";
 import { kindTests } from "./kinds_tests.js";
+import { habitTests } from "./habits_tests.js";
 
 const PRANK = PC.PRANK_ITEM;
 const CHEST = "minecraft:chest";
@@ -2064,8 +2065,9 @@ test("player V9: placing P-chests from a stack, down to the last one", async () 
     PC.saveSettings();
 });
 
-// ── The other kinds of chests (kinds_tests.js) ─────────────────────────────────
+// ── The other kinds of chests (kinds_tests.js) and what they do (habits_tests.js) ──
 const NEW = kindTests({ test, check, info, sleep, waitFor, cmd, block, container, key, facing, itemsNear, clearItemsNear, spawnSim, dropSim, useOnFloor, chestProps: () => chestProps(), FLOOR_Y, Y });
+const HABITS = habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, put: NEW.put, chat: { list: chats, on: captureChat }, hasKey, FLOOR_Y, Y });
 
 // ── Runner ─────────────────────────────────────────────────────────────────────
 async function setupWorld() {
@@ -2436,8 +2438,10 @@ async function botHook(req) {
         case "wait":
             await sleep(req.ticks ?? 20);
             return { tick: system.currentTick };
-        default:
-            return { error: `unknown op ${req.op}` };
+        default: { // the chests that bite and shuffle: habits_tests.js
+            const op = HABITS.hook[req.op];
+            return op ? await op(req, p) : { error: `unknown op ${req.op}` };
+        }
     }
 }
 

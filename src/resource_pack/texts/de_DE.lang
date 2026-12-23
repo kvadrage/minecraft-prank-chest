@@ -2,6 +2,7 @@ P-Chest=P-Truhe
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-Buch
+entity.prankchest:face.name=Truhe
 
 prankchest.book.title=P-Buch
 prankchest.book.intro=Eine Truhe, die aussieht und funktioniert wie jede andere – aber heimlich schlechter macht, was du reinlegst.

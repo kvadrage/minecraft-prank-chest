@@ -2,6 +2,7 @@ P-Chest=P-Baule
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-Libro
+entity.prankchest:face.name=Baule
 
 prankchest.book.title=P-Libro
 prankchest.book.intro=Un baule che sembra normale e funziona come tutti gli altri, ma che zitto zitto peggiora quello che ci metti.

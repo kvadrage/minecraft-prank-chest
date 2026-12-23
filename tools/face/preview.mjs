@@ -1,7 +1,7 @@
 // Offline look at the chest's face: draws the model with a small software renderer, so shapes, teeth and timing can be
 // judged on the Mac before the real game shows them. The game has the last word (materials, light, the order of axes).
 //
-//   node drafts/v0.6/preview.mjs OUT_DIR ANIMATION [from=0] [to=1.1] [step=0.05] [view=front|side|first] [w=480] [h=360] [wide=1]
+//   node tools/face/preview.mjs OUT_DIR ANIMATION [from=0] [to=1.1] [step=0.05] [view=front|side|first] [w=480] [h=360] [wide=1]
 //
 // The wood's texture is the game's own: it is read from Mojang's public samples into memory and never saved.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { deflateSync, inflateSync, crc32 } from "node:zlib";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const RP = join(HERE, "resource_pack");
+const RP = join(HERE, "../../src/resource_pack");
 const [outDir, animName, ...rest] = process.argv.slice(2);
 if (!outDir || !animName) throw new Error("usage: preview.mjs OUT_DIR ANIMATION [from=…] [to=…] [step=…] [view=…] [w=…] [h=…]");
 const opt = { from: "0", to: "1.1", step: "0.05", view: "front", w: "480", h: "360", real: "1", wide: "0", ...Object.fromEntries(rest.map((a) => a.split("="))) };

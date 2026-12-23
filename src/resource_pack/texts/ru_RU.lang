@@ -2,6 +2,7 @@ P-Chest=P-сундук
 P-Chomper=P-кусака
 P-Shuffler=P-путаник
 P-Book=P-книга
+entity.prankchest:face.name=Сундук
 
 prankchest.book.title=P-книга
 prankchest.book.intro=Сундук, который выглядит и работает как обычный, — но тихо портит то, что в него кладут.

@@ -2,6 +2,7 @@ P-Chest=P-チェスト
 P-Chomper=P-Chomper
 P-Shuffler=P-Shuffler
 P-Book=P-本
+entity.prankchest:face.name=チェスト
 
 prankchest.book.title=P-本
 prankchest.book.intro=P-チェストは、見た目も使い方も普通のチェストと同じ。でも、入れたものをこっそり劣化させます。

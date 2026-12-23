@@ -1,10 +1,10 @@
-// Writes structures/draft/box.mcstructure: a chest with things whose insides a script can't read (API 2.1.0).
-//   node drafts/v0.6/film/make_box.mjs
+// Writes structures/pc/box.mcstructure: a chest with things whose insides a script can't read (API 2.1.0). Only the test build has it.
+//   node tests/e2e/make_box.mjs
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-const nbt = createRequire(new URL("../../../tests/e2e/bot/lib.mjs", import.meta.url))("prismarine-nbt");
+const nbt = createRequire(new URL("bot/lib.mjs", import.meta.url))("prismarine-nbt");
 const c = (value) => ({ type: "compound", value }), int = (value) => ({ type: "int", value }), byte = (value) => ({ type: "byte", value }),
     short = (value) => ({ type: "short", value }), str = (value) => ({ type: "string", value }), long = (value) => ({ type: "long", value: [0, value] }),
     list = (type, value) => ({ type: "list", value: { type, value } });
@@ -37,6 +37,6 @@ const structure = { type: "compound", name: "", value: {
         palette: c({ default: c({ block_palette: list("compound", [block]), block_position_data: c({ 0: c({ block_entity_data: c(chest) }) }) }) }),
     }),
 } };
-const file = fileURLToPath(new URL("structures/draft/box.mcstructure", import.meta.url));
+const file = fileURLToPath(new URL("structures/pc/box.mcstructure", import.meta.url));
 writeFileSync(file, nbt.writeUncompressed(structure, "little"));
 console.log(file, items.length, "stacks");
