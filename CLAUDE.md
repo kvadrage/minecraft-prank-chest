@@ -99,7 +99,9 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 ```
 src/behavior_pack/
   manifest.json                 ← v0.6.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
-                                  ends with the version and the description names it (the game's pack list shows only icon + name)
+                                  ends with the version and the description names it (the game's pack list shows only icon + name);
+                                  `metadata.product_type` "addon" in both packs (0.6): without it the RP is said to switch off
+                                  Vibrant Visuals in every world with it (help pages, wiki; not seen on a device yet)
   pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way); the owner's choice, also the store avatar
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
                                   that reads as the English name — see Verified facts: BDS prints it as is in /give feedback)
@@ -187,7 +189,8 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   chest in the Set `awake` while somebody is within 24 blocks (`CONFIG.awakeRange`) or it still has something to do (armed);
   `playTricks()` looks at those every second tick; at most one shuffle per look. 200 of them around three players: 1–2 ms per tick (E2E, `clock.js`).
 - **A tap that opens nothing disturbs nobody** (`eyes.opensNothing`, asked first in `tapChest`): a spectator, a Visitor, or
-  somebody who sneaks with something in the hand other than an axe. The script hears it, the game opens nothing.
+  somebody who sneaks with something in the hand that isn't in `OPENS_SNEAKING` (habits.js). The script hears it, the game
+  opens nothing.
 - **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking → opens;
   mouth full → stays shut; switched off, something on the lid, somebody else has it open → opens; a bone → lick; calm → opens;
   else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
@@ -376,8 +379,9 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   give the chest away; v0.4 always played `random.click`; `debug` hidden). main.js keeps one live `settings` object; stored in
   `prankchest:settings` as v2 `{"v":2,…diff from defaults…, …unknown keys kept…}`; v1 `{delay,debug}` read. Applies at once.
   0.6: `bite` and `shuffle` (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window names only delay and
-  sound). They have no commands. Switching biting on again ends everybody's peace (`ctx.switched` → `eyes.endPeace()`; what a
-  player has been told stays noted), so whoever wants to see a bite again needn't wait for 5 to 20 minutes.
+  sound). They have no commands. Switching biting on again ends the peace of everybody who is in the world just then
+  (`ctx.switched` → `eyes.endPeace()`; what a player has been told stays noted), so whoever wants to see a bite again needn't
+  wait for 5 to 20 minutes.
 - Pages (0.6): main = the three chests, Tips, Settings (operators) and how many chests of each kind there are (operators);
   `openWorse` = the P-Chest's chapter (delay, how it works, what becomes what, never touched), the main page of 0.5;
   `openKind` = one page for each new chest (`KIND_PAGES` in guide_content.js), the same for everybody; an operator also has
@@ -533,7 +537,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 119/119 on BDS 1.26.13.1 and 1.26.66.1, on 1.21.100.7 41/41;
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 126/126 on BDS 1.26.13.1 and 1.26.66.1, on 1.21.100.7 47/47;
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
   shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the
@@ -584,9 +588,11 @@ counts a player's items without removing them.
   button still down is heard again 2, 4, 6 and 8 ticks later. A tap exactly on the seam of a double chest goes through to
   the block behind it (retail). `applyDamage` without an attacker adds no push; `applyKnockback` 0.9/0.3 moves a standing
   player 1.5–1.7 blocks.
-- **A sneaking tap on a chest** opens it with an empty hand or an axe; with a sword, food, a bone or an ender pearl nothing
-  happens; a block, a torch or a water bucket is placed in front of it (1.21.100.7, 1.26.13.1, 1.26.66.1). So never promise
-  "sneak, and it opens". Spectators' taps reach `beforeEvents.playerInteractWithBlock` (no window follows).
+- **A sneaking tap on a chest** opens it with an empty hand, an axe, a hoe, shears or a honeycomb, on 1.21.100.7 with a shovel
+  too (bots with every item that isn't a block or a spawn egg, 1.21.100.7, 1.26.13.1, 1.26.66.1; a sample in every bots run,
+  `run_kinds.mjs`). With anything else nothing opens: a block, a torch or a water bucket is placed in front of it, a pickaxe, a
+  sword, food or a bone does nothing. So never promise "sneak, and it opens". Spectators' taps reach
+  `beforeEvents.playerInteractWithBlock` (no window follows).
 - **Hurt without harm**: `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the client tilts and
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
   use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.

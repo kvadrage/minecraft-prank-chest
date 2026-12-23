@@ -81,8 +81,9 @@ function pack(name) {
         const js = join(dir, "scripts/main.js");
         writeFileSync(js, readFileSync(js, "utf8").replace(/export const VERSION = "[^"]+"/, `export const VERSION = "${NEXT}"`));
     } else {
-        const tar = execFileSync("git", ["-C", ROOT, "archive", `v${name}`, "src/behavior_pack"], { maxBuffer: 1 << 28 });
-        execFileSync("tar", ["-x", "-C", dir, "--strip-components=2"], { input: tar });
+        const tar = `${dir}.tar`; // not through a pipe: tar stops reading at the end mark, and now and then the pipe breaks
+        execFileSync("git", ["-C", ROOT, "archive", "-o", tar, `v${name}`, "src/behavior_pack"]);
+        execFileSync("tar", ["-xf", tar, "-C", dir, "--strip-components=2"]);
     }
     // Two changes, neither in what the add-on does: the resource pack isn't needed on a server without players, and on
     // some builds (1.26.13) a script without the test module gets `undefined` for a simulated player

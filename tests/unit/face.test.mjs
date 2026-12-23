@@ -30,6 +30,12 @@ test("the resource pack changes nothing of the game: every file and every name i
     for (const n of names) assert.match(n, /prankchest[.:]/);
 });
 
+test("both packs say that they are an add-on", () => {
+    // Or the game takes ours for a texture pack that doesn't know Vibrant Visuals, and nobody can have them in a world with it
+    // (Minecraft's help pages and the wiki; not seen by us).
+    for (const pack of [BP, RP]) assert.equal(json(pack, "manifest.json").metadata.product_type, "addon");
+});
+
 test("our chests look like any other chest: no icon of their own", () => {
     for (const f of ["prank_chest", "biting_chest", "shuffle_chest"]) {
         assert.equal(json(BP, `items/${f}.json`)["minecraft:item"].components["minecraft:icon"], undefined, f);

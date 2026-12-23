@@ -39,6 +39,13 @@ const LONGEST_CALM = Math.max(RULES.calm[1], RULES.friend);
 /** Nobody is pushed onto or into these: they hurt, make a push longer, give way, set something off or break. */
 export const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|bubble_column|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
 
+/**
+ * With one of these in the hand (or with nothing) a chest opens for somebody who sneaks. With anything else the game opens nothing
+ * (bots have tried every item, see run_kinds.mjs). A shovel opens it in 1.21.100 and no longer in 1.26.13; it stays here for all
+ * versions: a chest that is open and nobody knows would be worse than one that counts as open until they look elsewhere.
+ */
+export const OPENS_SNEAKING = /^minecraft:(\w+_(axe|hoe|shovel)|shears|honeycomb)$/;
+
 /** @param {number[]} range from, to */
 export const between = (range, random = Math.random) => Math.round(range[0] + (range[1] - range[0]) * random());
 

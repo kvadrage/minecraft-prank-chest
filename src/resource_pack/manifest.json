@@ -31,6 +31,7 @@
             "kvadrage"
         ],
         "license": "Apache-2.0",
-        "url": "https://github.com/kvadrage/minecraft-prank-chest"
+        "url": "https://github.com/kvadrage/minecraft-prank-chest",
+        "product_type": "addon"
     }
 }

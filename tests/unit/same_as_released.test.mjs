@@ -35,13 +35,15 @@ test(`P-Chests do the same as in ${RELEASED}, in ${WORLDS} random worlds`, async
     if (!nodeModule.registerHooks) return t.skip("tests/model/hooks.mjs needs Node 22.15 or newer");
     const old = mkdtempSync(join(tmpdir(), "prankchest-released-"));
     try {
-        let tar;
+        // by way of a file: tar stops reading at the end mark, and a pipe to it breaks once in a hundred times on a busy computer
+        const tar = join(old, "released.tar");
         try {
-            tar = execFileSync("git", ["-C", ROOT, "archive", RELEASED, "src/behavior_pack/scripts"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
-        } catch { /* no git here, or a copy without the tags */ }
-        if (!tar) return t.skip(`no ${RELEASED} in this copy`);
+            execFileSync("git", ["-C", ROOT, "archive", "-o", tar, RELEASED, "src/behavior_pack/scripts"], { stdio: "ignore" });
+        } catch { // no git here, or a copy without the tags
+            return t.skip(`no ${RELEASED} in this copy`);
+        }
         mkdirSync(join(old, "scripts"));
-        execFileSync("tar", ["-x", "-C", join(old, "scripts"), "--strip-components=3"], { input: tar });
+        execFileSync("tar", ["-xf", tar, "-C", join(old, "scripts"), "--strip-components=3"]);
 
         const happened = {};
         let seed = 0;

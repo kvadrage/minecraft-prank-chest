@@ -169,7 +169,7 @@ fi
 
 # An exception in the add-on while the tests played costs no check anything, so it has to be looked for. A form of somebody
 # who has just left is the only harmless one.
-PLAY_ERRORS=$(since "$PLAYED" | grep -aE '[A-Za-z]*Error: |Unhandled|ran with error' | grep -avE 'PRANK_|Player quit before responding' | sed -E 's/^\[[0-9-]+ [0-9:]+ //' | sort | uniq -c | head -20 || true)
+PLAY_ERRORS=$(since "$PLAYED" | grep -aE '[A-Za-z]*Error: |Unhandled|ran with error' | grep -avE 'PRANK_E2E|PRANK_BOT|Player quit before responding' | sed -E 's/^\[[0-9-]+ [0-9:]+ //' | sort | uniq -c | head -20 || true)
 
 [[ $KEEP == 1 ]] || docker compose stop >/dev/null
 

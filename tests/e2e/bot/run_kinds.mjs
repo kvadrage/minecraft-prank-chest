@@ -147,6 +147,31 @@ const COMPUTER = [
         check("a new press opens it", bot.windows(t) === 1);
         bot.closeWindows(t);
     }],
+    ["bot bite: sneaking, with one thing after the other in the hand", async (bot, { check }) => {
+        // whatever the scripts don't take for an opening (habits.js, OPENS_SNEAKING) must not open anything, and the other way round;
+        // only a shovel counts as one everywhere and really opens a chest in the oldest game alone
+        const opens = ["iron_axe", "golden_axe", "iron_hoe", "shears", "honeycomb"], shut = ["iron_pickaxe", "iron_sword", "bone", "bread", "honey_bottle"];
+        const [x, z] = [14, 40], is = {}, should = { iron_shovel: [/^1\.21\./.test(process.env.BDS_VERSION ?? "") ? 1 : 0, true] };
+        for (const id of opens) should[id] = [1, true];
+        for (const id of shut) should[id] = [0, false];
+        await hook("kind", { x, z, kind: "bite" });
+        await stand(bot, x, z);
+        const { bites } = (await state(bot, x, z)).stats;
+        for (const id of Object.keys(should)) {
+            await hold(bot, `minecraft:${id}`);
+            bot.sneaking = true;
+            await until(async () => (await state(bot, x, z)).sneaking);
+            const t = Date.now();
+            await bot.tap(at(x, z));
+            await sleep(500);
+            is[id] = [bot.windows(t), (await state(bot, x, z)).open];
+            bot.closeWindows(t); // the scripts hear of it with the next tap
+            bot.sneaking = false;
+            await until(async () => !(await state(bot, x, z)).sneaking);
+        }
+        check(`${Object.keys(should).length} things: the scripts know whenever a window comes, and never a bite`, json(is) === json(should) && (await state(bot, x, z)).stats.bites === bites, is);
+        await hold(bot);
+    }],
     ["bot bite: a double chest, a bone, few hearts and golden ones", async (bot, { check }) => {
         const [x, z] = [20, 40];
         await hook("kind", { x, z, kind: "bite", second: "normal" });

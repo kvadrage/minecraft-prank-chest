@@ -84,10 +84,10 @@ test("nothing is left in English", (t) => {
 
 test("no text of a released version is gone, and each still takes the same values", (t) => {
     // A server can run a released behavior pack with this resource pack. Without its texts its P-Book would show their keys.
-    // (v0.1.0 never worked in the game.)
+    // (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.)
     let tags = [];
     try {
-        tags = git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0");
+        tags = git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
     } catch { /* not a git repository */ }
     if (!tags.length) return t.skip("no release tags in this copy");
     for (const tag of tags) {

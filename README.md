@@ -147,7 +147,8 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
   · 20 min, or your own: `90`, `1,5`, `1:30`, `2m`, `1m30s`, `1h`; 1 s to 24 h) and its
   sound (the "item broke" sound, **off by default**, because everyone nearby would hear it), a switch for the P-Chomper and one for
   the P-Shuffler. Delay and sound also have `/prankchest:` commands. All of it works **without cheats**.
-- To see a P-Chomper bite again at once, switch P-Chompers off and on in the P-Book: that ends everybody's peace.
+- To see a P-Chomper bite again at once, switch P-Chompers off and on in the P-Book: that ends the peace of everybody who is in
+  the world right then.
 - **Two versions in one world do no harm** (from v0.5.2 on): only one of them works. If the other one is older than
   0.5.2, the new one waits and tells the first operator who joins which pack to remove.
 

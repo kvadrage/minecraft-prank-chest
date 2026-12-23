@@ -84,7 +84,8 @@ V2. **Opening** — with the book in hand: the touch button says «Читать�
     it too. The main page shows how many chests of each kind there are and 5 buttons with icons (since v0.6: P-сундук, P-кусака,
     P-путаник, Советы, Настройки). P-сундук → «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and its own buttons.
 V3. **Pages** — P-сундук → Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
-    coloured metals, «»» arrows), Что не трогается, Советы. Text readable, one pixel font everywhere, nothing cut off,
+    coloured metals, «»» arrows), Что не трогается. Советы: on the main page since v0.6. Text readable, one pixel font
+    everywhere, nothing cut off,
     no `prankchest.…` keys. The item names in the hand: «P-сундук», «P-книга».
 V4. **Delay** — P-сундук → «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
     P-сундук → copper after 10 s. «Своя…» → type `1,5` → 1.5 s; type `abc` → red error in the same form;
@@ -105,9 +106,9 @@ V9. **Placement after the API update** — place a P-сундук from a stack a
     P-сундуки (`/prankchest:scan` → `PRANK`).
 V10. (only for the bots, see above)
 V11. **The version (v0.5.2)** — Настройки → «Версия …»: the number and four steps for an update, nothing cut off. Then
-    switch the previous version on as well and open the world: a window «Prank Chest … ждёт» says what to remove, and the
-    P-сундуки go on working under the old version. Remove the old one as the window says → «В этом мире работает версия …»
-    in the chat, all P-сундуки and settings still there.
+    switch an older version on as well and open the world. Beside 0.5.1 or 0.4.0: a window «Prank Chest … ждёт» says what to
+    remove, and the P-сундуки go on working under the old version. Beside 0.5.2 (it knows how to wait): no window, the newer one
+    works at once. Remove the old one → «В этом мире работает версия …» in the chat, all P-сундуки and settings still there.
 V12, V13. (scripted players, v0.6) The pages of the P-кусака and the P-путаник with their switches; the chest check of every
     kind and pair.
 

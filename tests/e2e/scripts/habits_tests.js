@@ -49,7 +49,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
     const stand = (name, x, z, mode) => spawnSim(name, x, z - 2, 0, mode);
     const at = (p, x, z, yaw = 0) => p.teleport({ x: x + 0.5, y: Y, z: z + 0.5 }, { rotation: { x: 0, y: yaw } });
     /**
-     * One tap on the chest at x, z. Whoever sneaks holds an axe: with anything else in the hand the game opens nothing then.
+     * One tap on the chest at x, z. Whoever sneaks holds an axe: with most things in the hand the game opens nothing then.
      * The game lets a simulated player tap again only ten ticks later; two quick taps are played by the bots (run_kinds.mjs).
      * `still`: they don't turn their head to it, as with a phone or a controller. (Without it a simulated player goes on looking
      * at the chest when they take a step or sneak, so the view changes with every move.)

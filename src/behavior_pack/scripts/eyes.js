@@ -1,7 +1,7 @@
 // Who is there, where do they look, and who has which chest open: what the chests that bite and shuffle know about people.
 // Also what the world remembers about each of them (habits.js, readYou).
 import { world, system, GameMode, PlayerPermissionLevel } from "@minecraft/server";
-import { RULES, angleTo, readYou, writeYou } from "./habits.js";
+import { OPENS_SNEAKING, RULES, angleTo, readYou, writeYou } from "./habits.js";
 import { CHEST, blockKey, halves } from "./blocks.js";
 import { makeKey } from "./keys.js";
 
@@ -100,11 +100,11 @@ export function createEyes({ viewers, hasLeft, closed }) {
         sees,
 
         /**
-         * The script hears this tap, but the game opens nothing: spectators, visitors, and whoever sneaks with something in the
-         * hand. (With an axe it does open: measured on 1.26.13.1 and 1.26.66.1.)
+         * The script hears this tap, but the game opens nothing: spectators, visitors, and whoever sneaks with most things in the
+         * hand.
          */
         opensNothing: ({ player, itemStack }) => player.getGameMode() === GameMode.Spectator || player.playerPermissionLevel === PlayerPermissionLevel.Visitor ||
-            (player.isSneaking && !!itemStack && !itemStack.typeId.endsWith("_axe")),
+            (player.isSneaking && !!itemStack && !OPENS_SNEAKING.test(itemStack.typeId)),
 
         /** Every second tick. */
         tick(now) {

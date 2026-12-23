@@ -55,8 +55,10 @@ Contents
 ## 2. Repository layout and pack conventions
 
 ```
-src/behavior_pack/        manifest.json, pack_icon.png, items/, recipes/, scripts/
-src/resource_pack/        manifest.json, pack_icon.png, texts/{languages.json, en_US, en_GB, ru_RU}.lang
+src/behavior_pack/        manifest.json, pack_icon.png, items/, recipes/, scripts/; entities/ for a picture of your own (§4)
+src/resource_pack/        manifest.json, pack_icon.png, texts/{languages.json, en_US, en_GB, ru_RU, …}.lang; for a picture
+                          entity/, models/entity/, animations/, animation_controllers/, render_controllers/,
+                          textures/<ns>/
 tests/unit/               node:test unit tests (pure modules, lang files, item JSON)
 tests/e2e/                headless BDS + GameTest + bots (see §10–13)
 tools/build-mcaddon.sh    → dist/<Name>-v<version>.mcaddon (BP + RP), with a version guard
@@ -90,11 +92,16 @@ Pack conventions that worked:
 - `minecraft:interact_button` takes a **lang key** (vanilla `action.interact.read` = «Читать» exists already).
 - `min_engine_version` = the oldest game you smoke-test on.
 - `pack_icon.png` the same in BP and RP; no watermark.
-- `metadata` in the BP manifest (authors, license, url) — store pages look for it.
+- `metadata` in both manifests: authors, license, url (store pages look for them) and **`"product_type": "addon"`**. By
+  Minecraft's help pages and the wiki, a resource pack with neither this nor the `pbr` capability counts as a texture pack that
+  isn't made for Vibrant Visuals, and the game switches them off in every world that has it (we haven't seen it ourselves; the
+  field is in Microsoft's manifest reference). Before 26.50 it is also said to have kept achievements on (MCPE-242529).
 
-**Custom blocks, textures, geometry, entities: unverified territory.** Prank Chest never shipped any; v0.1 tried a
-custom entity plus a block, written blind, and its v0.1.1 fixes were never confirmed in game. So:
-- Spike them first in a throwaway pack (stage 0, §1). BP JSON errors show in the content log and the E2E report fails
+**Own textures, geometry and entities work; own blocks are unverified territory.** Prank Chest ships an entity with its own
+model, texture and animations since 0.6 (a picture over a vanilla chest: "A picture over a vanilla block" in §4), looked at on the retail
+Android client. A custom block it never shipped: v0.1 tried one plus an entity, written blind, and its fixes were never
+confirmed in game. So:
+- Spike anything visual first in a throwaway pack (stage 0, §1). BP JSON errors show in the content log and the E2E report fails
   on load errors (v0.1's block `format_version` 1.21.40 was rejected: "Unexpected version for the loaded data").
   Resource-pack visuals (textures, geometry, UV, icons — v0.1's entity rendered semi-transparent, its block icon showed
   oak planks) only show on a client: walk them on the rendering client (§15).
@@ -189,8 +196,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   ticks after the tap that opened it: a second click arrives before the window does.
 - **Shift comes up before the button does.** In a press that began sneaking the later events come standing. Whatever depends on
   sneaking has to keep the answer of the first one for those ten ticks.
-- **Sneaking, on a chest**: an empty hand or an axe opens it; with a sword, food, a bone or an ender pearl nothing happens; a
-  block, a torch or a water bucket is placed in front of it. Never promise "sneak, and it opens".
+- **Sneaking, on a chest**: an empty hand, an axe, a hoe, shears or a honeycomb opens it, on 1.21.100 a shovel too (every item
+  tried with bots on three versions); with anything else nothing opens: a block, a torch or a water bucket is placed in front of
+  it, a pickaxe, a sword, food or a bone does nothing. Never promise "sneak, and it opens".
 - Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
 - `blockContainerOpened/Closed` exist from 1.26.30 on, also for a pack that declares 2.1.0; the closing event doesn't come
   in time after a death or a disconnect.
@@ -1183,6 +1191,9 @@ Device notes:
   one version too.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
 - Editing `run.sh` / `start.sh` while they run breaks the run.
+- A released version for a comparison: `git archive -o file.tar`, then `tar -xf file.tar`. Through a pipe (Node's
+  `execFileSync("tar", …, { input })`) about one unpacking in a hundred fails with EPIPE on a busy computer, and the failed test
+  looks like a fault of the add-on.
 - Env change → container recreated → log restarts (use timestamps).
 - Compose project name = the folder name: two repos' `tests/e2e` would share one project → a top-level `name:`.
 - `textures/ui/mute` doesn't exist and `mute_on` is the chat-mute bubble (sound off = `sound_glyph_2x`);

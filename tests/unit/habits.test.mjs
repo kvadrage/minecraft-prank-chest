@@ -1,7 +1,7 @@
 // The rules of the chests that bite and shuffle: angles, the shy eye, room for a push, what is remembered about a player.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RULES, Shy, TRICKY, angleTo, between, readYou, room, writeYou } from "../../src/behavior_pack/scripts/habits.js";
+import { OPENS_SNEAKING, RULES, Shy, TRICKY, angleTo, between, readYou, room, writeYou } from "../../src/behavior_pack/scripts/habits.js";
 
 const half = () => 0.5, yes = () => true;
 /** Steps every second tick until it does something. */
@@ -117,6 +117,12 @@ test("a push needs a safe floor all the way and nothing in the way", () => {
     assert.equal(room(99, till(1.5)), 1, "a hole two blocks behind");
     assert.equal(room(99, (d) => d !== 0.5), 0, "a gap between here and there");
     assert.equal(room(99, (d) => d > 0), 0, "ice under the feet");
+});
+
+test("sneaking: with an axe, a hoe, a shovel, shears or a honeycomb in the hand a chest may still open, with nothing else", () => {
+    for (const id of ["wooden_axe", "copper_axe", "netherite_axe", "golden_hoe", "copper_hoe", "iron_shovel", "shears", "honeycomb"]) assert.ok(OPENS_SNEAKING.test(`minecraft:${id}`), id);
+    for (const id of ["iron_pickaxe", "copper_sword", "mace", "honeycomb_block", "waxed_copper", "honey_bottle", "bone", "stick", "chest", "brush"]) assert.ok(!OPENS_SNEAKING.test(`minecraft:${id}`), id);
+    assert.ok(!OPENS_SNEAKING.test("somebody:battle_axe"), "what an axe of another add-on does nobody knows; the game asks for its own");
 });
 
 test("nobody is pushed onto or into anything that hurts, gives way or sets something off", () => {
