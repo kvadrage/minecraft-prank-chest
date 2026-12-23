@@ -8,7 +8,8 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement.
 ## Current version
 **v0.6 in the making** (started 2026-12-22 at the owner's word, branch `feat/v0.6-new-chests`, nothing published): a chest
 that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a critique by fresh eyes: one block,
-one habit; the bite costs no health; §12 = what fell out and why; §13 waits for the owner**), working drafts with their own
+one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided: both chests with our own
+pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**), working drafts with their own
 checks in `drafts/v0.6/` (own pack uuids, not part of the build). Films for the owner: `dist/drafts-0.6/` (gitignored).
 In src/ so far: phase 1 of its §11, one base for all kinds of chests (`kinds.js` and "One base for all kinds" in main.js);
 P-Chests behave as in 0.5.2 (all 25 runs of `all.mjs release`, 40 random worlds, the retail game). The version number is still 0.5.2, so nothing can be built from this branch until it is raised.
