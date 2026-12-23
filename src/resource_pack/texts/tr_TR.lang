@@ -42,7 +42,7 @@ prankchest.how.3.hopper=Hunilerin getirdiği eşyalar da kötüleşir.
 prankchest.how.3.unloaded=Uzaktayken (chunk yüklü değil) hiçbir şey olmaz; süresi dolmuş eşyalar chunk yüklenince hemen değişir.
 
 prankchest.chomper.tap=Dokununca hart diye ısırır: Sizi sarsar, iter ama canınızı yakmaz. Bir daha dokununca açılır, P-ısırganlar da bir süre size ilişmez.
-prankchest.chomper.eye=Kimse bakmazken kapağın altından bir göz sizi izler. Dönüp bakınca kaybolur.
+prankchest.chomper.eye=Yakındakiler bakmazken içinden bir göz izler. Dönüp bakınca kaybolur.
 prankchest.chomper.sneak=Gizlice dolaşırken boş elle dokunursanız ya da üstünde bir şey varsa ısırmaz.
 prankchest.chomper.bone=Kemikle dokunun: 20 dakika ısırık yok, kemik de sizde kalır.
 prankchest.chomper.craft=Tarif: kenarlara kalas, üst ortaya tetikleyici mekanizma kancası, tam ortaya kemik.

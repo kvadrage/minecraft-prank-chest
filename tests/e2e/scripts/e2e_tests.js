@@ -1736,8 +1736,8 @@ test("player V1: the host gets the P-Book by joining, guests don't", async () =>
         chatWith(c1, "pc_first", "prankchest.book.welcome").length === 0 && invCount(first, PC.BOOK_ITEM) === 0 && works(c1, "pc_host").length === 0, chats.slice(c1));
     const news = (from, name) => chatWith(from, name, "prankchest.news.v06").length;
     if (CHAT.ok) check("V1 …and that there are two more chests", news(c1, "pc_first") === 1 && news(c0, "pc_host") === 1 && news(c0, "pc_guest") === 0, chats.slice(c0));
-    // the note of 0.5.2, then of some later 0.6: the version is told each time, the news only once
-    for (const [last, expected] of [["0.5.2", 1], ["0.6.0.1", 0], [VERSION, -1]]) {
+    // the note of 0.5.2, then of 0.6.0, the trial build: the version is told each time, the news only once
+    for (const [last, expected] of [["0.5.2", 1], ["0.6.0", 0], [VERSION, -1]]) {
         world.setDynamicProperty("prankchest:version", last);
         const c = chats.length;
         PC.confirmVersion(first);

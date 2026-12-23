@@ -196,7 +196,7 @@ test("the game's line breaks tear nothing apart", () => {
  * but where the game looks for the end of a row it counts 9: a row with one ends up to a word earlier than it has to. In 39
  * photographed pages in 14 languages every row ends where `rows` ends it (retail 1.26.71.1, 2400x1080).
  */
-const WIDTHS = { 2: "!',.:;i|¡ıі", 3: "`lìí’", 4: ' "()*I[]t{}ÍİïІЇї', 5: "<>fkîłªºгк", 7: "@~«»ДЦЪдщъы", 8: "ÆæЖФШЫЮю", 9: "\u00a0—–™ŒœЩ" };
+const WIDTHS = { 2: "!',.:;i|¡ıі", 3: "`lìí’", 4: ' "()*I[]t{}ÍİïІЇї', 5: "<>fkîłªºгк„”", 7: "@~«»ДЦЪдщъы", 8: "ÆæЖФШЫЮю", 9: "\u00a0—–™ŒœЩ" };
 const WIDTH = new Map(Object.entries(WIDTHS).flatMap(([w, letters]) => [...letters].map((c) => [c, Number(w)])));
 /** Chinese, Japanese or Korean letters bring in the thin font: 8 is the most one of them takes, so this counts a row or two too many. */
 const THIN = /[\u2e80-\uffef]/;
@@ -225,7 +225,17 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
         ["∙\u00a0Touchez-le avec un os\u00a0:", "20\u00a0minutes sans morsure, et vous", "gardez l'os."], // there is room for "20 minutes" in the first row
         ["∙\u00a0Ketuk dengan tulang: 20\u00a0menit", "bebas gigitan, dan tulangnya tetap", "milikmu."], // and for "bebas"
         ["∙\u00a0Il ne mord pas si vous le touchez en", "vous faufilant la main vide, ou s'il y a", "quelque chose dessus."], // none left for a pixel more
+        // each of these ends elsewhere when one of its wider or narrower letters counts 6 like the rest: ш щ ы, ю, œ, „ ”
+        ["∙\u00a0Пока рядом никто не смотрит, из", "щели выглядывает глаз. Обернёшься,", "а его уже нет."],
+        ["∙\u00a0Не вкусить, якщо крастися й", "торкнутися його порожньою рукою", "або якщо зверху щось лежить."],
+        ["∙\u00a0Personne autour ne regarde? Un", "œil en dépasse. Retournez-vous\u00a0: rien."],
+        ["2. Pakiety zachowań > Aktywne: usuń", "każdy pakiet „Prank Chest” bez numeru."],
+        // – and ł, from photographs of 0.5.2, when an ordinary space still followed the bullet
+        ["∙ Приєднали до звичайної скрині –", "те, що вже лежало у звичайній, у", "безпеці."],
+        ["∙ Wygląda i działa dokładnie jak zwykła", "skrzynia – nie do odróżnienia."],
     ]) assert.deepEqual(rows(photo.join(" ")), photo, "as photographed");
+    const thin = ["∙\u00a0拿着骨头点它，20\u00a0分钟内都不会挨咬，骨头还是你", "的。"]; // no space there to join them with
+    assert.deepEqual(rows(thin.join("")), thin, "as photographed");
     each((code, lang) => {
         for (const [kind, lines] of Object.entries(KIND_PAGES)) for (const on of [true, false]) {
             const texts = lines.filter((l) => on || !l.on).map((l) => [l.key, `∙\u00a0${lang.get(l.key)}`]);

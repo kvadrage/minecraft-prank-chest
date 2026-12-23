@@ -190,7 +190,7 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 - **Dedicated server (BDS):** unpack the `.mcaddon` (it is a zip archive). Copy `PrankChest_BP` to
   `development_behavior_packs/` (or `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
-  `manifest.json`, e.g. `[0, 6, 0]`) and `world_resource_packs.json`
+  `manifest.json`, e.g. `[0, 6, 1]`) and `world_resource_packs.json`
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.

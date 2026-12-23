@@ -21,7 +21,7 @@ fi
 
 # Every place that carries the version must agree.
 python3 -I - <<'EOF'
-import json, re, sys
+import json, os, re, sys
 bp = json.load(open("src/behavior_pack/manifest.json"))
 rp = json.load(open("src/resource_pack/manifest.json"))
 v = bp["header"]["version"]
@@ -41,6 +41,11 @@ if pkg != s: bad.append(f'package.json: {pkg}')
 for kind, m in (("BP", bp), ("RP", rp)):
     if not m["header"]["name"].endswith(" " + s): bad.append(f'{kind} name must end with the version: {m["header"]["name"]!r}')
     if re.findall(r"\d+\.\d+\.\d+", m["header"]["description"]) != [s]: bad.append(f'{kind} description must name the version once: {m["header"]["description"]!r}')
+# The README's install guide: the file's name, the pack's name in the game's lists, the number for a server's lists.
+title = re.escape(bp["header"]["name"].removesuffix(" " + s))
+readme = open("README.md", encoding="utf-8").read() if os.path.exists("README.md") else ""
+for m in re.finditer(r"-v(\d+\.\d+\.\d+)\.mcaddon|%s (\d+\.\d+\.\d+)|\[(\d+, \d+, \d+)\]" % title, readme):
+    if (m[1] or m[2] or m[3].replace(", ", ".")) != s: bad.append(f'README.md line {readme.count(chr(10), 0, m.start()) + 1}: {m[0]}')
 if bad:
     sys.exit("error: version mismatch (BP header is %s):\n  " % s + "\n  ".join(bad))
 EOF

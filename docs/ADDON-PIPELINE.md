@@ -342,7 +342,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     native speaker has checked them, and where to send corrections;
   - then a reader who gets the translation alone and says what each line tells a player; somebody else compares that with the
     original. Two such readers saw that a French "Another bite right away?" can be taken for a complaint, and the switch named
-    after it for the cure. The translator and two readers who had the English at hand had let it through.
+    after it for the cure. The translator and two readers who had the English at hand had let it through. Whoever compares needs
+    to know what the code does, too: a line shortened from "while nobody nearby looks" to "while nobody looks" passed as good
+    enough, and was untrue (somebody further away may well be looking).
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
   Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
@@ -368,7 +370,7 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - **A page of a form is 200 font pixels wide on a phone and shows 16 rows and a half** (2400×1080); a button below that is out
   of sight, and nobody looks for it. The first button below the text is whole up to 13 rows, its label can be read at 14, at 16 a
   strip two pixels high is left of it. Count the rows in a unit test, in every language: `rows()` in Prank Chest's
-  `tests/unit/languages.test.mjs` has the letters' widths and breaks every one of 488 photographed rows (39 pages, 14 languages)
+  `tests/unit/languages.test.mjs` has the letters' widths and breaks every one of 553 photographed rows (39 pages, 14 languages)
   where the game does. For Chinese, Japanese and Korean it counts a row or two too many.
 - **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
   respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s". **It costs room:** the game

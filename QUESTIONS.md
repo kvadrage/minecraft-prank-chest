@@ -5,6 +5,11 @@ walked through by the tester's list, as far as one player without sound can (`do
 can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest,
 Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker
 has read the new texts yet. The owner has read the English and the Russian ones: they stay as they are (2026-12-23).
+Readers who had nothing but the page in their own language (seven languages) found two sentences of the P-Chomper's page open. The
+approved English and Russian are just as open, so this changes only at the owner's word, and then in all 19 files:
+- the bone, "no bites for 20 minutes": for whom? (Asked in four languages.) In the game it spares whoever tapped with it, from every
+  P-Chomper; others get bitten;
+- "if something lies on top": a block or a thrown item? (Asked in two.) In the game only a block counts, a carpet will do.
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:

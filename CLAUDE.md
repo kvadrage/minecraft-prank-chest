@@ -19,9 +19,11 @@ as in 0.5.2.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
   versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code; the file itself in the retail Android game,
   along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
-- **src/ is 0.6.1 in the works, not built, not handed out**: shorter lines on the P-Chomper's page in French, Polish, Indonesian,
-  Ukrainian and Simplified Chinese (read by somebody without the English, compared by another, photographed in the retail game);
-  the code is the one on trial. The tester's sheet speaks of 0.6.0 until there is a new build.
+- **src/ is 0.6.1 in the works, not built, not handed out**: lines on the P-Chomper's page in French, Polish, Indonesian, Ukrainian,
+  Turkish and Simplified Chinese, shorter, or exact again (only somebody *near* the chest holds the eye back). Every changed line
+  was read by somebody who had only the translation, compared with the English by another, and photographed in the retail game.
+  The code is the one on trial; the everyday set of tests (14 runs) passed with the version 0.6.1. The tester's sheet speaks of
+  0.6.0 until there is a new build. Two sentences of that page could be exacter in all languages: `QUESTIONS.md`, the owner decides.
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw the
   translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to change in
@@ -163,7 +165,7 @@ tests/model/                    ← a stand-in for the game's script modules (se
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
                                   two_versions.mjs = this source together with the released versions; all.mjs = all runs side by side
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
-                                  versions disagree (manifests, names, descriptions, BP→RP dep, main.js VERSION, package.json) or if src/ differs
+                                  versions disagree (manifests, names, descriptions, BP→RP dep, main.js VERSION, package.json, the README's install guide) or if src/ differs
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
                                   without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only)
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
@@ -588,7 +590,7 @@ counts a player's items without removing them.
   Japanese, Korean and Chinese are drawn in that font by the game itself; ja_JP and zh_TW have glyph pages of their own
   (narrower kana), used only when the game runs in that language: look at those two in a game set to them.
 - **Line wrap (retail 1.26.71.1):** U+00A0 doesn't break (vanilla lang uses it: "%s\u00a0%%"), and while it is drawn 4 pixels
-  wide the game counts 9 for it where it looks for the end of a row (`rows()` in `languages.test.mjs`: 488 photographed rows, all
+  wide the game counts 9 for it where it looks for the end of a row (`rows()` in `languages.test.mjs`: 553 photographed rows, all
   broken in the same places). The game breaks at spaces first; a run without spaces that fits a whole line but not the rest
   of this one moves to the next line; a longer run is cut in place at any character (also right before 。), with a hyphen
   added where neither side of the cut is CJK. A form line holds 25 full-width characters, ASCII counts half.
