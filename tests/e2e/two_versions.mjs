@@ -2,7 +2,7 @@
 // Two versions of Prank Chest active in one world. The game lets that happen when somebody updates (it keeps the old
 // pack switched on), so every new version has to cope with every version that is out.
 //
-//   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (about 11 minutes)
+//   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (20 minutes; all.mjs: 7)
 //   node tests/e2e/two_versions.mjs 1.21.100.7 1.26.13.1  # other builds
 //   node tests/e2e/two_versions.mjs --only=B              # one chain of cases
 //
@@ -51,6 +51,8 @@ const CHAINS = {
     // 0.5.2 sleeps beside this version, wherever it stands in the list; alone it leaves the chests it doesn't know as they are
     E: [[["now"], ALONE], [["now", "0.5.2"], ALONE], [["0.5.2", "now"], ALONE], [["0.5.2"], BEFORE], [["now"], ALONE]],
 };
+/** What the first operator reads: which version runs, and what is new for a world that last ran one before 0.6. */
+const LINES = ["prankchest.version.works", "prankchest.news.v06"];
 /** This chain runs in a world without cheats and with the debug log on. */
 const NO_CHEATS = "B";
 
@@ -267,8 +269,8 @@ async function runChain(build, chain) {
             else if (greeted) {
                 const j = await server.ask("joined");
                 check("(the operator was there before this version knew its part)", j.roles?.[0] === "checking" && (old || j.roles[1] === "checking") && j.chatWorks, j);
-                check(old ? "an operator who joins during the check gets the window, once" : "an operator who joins during the check reads once that this version is running",
-                    JSON.stringify([j.forms, j.chat?.filter((k) => !/probe|book/.test(k))]) === JSON.stringify(old ? [["prankchest.two.title"], []] : [[], news ? ["prankchest.version.works"] : []]), j);
+                check(old ? "an operator who joins during the check gets the window, once" : "an operator who joins during the check reads once that this version is running, and what is new",
+                    JSON.stringify([j.forms, j.chat?.filter((k) => !/probe|book/.test(k))]) === JSON.stringify(old ? [["prankchest.two.title"], []] : [[], news ? LINES : []]), j);
                 await versionLine(server, check, false);
             } else if (!alone || i <= 2) await players(server, check, packs, expect, news, chain !== "B");
             else await versionLine(server, check, news);
@@ -340,13 +342,14 @@ async function settled(server) {
 
 /** What players see and what their P-chests do. `news`: nobody has read yet that this version is running. */
 async function players(server, check, packs, expect, news, press) {
-    const alone = expect === ALONE, silent = expect === NEWER || expect === "old, and next talks";
+    // silent: a later version is there too and tells the players what they have to know (what it says can't be read here)
+    const alone = expect === ALONE, silent = expect === NEWER || expect === "old, and next talks", refused = !alone && expect !== NEWER;
     const m = await server.ask("member");
     check("a player who isn't an operator gets nothing", m.chat.length === 0 && m.forms === 0, m);
     const op = await server.ask("operator", { name: "two_op", press: press && !alone && !silent });
     const chat = op.chat.filter((k) => !/probe|book/.test(k)); // the test's own line; the P-Book on the first join
     check("the chat can be read by this test", op.chatWorks, op);
-    if (news) check("the first operator reads that this version is running", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
+    if (news) check("the first operator reads that this version is running, and what is new", op.forms.length === 0 && JSON.stringify(chat) === JSON.stringify(LINES), op);
     else if (alone || silent) check("this version has nothing to tell an operator", chat.length === 0 && op.forms.length === 0, op);
     else {
         check("the first operator who joins gets one window", op.forms.length === 1 && op.forms[0] === "prankchest.two.title" && op.buttons[0] === 1 && op.errors.length === 0, op);
@@ -358,11 +361,11 @@ async function players(server, check, packs, expect, news, press) {
     check("a P-chest placed by a player is saved once, and gone after it is broken", p.added.length === 1 && p.left.length === 0 && (alone ? p.known === 2 : p.known === 0), p);
     check("…and drops exactly one P-Chest", p.drops === 1 && p.normal === 0, p);
     const n = await server.ask("placeNew"), BITE = '{"v":1,"k":"bite"}';
-    if (alone || silent) {
+    if (!refused) {
         check("a P-Chomper placed by a player is one", n.block === "minecraft:chest" && n.left === 1 && n.saved === BITE && n.known === (alone ? "bite" : undefined) && n.chat.length === 0, n);
         check("…drops itself, and is forgotten", n.drops === 1 && n.normal === 0 && n.after === undefined, n);
-    } else check("a P-Chomper can't be placed while a version works that doesn't know it: nothing is used up, and one line says why",
-        n.block === "minecraft:air" && n.left === 2 && n.saved === undefined && JSON.stringify(n.chat) === '["prankchest.two.chat"]', n);
+    } else check(`a P-Chomper can't be placed while a version works that doesn't know it: nothing is used up${silent ? "" : ", and one line says why"}`,
+        n.block === "minecraft:air" && n.left === 2 && n.saved === undefined && JSON.stringify(n.chat) === (silent ? "[]" : '["prankchest.two.chat"]'), n);
     const c = await server.ask("command", { command: "prankchest:status" });
     // the upper pack has the commands: if it isn't the one that works, they must explain instead of working
     if (packs[0] === "0.5.2" && alone) check("the commands belong to 0.5.2, which sleeps: they do nothing (what it says can't be read here)", c.n === 0 && c.forms.length === 0, c);

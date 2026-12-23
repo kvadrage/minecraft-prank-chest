@@ -65,9 +65,28 @@ function untouched(when) {
         const is = slotsOf(k);
         if (is.join() === was.join()) continue;
         if (truth.get(k) !== "shuffle") wrong(`${when}: something has moved in ${k}, a ${truth.get(k) ?? "normal"} chest`, { is, should: was });
+        if (!armed.delete(k)) wrong(`${when}: ${k} has shuffled, and nobody had opened it, or only sneaking`, { is, should: was });
         same(`${when}: what lies in ${k}`, [...is].sort(), [...was].sort());
         count("shuffled");
         things.set(k, is);
+    }
+}
+
+/** Chests that shuffle and have been opened, and not sneaking the last time: only these may do it. */
+const armed = new Set();
+/** Players who have opened a chest after it had shuffled: only they may read why. */
+const puzzled = new Set();
+/** Player → the chest they tapped last. */
+const lastTapped = new Map();
+/** Player and chest → when it licked them last. */
+const licked = new Map();
+let readUpTo = 0;
+function whoReadsWhy() {
+    for (; readUpTo < M.log.length; readUpTo++) {
+        const [, id] = /^chat (\S+) .*prankchest\.hint\.shuffle/.exec(M.log[readUpTo]) ?? [];
+        if (!id) continue;
+        if (!puzzled.has(id)) wrong("told why things lie elsewhere, without having seen it", { is: id, should: [...puzzled] });
+        count("told why");
     }
 }
 
@@ -78,7 +97,7 @@ const peace = new Map();
 const open = new Map();
 /** Player → the chest they opened last, until when it is open for sure, and until when it may be: for a second after the tap it counts as open, and then heads are looked at every other tick. */
 const lastOpen = new Map();
-const turn = (p, x, y, z) => { const n = Math.hypot(x, y, z) || 1; p.view = { x: x / n, y: y / n, z: z / n }; };
+const turn = (p, x, y, z) => { const n = Math.hypot(x, y, z); p.view = n ? { x: x / n, y: y / n, z: z / n } : { x: 0, y: 0, z: 1 }; }; // everybody looks somewhere
 const lookAt = (p, c) => { const h = p.getHeadLocation(); turn(p, c[0] + 0.5 - h.x, c[1] + 0.5 - h.y, c[2] + 0.5 - h.z); };
 /** Every tick in this file goes through here. */
 function pictures() {
@@ -237,21 +256,29 @@ const actions = [
         count("a later version was here");
         return () => { later.set(k, raw); props.set(`prankchest:trick|${k}`, raw); };
     }, 0.3],
-    [function tap(p) {
-        const d = p.dimension.id, list = chests(d);
+    [function tap(p, only) {
+        const d = p.dimension.id, list = only ?? chests(d);
         if (!list.length || open.has(p.id)) return;
-        const biting = list.filter((c) => truth.get(key(d, c)) === "bite"), c = pick(biting.length && maybe(0.5) ? biting : list), k = key(d, c), kind = truth.get(k);
-        p.location = { x: c[0] + 0.5 + pick([-1.5, 1.5]), y: 64, z: c[2] + 0.5 + pick([-1.5, 1.5]) };
-        if (maybe(0.9)) lookAt(p, c);
+        // with a phone or a controller nothing turns the head between two taps
+        const before = lastTapped.get(p.id), sameSpot = !only && maybe(0.3) && list.some((x) => key(d, x) === before);
+        const biting = list.filter((c) => truth.get(key(d, c)) === "bite"), c = sameSpot ? before.split("|").slice(1).map(Number) : pick(biting.length && maybe(0.5) ? biting : list), k = key(d, c), kind = truth.get(k);
+        lastTapped.set(p.id, k);
+        if (!sameSpot) {
+            p.location = { x: c[0] + 0.5 + pick([-1.5, 1.5]), y: 64, z: c[2] + 0.5 + pick([-1.5, 1.5]) };
+            if (maybe(0.9)) lookAt(p, c);
+        }
         p.isSneaking = maybe(0.15);
         p.health = pick([20, 20, 7, 6, 1]);
         p.clientSystemInfo.platformType = pick(["Mobile", "Desktop", "Console"]);
         const id = pick([undefined, undefined, "minecraft:stick", "minecraft:bone"]), health = p.health, now = system.currentTick, I = main.__internals;
         const lid = [k, mateOf(k)].some((x) => x && blocks.has(key(d, x.split("|").slice(1).map((v, i) => Number(v) + (i === 1 ? 1 : 0)))));
-        const working = I.guard.role() === "working", taken = [...lastOpen.values()].some(([x, sure]) => (x === k || x === mateOf(k)) && now < sure);
+        // whoever taps has nothing open any more
+        const working = I.guard.role() === "working", taken = [...lastOpen].some(([who, [x, sure]]) => who !== p.id && (x === k || x === mateOf(k)) && now < sure);
+        const opens = !(p.isSneaking && id); // sneaking with something in the hand opens nothing, and disturbs nobody
         const bites = I.stats.bites, licks = I.stats.licks, busy = faces().some((e) => /bite|lick/.test(e.properties["prankchest:act"]));
         // may be open: whoever has just closed it, or has only placed something against it and not turned their head since
-        const held = I.eyes.open(at(d, c)) || [...lastOpen.values()].some(([x, , perhaps]) => (x === k || x === mateOf(k)) && now < perhaps);
+        const held = I.eyes.open(at(d, c), p) || [...lastOpen].some(([who, [x, , perhaps]]) => who !== p.id && (x === k || x === mateOf(k)) && now < perhaps);
+        let heard = k; // where the scripts have noticed them last
         const press = { player: p, block: at(d, c), blockFace: "Up", itemStack: id && new ItemStack(id, 1), isFirstEvent: true, cancel: false };
         world.beforeEvents.playerInteractWithBlock.fire(press);
         const bitten = press.cancel;
@@ -262,15 +289,20 @@ const actions = [
         // between two double chests that hold the same nobody can tell without writing which half belongs to which
         const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, z]) => mateOf(key(d, [c[0] + x, c[1], c[2] + z]))).length;
         const quiet = held || (mateOf(k) && beside > 1) || !kind || kind !== "bite" || p.isSneaking || lid || taken || !working;
-        if (!quiet && !busy && !peace.has(p.id) && !bitten) wrong("the first tap of all doesn't bite", { is: { k, chest: { ...blocks.get(k), half: 0 }, p: { ...p, half: 0, dimension: 0 }, viewers: [...I.viewers].map(([id, v]) => [id, { ...v, player: 0 }]), id, why: I.whyQuiet("bite", at(d, c)), taken: I.eyes.open(at(d, c)), calm: I.eyes.calm(p) }, should: "bite" });
-        if (maybe(0.3)) { // the button stays down
+        if (!quiet && !busy && !peace.has(p.id) && !bitten) wrong("the first tap of all doesn't bite", { is: { k, chest: { ...blocks.get(k), half: 0 }, p: { ...p, half: 0, dimension: 0 }, viewers: [...I.viewers].map(([id, v]) => [id, { ...v, player: 0 }]), id, why: I.whyQuiet("bite", at(d, c)), taken: I.eyes.open(at(d, c), p), calm: I.eyes.calm(p) }, should: "bite" });
+        const friends = `${p.id} ${k}`; // a bone always works, but not at once again
+        if (!quiet && !busy && id === "minecraft:bone" && !(now - licked.get(friends) <= 200) && !bitten) wrong("a bone, and it doesn't lick", { is: { k, p: p.id, sameSpot, last: licked.get(friends), now }, should: "lick" });
+        if (maybe(0.3) && working) { // the button stays down
             steps(2);
-            const again = { ...press, isFirstEvent: false, cancel: false };
+            const mate = maybe(0.5) && mateOf(k), again = { ...press, isFirstEvent: false, cancel: false }; // perhaps over the other half by now
+            if (mate) again.block = at(d, mate.split("|").slice(1).map(Number));
+            if (mate) heard = mate;
             world.beforeEvents.playerInteractWithBlock.fire(again);
             same("the same press", again.cancel, bitten);
         }
         if (bitten) {
             steps(1);
+            if (I.stats.licks > licks) licked.set(friends, now + 1);
             if (I.stats.licks > licks) peace.set(p.id, now + 24000);
             else if (I.stats.bites > bites) peace.set(p.id, now + 6000);
             count(I.stats.licks > licks ? "licked" : I.stats.bites > bites ? "bitten" : "the mouth was busy");
@@ -278,12 +310,26 @@ const actions = [
             same("the health after it", p.health, health);
             return;
         }
+        lastOpen.delete(p.id); // whoever taps something has closed the window they had
+        if (opens) {
+            untouched("before it is opened");
+            for (const x of [k, mateOf(k)]) {
+                if (truth.get(x) !== "shuffle") continue;
+                armed[p.isSneaking ? "delete" : "add"](x);
+                if (blocks.get(x).half.swapped) puzzled.add(p.id);
+            }
+        }
         if (blocks.has(key(d, [c[0], c[1] + 1, c[2]]))) return; // a chest with something on it doesn't open
+        if (!opens) { count("sneaking, with something in the hand"); return; }
         if (working) { // before that nobody listens
             open.set(p.id, k);
-            lastOpen.set(p.id, [k, now + 20, Infinity]);
+            lastOpen.set(p.id, [heard, now + 20, Infinity]);
         }
         steps(1 + int(25));
+        if (!only && maybe(0.3)) { // meanwhile somebody else opens the one beside it
+            const q = players.find((x) => x !== p && x.dimension.id === d), near = chests(d).filter((x) => x[1] === c[1] && Math.abs(x[0] - c[0]) + Math.abs(x[2] - c[2]) === 1 && key(d, x) !== mateOf(k));
+            if (q && near.length) { tap(q, near); count("two at chests side by side"); }
+        }
         const both = at(d, c).getComponent("minecraft:inventory").container;
         for (let n = int(5); n > 0; n--) { // rearrange, put in, take out
             const a = int(both.size), b = int(both.size), it = both.raw(a);
@@ -293,7 +339,7 @@ const actions = [
             steps(int(12));
             untouched("with the window open");
         }
-        if (open.delete(p.id)) lastOpen.set(p.id, [k, now + 20, Math.max(now + 20, system.currentTick) + 3]);
+        if (open.delete(p.id)) lastOpen.set(p.id, [heard, now + 20, Math.max(now + 20, system.currentTick) + 3]);
         turn(p, rnd() - 0.5, (rnd() - 0.5) / 2, rnd() - 0.5);
         count(p.isSneaking ? "opened sneaking" : "opened");
     }, 7],
@@ -322,9 +368,12 @@ function compare() {
     same("the chests the scripts know", sorted(known), sorted(truth));
     same("saved as P-Chests", [...props.keys()].filter((k) => k.startsWith("prankchest:chest|")).map((k) => k.slice(17)).sort(), [...truth].filter(([, k]) => k === "worse").map(([k]) => k).sort());
     const half = (k) => { const b = blocks.get(k), mate = b.mate && blocks.get(b.mate); return mate && mate.order < b.order ? { h: 1 } : {}; };
-    const should = [...[...truth].filter(([, k]) => k !== "worse").map(([k, kind]) => [k, JSON.stringify({ v: 1, k: kind, ...(kind === "shuffle" ? half(k) : {}) })]), ...later];
+    const messed = (k) => (blocks.get(k).half.swapped ? { m: 1 } : {});
+    const should = [...[...truth].filter(([, k]) => k !== "worse").map(([k, kind]) => [k, JSON.stringify({ v: 1, k: kind, ...(kind === "shuffle" ? { ...half(k), ...messed(k) } : {}) })]), ...later];
     same("saved as the others", [...props].filter(([k]) => k.startsWith("prankchest:trick|")).map(([k, v]) => [k.slice(17), v]).sort(), should.sort());
     if (should.some(([, v]) => v.includes('"h":1'))) count("a second half that shuffles");
+    if (should.some(([, v]) => v.includes('"m":1'))) count("one that has shuffled");
+    whoReadsWhy();
     untouched("at the end");
     for (const e of faces()) {
         const { x, y, z } = e.location, c = [Math.floor(x), y, Math.floor(z)];
@@ -347,6 +396,8 @@ for (let i = 0; i < Number(nArg); i++) {
         if (main.__internals.guard.role() !== "working") steps(70); // what happens in the first three seconds is saved after them
         M.closeWorld();
         between();
+        untouched("when the world is closed");
+        armed.clear();
         await load();
         count("restart");
         if (maybe(0.5)) steps(70);

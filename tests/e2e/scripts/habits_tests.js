@@ -3,7 +3,7 @@
 // them. What a real client sees of it is checked by the bots (bot/run_kinds.mjs).
 //
 // e2e_tests.js brings the helpers. The area is that of kinds_tests.js (z 32–63), which has left it empty.
-import { world, system, ItemStack, ItemLockMode, BlockPermutation, Direction, GameMode, EquipmentSlot, EnchantmentType } from "@minecraft/server";
+import { world, system, Player, ItemStack, ItemLockMode, BlockPermutation, Direction, GameMode, EquipmentSlot, EnchantmentType } from "@minecraft/server";
 import { __internals as PC, stats } from "./main.js";
 import { KINDS } from "./kinds.js";
 import { RULES } from "./habits.js";
@@ -11,7 +11,7 @@ import { picture, rearrange } from "./pictures.js";
 import { FACE } from "./face.js";
 import { clock } from "./clock.js";
 
-const CHEST = "minecraft:chest", STICK = "minecraft:stick", BONE = "minecraft:bone";
+const CHEST = "minecraft:chest", STICK = "minecraft:stick", BONE = "minecraft:bone", AXE = "minecraft:iron_axe";
 const YOU = "prankchest:you";
 const Z = 32; // the first row of the area
 const json = JSON.stringify;
@@ -23,7 +23,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => taps.push({ id: ev.
 const hurts = [];
 world.afterEvents.entityHurt.subscribe((ev) => hurts.push({ id: ev.hurtEntity.id, damage: ev.damage, cause: ev.damageSource.cause, tick: system.currentTick }));
 
-export function habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, put, chat, hasKey, FLOOR_Y, Y }) {
+export function habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, dropSims, put, chat, hasKey, FLOOR_Y, Y }) {
     const dim = () => world.getDimension("overworld");
     const faces = () => dim().getEntities({ type: FACE }).map((e) => ({ x: e.location.x, y: e.location.y, z: e.location.z, act: e.getProperty("prankchest:act"), wide: e.getProperty("prankchest:wide"), facing: e.getProperty("prankchest:facing") }));
     /** What the picture over the chest at x, z does; undefined = there is none, or it is so new that it doesn't show yet. */
@@ -34,6 +34,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
     const forgetAll = (p) => p.setDynamicProperty(YOU, undefined);
     const trick = (x, z) => PC.tricks.all.get(key(x, Y, z));
     const clean = async () => {
+        dropSims();
         cmd(`tickingarea add 0 -64 ${Z} 95 -40 ${Z + 31} pc_kinds true`); // fails harmlessly if it is there already
         await waitFor(() => [0, 48, 95].every((x) => [Z, Z + 16, Z + 31].every((z) => block(x, FLOOR_Y, z))), 600, 10);
         cmd(`fill 0 ${Y} ${Z} 95 ${Y + 4} ${Z + 31} air`);
@@ -44,8 +45,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
     /** Somebody who stands two blocks in front of the chest at x, z and looks at it. */
     const stand = (name, x, z, mode) => spawnSim(name, x, z - 2, 0, mode);
     const at = (p, x, z, yaw = 0) => p.teleport({ x: x + 0.5, y: Y, z: z + 0.5 }, { rotation: { x: 0, y: yaw } });
-    /** One tap on the chest at x, z. @returns {Promise<boolean | undefined>} did it stay shut? undefined = the scripts didn't hear of it */
-    async function tap(p, x, z, { item = STICK, sneak = false, face = Direction.North } = {}) {
+    /**
+     * One tap on the chest at x, z. Whoever sneaks holds an axe: with anything else in the hand the game opens nothing then.
+     * @returns {Promise<boolean | undefined>} did it stay shut? undefined = the scripts didn't hear of it
+     */
+    async function tap(p, x, z, { sneak = false, item = sneak ? AXE : STICK, face = Direction.North } = {}) {
         p.isSneaking = sneak;
         p.setItem(new ItemStack(item, 1), 0, true);
         p.lookAtBlock({ x, y: Y, z });
@@ -130,11 +134,13 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             return shut ? act(x, z) ?? "shut" : shut === false ? "open" : "the scripts didn't hear of it";
         }
         const expect = (what, is, should) => { if (json(is) !== json(should)) wrong.push({ what, is, should }); };
+        /** Two taps, and the window open and closed again in between; nobody walks or turns their head. */
+        const twice = async (p, x, one, two) => { const first = await outcome(p, x, one); await sleep(25); return `${first}, ${await outcome(p, x, two)}`; };
         // everybody has a chest and a place of their own, so they can all play at the same time
         const lanes = [
             ["bare", async (p, x) => outcome(p, x), "bite"],
             ["sneaking", async (p, x) => outcome(p, x, { sneak: true }), "open"],
-            ["sneaking with a bone", async (p, x) => outcome(p, x, { sneak: true, item: BONE }), "open"],
+            ["sneaking with a bone (nothing opens)", async (p, x) => outcome(p, x, { sneak: true, item: BONE }), "open"],
             ["a bone", async (p, x) => outcome(p, x, { item: BONE }), "lick"],
             ["a chest of ours in the hand", async (p, x) => outcome(p, x, { item: KINDS.shuffle.item }), "bite"],
             ["something on the lid", async (p, x) => { block(x, Y + 1, z).setType("minecraft:stone"); return outcome(p, x); }, "open"],
@@ -144,9 +150,12 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["at peace, with a bone", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x, { item: BONE }); }, "lick"],
             ["a peace longer than a day comes from another world", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 30000 })); return outcome(p, x); }, "bite"],
             ["a memory nobody can read", async (p, x) => { p.setDynamicProperty(YOU, "?"); return outcome(p, x); }, "bite"],
+            // with a phone or a controller nothing turns the head between two taps: whoever taps again has closed it
+            ["opened, and from the same spot a bone", (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return twice(p, x, {}, { item: BONE }); }, "open, lick"],
+            ["opened sneaking, and from the same spot standing", (p, x) => twice(p, x, { sneak: true }, {}), "open, bite"],
         ];
         await Promise.all(lanes.map(async ([name, play, should], i) => {
-            const x = 4 + 7 * i, p = stand(`pc_who_${i}`, x, z);
+            const x = 4 + 6 * i, p = stand(`pc_who_${i}`, x, z);
             put("bite", x, z);
             await sleep(5);
             const is = await play(p, x);
@@ -164,10 +173,10 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             await sleep(3);
             expect("switched off", await outcome(p, 4), "open");
             expect("switched off, with a bone", await outcome(p, 4, { item: BONE }), "open");
+            await sleep(25);
             PC.settings.bite = true;
             PC.settings.shuffle = false;
-            await close(p);
-            expect("only the other kind is switched off", await outcome(p, 4), "bite");
+            expect("switched on again, and only the other kind off; they haven't moved since they opened it", await outcome(p, 4), "bite");
             PC.settings.shuffle = true;
             dropSim("pc_off");
         }
@@ -180,7 +189,20 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             await sleep(3);
             const n = stats.bites, what = await outcome(p, 11);
             info("a spectator taps", what);
-            expect("a spectator", [stats.bites > n, PC.eyes.onlyLooks(p), PC.eyes.open(block(11, Y, z))], [false, true, false]);
+            expect("a spectator", [stats.bites > n, PC.eyes.open(block(11, Y, z))], [false, false]);
+            // …and in the middle of a bite they disturb nobody: whoever is bitten gets all of it
+            for (const [i, how] of [["spectator", {}], ["sneaking, with something in the hand", { sneak: true, item: STICK }]].entries()) {
+                const x = 46 + 7 * i, victim = stand(`pc_victim_${i}`, x, z), other = stand(`pc_onlooker_${i}`, x, z);
+                put("bite", x, z);
+                await sleep(3);
+                if (!i) other.setGameMode(GameMode.Spectator);
+                await sleep(3);
+                chat.on(true);
+                const said = chat.list.length, shut = await tap(victim, x, z), others = await tap(other, x, z, how[1]), now = act(x, z);
+                await sleep(40);
+                expect(`${how[0]}: taps while it bites`, [shut, others, now, chat.list.slice(said).filter((c) => hasKey(c.message, "prankchest.hint.bite")).map((c) => c.player)], [true, false, "bite", [`pc_victim_${i}`]]);
+                for (const s of ["victim", "onlooker"]) dropSim(`pc_${s}_${i}`);
+            }
             dropSim("pc_ghost");
         }
         // the other chests stay out of it
@@ -251,6 +273,12 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         }
         check("a button that stays down is one press: one bite, and it stays shut", stats.bites === n + 1 && held.every((h) => h === true), held);
         check("the next press opens it", press(true) === false && press(false) === false && stats.bites === n + 1);
+        put("normal", x + 1, z); // now it has another half
+        forgetAll(c);
+        await sleep(12);
+        const slides = (bx, isFirstEvent) => { const ev = { player: c, block: block(bx, Y, z), itemStack: undefined, isFirstEvent, cancel: false }; PC.bite.tapped(ev); return ev.cancel; };
+        check("a press that has opened it at the other half and slides over is still that press", slides(x + 1, true) === false && slides(x, false) === false && stats.bites === n + 1 && slides(x, true) === true);
+        await sleep(2);
         for (const s of ["a", "b", "c"]) dropSim(`pc_two_${s}`);
         await clean();
     });
@@ -333,7 +361,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await clean();
         cmd("gamerule randomtickspeed 0"); // a field without water would soon be dirt
         const z = Z + 20, top = FLOOR_Y; // the chests stand at z, the players two blocks north of them
-        // [what is behind them, how it is built (0 = their own cell, 1 = the one behind …), at least and at most so far back, how they stand]
+        // [what is behind them, how it is built (0 = their own cell, 1 = the one behind …), at least and at most so far back, how they stand; has: what has to be in the second cell behind them, so high above their feet]
         const fill = (x, from, to, y1, y2, id) => cmd(`fill ${x - 1} ${y1} ${z - 2 - to} ${x + 1} ${y2} ${z - 2 - from} ${id}`);
         const lanes = [
             ["flat ground", () => {}, [1.2, 2.1]],
@@ -357,6 +385,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["a cactus two blocks behind", (x) => { fill(x, 2, 2, top, top, "sand"); cmd(`setblock ${x} ${Y} ${z - 4} cactus`); }, [0, 1.2]],
             ["grass and flowers", (x) => { fill(x, 0, 4, top, top, "grass_block"); fill(x, 0, 3, Y, Y, "short_grass"); }, [1.2, 2.1]],
             ["a tunnel two blocks high", (x) => fill(x, -1, 6, Y + 2, Y + 2, "stone"), [0.8, 2.1]],
+            ["a whirlpool two blocks behind", (x) => { fill(x, 2, 4, top - 3, top - 3, "magma"); fill(x, 2, 4, top - 2, top, "water"); }, [0.3, 1.3], { has: [-1, "bubble_column"] }],
+            // soul sand below, so the water carries upwards; the open gate keeps it in and lets the player through
+            ["a lift two blocks behind", (x) => { fill(x, 1, 3, Y, Y + 2, "stone"); cmd(`fill ${x} ${Y} ${z - 4} ${x} ${Y + 2} ${z - 3} air`); cmd(`fill ${x} ${Y} ${z - 3} ${x} ${Y + 2} ${z - 3} fence_gate ["minecraft:cardinal_direction"="north","open_bit"=true]`);
+                cmd(`fill ${x} ${Y} ${z - 4} ${x} ${Y + 2} ${z - 4} water`); system.runTimeout(() => cmd(`setblock ${x} ${top} ${z - 4} soul_sand`), 4); }, [0.3, 1.3], { has: [0, "bubble_column"] }],
+            ["seagrass two blocks behind", (x) => { fill(x, 2, 4, top - 1, top - 1, "dirt"); fill(x, 2, 4, top, top, "water"); fill(x, 2, 4, top, top, "seagrass"); }, [0.3, 1.3], { has: [-1, "seagrass"] }],
         ];
         cmd(`fill 0 ${top - 3} ${z - 9} 95 ${top - 1} ${z + 1} stone`);
         const is = await Promise.all(lanes.map(async ([name, build, , how = {}], i) => {
@@ -366,17 +399,56 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             build(x);
             p.teleport(from, { rotation: { x: 0, y: 0 } });
             await sleep(18);
-            const was = { ...p.location }, shut = await tap(p, x, z);
+            const was = { ...p.location }, there = !how.has || block(x, Y + how.has[0], z - 4)?.typeId === `minecraft:${how.has[1]}`, shut = await tap(p, x, z);
             await sleep(45);
-            const now = p.location, r = { name, shut, from: +(was.y - Y).toFixed(3), back: +Math.hypot(now.x - was.x, now.z - was.z).toFixed(2), down: +(was.y - now.y).toFixed(2), health: health(p) };
+            const now = p.location, r = { name, shut, there, from: +(was.y - Y).toFixed(3), back: +Math.hypot(now.x - was.x, now.z - was.z).toFixed(2), down: +(was.y - now.y).toFixed(2), health: health(p) };
             dropSim(`pc_push_${i}`);
             return r;
         }));
-        const wrong = is.filter((r, i) => !r.shut || r.back < lanes[i][2][0] || r.back > lanes[i][2][1] || r.down > 0.55 || r.health !== 20);
+        const wrong = is.filter((r, i) => !r.shut || !r.there || r.back < lanes[i][2][0] || r.back > lanes[i][2][1] || r.down > 0.55 || r.health !== 20);
         check(`${lanes.length} places: nobody lands in trouble`, !wrong.length, wrong.length ? wrong : undefined);
         info("the push", is.map((r) => `${r.name}: ${r.back}`));
         cmd("gamerule randomtickspeed 1");
         cmd(`fill 0 ${top - 3} ${z - 9} 95 ${top - 1} ${z + 1} stone`);
+        await clean();
+    });
+
+    test("the bite: whoever rides, flies or swims stays where they are", async () => {
+        await clean();
+        const z = Z + 20, rode = (id) => (p, x) => dim().spawnEntity(id, { x: x + 0.5, y: Y, z: z - 1.5 }).getComponent("minecraft:rideable").addRider(p);
+        const pool = (x, deep) => { cmd(`fill ${x - 1} ${Y} ${z - 4} ${x + 1} ${Y + deep} ${z - 1} glass`); cmd(`fill ${x} ${Y} ${z - 3} ${x} ${Y + deep - 1} ${z - 2} water`); };
+        // [what they do, how it begins, how to see that they are at it, are they pushed?]
+        const lanes = [
+            ["standing", () => {}, (p) => p.isOnGround, true],
+            ["in a minecart", rode("minecraft:minecart"), (p) => !!p.getComponent("minecraft:riding"), false],
+            ["in a boat", rode("minecraft:boat"), (p) => !!p.getComponent("minecraft:riding"), false],
+            ["standing in water", (p, x) => pool(x, 1), (p) => p.isInWater && !p.isSwimming, false],
+            ["swimming", (p, x) => { pool(x, 2); p.swim(); }, (p) => p.isSwimming, false],
+            ["flying", (p) => { p.setGameMode(GameMode.Creative); p.fly(); }, (p) => p.isFlying, false],
+        ];
+        // a push would hardly move most of them: so what counts is whether there is one
+        const pushed = [], real = Player.prototype.applyKnockback;
+        Player.prototype.applyKnockback = function (...how) { pushed.push(this.name); return real.apply(this, how); };
+        try {
+            const is = await Promise.all(lanes.map(async ([name, begin, at], i) => {
+                const x = 6 + 9 * i, p = stand(`pc_ride_${i}`, x, z);
+                put("bite", x, z);
+                await sleep(5);
+                begin(p, x);
+                await sleep(15);
+                const was = { ...p.location }, before = at(p), shut = await tap(p, x, z);
+                await sleep(RULES.snap);
+                const still = at(p);
+                await sleep(20);
+                return { name, at: [before, still], shut, pushed: pushed.includes(p.name), moved: +Math.hypot(p.location.x - was.x, p.location.z - was.z).toFixed(2) };
+            }));
+            const wrong = is.filter((r, i) => !r.shut || !r.at[0] || r.pushed !== lanes[i][3] || (!r.pushed && (!r.at[1] || r.moved > 0.3)));
+            check(`${lanes.length} ways to be in front of it: a bite each, and only one push`, !wrong.length, wrong.length ? wrong : is);
+        } finally {
+            Player.prototype.applyKnockback = real;
+        }
+        for (const [i] of lanes.entries()) dropSim(`pc_ride_${i}`);
+        for (const type of ["minecraft:minecart", "minecraft:boat"]) for (const e of dim().getEntities({ type })) e.remove();
         await clean();
     });
 
@@ -643,7 +715,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         }));
         const wrong = lanes.flatMap(([name, , should], i) => (is[i].shuffled === should || i === 6 ? [] : [{ name, ...is[i], should }]));
         check(`${lanes.length} situations`, !wrong.length && is.every((r) => r.same), wrong.length ? wrong : is);
-        check("a hopper under it: it never shuffled", !trick(4 + 8 * 6, z).mood?.mess, trick(4 + 8 * 6, z).mood);
+        check("a hopper under it: it never shuffled", !trick(4 + 8 * 6, z).mess, trick(4 + 8 * 6, z));
         lanes.forEach((_, i) => dropSim(`pc_off_${i}`));
         dropSim("pc_off_friend");
         await clean();
@@ -676,12 +748,40 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await sleep(40);
         at(p, x + 0.2, z - 2.5);
         await sleep(3);
-        const mine = slots(x, z);
+        const mine = slots(x, z), told = () => chat.list.slice(said).filter((c) => hasKey(c.message, "prankchest.hint.shuffle")).map((c) => c.player);
+        for (const s of [p, q]) forgetAll(s);
+        chat.on(true);
+        const said = chat.list.length;
         await tap(p, x, z - 1, { face: Direction.North });
         container(x, Y, z - 1).setItem(0, new ItemStack("minecraft:cake", 1));
         await close(p, q);
         await sleep(50);
         check("something was put into a chest beside it: that's none of its business", json(slots(x, z)) === json(mine) && slots(x, z - 1)[0] === "cake*1", slots(x, z - 1));
+        check("…and whoever opened only that one isn't told what the other one likes to do", json(told()) === "[]" && trick(x, z).mess, told());
+        cmd(`setblock ${x} ${Y} ${z - 1} air`);
+        trick(x, z).mood = undefined; // as after a restart
+        at(p, x, z - 2);
+        await sleep(3);
+        await tap(p, x, z);
+        await close(p);
+        await sleep(4);
+        check("…until they open it, also if the world was closed in between", json(told()) === '["pc_off_p"]', told());
+        // somebody else at a chest beside it that isn't its other half
+        put("normal", x + 1, z, "east");
+        for (const [how, one, two, should] of [["they sneak, the other one doesn't: it stays as they left it", true, false, false], ["the other one sneaks, they don't: it shuffles", false, true, true]]) {
+            at(p, x, z - 2);
+            at(q, x + 1, z - 2);
+            await sleep(12);
+            await tap(p, x, z, { sneak: one });
+            await tap(q, x + 1, z, { sneak: two });
+            const c = container(x, Y, z), free = Array.from({ length: 27 }, (_, i) => i).find((i) => !c.getItem(i));
+            c.setItem(free, new ItemStack("minecraft:bread", 3));
+            const as = slots(x, z);
+            await close(p, q);
+            await sleep(50);
+            check(`two at neighbouring chests: ${how}`, (json(slots(x, z)) !== json(as)) === should && same(slots(x, z), as), { as, is: slots(x, z) });
+        }
+        chat.on(false);
         for (const s of ["p", "q"]) dropSim(`pc_off_${s}`);
         await clean();
     });
@@ -799,7 +899,9 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             if (!same(own, before)) wrong.push({ round, what: "not the same things", gone: before.filter((s) => !own.includes(s)), came: own.filter((s) => !before.includes(s)) });
             if (json([...is.slice(0, from), ...is.slice(from + 27)]) !== json([...was.slice(0, from), ...was.slice(from + 27)])) wrong.push({ round, what: "the other half has changed" });
             if (!touch && picture(full) && taken(own) !== cells(full)) wrong.push({ round, what: "not the picture", full, taken: taken(own) });
-            if (touch && full <= 13 && taken(own) !== Array.from({ length: full }, (_, i) => 2 * i).join()) wrong.push({ round, what: "not every second slot", full, taken: taken(own) });
+            // one stack alone lies somewhere in the first row, several in every second slot from the first on
+            if (touch && full <= 13 && (full === 1 ? ![0, 2, 4, 6, 8].includes(Number(taken(own))) : taken(own) !== Array.from({ length: full }, (_, i) => 2 * i).join())) wrong.push({ round, what: "not every second slot", full, taken: taken(own) });
+            if (json(own) === json(before)) wrong.push({ round, what: "nothing has changed", full, taken: taken(own) });
             if (round % 40 === 39) await sleep(1);
         }
         check("the same things to the last mark, in its own slots, as the picture wants it", !wrong.length && done > 250, { done, wrong: wrong.slice(0, 5), n: wrong.length });
@@ -836,6 +938,12 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             for (const x of xs) if (!when.has(x) && json(slots(x, z)) !== json(left)) when.set(x, system.currentTick - t);
             await sleep(1);
         }
+        const one = 30; // a single stack, for somebody with a phone: from the first slot, where a quick move puts it, to another one in sight
+        put("shuffle", one, z);
+        lay(one, z, [["bread", 5]]);
+        trick(one, z).mood = { armed: { was: "", touch: true } };
+        await waitFor(() => !slots(one, z)[0], 80, 1);
+        check("a single stack for a phone: somewhere else in the first row", [2, 4, 6, 8].some((s) => slots(one, z)[s] === "bread*5"), slots(one, z));
         const ticks = [...when.values()].sort((a, b) => a - b), most = Math.max(...ticks.map((v) => ticks.filter((w) => w === v).length));
         check("never two in one tick, and all of them within three seconds; eight rattle at most", ticks.length === n && most === 1 && ticks[n - 1] < 90 && faces().length <= 8, { ticks, faces: faces().length });
         dropSim("pc_many");

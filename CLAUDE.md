@@ -171,9 +171,9 @@ explosions and pistons don't know habits: a marker, a "held item", a "last one u
 `kind`, and main.js answers through `kindAt(key)`, `anyChests()`, `place(block, kind)`, `forget(key, reason)` and
 `move(keys, vector)`. Below, "the prank item" is any item of `KINDS`. P-Chests (`worse`) keep `registry`, their records and
 `processChest()`; another kind must never be saved under `prankchest:chest|` (0.5.2 and older take it for a P-Chest).
-**The others** (`bite`, `shuffle`; `tricks.js`): `prankchest:trick|<dimId>|x|y|z` = `{"v":1,"k":"shuffle","h":1}`, `h` only for the
+**The others** (`bite`, `shuffle`; `tricks.js`): `prankchest:trick|<dimId>|x|y|z` = `{"v":1,"k":"shuffle","h":1,"m":1}`, `h` only for the
 second half of a double chest (its own slots are 27–53; it goes back to 0 when the first half is gone, checked in the 20-tick
-poll and one tick after a chest beside it went). A record of a later version (higher `v`, unknown `k`) has no habit here and is kept
+poll and one tick after a chest beside it went), `m` once it has shuffled (written once; for the hint). A record of a later version (higher `v`, unknown `k`) has no habit here and is kept
 word for word; breaking, blowing up or replacing the chest clears it, a piston takes it along. If a cell has both records, the
 P-Chest's wins: only an older version can have written it later. Whoever places one of our chests reads its name on the action
 bar, and why it will keep still if it will (`sayPlaced`, `quiet.js`). Asleep beside 0.4.0–0.5.1 this version refuses to place the new
@@ -182,18 +182,25 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
 ### The chests that bite and shuffle (0.6; rules and reasons: docs/v0.6-DESIGN.md §1–§5)
 - They run only while `guard.role()` is "working" (main.js `awake()`), every second tick and only for chests with a player within 16
   blocks (`playTricks`); at most one shuffle per look. 200 of them around three players: 1–2 ms per tick (E2E, `clock.js`).
-- **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking or only
-  looking on (spectator, Visitor) → opens; mouth full → stays shut; switched off, something on the lid, somebody has it open →
-  opens; a bone → lick; calm → opens; else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
-  One press, one verdict (`presses`): a button that stays down is heard again every 2 ticks. The P-Book (operator) comes first.
+- **A tap that opens nothing disturbs nobody** (`eyes.opensNothing`, asked first in `tapChest`): a spectator, a Visitor, or
+  somebody who sneaks with something in the hand other than an axe. The script hears it, the game opens nothing.
+- **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking → opens;
+  mouth full → stays shut; switched off, something on the lid, somebody else has it open → opens; a bone → lick; calm → opens;
+  else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
+  One press, one verdict (`presses`, kept for every chest: a press can slide over to the other half): a button that stays down is
+  heard again every 2 ticks. The P-Book (operator) comes first.
 - **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
   golden ones; the push goes at most 2 blocks and only onto ground that `roomBehind()` finds safe. Record, block and setting are asked
   again at the snap.
-- **A shuffler is armed** by a tap that opened it or a chest beside it (`shuffle.tapped`, remembers its own 27 slots; opened again: the
-  first memory stays; a sneaking tap disarms; so does a restart) and compares once, when nobody has it open and nobody within 16
+- **A shuffler is armed** by a tap that opened it or its real other half (`shuffle.tapped`; `otherHalf()` writes, so it is asked one
+  tick later), remembers its own 27 slots (opened again: the first memory stays; a sneaking tap disarms; so does a restart) and
+  compares once, when nobody has it open and nobody within 16
   blocks has looked for 1.5 s. Swaps (`Container.swapItems`, whole stacks only) all in one tick, the rattle afterwards is theatre.
+  Something always changes (`rearrange` never returns an empty list for a chest with something in it). The hint only for whoever
+  had that very chest open, not one beside it.
 - **"Has it open"** = `viewers` in main.js (also what makes P-Chests watch cursors) until the head has turned against the view it
   had 20 ticks after the tap, or 0.3 blocks walked, death, 12 blocks, 10 minutes (`eyes.js`). There is no usable closing event.
+  **Whoever taps has closed theirs**, also without having moved since (phone, controller): `eyes.open(block, but)`.
 - **The picture**: an entity in the chest's cell, a little larger than the chest, `transient`, without a collision box; properties
   `act`, `facing`, `wide`; the default act draws nothing, because the first packet carries the defaults. At most 8 at a time, a bite
   always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest.
@@ -385,7 +392,7 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   (`whyQuiet` in quiet.js, the function the habits themselves ask), how long P-Chompers leave this player alone, then what
   waits in the P-Chest.
 - After an update the first operator reads once which version runs (`confirmVersion`, world property `prankchest:version`), and
-  coming from below 0.6 also that there are two more chests (`prankchest.news.v06`).
+  coming from below 0.6, or in a new world, also that there are two more chests (`prankchest.news.v06`).
 - Forms (book.js): action forms use only title + body + buttons (no header/label/divider, so button indexes can't
   shift); `show()` retries while `UserBusy`; page-turn sound only for the reader. Text = RawMessage with RP lang keys;
   item names via `ItemStack.localizationKey` (`nameOf`); "what becomes what" lines come from the live table
@@ -412,7 +419,8 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   `:delay [Float] [enum prankchest:unit s|sec|m|min|h]`, `:sound [on|off]` (enum `prankchest:onoff`), `:status`,
   `:scan [radius]` — `GameDirectors`,
   `cheatsRequired: false`. Callbacks are read-only: writes/forms go through `system.run`; players get translated
-  chat messages, the console gets the English `message`. Parameters can't be redefined on `/reload` (restart instead).
+  chat messages, the console gets the English `message`. Parameters and descriptions can't be redefined on `/reload` (restart instead;
+  `run-filter.sh` says so).
   Verified on BDS 1.26.13.1: a `String` parameter can't take `30` (lexed as a number) or `1:30` (split at `:`), so the
   delay is a Float + unit; free-form text (`1:30`, `2m`, `1м30с`) only in the book's Custom… field (`parseDelay`).
   GameTest simulated players send `isFirstEvent: false` on every `playerInteractWithBlock` — a book tap counts as a new
@@ -575,7 +583,8 @@ counts a player's items without removing them.
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
   use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.
 - **`Dimension.getBlockFromRay` has two traps** (1.26.66.1): `maxDistance` counts whole blocks (something 1.5 away needs 2),
-  and on a block's far side (East, Up, South) `faceLocation` is 0 instead of 1.
+  and on a block's far side (East, Up, South) `faceLocation` is 0 instead of 1. And liquids, bubble columns and plants have no shape
+  for it: with `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Ask the cell itself too.
 - **The touch layout "Pocket" shows a chest with as many columns as fit** (6 at 2400×1080, six rows in sight: of a double
   chest the first 36 slots), Classic has 9. Chat and action bar lines can't be seen while a container window is open; they
   are there right after it closes.
@@ -603,7 +612,11 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   same 40 random worlds in a stand-in for the game (`tests/model/`), and everything they do there must be the same, line for
   line (5 s): P-Chests don't change while other kinds are built around them. Where they are meant to, say so there. It is a
   model: a comparison, no proof of what the engine does. `kinds_life.test.mjs`: 24 random worlds with all kinds; it found that a
-  second half goes on believing so when its first half is replaced at once (`joined()`).
+  second half goes on believing so when its first half is replaced at once (`joined()`). It knows who may be bitten, licked, told a
+  hint, and which chest may shuffle; three taps in ten come from the same spot without a turn of the head, as on a phone (tests
+  that turn the player round between two taps had missed what goes wrong without it). More worlds:
+  `WORLDS=400 node --test tests/unit/kinds_life.test.mjs`. `languages.test.mjs` counts the rows of the two new pages in every
+  language: 16 at most, else a phone doesn't show the switch below them.
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
   border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11" = QUESTIONS.md
   checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
@@ -615,7 +628,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   `run.sh --keep` has left running; `E2E_ONLY="name,…" tests/e2e/run.sh` = only these from the start, without the restart test.
   The tests of the 0.6 chests are in `scripts/kinds_tests.js` (records, drops, pistons) and `scripts/habits_tests.js` (bite,
   eye, picture, shuffle), both in an area of their own (z 32–63); `{ smoke: true }` = needs no player, runs in the oldest game too. Recipes are tried with a crafter block (it follows the recipes of the crafting table). `clock.js` is loaded
-  before main.js and times its ticks. `structures/pc/box.mcstructure` (made by `make_box.mjs`) = a chest of things no command
+  before main.js and times its ticks. Pushes are counted by wrapping `Player.prototype.applyKnockback`: whoever rides or flies
+  hardly moves anyway, so "they stayed where they were" proves nothing. `structures/pc/box.mcstructure` (made by `make_box.mjs`) = a chest of things no command
   can make: filled bundles, written books, maps, locked items.
 - `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
@@ -630,6 +644,9 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
   (`/tmp/bedrock-locks/prankchest-all`), and no ordinary `run.sh` of the same build beside it.
+- **A simulated player who is left standing about spoils later tests**: chests that wait until nobody looks waited for one from
+  another test 12 blocks away (three checks failed in the full suite only, 2026-12-23). The tests of the new chests begin with
+  `dropSims()`.
 - `/reload` cannot pick up a newly *added* script file — restart the server after adding one.
 - Never edit `tests/e2e/run.sh` (or `tools/playtest/start.sh`) while it is running: bash reads the script as it goes, so
   the run breaks near its end (the results are still in `tests/e2e/.build/e2e-<version>.log`).

@@ -3,7 +3,7 @@
 // (docs/v0.6-DESIGN.md §3).
 import { system, PlatformType } from "@minecraft/server";
 import { RULES } from "./habits.js";
-import { BESIDE, CHEST, getBlockAt, getContainer, lateralNeighbourUnloaded } from "./blocks.js";
+import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, lateralNeighbourUnloaded, otherHalf } from "./blocks.js";
 import { makeKey } from "./keys.js";
 import { rearrange } from "./pictures.js";
 import { whyQuiet } from "./quiet.js";
@@ -23,35 +23,41 @@ const looks = (items) => items.map((it) => (it ? `${it.typeId}*${it.amount}` : "
 
 /**
  * armed: somebody has opened it. was: what lay in it before; touch: on a phone or a tablet; since: from when on nobody has
- * looked. mess: it has shuffled since the world was loaded.
- * @typedef {{ armed?: { was: string, touch: boolean, since?: number }, mess?: boolean }} Mood
+ * looked.
+ * @typedef {{ armed?: { was: string, touch: boolean, since?: number } }} Mood
  */
 
 /** @param {Pick<Parameters<typeof import("./bite.js").createBite>[0], "tricks" | "settings" | "eyes" | "faces" | "stats" | "debug">} ctx */
 export function createShuffle({ tricks, settings, eyes, faces, stats, debug }) {
     /**
-     * Somebody opens a chest: is it one of these, or beside one? (Which of them is its other half can't be found out in a
-     * before-event, and it doesn't matter: nothing will have changed in the others.)
+     * Somebody opens a chest. What belongs to it can't always be found out in a before-event (otherHalf), so that comes a tick
+     * later: before anybody has had a chance to touch what is in it.
      * @param {import("./eyes.js").Viewer} viewer
      */
     function tapped(ev, viewer) {
-        const l = ev.block.location, dimId = ev.block.dimension.id;
-        for (const [dx, dz] of [[0, 0], ...BESIDE]) {
-            const t = tricks.all.get(makeKey(dimId, l.x + dx, l.y, l.z + dz));
-            if (t?.kind !== "shuffle") continue;
-            /** @type {Mood} */
-            const mood = (t.mood ??= {});
-            if (mood.mess) viewer.mess = true;
-            if (ev.player.isSneaking) {
-                mood.armed = undefined; // leave everything as it is
-                continue;
+        const { player, block } = ev, l = block.location, dimId = block.dimension.id;
+        if (![[0, 0], ...BESIDE].some(([dx, dz]) => tricks.all.get(makeKey(dimId, l.x + dx, l.y, l.z + dz))?.kind === "shuffle")) return;
+        const sneaking = player.isSneaking;
+        // most likely the layout with as many columns as fit, see pictures.js
+        const touch = player.clientSystemInfo?.platformType === PlatformType.Mobile;
+        system.run(() => {
+            try {
+                for (const half of [block, otherHalf(block)]) if (half) opened(half, sneaking, touch, viewer);
+            } catch (e) {
+                debug(`Opened ${blockKey(block)}: ${e}`);
             }
-            const block = getBlockAt(dimId, t.x, t.y, t.z), mine = block?.typeId === CHEST ? own(t, block) : undefined;
-            if (!mine) continue;
-            // most likely the layout with as many columns as fit, see pictures.js
-            const touch = ev.player.clientSystemInfo?.platformType === PlatformType.Mobile;
-            mood.armed = { was: mood.armed?.was ?? looks(mine.items), touch }; // opened again before it got to it: what lay there at first counts
-        }
+        });
+    }
+
+    /** @param {import("./eyes.js").Viewer} viewer */
+    function opened(block, sneaking, touch, viewer) {
+        const t = tricks.all.get(blockKey(block));
+        if (t?.kind !== "shuffle") return;
+        if (t.mess) viewer.mess = true;
+        /** @type {Mood} */
+        const mood = (t.mood ??= {}), mine = block.typeId === CHEST ? own(t, block) : undefined;
+        // sneaking: leave everything as it is; opened again before it got to it: what lay there at first counts
+        mood.armed = sneaking || !mine ? undefined : { was: mood.armed?.was ?? looks(mine.items), touch };
     }
 
     /**
@@ -78,7 +84,7 @@ export function createShuffle({ tricks, settings, eyes, faces, stats, debug }) {
         const swaps = rearrange(mine.items.map((it) => it?.typeId), Math.random, !a.touch);
         if (!swaps.length) return false;
         for (const [from, to] of swaps) mine.box.swapItems(mine.from + from, mine.from + to, mine.box);
-        mood.mess = true;
+        tricks.messed(t);
         stats.shuffles++;
         debug(`Shuffled ${t.key}: ${swaps.length} swaps${a.touch ? ", for a phone" : ""}`);
         if (around.length) rattle(block);

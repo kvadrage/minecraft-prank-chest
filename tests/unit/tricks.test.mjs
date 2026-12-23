@@ -25,7 +25,7 @@ function saved(first = {}) {
     w.now = () => Object.fromEntries([...props].map(([k, v]) => [k.slice(PROP_TRICK_PREFIX.length), v]).sort());
     return w;
 }
-const BITE = '{"v":1,"k":"bite"}', SHUFFLE = '{"v":1,"k":"shuffle"}', SECOND = '{"v":1,"k":"shuffle","h":1}';
+const BITE = '{"v":1,"k":"bite"}', SHUFFLE = '{"v":1,"k":"shuffle"}', SECOND = '{"v":1,"k":"shuffle","h":1}', MESSED = '{"v":1,"k":"shuffle","m":1}', SECOND_MESSED = '{"v":1,"k":"shuffle","h":1,"m":1}';
 /** Nothing here may be touched: a later version's, a kind we don't know, and what nobody can read. */
 const STRANGE = ['{"v":2,"k":"bite"}', '{"v":1,"k":"run","s":[1,2]}', "", "{", "null", "[]", "7", '"bite"', '{"k":"bite"}', '{"v":"1","k":"bite"}', '{"v":1,"k":"worse"}', '{"v":1,"k":"constructor"}'];
 
@@ -36,10 +36,12 @@ test("keys: there and back, and nothing that isn't one", () => {
     for (const x of [-41, -1, 0, 5, 1000003]) assert.ok(phaseOf({ x, y: -60, z: 13 }, 20) >= 0 && phaseOf({ x, y: -60, z: 13 }, 20) < 20);
 });
 
-test("a record says the kind and which half of a double chest it is", () => {
-    for (const raw of [BITE, SHUFFLE, SECOND]) assert.equal(recordOf(readRecord(raw)), raw);
-    assert.deepEqual(readRecord(SECOND), { kind: "shuffle", half: 1, more: {} });
-    assert.equal(readRecord('{"v":1,"k":"shuffle","h":7}').half, 0);
+test("a record says the kind, which half of a double chest it is, and whether it has shuffled", () => {
+    for (const raw of [BITE, SHUFFLE, SECOND, MESSED, SECOND_MESSED]) assert.equal(recordOf(readRecord(raw)), raw);
+    assert.deepEqual(readRecord(SECOND), { kind: "shuffle", half: 1, mess: false, more: {} });
+    assert.deepEqual(readRecord(MESSED), { kind: "shuffle", half: 0, mess: true, more: {} });
+    const odd = readRecord('{"v":1,"k":"shuffle","h":7,"m":7}');
+    assert.deepEqual([odd.half, odd.mess], [0, false]);
     // what a later version adds to a record that is still version 1 isn't lost when this one writes it
     assert.deepEqual(JSON.parse(recordOf({ ...readRecord('{"v":1,"k":"shuffle","h":1,"wax":true}'), half: 0 })), { wax: true, v: 1, k: "shuffle" });
     for (const raw of STRANGE) assert.deepEqual([readRecord(raw).kind, recordOf(readRecord(raw))], [undefined, raw]);
@@ -57,6 +59,20 @@ test("placed, written at once; the half only where it matters", () => {
     assert.deepEqual(w.log.slice(3), [[at(2), SHUFFLE]], "written once, and only what has changed");
     assert.ok([...t.all.values()].every((x) => x.phase >= 0 && x.phase < POLL_TICKS && !x.dirty));
     assert.equal(t.put("nonsense", "bite", 0), undefined);
+});
+
+test("it has shuffled: written once, there after a restart, taken along by a piston, forgotten with the chest", () => {
+    const w = saved({ [at(1)]: SHUFFLE, [at(2)]: SECOND }), t = createTricks(w.world);
+    t.load();
+    for (const k of [at(1), at(2), at(1), at(2)]) t.messed(t.all.get(k));
+    assert.deepEqual(w.log, [[at(1), MESSED], [at(2), SECOND_MESSED]]);
+    const next = createTricks(w.world);
+    next.load();
+    assert.deepEqual([...next.all.values()].map((x) => [x.half, x.mess]), [[0, true], [1, true]]);
+    next.move([at(1), at(2)], [0, 0, 1]);
+    assert.deepEqual(w.now(), { [at(1, 64, 1)]: MESSED, [at(2, 64, 1)]: MESSED });
+    next.put(at(1, 64, 1), "shuffle", 0); // another chest at the same place
+    assert.deepEqual(w.now(), { [at(1, 64, 1)]: SHUFFLE, [at(2, 64, 1)]: MESSED });
 });
 
 test("loading writes nothing, and gives strange records back as they were", () => {

@@ -26,7 +26,7 @@ ScreenDisplay.prototype.setActionBar = function (text) {
 /** The lang keys in a line on the action bar. */
 const keysOf = (m) => (m?.rawtext ?? []).flatMap((p) => (p.translate ? [p.translate] : p.rawtext ? keysOf(p) : []));
 
-export function kindTests({ test, check, info, sleep, waitFor, cmd, block, container, key, facing, itemsNear, clearItemsNear, spawnSim, dropSim, useOnFloor, chestProps, FLOOR_Y, Y }) {
+export function kindTests({ test, check, info, sleep, waitFor, cmd, block, container, key, facing, itemsNear, clearItemsNear, spawnSim, dropSim, dropSims, useOnFloor, chestProps, FLOOR_Y, Y }) {
     /** What is saved about the chest here: a P-Chest's record is only named. */
     const saved = (x, z) => [world.getDynamicProperty(TRICK + key(x, Y, z)), ...(chestProps().includes(`prankchest:chest|${key(x, Y, z)}`) ? ["P-Chest"] : [])].filter((v) => v !== undefined).join(" ");
     const record = (kind, half = 0) => ({ normal: "", worse: "P-Chest", bite: '{"v":1,"k":"bite"}', shuffle: half ? '{"v":1,"k":"shuffle","h":1}' : '{"v":1,"k":"shuffle"}' })[kind];
@@ -58,6 +58,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
 
     test("new chests: the place for these tests, and no P-Chest left in the world", async () => {
         cmd(`tickingarea add 0 -64 ${Z} 95 -40 ${Z + 31} pc_kinds true`); // fails harmlessly if it is there already
+        dropSims();
         const corners = () => [0, 32, 64, 95].every((x) => [Z, Z + 16, Z + 31].every((z) => block(x, FLOOR_Y, z)));
         if (!check("the area is loaded", await waitFor(corners, 600, 10))) return;
         cmd(`fill 0 ${FLOOR_Y} ${Z} 95 ${FLOOR_Y} ${Z + 31} stone`);
@@ -430,6 +431,8 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
     const KEPT = [["bite", 4, Z + 28], ["shuffle", 8, Z + 28],
         ["shuffle", 15, Z + 28], ["shuffle", 16, Z + 28], ["normal", 32, Z + 28], ["shuffle", 31, Z + 28], ["worse", 47, Z + 28], ["shuffle", 48, Z + 28], ["shuffle", 64, Z + 28], ["bite", 63, Z + 28],
         ["shuffle", 80, Z + 16, "west"], ["shuffle", 80, Z + 15, "west"]];
+    /** These two have shuffled before: a single one, and the second half of a double chest. */
+    const MESSED = [1, 3], messed = () => MESSED.map((i) => PC.tricks.all.get(key(KEPT[i][1], Y, KEPT[i][2])));
     const LATER = [84, Z + 28, '{"v":9,"k":"bite"}'];
     const LOST = { boom: [70, Z + 24], push: [80, Z + 24] };
     const LOSE_PROP = "prankchest_test:lose_new";
@@ -444,6 +447,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
             put(...k);
             await sleep(1);
         }
+        for (const t of messed()) PC.tricks.messed(t);
         put("normal", LATER[0], LATER[1]);
         world.setDynamicProperty(TRICK + key(LATER[0], Y, LATER[1]), LATER[2]);
         put("bite", ...LOST.boom);
@@ -451,7 +455,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         put("shuffle", ...LOST.push);
         block(LOST.push[0] - 1, Y, LOST.push[1]).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: 4 })); // → east
         await sleep(25);
-        const should = KEPT.map(([kind, x], i) => `${kind} ${record(kind, [3, 5, 7, 9, 11].includes(i) ? 1 : 0)} ${x < 10 ? 27 : 54}`);
+        const should = KEPT.map(([kind, x], i) => `${kind} ${record(kind, [3, 5, 7, 9, 11].includes(i) ? 1 : 0).replace("}", MESSED.includes(i) ? ',"m":1}' : "}")} ${x < 10 ? 27 : 54}`);
         check("new chests, single and as halves of double ones, over chunk borders", json(what()) === json(should), what().map((w, i) => (w === should[i] ? "ok" : [w, should[i]])));
         world.setDynamicProperty(LOSE_PROP, json(should));
     }
@@ -479,6 +483,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         world.setDynamicProperty(LOSE_PROP, undefined);
         await waitFor(() => LOADED.every(([x, z]) => block(x, Y, z)) && json(what()) === json(should), 200, 5);
         check("new chests after the restart: the same kinds, the same halves", should.length === KEPT.length && json(what()) === json(should), what().map((w, i) => (w === should[i] ? "ok" : [w, should[i]])));
+        check("…and it is known which of them have shuffled", messed().every((t) => t?.mess === true) && [...PC.tricks.all.values()].filter((t) => t.mess).length === MESSED.length, [...PC.tricks.all.values()].filter((t) => t.mess).map((t) => t.key));
         await sleep(45);
         check("…also two seconds later, and a later version's record is still what it was", json(what()) === json(should) && saved(LATER[0], LATER[1]) === LATER[2], [what(), saved(LATER[0], LATER[1])]);
         const { roles = [], known, saved: then = [], drops = {} } = early ?? {};

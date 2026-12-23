@@ -99,8 +99,12 @@ export function createEyes({ viewers, hasLeft, closed }) {
         around,
         sees,
 
-        /** Spectators and visitors: the script hears them tap, but nothing opens. */
-        onlyLooks: (player) => player.getGameMode() === GameMode.Spectator || player.playerPermissionLevel === PlayerPermissionLevel.Visitor,
+        /**
+         * The script hears this tap, but the game opens nothing: spectators, visitors, and whoever sneaks with something in the
+         * hand. (With an axe it does open: measured on 1.26.13.1 and 1.26.66.1.)
+         */
+        opensNothing: ({ player, itemStack }) => player.getGameMode() === GameMode.Spectator || player.playerPermissionLevel === PlayerPermissionLevel.Visitor ||
+            (player.isSneaking && !!itemStack && !itemStack.typeId.endsWith("_axe")),
 
         /** Every second tick. */
         tick(now) {
@@ -113,11 +117,14 @@ export function createEyes({ viewers, hasLeft, closed }) {
             }
         },
 
-        /** Has anybody this chest open, no matter which half they tapped? */
-        open(block) {
+        /**
+         * Has anybody this chest open, no matter which half they tapped? `but`: apart from this player. Whoever taps a chest has
+         * closed the one before, also if they haven't moved since: on a phone or with a controller that is quite usual.
+         */
+        open(block, but) {
             if (!viewers.size) return false;
             const keys = halves(block).map(blockKey);
-            for (const v of viewers.values()) if (!v.closed && keys.includes(makeKey(v.dimId, v.x, v.y, v.z))) return true;
+            for (const [id, v] of viewers) if (!v.closed && id !== but?.id && keys.includes(makeKey(v.dimId, v.x, v.y, v.z))) return true;
             return false;
         },
 

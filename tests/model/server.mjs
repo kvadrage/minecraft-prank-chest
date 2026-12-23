@@ -55,6 +55,7 @@ class Container {
     swapItems(i, j, other) {
         const a = this.halves[Math.floor(i / 27)].slots, b = other.halves[Math.floor(j / 27)].slots;
         [a[i % 27], b[j % 27]] = [b[j % 27], a[i % 27]];
+        this.halves[Math.floor(i / 27)].swapped = true; // for kinds_life.mjs: nothing but a chest that shuffles does this
         if (this.name) rec("swapItems", this.name, i, other.name, j);
     }
 }

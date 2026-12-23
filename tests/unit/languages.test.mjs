@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDelay, parseSeconds, OPTIONS, durationParts } from "../../src/behavior_pack/scripts/settings.js";
+import { KIND_PAGES } from "../../src/behavior_pack/scripts/guide_content.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEXTS = join(HERE, "../../src/resource_pack/texts");
@@ -64,9 +65,13 @@ test("every text exists in every language, with the same placeholders and colour
 test("nothing is left in English", (t) => {
     // New texts are English in every language but Russian until the owner has read them. Such a build can be tried out, so this
     // only counts as "todo"; before a release `npm test` has to say "todo 0".
-    const left = new Map();
+    // Also an English text that has been reworded since, in the other files only: then it stands word for word in languages that
+    // have nothing in common.
+    const left = new Map(), bare = (text) => text.replace(/^§7\[[^\]]*\]§r /, ""); // the prefix is translated already
+    const [de, ja, pl] = ["de_DE", "ja_JP", "pl_PL"].map(readLang);
+    const same = (k) => bare(de.get(k)) === bare(ja.get(k)) && bare(ja.get(k)) === bare(pl.get(k));
     each((code, lang) => {
-        if (!code.startsWith("en_")) for (const [k, v] of lang) if (v === EN.get(k) && !SHARED.test(k)) left.set(k, [...(left.get(k) ?? []), code]);
+        if (!code.startsWith("en_")) for (const [k, v] of lang) if ((bare(v) === bare(EN.get(k)) || (code !== "ru_RU" && same(k))) && !SHARED.test(k)) left.set(k, [...(left.get(k) ?? []), code]);
     });
     if (left.size) t.todo(`${left.size} texts wait for their translation, e.g. ${[...left.keys()].slice(0, 3).join(", ")}`);
     assert.deepEqual([...left.keys()], []);
@@ -118,6 +123,8 @@ test("the items are called P- and the game's word, everywhere, and never like th
         assert.equal(lang.get("P-Chest").toLowerCase(), `p-${w.chest}`.toLowerCase(), code);
         assert.equal(lang.get("P-Book").toLowerCase(), `p-${w.book}`.toLowerCase(), code);
         assert.equal(lang.get("prankchest.book.title"), lang.get("P-Book"), code);
+        // "P-", with the Latin letter, finds all of them in the creative inventory (README)
+        for (const k of ["P-Chest", "P-Chomper", "P-Shuffler", "P-Book"]) assert.match(lang.get(k), /^P-\p{L}/u, `${code} ${k}`);
         for (const [k, v] of lang) {
             const at = `${code} ${k}: ${v}`;
             if (EN.get(k).startsWith("§7[P-Chest]§r ")) assert.ok(v.startsWith(`§7[${lang.get("P-Chest")}]§r `), at);
@@ -165,8 +172,8 @@ test("the game's line breaks tear nothing apart", () => {
     // It wraps at spaces first: a number loses its unit there. In Japanese and Chinese, a sentence without a space is one
     // long word that moves to the next line and leaves "3." alone (seen on retail 1.26.71.1).
     each((code, lang) => {
-        for (const k of ["custom.label", "error.format", "error.range"]) {
-            const v = lang.get(`prankchest.delay.${k}`);
+        for (const [k, v] of lang) {
+            if (/^prankchest\.delay\.(usage|game_hour|game_day)$/.test(k)) continue; // typed commands, and two names in brackets
             assert.ok(!/\d \p{L}/u.test(v), `${code} ${k}: a no-break space between number and unit: ${v}`);
         }
         if (!["ja_JP", "zh_CN", "zh_TW"].includes(code)) return;
@@ -176,6 +183,38 @@ test("the game's line breaks tear nothing apart", () => {
             // and nowhere else: without places to break a line the game cuts words, and version numbers too
             const wrong = k.startsWith("prankchest.time.") ? /(?<!%s)\u00a0/ : /(?<!\d|^\d\.)\u00a0/;
             assert.ok(!wrong.test(v), `${code} ${k}: an ordinary space here: ${v}`);
+        }
+    });
+});
+
+/** How wide the game's letters are, with the gap behind them: these, and 6 pixels for all others (9 for Chinese, Japanese and Korean ones). */
+const WIDTHS = { 2: "!',.:;i|¡ıі", 3: "`lìí", 4: ' \u00a0"()*I[]t{}ÍİïІЇї', 5: "<>fkîªºгк", 7: "@~«»ДЦЪдщъы", 8: "ÆæЖФШЫЮю", 9: "—™ŒœЩ" };
+const WIDTH = new Map(Object.entries(WIDTHS).flatMap(([w, letters]) => [...letters].map((c) => [c, Number(w)])));
+const wide = (text) => [...text].reduce((sum, c) => sum + (WIDTH.get(c) ?? (c > "\u2e80" ? 9 : 6)), -1);
+/** How many rows of a phone this takes: a page of the P-Book is 200 of these pixels wide there (retail 1.26.71.1, 2400x1080). */
+function rows(text) {
+    let n = 1, row = "";
+    for (const word of text.split(" ")) {
+        const longer = row ? `${row} ${word}` : word;
+        if (row && wide(longer) > 200) { n++; row = word; } else row = longer;
+        for (; wide(row) > 200; n++) { // no space for so long: cut
+            let end = row.length;
+            while (wide(row.slice(0, end)) > 200) end--;
+            row = row.slice(end);
+        }
+    }
+    return n;
+}
+
+test("the pages of the new chests leave their switch in sight on a phone", () => {
+    // 16 rows and a half are in sight; the switch comes after the text, and nobody looks for what they can't see
+    assert.equal(rows("∙\u00a0Свої скарби тримайте в ящику шалкера: P-скрині його ніколи не чіпають."), 3, "as photographed");
+    each((code, lang) => {
+        for (const [kind, lines] of Object.entries(KIND_PAGES)) for (const on of [true, false]) {
+            const texts = lines.filter((l) => on || !l.on).map((l) => [l.key, `∙\u00a0${lang.get(l.key)}`]);
+            if (!on) texts.unshift(["prankchest.quiet.off", lang.get("prankchest.quiet.off")]);
+            const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text)]), sum = long.reduce((n, [, r]) => n + r, 0);
+            assert.ok(sum <= 16, `${code} ${kind}, switched ${on ? "on" : "off"}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
         }
     });
 });

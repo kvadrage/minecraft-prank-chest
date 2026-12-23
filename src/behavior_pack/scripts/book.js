@@ -156,9 +156,9 @@ export function createBook(ctx) {
 
     /** The P-Chomper and the P-Shuffler: one page. @param {"bite" | "shuffle"} kind */
     async function openKind(player, kind) {
-        const admin = ctx.isAdmin(player);
-        const ls = KIND_PAGES[kind].filter((l) => admin || !l.admin).map((l) => cat(BULLET, tr(l.key)));
-        if (!ctx.settings[kind]) ls.unshift(cat("§7", tr("prankchest.quiet.off"), "§r\n")); // what follows isn't true now
+        const admin = ctx.isAdmin(player), on = ctx.settings[kind];
+        const ls = KIND_PAGES[kind].filter((l) => (admin || !l.admin) && (on || !l.on)).map((l) => cat(BULLET, tr(l.key)));
+        if (!on) ls.unshift(cat("§7", tr("prankchest.quiet.off"))); // what follows isn't true now
         const buttons = admin ? [toggle(player, kind, () => openKind(player, kind))] : [];
         await menu(player, kind, tr(KINDS[kind].name), lines(...ls), [...buttons, back(() => openMain(player))]);
     }

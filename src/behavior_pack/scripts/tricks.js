@@ -1,6 +1,7 @@
 // What the world remembers about the chests that bite and shuffle: one saved record per chest.
 //
-//   prankchest:trick|<dimension id>|x|y|z = {"v":1,"k":"shuffle","h":1}     h only for the second half of a double chest
+//   prankchest:trick|<dimension id>|x|y|z = {"v":1,"k":"shuffle","h":1,"m":1}
+//     h only for the second half of a double chest, m once it has shuffled: whoever opens it reads why things lie elsewhere
 //
 // Never under "prankchest:chest|": versions up to 0.5.2 take everything there for a P-Chest. A record of a later version, or
 // of a kind this one doesn't know, has no habit here and stays as it is: only breaking, blowing up or replacing the chest
@@ -21,29 +22,29 @@ const KNOWN = ["bite", "shuffle"];
 
 /**
  * kind: undefined = a record this version can't read, `raw` is its text. half: which slots of a double chest are its own,
- * 0 = the first 27, 1 = the others. more: what a later version has added to a record this one can read. mood: what its
- * habit remembers until the world is closed.
+ * 0 = the first 27, 1 = the others. mess: it has shuffled. more: what a later version has added to a record this one can
+ * read. mood: what its habit remembers until the world is closed.
  * @typedef {{
  *   key: string, dimId: string, x: number, y: number, z: number, phase: number,
- *   kind: TrickKind | undefined, half: 0 | 1, raw?: string, more?: Record<string, any>,
+ *   kind: TrickKind | undefined, half: 0 | 1, mess?: boolean, raw?: string, more?: Record<string, any>,
  *   dirty: boolean, goneSince?: number, mood?: any }} Trick
  */
 
-/** @returns {Pick<Trick, "kind" | "half" | "raw" | "more">} */
+/** @returns {Pick<Trick, "kind" | "half" | "mess" | "raw" | "more">} */
 export function readRecord(raw) {
     let o;
     try {
         o = JSON.parse(raw);
     } catch { /* not ours to repair */ }
     if (o?.v !== RECORD_VERSION || !KNOWN.includes(o.k)) return { kind: undefined, half: 0, raw };
-    const { v, k, h, ...more } = o;
-    return { kind: k, half: h === 1 ? 1 : 0, more };
+    const { v, k, h, m, ...more } = o;
+    return { kind: k, half: h === 1 ? 1 : 0, mess: m === 1, more };
 }
 
-/** @param {Pick<Trick, "kind" | "half" | "raw" | "more">} t */
+/** @param {Pick<Trick, "kind" | "half" | "mess" | "raw" | "more">} t */
 export function recordOf(t) {
     if (!t.kind) return t.raw;
-    return JSON.stringify({ ...t.more, v: RECORD_VERSION, k: t.kind, ...(t.half ? { h: 1 } : {}) });
+    return JSON.stringify({ ...t.more, v: RECORD_VERSION, k: t.kind, ...(t.half ? { h: 1 } : {}), ...(t.mess ? { m: 1 } : {}) });
 }
 
 /**
@@ -60,12 +61,12 @@ export function createTricks({ ids, read, write, mayWrite, warn }) {
     /** Where a chest went away while nothing may be written. */
     const gone = new Set();
 
-    /** @param {Pick<Trick, "kind" | "half" | "raw" | "more">} what */
+    /** @param {Pick<Trick, "kind" | "half" | "mess" | "raw" | "more">} what */
     function set(key, what) {
         const p = parseKey(key);
         if (!p) return undefined;
         /** @type {Trick} */
-        const t = { key, ...p, phase: phaseOf(p, POLL_TICKS), kind: what.kind, half: what.half, raw: what.raw, more: what.more, dirty: true };
+        const t = { key, ...p, phase: phaseOf(p, POLL_TICKS), kind: what.kind, half: what.half, mess: what.mess, raw: what.raw, more: what.more, dirty: true };
         all.set(key, t);
         return t;
     }
@@ -119,6 +120,14 @@ export function createTricks({ ids, read, write, mayWrite, warn }) {
         first(t) {
             if (!t.half) return;
             t.half = 0;
+            t.dirty = true;
+            save(t);
+        },
+
+        /** It has shuffled. */
+        messed(t) {
+            if (t.mess) return;
+            t.mess = true;
             t.dirty = true;
             save(t);
         },

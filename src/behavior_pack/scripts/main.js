@@ -815,6 +815,10 @@ function playTricks(now) {
 function tapChest(ev) {
     const habits = tricks.all.size > 0 && guard.role() === "working";
     try {
+        if (habits && eyes.opensNothing(ev)) { // they disturb nobody
+            noteViewer(ev.player, ev.block).closed = true;
+            return false;
+        }
         if (habits && bite.tapped(ev)) return true;
     } catch (e) {
         console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
@@ -823,8 +827,7 @@ function tapChest(ev) {
     if (!habits) return false;
     try {
         faces.stop(blockKey(ev.block)); // no picture over an open chest
-        if (eyes.onlyLooks(ev.player)) viewer.closed = true;
-        else shuffle.tapped(ev, viewer);
+        shuffle.tapped(ev, viewer);
     } catch (e) {
         console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
     }

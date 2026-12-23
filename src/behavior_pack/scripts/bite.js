@@ -8,11 +8,12 @@ import { tr } from "./guide_content.js";
 
 const BONE = "minecraft:bone";
 /** Nobody is pushed onto or into these: they hurt, make a push longer, give way, set something off or break. */
-const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
+const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|bubble_column|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
 
 const FAR_SIDE = { East: "x", Up: "y", South: "z" };
 /**
- * The first solid or liquid block in this direction and how far it is, undefined if there is none within `max` blocks.
+ * The first block with a shape in this direction and how far it is, undefined if there is none within `max` blocks. Water, lava
+ * and plants have none: over them there is no floor. (Should a later game report liquids, TRICKY knows them.)
  * Two traps (measured on 1.26.66.1): maxDistance counts whole blocks, so something 1.5 away needs 2; and the far side of a
  * block, which is at 1, is reported as 0.
  */
@@ -80,10 +81,10 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
      */
     function tapped(ev) {
         const now = system.currentTick, player = ev.player, key = blockKey(ev.block), t = tricks.all.get(key);
-        if (t?.kind !== "bite" && !isBusy(key)) return false;
-        const last = presses.get(player.id);
-        const shut = !ev.isFirstEvent && last && now - last.tick < RULES.held ? last.shut : staysShut(ev, t, key, now);
-        presses.set(player.id, { tick: now, shut });
+        const last = presses.get(player.id), bites = t?.kind === "bite" || isBusy(key);
+        const shut = !ev.isFirstEvent && last && now - last.tick < RULES.held ? last.shut : bites && staysShut(ev, t, key, now);
+        presses.set(player.id, { tick: now, shut }); // for any chest: a press can slide over from the block beside it
+        if (!bites) return false;
         if (shut) {
             ev.cancel = true;
             return true;
@@ -95,9 +96,9 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
 
     function staysShut(ev, t, key, now) {
         const { player, block } = ev;
-        if (player.isSneaking || eyes.onlyLooks(player)) return false;
+        if (player.isSneaking) return false;
         if (isBusy(key)) return true;
-        if (whyQuiet("bite", block, settings) || eyes.open(block)) return false;
+        if (whyQuiet("bite", block, settings) || eyes.open(block, player)) return false;
         const bone = ev.itemStack?.typeId === BONE && now - (moodOf(t).licked.get(player.id) ?? -Infinity) > RULES.enough;
         if (!bone && eyes.calm(player)) return false;
         const keys = halves(block).map(blockKey);

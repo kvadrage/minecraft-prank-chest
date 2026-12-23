@@ -61,8 +61,40 @@ test("the eyes are a pair of the same kind when there is one", () => {
     }
 });
 
+test("whoever opens it again finds something changed, even if the things lie in the picture already", () => {
+    for (const drawn of [true, false]) {
+        for (let n = 1; n <= SLOTS; n++) {
+            for (let seed = 0; seed < 40; seed++) {
+                const random = rng(1000 * n + seed), some = ["diamond", "bread", "stone", "log"].slice(0, 2 + (seed % 3));
+                const now = new Array(SLOTS).fill(undefined);
+                for (let i = 0; i < n; i++) now[i] = i < 2 ? some[i] : some[Math.floor(random() * some.length)];
+                for (let visit = 1; visit < 6; visit++) {
+                    const was = [...now], swaps = rearrange(was, random, drawn);
+                    for (const [a, b] of swaps) [now[a], now[b]] = [now[b], now[a]];
+                    assert.notDeepEqual(now, was, `${n} stacks, visit ${visit}, ${drawn ? "a picture" : "stripes"}`);
+                }
+            }
+        }
+    }
+    // the same thing in every slot: they change places all the same
+    for (const n of [2, 9, SLOTS]) assert.ok(rearrange(Array.from({ length: SLOTS }, (_, i) => (i < n ? "stone" : undefined)), rng(n)).length > 0, `${n}`);
+});
+
+test("on a phone one stack alone stays where everybody sees it", () => {
+    for (let from = 0; from < SLOTS; from++) {
+        const to = new Set();
+        for (let seed = 0; seed < 60; seed++) {
+            const swaps = rearrange(Array.from({ length: SLOTS }, (_, i) => (i === from ? "bread" : undefined)), rng(from * 100 + seed), false);
+            assert.equal(swaps.length, 1);
+            assert.equal(swaps[0][0], from);
+            to.add(swaps[0][1]);
+        }
+        assert.deepEqual([...to].sort((a, b) => a - b), [0, 2, 4, 6, 8].filter((s) => s !== from));
+    }
+});
+
 test("for a window that isn't nine wide: every second slot from the top, or all but every second", () => {
-    for (let n = 1; n <= SLOTS; n++) {
+    for (let n = 2; n <= SLOTS; n++) {
         const kinds = new Array(SLOTS).fill(undefined);
         for (let i = 0; i < n; i++) kinds[SLOTS - 1 - i] = `k${i}`;
         const now = [...kinds];

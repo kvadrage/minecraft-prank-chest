@@ -78,7 +78,14 @@ const COMPUTER = [
         await sleep(700);
         const inside = bot.inWindow(t2)?.flatMap((it, i) => (it ? [[i, bot.nameOf(it), it.count]] : []));
         check("the next tap opens it, everything is there", bot.windows(t2) === 1 && json(inside) === json(NINE), { windows: bot.windows(t2), inside });
+        await sleep(800); // a second after the tap it remembers where they looked
         bot.closeWindows(t2);
+        await hold(bot, "minecraft:bone");
+        const t3 = Date.now(), { licks } = (await state(bot, x, z)).stats;
+        await bot.tap(at(x, z));
+        await sleep(600);
+        check("closed, and with a bone from the same spot, the head still as it was: it licks", (await state(bot, x, z)).stats.licks === licks + 1 && !bot.windows(t3), { windows: bot.windows(t3) });
+        await hold(bot);
     }],
     ["bot bite: sneaking, a block in the hand, a button that stays down", async (bot, { check }) => {
         const [x, z] = [14, 40], front = () => hook("block", { x, z: z - 1 });

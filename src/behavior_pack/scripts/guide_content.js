@@ -209,18 +209,18 @@ export function shownIds(table, targetsOf) {
 // ── The chests that bite and shuffle ────────────────────────────────────────────
 /**
  * One page each, the same for everybody who holds the book: what it does, that it costs nothing, how to open it safely, what
- * keeps it quiet, the recipe. `admin`: a line for those who also have the switch there.
- * @type {Record<"bite" | "shuffle", { key: string, admin?: boolean }[]>}
+ * keeps it quiet, the recipe. `on`: a line that says nothing while these chests are switched off; `admin`: one for those who
+ * also have the switch there. Either way at most 16 rows on a phone, or the switch below them is out of sight (languages.test.mjs).
+ * @type {Record<"bite" | "shuffle", { key: string, admin?: boolean, on?: boolean }[]>}
  */
 export const KIND_PAGES = {
     bite: [
-        { key: "prankchest.chomper.tap" }, { key: "prankchest.chomper.free" }, { key: "prankchest.chomper.eye" },
-        { key: "prankchest.chomper.sneak" }, { key: "prankchest.chomper.bone" }, { key: "prankchest.chomper.lid" },
-        { key: "prankchest.chomper.craft" }, { key: "prankchest.chomper.again", admin: true },
+        { key: "prankchest.chomper.tap" }, { key: "prankchest.chomper.eye" }, { key: "prankchest.chomper.sneak", on: true },
+        { key: "prankchest.chomper.bone" }, { key: "prankchest.chomper.craft" }, { key: "prankchest.chomper.again", admin: true, on: true },
     ],
     shuffle: [
         { key: "prankchest.shuffler.what" }, { key: "prankchest.shuffler.smile" }, { key: "prankchest.shuffler.free" },
-        { key: "prankchest.shuffler.sneak" }, { key: "prankchest.shuffler.hopper" }, { key: "prankchest.shuffler.craft" },
+        { key: "prankchest.shuffler.sneak", on: true }, { key: "prankchest.shuffler.craft" },
     ],
 };
 
@@ -239,7 +239,7 @@ export const HOW_PAGES = [
 ];
 export const SAFE_LINES = [
     "prankchest.safe.shulker", "prankchest.safe.eggs", "prankchest.safe.buckets", "prankchest.safe.grass",
-    "prankchest.safe.ours", "prankchest.safe.before",
+    "prankchest.safe.all_ours", "prankchest.safe.before",
 ];
 /** Tips; `admin` ones only for operators. */
 export const TIP_LINES = [
