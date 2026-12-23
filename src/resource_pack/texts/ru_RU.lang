@@ -1,4 +1,6 @@
 P-Chest=P-сундук
+P-Chomper=P-кусака
+P-Shuffler=P-путаник
 P-Book=P-книга
 
 prankchest.book.title=P-книга
@@ -75,6 +77,8 @@ prankchest.settings.title=Настройки
 prankchest.settings.body=Изменения действуют сразу, во всех P-сундуках этого мира.
 prankchest.opt.delay=Задержка порчи
 prankchest.opt.sound=Звук порчи
+prankchest.opt.bite=Кусачие сундуки
+prankchest.opt.shuffle=Сундуки-путаники
 prankchest.settings.btn.sound_on=Звук поломки: вкл
 prankchest.settings.btn.sound_off=Звук поломки: выкл
 prankchest.settings.btn.reset=Сбросить настройки
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Стопок ждут порчи: %s. Следу
 prankchest.inspect.none_waiting=Ничего не ждёт порчи.
 prankchest.inspect.settled=Стопок, которые больше не изменятся: %s.
 prankchest.inspect.unloaded=§7Состояние сундука ещё не загружено — попробуй через секунду.
+
+prankchest.quiet.off=Такие сундуки в этом мире выключены.
+prankchest.quiet.lid=Сверху нужно свободное место.
+prankchest.quiet.hopper=Рядом с воронкой ничего не делает.
+prankchest.bite.chomp=Кусь!
+prankchest.hint.bite=Этот сундук кусается. Коснись его ещё раз, и он откроется.
+prankchest.hint.shuffle=Этот сундук любит всё переставлять. Себе он ничего не берёт.
 
 prankchest.version.title=Версия %s
 prankchest.version.where=Новые версии выходят на CurseForge и MCPEDL.

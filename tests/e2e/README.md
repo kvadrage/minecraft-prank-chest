@@ -14,6 +14,7 @@ tests/e2e/run.sh                          # the full suite on BDS 1.26.13.1
 BDS_VERSION=1.26.66.1 tests/e2e/run.sh    # … on any other BDS build
 tests/e2e/run.sh --keep                   # leave the server running afterwards
 tests/e2e/run-filter.sh "double,piston"   # hot-reload + run only matching tests (server must be running)
+E2E_ONLY="double,piston" tests/e2e/run.sh # only matching tests on a fresh server, without the restart test
 tests/e2e/run.sh --nocheats               # the commands in a world without cheats
 tests/e2e/run.sh --bots                   # real clients (see bot/)
 BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # the oldest game version: does it load and work
@@ -61,7 +62,7 @@ ordinary `run.sh`, which downloads the server.
 | `run.sh` | Builds, boots, runs the suite, restarts the server for the persistence test, prints a report |
 | `all.mjs` | The runs that a change or a release needs, side by side |
 | `render_forms.mjs` | Turns the forms the scripted player saw into readable pages, one file per language (`forms-<lang>.md` beside the log) |
-| `two_versions.mjs` | Its own servers (`prankchest-two-<version>-<chain>`): this version next to the real 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 11 minutes per game version |
+| `two_versions.mjs` | Its own servers (`prankchest-two-<version>-<chain>`): this version next to the real 0.5.2, 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 11 minutes per game version |
 
 The tests live **inside a test build of the addon's own pack** because simulated players
 only appear as real `Player` objects in packs that bind `@minecraft/server-gametest`, and

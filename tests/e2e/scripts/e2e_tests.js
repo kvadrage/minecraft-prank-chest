@@ -10,6 +10,7 @@ import { __internals as PC, stats, VERSION } from "./main.js";
 import { useFormClasses } from "./book.js";
 import { REGISTERED as COMMAND_DEFS } from "./commands.js";
 import { durationText } from "./settings.js";
+import { kindTests } from "./kinds_tests.js";
 
 const PRANK = PC.PRANK_ITEM;
 const CHEST = "minecraft:chest";
@@ -128,7 +129,7 @@ async function placePrank(name, x, z) {
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 const TESTS = [];
-/** opts.nocheats: also run on a cheats-off server (run.sh --nocheats sends `#nocheats` alone). */
+/** opts.nocheats: also run on a cheats-off server (run.sh --nocheats sends `#nocheats` alone); opts.smoke: needs no player, also run by smoke(). */
 const test = (name, fn, opts = {}) => TESTS.push({ name, fn, ...opts });
 
 test("startup", async () => {
@@ -2063,6 +2064,9 @@ test("player V9: placing P-chests from a stack, down to the last one", async () 
     PC.saveSettings();
 });
 
+// ── The other kinds of chests (kinds_tests.js) ─────────────────────────────────
+const NEW = kindTests({ test, check, info, sleep, waitFor, cmd, block, container, key, facing, itemsNear, clearItemsNear, spawnSim, dropSim, useOnFloor, chestProps: () => chestProps(), FLOOR_Y, Y });
+
 // ── Runner ─────────────────────────────────────────────────────────────────────
 async function setupWorld() {
     dim = world.getDimension("overworld");
@@ -2207,6 +2211,7 @@ async function persistA() {
     const lose = [LOSE.boom, LOSE.push].every((cx) => placePrankByScriptAndRegister(cx, LOSE.z));
     check("two more P-chests, to be lost right after the restart", lose && [LOSE.boom, LOSE.push].every((cx) => chestProps().includes(savedKey(cx, LOSE.z))), chestProps());
     world.setDynamicProperty(LOSE_PROP, true);
+    await NEW.persistA();
     world.setDynamicProperty(PERSIST_PROP, JSON.stringify({ x, z, tick: system.currentTick, due1, dbl }));
     for (const s of sims) { try { s.remove(); } catch { /* */ } }
     sims.length = 0;
@@ -2246,6 +2251,7 @@ async function persistB() {
     await sleep(3);
     check("…and with a new neighbour it is the first", PAIRS.every((p) => pairOf(p) === "54 bone "), PAIRS.map(pairOf));
     for (const p of PAIRS) for (const [px, pz] of [p.first, p.second]) cmd(`setblock ${px} ${Y} ${pz} air`);
+    await NEW.persistB();
     if (saved.dbl) {
         await waitFor(() => block(CB.xb, Y, CB.z), 400, 5);
         const sizes = [];
@@ -2336,6 +2342,10 @@ async function smoke() {
     check("settings saved as v2", String(world.getDynamicProperty("prankchest:settings")).startsWith('{"v":2'), world.getDynamicProperty("prankchest:settings"));
     PC.settings.delay = 1000;
     PC.saveSettings();
+    for (const t of TESTS.filter((t) => t.smoke)) {
+        currentTest = t.name;
+        await t.fn();
+    }
     out({ done: true, phase: "smoke", passed: results.filter((r) => r.pass).length, failed: results.filter((r) => !r.pass).length });
 }
 
@@ -2460,7 +2470,10 @@ World.prototype.setDynamicProperty = function (id, value) {
     }
     return setProperty.call(this, id, value);
 };
-const KEEP = { x: 26, items: [PRANK, "prankchest:book", "minecraft:diamond"] };
+const KEEP = { x: 26, items: [PRANK, "prankchest:book", "minecraft:diamond", "prankchest:biting_chest"] };
+/** The chests that came with 0.6: a biting one, and a double one of two that shuffle. */
+const TWO_NEW = [["bite", 40, 28], ["shuffle", 44, 28], ["shuffle", 45, 28]];
+const trickProps = () => Object.fromEntries(world.getDynamicPropertyIds().filter((id) => id.startsWith("prankchest:trick|")).sort().map((id) => [id.slice(17), world.getDynamicProperty(id)]));
 
 async function twoHook(req) {
     dim = world.getDimension("overworld");
@@ -2468,7 +2481,7 @@ async function twoHook(req) {
     switch (req.op) {
         case "state":
             return { role: PC.guard.role(), why: PC.guard.why(), ready: PC.isReady(), known: PC.registry.size, chests: chestProps(),
-                settings: rawSettings(), delay: PC.settings.delay, sound: PC.settings.sound, during: duringSaw, signals, writes, tick: system.currentTick };
+                tricks: trickProps(), knownNew: [...PC.tricks.all.values()].filter((t) => t.kind).length, settings: rawSettings(), delay: PC.settings.delay, sound: PC.settings.sound, during: duringSaw, signals, writes, tick: system.currentTick };
         case "keepsake": { // a normal chest with our items in it
             await waitFor(() => container(KEEP.x, Y, TWO.z), 200, 5);
             const k = container(KEEP.x, Y, TWO.z);
@@ -2482,8 +2495,9 @@ async function twoHook(req) {
             PC.saveSettings();
             block(KEEP.x, Y, TWO.z).setType(CHEST);
             KEEP.items.forEach((id, i) => container(KEEP.x, Y, TWO.z).setItem(i, new ItemStack(id, 1)));
+            for (const k of TWO_NEW) NEW.put(...k);
             world.setDynamicProperty(TWO_PROP, true);
-            return { chests: chestProps(), settings: rawSettings() };
+            return { chests: chestProps(), tricks: trickProps(), settings: rawSettings() };
         }
         case "during":
             world.setDynamicProperty(DURING_PROP, req.delay);
@@ -2562,6 +2576,29 @@ async function twoHook(req) {
             const near = itemsNear(x, Y, z).counts;
             return { added, known, left: chestProps().filter((id) => !before.includes(id)), ground: near[PRANK] ?? 0, bag: got(PRANK), had: had[PRANK],
                 drops: (near[PRANK] ?? 0) + got(PRANK), normal: (near[CHEST] ?? 0) + got(CHEST) };
+        }
+        case "placeNew": { // and a P-Chomper, which versions before 0.6 don't know
+            const x = 20, z = TWO.z, id = "prankchest:biting_chest", c0 = chats.length;
+            const p = sims.find((s) => s.name === "two_op");
+            clearItemsNear(x, Y, z);
+            p.teleport({ x: x + 0.5, y: Y, z: z - 1.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+            const had = { [id]: invCount(p, id), [CHEST]: invCount(p, CHEST) };
+            p.setItem(new ItemStack(id, 2), 0, true);
+            await sleep(2);
+            await useOnFloor(p, 0, x, z);
+            await sleep(5);
+            const r = { block: block(x, Y, z)?.typeId, left: p.getComponent("minecraft:inventory").container.getItem(0)?.amount, known: PC.kindAt(key(x, Y, z)),
+                saved: trickProps()[key(x, Y, z)], chat: chats.slice(c0).filter((m) => m.player === p.name).map((m) => m.message.translate) };
+            p.setItem(new ItemStack("minecraft:diamond_axe", 1), 0, true); // instead of the ones that were left
+            if (r.block !== CHEST) return r;
+            await sleep(1);
+            p.breakBlock({ x, y: Y, z }, Direction.North);
+            await waitFor(() => block(x, Y, z)?.typeId !== CHEST, 100);
+            await sleep(40);
+            const got = (i) => invCount(p, i) - (had[i] ?? 0), both = (i) => (itemsNear(x, Y, z).counts[i] ?? 0) > 0 && got(i) > 0;
+            await waitFor(() => !both(id) && !both(CHEST), 100, 2);
+            const near = itemsNear(x, Y, z).counts;
+            return { ...r, drops: (near[id] ?? 0) + got(id), normal: (near[CHEST] ?? 0) + got(CHEST), after: trickProps()[key(x, Y, z)] };
         }
         case "leave":
             for (const s of [...sims]) dropSim(s.name);

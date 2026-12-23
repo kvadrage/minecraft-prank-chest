@@ -1,4 +1,6 @@
 P-Chest=P-상자
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-책
 
 prankchest.book.title=P-책
@@ -75,6 +77,8 @@ prankchest.settings.title=설정
 prankchest.settings.body=변경 사항은 이 세계의 모든 P-상자에 바로 적용됩니다.
 prankchest.opt.delay=대기 시간
 prankchest.opt.sound=바뀔 때 나는 소리
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=아이템 부서지는 소리 켜짐
 prankchest.settings.btn.sound_off=아이템 부서지는 소리 꺼짐
 prankchest.settings.btn.reset=기본값으로 초기화
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=바뀔 아이템: %s칸. 이제 곧 바뀝니다
 prankchest.inspect.none_waiting=바뀔 아이템이 없습니다.
 prankchest.inspect.settled=더는 바뀌지 않는 아이템: %s칸.
 prankchest.inspect.unloaded=§7상자의 상태를 아직 불러오지 못했습니다. 잠시 후 다시 시도하세요.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=버전 %s
 prankchest.version.where=새 버전은 CurseForge와 MCPEDL에 올라옵니다.

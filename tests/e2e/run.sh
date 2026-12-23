@@ -7,6 +7,7 @@
 #   BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # oldest supported game (Script API 2.1.0): load + script-only checks
 #   tests/e2e/run.sh --nocheats      # cheats OFF: the tests tagged { nocheats: true } (the players' /prankchest: commands)
 #   tests/e2e/run.sh --bots          # cheats OFF, REAL clients (bedrock-protocol bots, tests/e2e/bot): V1–V9
+#   E2E_ONLY="placing,pistons" tests/e2e/run.sh   # only the tests whose names contain one of these, without the restart
 #   E2E_RUN=<name> tests/e2e/run.sh  # beside other runs: own container, port, build and copy of the server
 #                                    # (tests/e2e/all.mjs runs everything that way)
 #
@@ -144,8 +145,9 @@ elif [[ $NOCHEATS == 1 ]]; then
   echo "== cheats off: the players' commands"
   run_event "prankchest_test:run #nocheats" 'PRANK_E2E \{"done"' 600
 else
-echo "== running suite"
-run_event prankchest_test:run 'PRANK_E2E \{"done"' 1500
+echo "== running suite${E2E_ONLY:+: $E2E_ONLY}"
+run_event "prankchest_test:run${E2E_ONLY:+ $E2E_ONLY}" 'PRANK_E2E \{"done"' 1500
+if [[ -z "${E2E_ONLY:-}" ]]; then
 echo "== persistence: phase A"
 run_event prankchest_test:persist_a '"phase":"A"' 300
 echo "== restarting server"
@@ -155,6 +157,7 @@ wait_for "$S" "PrankChest\] v[0-9.]+ loaded" 600
 sleep 2
 echo "== persistence: phase B"
 run_event prankchest_test:persist_b '"phase":"B"' 300
+fi
 fi
 
 [[ $KEEP == 1 ]] || docker compose stop >/dev/null

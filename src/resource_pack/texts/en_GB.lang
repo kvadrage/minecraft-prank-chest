@@ -1,4 +1,6 @@
 P-Chest=P-Chest
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-Book
 
 prankchest.book.title=P-Book
@@ -75,6 +77,8 @@ prankchest.settings.title=Settings
 prankchest.settings.body=Changes apply right away, in every P-chest of this world.
 prankchest.opt.delay=Downgrade delay
 prankchest.opt.sound=Downgrade sound
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Sound when items break: on
 prankchest.settings.btn.sound_off=Sound when items break: off
 prankchest.settings.btn.reset=Reset to defaults
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Stacks waiting: %s. Next change: any moment.
 prankchest.inspect.none_waiting=Nothing is waiting.
 prankchest.inspect.settled=Stacks that won't change again: %s.
 prankchest.inspect.unloaded=§7The chest's state isn't loaded yet — try again in a moment.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=Version %s
 prankchest.version.where=New versions come out on CurseForge and MCPEDL.

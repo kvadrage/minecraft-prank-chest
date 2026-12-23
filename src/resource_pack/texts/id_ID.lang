@@ -1,4 +1,6 @@
 P-Chest=P-Peti
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-Buku
 
 prankchest.book.title=P-Buku
@@ -75,6 +77,8 @@ prankchest.settings.title=Pengaturan
 prankchest.settings.body=Perubahan langsung berlaku di semua P-peti di dunia ini.
 prankchest.opt.delay=Jeda turun tingkat
 prankchest.opt.sound=Suara turun tingkat
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Suara item rusak: aktif
 prankchest.settings.btn.sound_off=Suara item rusak: nonaktif
 prankchest.settings.btn.reset=Atur ulang ke default
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Tumpukan menunggu: %s. Berikutnya sebentar lagi.
 prankchest.inspect.none_waiting=Tidak ada yang menunggu.
 prankchest.inspect.settled=Tumpukan yang tidak akan berubah lagi: %s.
 prankchest.inspect.unloaded=§7Data peti ini belum dimuat, coba beberapa saat lagi.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=Versi %s
 prankchest.version.where=Versi baru dirilis di CurseForge dan MCPEDL.

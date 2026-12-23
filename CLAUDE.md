@@ -11,8 +11,9 @@ that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edi
 one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided: both chests with our own
 pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**), working drafts with their own
 checks in `drafts/v0.6/` (own pack uuids, not part of the build). Films for the owner: `dist/drafts-0.6/` (gitignored).
-In src/ so far: phase 1 of its §11, one base for all kinds of chests (`kinds.js` and "One base for all kinds" in main.js);
-P-Chests behave as in 0.5.2 (all 25 runs of `all.mjs release`, 40 random worlds, the retail game). The version number is still 0.5.2, so nothing can be built from this branch until it is raised.
+In src/ so far (version 0.6.0): phases 1 and 2 of its §11, one base for all kinds of chests and the two new ones with their items,
+recipes, records, drops and pistons; P-Chests behave as in 0.5.2. The texts are done in English and Russian only: the other 17
+languages show the English ones until the owner has read those.
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -90,7 +91,7 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.5.2, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
+  manifest.json                 ← v0.6.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
                                   ends with the version and the description names it (the game's pack list shows only icon + name)
   pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way); the owner's choice, also the store avatar
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
@@ -98,18 +99,25 @@ src/behavior_pack/
   items/prank_book.json         ← P-Book (display_name `P-Book`): vanilla atlas icon book_written (from the BP item, no RP texture), menu_category
                                   none (not in creative; /give may fail < 1.21.120 — the script gives it), stack 1, glint,
                                   interact_button action.interact.read (vanilla "Read"/«Читать»)
-  recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook
+  items/{biting,shuffle}_chest.json ← P-Chomper and P-Shuffler (0.6), made like prank_chest.json
+  recipes/prank_chest.json      ← #T# / #R# / ### (planks, tripwire hook, redstone), unlock: tripwire hook; biting_chest.json has
+                                  a bone in the middle, shuffle_chest.json a stick
   scripts/main.js               ← events, registry, double chests, drops, pistons, admin commands, P-Book wiring
   scripts/settings.js           ← pure: OPTIONS registry, v2 storage, delay parsing/formatting (no Minecraft imports)
   scripts/guide_content.js      ← pure: P-Book page model, "what becomes what" chains from the table, icons, RawMessage helpers
   scripts/book.js               ← server-ui forms (thin; rights re-checked before every write)
   scripts/commands.js           ← /prankchest:… custom commands (GameDirectors, cheatsRequired:false)
-  scripts/kinds.js              ← pure: the kinds of chests and the item of each (so far only `worse` = the P-Chest)
+  scripts/kinds.js              ← pure: the kinds of chests (`worse` = P-Chest, `bite` = P-Chomper, `shuffle` = P-Shuffler), item and name
+  scripts/keys.js               ← pure: "<dimension>|x|y|z"
+  scripts/blocks.js             ← what everything asks the world: container, `otherHalf()` (exact, may write a barrier for a moment, not in
+                                  before-events), `halves()` (never writes), neighbours, unloaded chunks
+  scripts/tricks.js             ← pure: the records of the chests that bite and shuffle (`prankchest:trick|…`)
+  scripts/quiet.js              ← `whyQuiet()`: off / something on the lid / a hopper; said when placing and in the chest check
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
   scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
 src/resource_pack/
-  manifest.json                 ← v0.5.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.6.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/<19 languages>.lang     ← item names (keys `P-Chest`, `P-Book`: "P-" + the game's word) + all P-Book/settings texts; en_US is
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
@@ -117,8 +125,9 @@ src/resource_pack/
                                   test against the release tags; the ones only 0.4.0/0.5.1 use stand at the end)
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
                                   same_as_released (npm test); game_words.json = the retail client's own words per language
-tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs) and life.mjs, the
-                                  random life of a world: for comparing two versions of the scripts
+tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs); life.mjs, the
+                                  random life of a world with P-Chests: for comparing two versions of the scripts; kinds_life.mjs, the
+                                  same with all kinds: knows what stands where and asks the scripts whether they know it too
 tests/e2e/                      ← headless BDS + simulated-player end-to-end tests (npm run e2e, see its README);
                                   two_versions.mjs = this source together with the released versions; all.mjs = all runs side by side
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
@@ -151,6 +160,13 @@ explosions and pistons don't know habits: a marker, a "held item", a "last one u
 `kind`, and main.js answers through `kindAt(key)`, `anyChests()`, `place(block, kind)`, `forget(key, reason)` and
 `move(keys, vector)`. Below, "the prank item" is any item of `KINDS`. P-Chests (`worse`) keep `registry`, their records and
 `processChest()`; another kind must never be saved under `prankchest:chest|` (0.5.2 and older take it for a P-Chest).
+**The others** (`bite`, `shuffle`; `tricks.js`): `prankchest:trick|<dimId>|x|y|z` = `{"v":1,"k":"shuffle","h":1}`, `h` only for the
+second half of a double chest (its own slots are 27–53; it goes back to 0 when the first half is gone, checked in the 20-tick
+poll and one tick after a chest beside it went). A record of a later version (higher `v`, unknown `k`) has no habit here and is kept
+word for word; breaking, blowing up or replacing the chest clears it, a piston takes it along. If a cell has both records, the
+P-Chest's wins: only an older version can have written it later. Whoever places one of our chests reads its name on the action
+bar, and why it will keep still if it will (`sayPlaced`, `quiet.js`). Asleep beside 0.4.0–0.5.1 this version refuses to place the new
+items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the chat): the game would use them up for a plain chest.
 
 ### Placement — engine does it
 `items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
@@ -241,7 +257,10 @@ Breaking is NOT cancelled (tool durability, contents, creative behaviour all van
 for the prank chest's position (not when `doTileDrops` is off); `afterEvents.entitySpawn` replaces the nearest
 single `minecraft:chest` item entity spawned within 1.5 (break) / 2.5 (explosion) blocks — only once the block
 is really gone — with one item of the chest's kind (name tag kept). A fallback scan runs 2 ticks later. `afterEvents.playerBreakBlock` / `afterEvents.blockExplode`
-unregister. Any other removal (/setblock, /fill, …) is caught by the poll (block no longer a chest).
+unregister. **Several chests in one explosion** (0.6): the game puts all destroyed chests, ours and normal ones, on ONE pile in the
+cell of the first, after everything that was in them (1.21.100.7 … 1.26.71.1), so `blast` = all chest cells of that explosion and
+`takeFromPile()` swaps as many as are ours out of the last chest stack that spawned there. (0.5.2 and before: a P-Chest further than
+2.5 blocks from the pile dropped as a normal one.) Any other removal (/setblock, /fill, …) is caught by the poll (block no longer a chest).
 
 ### Pistons
 Bedrock pistons push chests. `afterEvents.pistonActivate` moves the entries (and their saved state, `move()`)
@@ -250,6 +269,9 @@ vertical pistons inferred from the attached block next to the head), negated whe
 While the chest is a `minecraft:moving_block` (or its cell is the piston arm) the poll skips it — with a watcher
 nearby the chest is checked every tick, and the arm replaces it *before* the after-event re-keys it (race seen on
 1.26.66). A chest block found gone is unregistered only if it is still gone ≥ 3 ticks later (`goneSince`).
+**A pushed chest never pairs** (1.21.100.7 … 1.26.71.1): half of a double pushed away → two single ones, both halves pushed along →
+two single ones, also after closing the world; each has its own things in slots 0–26. When its neighbour is placed anew they
+pair, and the pushed one is the first.
 
 ### v0.4 transform rules (decided by the user 2026-11-28) — supplement the ladders below
 `targetsFor(id, table, isBlock)` → possible next ids (one picked at random in main.js `pick()`), `[]` = the stack
@@ -533,7 +555,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   `same_as_released.test.mjs`: the scripts of the released version (`RELEASED`, from its tag) and these live through the
   same 40 random worlds in a stand-in for the game (`tests/model/`), and everything they do there must be the same, line for
   line (5 s): P-Chests don't change while other kinds are built around them. Where they are meant to, say so there. It is a
-  model: a comparison, no proof of what the engine does.
+  model: a comparison, no proof of what the engine does. `kinds_life.test.mjs`: 24 random worlds with all kinds; it found that a
+  second half goes on believing so when its first half is replaced at once (`joined()`).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
   border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11" = QUESTIONS.md
   checklist): book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
@@ -541,15 +564,19 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   forms into `forms-<language>.md` beside the log, every language (RP + BDS vanilla lang; a missing key or a missing value fails the run);
   `--smoke` for builds older than 1.21.120 (no world-level simulated
   players), e.g. `BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke` (the minimum game version).
-  `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset.
-- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCD]` — this source, the real 0.5.1 and 0.4.0 (from their tags) and a
+  `BDS_VERSION=1.26.66.1 tests/e2e/run.sh` for other builds; `tests/e2e/run-filter.sh "name,…"` for a subset on a server that
+  `run.sh --keep` has left running; `E2E_ONLY="name,…" tests/e2e/run.sh` = only these from the start, without the restart test.
+  The tests of the 0.6 chests are in `scripts/kinds_tests.js` (own area z 32–63); `{ smoke: true }` = needs no player, runs in the
+  oldest game too. Recipes are tried with a crafter block (it follows the recipes of the crafting table).
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
-  back to 0.5.1 and again to this one), and an operator who joins while the check still runs. The first load after 0.5.1
+  back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
+  this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
   is a check of "player V1" in run.sh. Before every release, on every supported build.
-- **After every change: `node tests/e2e/all.mjs`** (12 runs, about 10 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
+- **After every change: `node tests/e2e/all.mjs`** (13 runs, about 12 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on two, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
-  release`** (25 runs, about half an hour) — also the full suite on 1.26.66.1 and `two_versions.mjs` on 1.26.66.1, 1.26.13.1
+  release`** (29 runs, about half an hour) — also the full suite on 1.26.66.1 and `two_versions.mjs` on 1.26.66.1, 1.26.13.1
   and 1.21.100.7. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac

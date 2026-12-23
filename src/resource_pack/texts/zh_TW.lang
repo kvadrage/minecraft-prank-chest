@@ -1,4 +1,6 @@
 P-Chest=P-儲物箱
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-書本
 
 prankchest.book.title=P-書本
@@ -75,6 +77,8 @@ prankchest.settings.title=設定
 prankchest.settings.body=變更會立即套用到這個世界裡的所有 P-儲物箱。
 prankchest.opt.delay=降級延遲
 prankchest.opt.sound=降級音效
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=物品損壞音效：開啟
 prankchest.settings.btn.sound_off=物品損壞音效：關閉
 prankchest.settings.btn.reset=重設為預設值
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=等待降級：%s 格。馬上就要降級了。
 prankchest.inspect.none_waiting=沒有東西在等待降級。
 prankchest.inspect.settled=不會再變：%s 格。
 prankchest.inspect.unloaded=§7儲物箱的狀態還沒載入，請稍後再試。
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=版本 %s
 prankchest.version.where=新版本會在 CurseForge 和 MCPEDL 上推出。

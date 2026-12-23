@@ -17,7 +17,7 @@ import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SEC
  * @typedef {{
  *   version: string,
  *   asleep: () => boolean,
- *   settings: { delay: number, sound: boolean, debug: boolean },
+ *   settings: { delay: number, sound: boolean, bite: boolean, shuffle: boolean, debug: boolean },
  *   saveSettings: () => void,
  *   isAdmin: (player: any) => boolean,
  *   summary: () => { chests: number, waiting: number },
@@ -223,7 +223,7 @@ export function createBook(ctx) {
         const r = await show(f, player, "reset");
         if (r && !r.canceled && r.selection === 1 && ctx.isAdmin(player)) {
             const d = defaults();
-            for (const o of OPTIONS) if (!o.hidden) ctx.settings[o.id] = d[o.id];
+            for (const o of OPTIONS) if (!o.hidden && !o.stays) ctx.settings[o.id] = d[o.id];
             ctx.saveSettings();
             player.sendMessage(tr("prankchest.settings.reset.done", durationRaw(ctx.settings.delay)));
         }

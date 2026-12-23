@@ -29,7 +29,7 @@ test("the items that place a chest are exactly those of the kinds", () => {
         assert.equal(c["minecraft:block_placer"].block, "minecraft:chest", `${id} places a real chest`);
         // no icon of its own: it takes the vanilla chest's 3D icon, so nobody sees in the hand what it is
         assert.equal(c["minecraft:icon"], undefined, `${id} has no icon`);
-        assert.ok(c["minecraft:display_name"]?.value, `${id} has a name`);
+        assert.equal(c["minecraft:display_name"]?.value, KINDS[kindOfItem(id)].name, `${id}: the script calls it by the item's name`);
     }
 });
 

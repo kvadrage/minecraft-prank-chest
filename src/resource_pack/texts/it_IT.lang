@@ -1,4 +1,6 @@
 P-Chest=P-Baule
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-Libro
 
 prankchest.book.title=P-Libro
@@ -75,6 +77,8 @@ prankchest.settings.title=Impostazioni
 prankchest.settings.body=Le modifiche valgono subito, per tutti i P-bauli di questo mondo.
 prankchest.opt.delay=Attesa del P-baule
 prankchest.opt.sound=Suono del P-baule
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Suono di rottura: sì
 prankchest.settings.btn.sound_off=Suono di rottura: no
 prankchest.settings.btn.reset=Ripristina predefinite
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Pile in attesa: %s. Prossimo cambio: a momenti.
 prankchest.inspect.none_waiting=Niente in attesa.
 prankchest.inspect.settled=Pile che non cambieranno più: %s.
 prankchest.inspect.unloaded=§7Lo stato del baule non è ancora caricato: riprova tra un attimo.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=Versione %s
 prankchest.version.where=Le nuove versioni escono su CurseForge e MCPEDL.

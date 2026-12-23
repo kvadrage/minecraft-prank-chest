@@ -2,7 +2,10 @@
 // (from the git tag) and these live through the same random worlds in a stand-in for the game (tests/model/), and all they
 // do there has to be the same, line for line: what they save, drop, put into chests, say and play.
 // Seconds instead of the ten minutes of the end-to-end tests, but a model, not the game: this one compares, those prove.
-// Where P-Chests are meant to change, raise RELEASED once that is out, or say here what differs and why.
+// Where P-Chests are meant to change, raise RELEASED once that is out, or say here what differs and why:
+//   since 0.6 there are three chests that look alike, so whoever places one reads its name on the action bar
+//   since 0.6 several P-Chests in one explosion all find their drop: here each explosion hits one
+//   since 0.6 it is counted how often chests bite and shuffle: never here
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -21,8 +24,11 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url)), MODEL = join(ROOT
 async function life(folder, seed) {
     const version = readFileSync(join(folder, "main.js"), "utf8").match(/VERSION = "([^"]+)"/)[1];
     const { stdout } = await promisify(execFile)(process.execPath, ["--import", join(MODEL, "hooks.mjs"), join(MODEL, "life.mjs"), folder, String(seed), String(ACTIONS)], { cwd: MODEL, maxBuffer: 1 << 28 });
-    const lines = stdout.trimEnd().replaceAll(version, "<version>").split("\n");
-    return { happened: JSON.parse(lines.pop()), lines };
+    const lines = stdout.trimEnd().replaceAll(version, "<version>").replaceAll(',"peeks":0,"bites":0,"licks":0,"shuffles":0', "").split("\n");
+    const happened = JSON.parse(lines.pop());
+    const names = lines.filter((l) => l.startsWith("actionBar"));
+    assert.ok(names.every((l) => l.endsWith('{"rawtext":[{"translate":"P-Chest"}]}')), names.find((l) => !l.includes('"P-Chest"')));
+    return { happened, names: names.length, lines: lines.filter((l) => !l.startsWith("actionBar")) };
 }
 
 test(`P-Chests do the same as in ${RELEASED}, in ${WORLDS} random worlds`, async (t) => {
@@ -45,6 +51,7 @@ test(`P-Chests do the same as in ${RELEASED}, in ${WORLDS} random worlds`, async
                 const [a, b] = await Promise.all([life(join(old, "scripts"), s), life(NOW, s)]);
                 const i = a.lines.findIndex((l, n) => l !== b.lines[n]);
                 assert.ok(i < 0 && a.lines.length === b.lines.length, `world ${s}, line ${i}:\n${a.lines.slice(Math.max(0, i - 6), i).join("\n")}\n${RELEASED}: ${a.lines[i]}\nnow:    ${b.lines[i]}`);
+                assert.ok(a.names === 0 && b.names > 0, `world ${s}: the name of a P-Chest just placed, ${a.names} and ${b.names} times`);
                 for (const [k, n] of Object.entries(a.happened)) happened[k] = (happened[k] ?? 0) + n;
             }
         }));

@@ -52,6 +52,11 @@ class Container {
         for (let i = 0; i < this.size; i++) if (!this.raw(i)) { this.setItem(i, it); return undefined; }
         return it;
     }
+    swapItems(i, j, other) {
+        const a = this.halves[Math.floor(i / 27)].slots, b = other.halves[Math.floor(j / 27)].slots;
+        [a[i % 27], b[j % 27]] = [b[j % 27], a[i % 27]];
+        if (this.name) rec("swapItems", this.name, i, other.name, j);
+    }
 }
 
 let nextOrder = 1;
@@ -65,6 +70,7 @@ export class Block {
     get key() { return bk(this.dimension.id, this.location.x, this.location.y, this.location.z); }
     get data() { return blocks.get(this.key); }
     get typeId() { return this.data?.type ?? "minecraft:air"; }
+    get isAir() { return !this.data; }
     get permutation() { const d = this.data; return { type: { id: this.typeId }, getState: (s) => (s === "minecraft:cardinal_direction" ? d?.facing : d?.states?.[s]) }; }
     getComponent(id) {
         const d = this.data;
@@ -95,19 +101,14 @@ export function removeBlock(dimId, x, y, z) {
     return d.half ? d.half.slots.filter(Boolean) : [];
 }
 export function setBlock(dimId, x, y, z, type, states) { removeBlock(dimId, x, y, z); if (type !== "minecraft:air") blocks.set(bk(dimId, x, y, z), { type, states }); }
-/** Push chests: they keep their contents; mates that move together stay together. */
+/**
+ * Push chests: each keeps its own things and stands alone afterwards, also both halves of a double chest pushed together, also
+ * beside another chest, also after a restart (measured on 1.21.100.7, 1.26.13.1, 1.26.66.1 and 1.26.71.1).
+ */
 export function moveChests(dimId, cells, v) {
     const ds = cells.map(([x, y, z]) => [[x, y, z], blocks.get(bk(dimId, x, y, z))]).filter(([, d]) => d);
     for (const [[x, y, z], d] of ds) { if (d.mate) { const m = blocks.get(d.mate); if (m) m.mate = undefined; d.mate = undefined; } blocks.delete(bk(dimId, x, y, z)); }
-    for (const [[x, y, z], d] of ds) {
-        const k = bk(dimId, x + v[0], y + v[1], z + v[2]);
-        blocks.set(k, d);
-        if (d.type !== "minecraft:chest") continue;
-        for (const [dx, dz] of d.facing === "north" || d.facing === "south" ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]) {
-            const nk = bk(dimId, x + v[0] + dx, y + v[1], z + v[2] + dz), n = blocks.get(nk);
-            if (n?.type === "minecraft:chest" && n.facing === d.facing && !n.mate) { d.mate = nk; n.mate = k; break; }
-        }
-    }
+    for (const [[x, y, z], d] of ds) blocks.set(bk(dimId, x + v[0], y + v[1], z + v[2]), d);
 }
 
 export const entities = new Set();
@@ -116,8 +117,29 @@ class ItemEntity {
     getComponent(id) { return id === "minecraft:item" && this.alive ? { itemStack: this.stack.clone() } : undefined; }
     remove() { if (!this.alive) throw new Error("already removed"); this.alive = false; entities.delete(this); rec("entity.remove", show(this.stack), this.location); }
 }
+/** Anything but an item: here only the picture over a chest. */
+class Entity {
+    constructor(dim, id, loc) { this.typeId = id; this.dimension = dim; this.location = loc; this.isValid = true; this.properties = {}; }
+    setProperty(k, v) { this.properties[k] = v; }
+    getComponent() { return undefined; }
+    remove() { if (!this.isValid) throw new Error("already removed"); this.isValid = false; entities.delete(this); }
+}
 class Dimension {
     constructor(id) { this.id = id; }
+    spawnEntity(id, loc) {
+        const e = new Entity(this, id, { ...loc });
+        entities.add(e);
+        world.afterEvents.entitySpawn.fire({ entity: e });
+        return e;
+    }
+    /** Steps of a tenth of a block; the only thing asked here is which block comes first. */
+    getBlockFromRay(from, dir, { maxDistance }) {
+        for (let d = 0; d <= maxDistance; d += 0.1) {
+            const at = { x: Math.floor(from.x + dir.x * d), y: Math.floor(from.y + dir.y * d), z: Math.floor(from.z + dir.z * d) }, block = this.getBlock(at);
+            if (block && !block.isAir) return { block, face: "Up", faceLocation: { x: 0.5, y: 1, z: 0.5 } };
+        }
+        return undefined;
+    }
     getBlock({ x, y, z }) {
         if (unloaded.has(`${this.id}|${x >> 4}|${z >> 4}`)) return undefined;
         return new Block(this, x, y, z);
@@ -144,6 +166,8 @@ export const CommandPermissionLevel = { Any: 0, GameDirectors: 1, Admin: 2, Host
 export const ScriptEventSource = { Block: "Block", Entity: "Entity", NPCDialogue: "NPCDialogue", Server: "Server" };
 export const CustomCommandParamType = { PlayerSelector: "PlayerSelector", Float: "Float", Enum: "Enum", Integer: "Integer" };
 export const CustomCommandStatus = { Success: 0, Failure: 1 };
+export const EntityDamageCause = { magic: "magic" };
+export const PlatformType = { Console: "Console", Desktop: "Desktop", Mobile: "Mobile" };
 export const CustomCommandSource = { Block: "Block", Entity: "Entity", NPCDialogue: "NPCDialogue", Server: "Server" };
 
 export class Player {
@@ -151,15 +175,29 @@ export class Player {
         this.id = id; this.name = id; this.typeId = "minecraft:player"; this.dimension = dims.get(dimId); this.location = loc; this.isValid = true;
         this.selectedSlotIndex = 0; this.mode = GameMode.Survival; this.playerPermissionLevel = 1; this.commandPermissionLevel = 0;
         this.half = [new Half(), new Half()]; this.cursor = undefined;
+        this.view = { x: 0, y: 0, z: 1 }; this.isSneaking = false; this.isOnGround = true; this.clientSystemInfo = { platformType: PlatformType.Desktop };
+        this.health = 20; this.props = new Map();
     }
     getGameMode() { return this.mode; }
+    getHeadLocation() { return { ...this.location, y: this.location.y + 1.62 }; }
+    getViewDirection() { return this.view; }
+    getEffect() { return undefined; }
+    getDynamicProperty(k) { return this.props.get(k); }
+    setDynamicProperty(k, v) { if (v === undefined) this.props.delete(k); else this.props.set(k, v); }
+    applyDamage(n) { this.health -= n; return true; }
+    applyKnockback() {}
     get inv() { return new Container(this.half, undefined); }
     getComponent(id) {
         if (id === "minecraft:inventory") return { container: this.inv };
         if (id === "minecraft:cursor_inventory") return { item: this.cursor?.clone() };
+        if (id === "minecraft:health") {
+            const p = this;
+            return { get currentValue() { return p.health; }, setCurrentValue(v) { p.health = v; return true; } };
+        }
         return undefined;
     }
     sendMessage(m) { rec("chat", this.id, m); }
+    get onScreenDisplay() { return { setActionBar: (m) => rec("actionBar", this.id, m) }; }
     playSound(id) { rec("playerSound", this.id, id); }
 }
 export const players = [];
@@ -194,8 +232,9 @@ export function step() {
     for (const t of due) t.fn();
     for (const i of intervals) if (system.currentTick % i.t === 0) i.fn();
 }
-/** The world closes: scripts are gone, blocks, entities and properties stay. */
+/** The world closes: scripts are gone, and entities that aren't saved; blocks, items and properties stay. */
 export function closeWorld() {
+    for (const e of entities) if (!e.stack) entities.delete(e);
     timers = []; intervals.length = 0;
     for (const s of [...Object.values(world.beforeEvents), ...Object.values(world.afterEvents), ...Object.values(system.afterEvents), ...Object.values(system.beforeEvents)]) s.clear();
 }

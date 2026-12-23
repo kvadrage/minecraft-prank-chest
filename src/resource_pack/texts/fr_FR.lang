@@ -1,4 +1,6 @@
 P-Chest=P-Coffre
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-Livre
 
 prankchest.book.title=P-Livre
@@ -75,6 +77,8 @@ prankchest.settings.title=Paramètres
 prankchest.settings.body=Les changements s'appliquent aussitôt à tous les P-coffres de ce monde.
 prankchest.opt.delay=Délai du P-coffre
 prankchest.opt.sound=Son du P-coffre
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Bruit de casse : activé
 prankchest.settings.btn.sound_off=Bruit de casse : désactivé
 prankchest.settings.btn.reset=Paramètres par défaut
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Piles en attente : %s. Prochaine : très bient
 prankchest.inspect.none_waiting=Rien en attente.
 prankchest.inspect.settled=Piles qui ne changeront plus : %s.
 prankchest.inspect.unloaded=§7L'état du coffre n'est pas encore chargé : réessayez dans un instant.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=Version %s
 prankchest.version.where=Les nouvelles versions sortent sur CurseForge et MCPEDL.

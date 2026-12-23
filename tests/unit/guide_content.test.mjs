@@ -279,9 +279,9 @@ test("item names are lang keys that read as the English name: a dedicated server
         assert.ok(!/\s|=/.test(key), `${f}: a lang key can't hold spaces or '='`);
         for (const code of LANGS) assert.ok(readLang(code).get(key), `${code}: ${key}`);
     }
-    assert.deepEqual(named.sort(), ["P-Book", "P-Chest"]);
-    assert.equal(readLang("ru_RU").get("P-Chest"), "P-сундук");
-    assert.equal(readLang("ru_RU").get("P-Book"), "P-книга");
+    assert.deepEqual(named.sort(), ["P-Book", "P-Chest", "P-Chomper", "P-Shuffler"]);
+    const ru = readLang("ru_RU");
+    assert.deepEqual(named.map((k) => ru.get(k)), ["P-книга", "P-сундук", "P-кусака", "P-путаник"]); // the owner's names
 });
 
 test("the P-Book item: vanilla written-book icon, hidden from the creative inventory, one per stack", () => {

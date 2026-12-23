@@ -9,7 +9,7 @@
 // Real releases, taken from their git tags, next to the test build of this source, on real servers. A chain is one
 // world that is loaded again and again with other packs (the first one named is the upper one in the game's list):
 //   "now"  this source with the test hooks (tests/e2e/scripts)     "next" this source as version 0.9.9, without hooks
-//   "0.5.1", "0.4.0" the releases
+//   "0.5.2", "0.5.1", "0.4.0" the releases; 0.5.2 is the first one that says hello and can go to sleep
 // Needs the server files of that build (tests/e2e/.data-<build>, made by run.sh). Exit code 0 = everything passed.
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -39,6 +39,7 @@ const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.da
 /** [packs from top to bottom, what must come out, does an operator join while this version is still checking?] */
 const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest", BEFORE = "the release alone";
 const EARLY = true;
+const RELEASES = ["0.5.2", "0.5.1", "0.4.0"];
 const CHAINS = {
     A: [[["now"], ALONE], [["now", "0.5.1"], OLD], [["now"], ALONE], [["0.4.0", "now"], OLD], [["now"], ALONE], [["now", "next"], NEWER], [["now"], ALONE]],
     B: [[["now"], ALONE], [["0.5.1", "now"], OLD], [["now"], ALONE], [["now", "0.4.0"], OLD], [["now"], ALONE], [["next", "now"], NEWER], [["now"], ALONE]],
@@ -47,6 +48,8 @@ const CHAINS = {
     // as the README says it, the world is never opened with both: this version comes after 0.4.0 (which leaves nothing
     // behind here: nobody has placed a P-chest); then back to 0.5.1 and again to this one, without a second line
     D: [[["0.4.0"], BEFORE], [["now"], ALONE], [["0.5.1"], BEFORE], [["now"], ALONE], [["0.5.1", "now"], OLD, EARLY], [["now"], ALONE, EARLY]],
+    // 0.5.2 sleeps beside this version, wherever it stands in the list; alone it leaves the chests it doesn't know as they are
+    E: [[["now"], ALONE], [["now", "0.5.2"], ALONE], [["0.5.2", "now"], ALONE], [["0.5.2"], BEFORE], [["now"], ALONE]],
 };
 /** This chain runs in a world without cheats and with the debug log on. */
 const NO_CHEATS = "B";
@@ -117,7 +120,7 @@ class Server {
             if (existsSync(join(cache, f))) execFileSync("cp", ["-cR", join(cache, f), join(this.dir, f)]);
         }
         cpSync(level(build), join(this.dir, "worlds/two/level.dat"));
-        for (const p of ["now", "next", "0.5.1", "0.4.0"]) cpSync(pack(p), join(this.dir, "behavior_packs", `pc_${p}`), { recursive: true });
+        for (const p of ["now", "next", ...RELEASES]) cpSync(pack(p), join(this.dir, "behavior_packs", `pc_${p}`), { recursive: true });
         writeFileSync(join(this.dir, "server.properties"), ["server-name=two versions", "level-name=two", "level-type=FLAT", "gamemode=survival",
             "difficulty=peaceful", `allow-cheats=${chain !== NO_CHEATS}`, "online-mode=false", "default-player-permission-level=member", "enable-lan-visibility=false",
             "content-log-console-output-enabled=true", "content-log-level=verbose", ""].join("\n"));
@@ -199,7 +202,7 @@ let passed = 0, unplayed = 0;
 async function runChain(build, chain) {
     let server;
     const sims = !build.startsWith("1.21.100"); // no simulated players outside a structure before 1.21.120
-    let stored, chests;
+    let stored, chests, tricks, firstLoad;
     try {
         server = new Server(build, chain);
         for (const [i, [packs, expect, greeted]] of CHAINS[chain].entries()) {
@@ -227,6 +230,9 @@ async function runChain(build, chain) {
                 const s = await server.ask("setup", { delay: DELAY, debug: chain === NO_CHEATS });
                 stored = s.settings;
                 chests = s.chests;
+                tricks = JSON.stringify(s.tricks);
+                firstLoad = i;
+                check("a P-Chomper and two P-Shufflers besides", Object.keys(s.tricks).length === 3 && tricks.includes('\\"h\\":1'), s.tricks);
                 check("one P-chest and changed settings to begin with", chests.length === 1 && JSON.parse(stored).delay === DELAY && JSON.parse(stored).sound === true, s);
             }
             const alone = expect === ALONE, old = expect === OLD || expect === BOTH;
@@ -240,6 +246,7 @@ async function runChain(build, chain) {
             check(alone ? "this version works" : "this version sleeps", role.role === (alone ? "working" : "asleep") && role.ready === alone && (alone ? role.known === chests.length : role.known === 0), role);
             if (!alone) check("…and knows why", role.why.kind === (old ? "old" : "newer") && (old || role.why.version === NEXT), role.why);
             check("the P-chests are all there", JSON.stringify(role.chests) === JSON.stringify(chests), role.chests);
+            check("the P-Chomper and the P-Shufflers too, word for word, and only a working copy looks after them", JSON.stringify(role.tricks) === tricks && role.knownNew === (alone ? 3 : 0), [role.tricks, role.knownNew]);
             check("the settings are as they were", role.settings === stored, { now: role.settings, before: stored });
 
             if (early) {
@@ -268,14 +275,16 @@ async function runChain(build, chain) {
 
             const { items } = await server.ask("keepsake");
             const lost = CHAINS[chain].slice(0, i).some(([p]) => !p.length); // this world was once loaded without the add-on
-            check(lost ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
-                JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond"]), items);
+            // …or with a release alone, which doesn't have the newer items
+            const lostNew = CHAINS[chain].slice(firstLoad, i).some(([p]) => !p.includes("now") && !p.includes("next"));
+            check(lost || lostNew ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
+                JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond", lostNew ? null : "prankchest:biting_chest"]), items);
             const end = await server.ask("state");
             // the two exceptions: the mark in the settings, and "an old version was here" for the line after the update
             const allowed = ["checking prankchest:settings", ...(old ? ["asleep prankchest:version"] : [])];
             const wrote = Object.keys(end.writes).filter((k) => !k.startsWith("working "));
             check("apart from two notes only a working copy writes", wrote.every((k) => allowed.includes(k)), end.writes);
-            check("…and nothing has changed at the end", end.role === role.role && end.settings === stored && JSON.stringify(end.chests) === JSON.stringify(chests), end);
+            check("…and nothing has changed at the end", end.role === role.role && end.settings === stored && JSON.stringify(end.chests) === JSON.stringify(chests) && JSON.stringify(end.tricks) === tricks, end);
             const log = server.log.filter((l) => /\[PrankChest\]|rror/.test(l) && !/bootstrap|PRANK_|content\.log/i.test(l)).map((l) => l.replace(/^\[[^\]]*\]\s*/, ""));
             writeFileSync(join(WORK, `${build}-${chain}${i + 1}.log`), server.log.join("\n"));
             if (old) check("the console says which pack to remove, and where", log.some((l) => /An older version of Prank Chest is active/.test(l) && /world_behavior_packs\.json/.test(l)), log);
@@ -348,10 +357,17 @@ async function players(server, check, packs, expect, news, press) {
     const p = await server.ask("place");
     check("a P-chest placed by a player is saved once, and gone after it is broken", p.added.length === 1 && p.left.length === 0 && (alone ? p.known === 2 : p.known === 0), p);
     check("…and drops exactly one P-Chest", p.drops === 1 && p.normal === 0, p);
+    const n = await server.ask("placeNew"), BITE = '{"v":1,"k":"bite"}';
+    if (alone || silent) {
+        check("a P-Chomper placed by a player is one", n.block === "minecraft:chest" && n.left === 1 && n.saved === BITE && n.known === (alone ? "bite" : undefined) && n.chat.length === 0, n);
+        check("…drops itself, and is forgotten", n.drops === 1 && n.normal === 0 && n.after === undefined, n);
+    } else check("a P-Chomper can't be placed while a version works that doesn't know it: nothing is used up, and one line says why",
+        n.block === "minecraft:air" && n.left === 2 && n.saved === undefined && JSON.stringify(n.chat) === '["prankchest.two.chat"]', n);
     const c = await server.ask("command", { command: "prankchest:status" });
-    if (alone) check("/prankchest:status answers", c.n === 1 && c.forms.length === 0, c);
+    // the upper pack has the commands: if it isn't the one that works, they must explain instead of working
+    if (packs[0] === "0.5.2" && alone) check("the commands belong to 0.5.2, which sleeps: they do nothing (what it says can't be read here)", c.n === 0 && c.forms.length === 0, c);
+    else if (alone) check("/prankchest:status answers", c.n === 1 && c.forms.length === 0, c);
     else if (packs[0] === "now") {
-        // the upper pack has the commands: they must explain instead of working
         const key = silent ? "prankchest.two.newer" : "prankchest.two.chat";
         check("its commands explain why they do nothing", JSON.stringify(c.chat) === JSON.stringify([key]) && c.forms.length === 0, c);
     }
@@ -373,7 +389,7 @@ async function versionLine(server, check, expected) {
 }
 
 rmSync(join(WORK, "packs"), { recursive: true, force: true });
-for (const p of ["now", "next", "0.5.1", "0.4.0"]) pack(p);
+for (const p of ["now", "next", ...RELEASES]) pack(p);
 const jobs = builds.flatMap((b) => Object.keys(CHAINS).filter((c) => !only || only.includes(c)).map((c) => [b, c]));
 // two servers at a time: each takes about a gigabyte
 await Promise.all([0, 1].map(async () => {

@@ -1,4 +1,6 @@
 P-Chest=P-скриня
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-книга
 
 prankchest.book.title=P-книга
@@ -75,6 +77,8 @@ prankchest.settings.title=Налаштування
 prankchest.settings.body=Зміни діють одразу, в усіх P-скринях цього світу.
 prankchest.opt.delay=Затримка псування
 prankchest.opt.sound=Звук псування
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Звук поломки: увімкнено
 prankchest.settings.btn.sound_off=Звук поломки: вимкнено
 prankchest.settings.btn.reset=Скинути налаштування
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Стосів чекає: %s. Наступна з
 prankchest.inspect.none_waiting=Жоден стос не чекає.
 prankchest.inspect.settled=Стосів, які більше не зміняться: %s.
 prankchest.inspect.unloaded=§7Стан скрині ще не завантажено – спробуйте за мить.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=Версія %s
 prankchest.version.where=Нові версії виходять на CurseForge і MCPEDL.

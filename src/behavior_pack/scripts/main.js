@@ -1,8 +1,10 @@
-// Prank Chest — main.js  v0.5.2
+// Prank Chest — main.js  v0.6.0
 //
-// The placed object is a REAL vanilla `minecraft:chest`.
+// Three chests (kinds.js), each a REAL vanilla `minecraft:chest` with a bad habit of its own: the P-Chest makes what is put
+// in it worse, the P-Chomper bites, the P-Shuffler rearranges. This file has what they share (placing, breaking,
+// explosions, pistons, the poll) and the P-Chest; the records of the other two are in tricks.js.
 //
-//  * Placement: the custom item `prankchest:prank_chest` has `minecraft:block_placer`
+//  * Placement: the custom items (`prankchest:prank_chest` …) have `minecraft:block_placer`
 //    → `minecraft:chest`, so the ENGINE places the chest (facing, double-chest pairing,
 //    sound, item consumption, "right-click a chest opens it" all stay vanilla).
 //    The script remembers "this player is using the prank item on this spot" in the
@@ -11,8 +13,8 @@
 //    recorded slot state (see prank_logic.js). Downgradable items get a deadline; when it
 //    passes the stack becomes the next-lower tier (downgrades.js) — once per placement.
 //  * Breaking / explosions: vanilla (contents, tool durability, creative all unchanged).
-//    The single `minecraft:chest` item vanilla drops is swapped for a prank chest item.
-//  * Persistence: one world dynamic property per prank chest.
+//    The single `minecraft:chest` item vanilla drops is swapped for the item of that kind.
+//  * Persistence: one world dynamic property per chest.
 //  * Two versions of the add-on in one world: only one copy works (versions.js).
 //
 // Script API: @minecraft/server 2.1.0 (stable). Bedrock 1.21.100+.
@@ -21,13 +23,17 @@ import { world, system, ItemStack, ItemTypes, GameMode, BlockTypes, PlayerPermis
 import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
 import { buildTable, schemeSignature, targetsFor } from "./downgrades.js";
 import { defaults as settingDefaults, parseStored, serializeSettings, delayFromAmount, COMMAND_UNITS, durationRaw, durationText, validValue, optionById } from "./settings.js";
-import { tr } from "./guide_content.js";
+import { tr, lines } from "./guide_content.js";
 import { createBook } from "./book.js";
 import { registerCommands } from "./commands.js";
 import { KINDS, kindOfItem } from "./kinds.js";
+import { makeKey, parseKey, phaseOf } from "./keys.js";
+import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, getDim, lateralNeighbourUnloaded, lateralNeighbours, otherHalf, sharesContainer } from "./blocks.js";
+import { createTricks, POLL_TICKS } from "./tricks.js";
+import { whyQuiet } from "./quiet.js";
 import { createGuard, isProbe, EVENT_HELLO } from "./versions.js";
 
-export const VERSION = "0.5.2";
+export const VERSION = "0.6.0";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
@@ -44,7 +50,6 @@ const CONFIG = {
 
 const PRANK_ITEM = KINDS.worse.item;
 const BOOK_ITEM = "prankchest:book";
-const CHEST = "minecraft:chest";
 const MOVING_BLOCK = "minecraft:moving_block";
 const ITEM_ENTITY = "minecraft:item";
 const LOG = "[PrankChest]";
@@ -107,7 +112,7 @@ function buildDowngrades() {
 const isDowngradable = (typeId) => targets(typeId) !== undefined;
 
 // ── Settings (settings.js; changed in the P-Book, by /prankchest:… or /scriptevent) ──
-/** Live values: { delay (ticks), sound, debug } — the poll reads them every time. */
+/** Live values: { delay (ticks), sound, bite, shuffle, debug } — read every time, so a change works at once. */
 const settings = settingDefaults();
 /** Keys of the stored JSON this version doesn't know (a newer version wrote them): kept. */
 let settingsExtra = {};
@@ -169,6 +174,7 @@ function startWorking() {
     for (const key of goneKeys) if (!registry.has(key)) forgetSaved(key);
     goneKeys.clear();
     flushDirty();
+    tricks.flush();
     if (saveWaits) saveSettings();
 }
 
@@ -180,6 +186,7 @@ function fallAsleep() {
     ready = false;
     saveWaits = false;
     registry.clear();
+    tricks.clear();
     pendingDrops.length = 0;
     for (const m of [goneKeys, prankUse, lastPrankHeld, viewers, pendingBooks]) m.clear();
     const why = guard.why();
@@ -229,7 +236,6 @@ function confirmVersion(player) {
 }
 
 // ── Registry ───────────────────────────────────────────────────────────────────
-// key = "<dimension id>|x|y|z", e.g. "minecraft:overworld|12|-60|5".
 /**
  * @typedef {import("./prank_logic.js").SlotState & {
  *   key: string, dimId: string, x: number, y: number, z: number,
@@ -240,27 +246,17 @@ function confirmVersion(player) {
  * first slots 0–26 and the one placed second 27–53 (0 = first/single, 1 = second).
  */
 
-/** @type {Map<string, ChestState>} */
+/** The P-Chests. @type {Map<string, ChestState>} */
 const registry = new Map();
+/** The chests that bite and shuffle. */
+const tricks = createTricks({
+    ids: () => world.getDynamicPropertyIds(),
+    read: (id) => world.getDynamicProperty(id),
+    write: (id, value) => world.setDynamicProperty(id, value),
+    mayWrite: () => guard.role() === "working",
+    warn: (text) => console.warn(`${LOG} ${text}`),
+});
 let ready = false;
-
-function makeKey(dimId, x, y, z) {
-    return `${dimId}|${Math.floor(x)}|${Math.floor(y)}|${Math.floor(z)}`;
-}
-
-function blockKey(block) {
-    const l = block.location;
-    return makeKey(block.dimension.id, l.x, l.y, l.z);
-}
-
-function parseKey(key) {
-    const parts = key.split("|");
-    if (parts.length !== 4) return undefined;
-    const [dimId, xs, ys, zs] = parts;
-    const x = Number(xs), y = Number(ys), z = Number(zs);
-    if (!dimId || !Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) return undefined;
-    return { dimId, x, y, z };
-}
 
 /**
  * @param slotState saved state; a brand-new chest starts with the current scheme so the
@@ -270,9 +266,7 @@ function parseKey(key) {
 function newChestState(key, slotState = { ...emptyState(), d: SCHEME }) {
     const p = parseKey(key);
     if (!p) return undefined;
-    // Spread the chests over the poll interval so they are not all scanned in one tick.
-    const phase = (((p.x * 7 + p.y * 13 + p.z * 31) % CONFIG.pollIntervalTicks) + CONFIG.pollIntervalTicks) % CONFIG.pollIntervalTicks;
-    return { key, ...p, ...slotState, phase, dirty: true };
+    return { key, ...p, ...slotState, phase: phaseOf(p, CONFIG.pollIntervalTicks), dirty: true };
 }
 
 const MAX_STATE_BYTES = 32000; // dynamic-property strings are limited to 32767 UTF-8 bytes
@@ -348,6 +342,13 @@ function loadRegistry() {
         st.half = half;
         registry.set(key, st);
     }
+    try {
+        tricks.load();
+    } catch (e) {
+        console.warn(`${LOG} Could not read the chests that bite and shuffle: ${e}`);
+    }
+    // only a version that doesn't know the others can have placed a P-Chest over one of them
+    for (const key of registry.keys()) if (tricks.all.get(key)?.kind) tricks.remove(key);
 }
 
 /** v0.2.0 stored all chests in one JSON map keyed "x,y,z,dimId". Convert once. */
@@ -414,18 +415,19 @@ function registerChest(block) {
     return st;
 }
 
-/** A chest next to these cells disappeared: let registered neighbours notice right away. */
+/** A chest next to these cells disappeared: let our chests beside it notice right away. */
 function touchNeighbours(dimId, x, y, z) {
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nb = registry.get(makeKey(dimId, x + dx, y, z + dz));
-        if (!nb) continue;
+    for (const [dx, dz] of BESIDE) {
+        const key = makeKey(dimId, x + dx, y, z + dz);
+        const nb = registry.get(key), trick = tricks.all.get(key);
+        if (!nb && !trick) continue;
         system.runTimeout(() => {
-            if (registry.get(nb.key) !== nb) return;
             try {
                 const now = system.currentTick;
-                processChest(nb, now, { regular: true, watchers: watchedChests(now).get(nb.key) });
+                if (nb && registry.get(key) === nb) processChest(nb, now, { regular: true, watchers: watchedChests(now).get(key) });
+                if (trick && tricks.all.get(key) === trick) checkTrick(trick, now);
             } catch (e) {
-                console.warn(`${LOG} Error processing ${nb.key}: ${e}`);
+                console.warn(`${LOG} Error processing ${key}: ${e}`);
             }
         }, 1);
     }
@@ -451,22 +453,40 @@ function forgetSaved(key) {
 
 /** @returns {import("./kinds.js").Kind | undefined} which of our chests stands here, undefined = none */
 function kindAt(key) {
-    return registry.has(key) ? "worse" : undefined;
+    return registry.has(key) ? "worse" : tricks.all.get(key)?.kind;
 }
 
 /** Is there any of our chests in this world? (Breaking and blowing up blocks costs nothing otherwise.) */
-const anyChests = () => registry.size > 0;
+const anyChests = () => registry.size > 0 || tricks.all.size > 0;
 
 /** One of our chest items has just placed the chest at `block`. */
 function place(block, kind) {
-    if (kind === "worse") registerChest(block);
+    const key = blockKey(block);
+    if (kind === "worse") {
+        tricks.remove(key); // of a chest that went away unnoticed
+        registerChest(block);
+        return;
+    }
+    unregisterChest(key, "replaced by another chest");
+    // more than 27 slots right after placing: it was placed second, so its own are the other 27 (see registerChest)
+    const second = (getContainer(block)?.size ?? 27) > 27;
+    tricks.put(key, kind, second ? 1 : 0);
+    debug(`Placed ${kind} at ${key}${second ? " (second half)" : ""}`);
+}
+
+/** Some chest has just been placed at `block`. One that shuffles and is its other half now was there first, whatever it was before. */
+function joined(block) {
+    const other = tricks.all.size ? otherHalf(block) : undefined;
+    const t = other && tricks.all.get(blockKey(other));
+    if (t) tricks.first(t);
 }
 
 /** The chest at `key` is gone, or a normal one stands there now. @returns {boolean} was it one of ours? */
 function forget(key, reason) {
-    if (!kindAt(key)) return false;
+    const kind = kindAt(key);
     unregisterChest(key, reason);
-    return true;
+    if (tricks.remove(key)) debug(`Forgot ${kind ?? "a later version's chest"} at ${key} (${reason})`);
+    return kind !== undefined;
 }
 
 /** A piston has pushed our chests at `keys` by `v`: each takes along what it knows. */
@@ -475,60 +495,63 @@ function move(keys, v) {
     // land on the cell another moved chest just left.
     const states = keys.flatMap((k) => registry.get(k) ?? []);
     for (const st of states) unregisterChest(st.key, "moved by piston");
+    const moved = tricks.move(keys, v);
+    // what is still known about a cell that one of them has landed on belongs to a chest that went away unnoticed
+    for (const t of moved) unregisterChest(t.key, "another chest was pushed here");
     for (const st of states) {
         const nst = newChestState(makeKey(st.dimId, st.x + v[0], st.y + v[1], st.z + v[2]), cloneState(st));
         if (!nst) continue;
         nst.half = st.half;
+        tricks.remove(nst.key);
         registry.set(nst.key, nst);
         saveState(nst);
         stats.pistonMoves++;
     }
+    stats.pistonMoves += moved.length;
     for (const st of states) touchNeighbours(st.dimId, st.x, st.y, st.z);
-    debug(`Piston moved ${states.length} chest(s) by ${v.join(",")}`);
+    for (const t of moved) touchNeighbours(t.dimId, t.x - v[0], t.y - v[1], t.z - v[2]);
+    debug(`Piston moved ${states.length + moved.length} chest(s) by ${v.join(",")}`);
+}
+
+/**
+ * The block of one of our chests; undefined = nothing to do with it now. One that is gone without an event (/setblock,
+ * /fill, …) is forgotten.
+ * @param {{ key: string, dimId: string, x: number, y: number, z: number, goneSince?: number }} st
+ */
+function chestBlock(st, now) {
+    const block = getBlockAt(st.dimId, st.x, st.y, st.z);
+    if (!block) return undefined; // chunk not loaded — try again later
+    const type = block.typeId;
+    // being pushed by a piston: the arm or a moving block takes its place before
+    // afterEvents.pistonActivate (which moves the entry) is dispatched
+    if (type === MOVING_BLOCK || type.endsWith("piston_arm_collision")) return undefined;
+    if (type === CHEST) {
+        st.goneSince = undefined;
+        return block;
+    }
+    // gone — unless a piston event is about to re-key it: confirm on a later check, at least GONE_TICKS later
+    if (st.goneSince === undefined || now < st.goneSince) st.goneSince = now;
+    else if (now - st.goneSince >= GONE_TICKS) forget(st.key, `block is now ${type}`);
+    return undefined;
+}
+
+/** Once a second for every chest that bites or shuffles: is it still there, is it still half of a double chest? */
+function checkTrick(t, now) {
+    if (guard.role() !== "working" || !t.kind) return; // a record we can't read is none of our business
+    const block = chestBlock(t, now);
+    // while a chunk beside it isn't loaded a half can read as single (see processChest)
+    if (block && t.half && getContainer(block)?.size === 27 && !lateralNeighbourUnloaded(t)) tricks.first(t);
+}
+
+/** All of our chests look alike, in the hand too: whoever places one reads which it was, and why it will keep still if it will. */
+function sayPlaced(player, block, kind) {
+    try {
+        const why = whyQuiet(kind, block, settings);
+        player.onScreenDisplay.setActionBar(lines(tr(KINDS[kind].name), why && tr(`prankchest.quiet.${why}`)));
+    } catch { /* player left */ }
 }
 
 // ── Small helpers ──────────────────────────────────────────────────────────────
-const dimCache = new Map();
-function getDim(dimId) {
-    let d = dimCache.get(dimId);
-    if (!d) {
-        try {
-            d = world.getDimension(dimId);
-            dimCache.set(dimId, d);
-        } catch {
-            return undefined;
-        }
-    }
-    return d;
-}
-
-/** True if one of the four blocks beside the chest is in an unloaded chunk. */
-function lateralNeighbourUnloaded(st) {
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (!getBlockAt(st.dimId, st.x + dx, st.y, st.z + dz)) return true;
-    }
-    return false;
-}
-
-/** @returns Block | undefined (unloaded / out of bounds) */
-function getBlockAt(dimId, x, y, z) {
-    const dim = getDim(dimId);
-    if (!dim) return undefined;
-    try {
-        return dim.getBlock({ x, y, z });
-    } catch {
-        return undefined;
-    }
-}
-
-function getContainer(block) {
-    try {
-        return block.getComponent("minecraft:inventory")?.container;
-    } catch {
-        return undefined;
-    }
-}
-
 function snapshot(container) {
     const items = new Array(container.size);
     for (let s = 0; s < container.size; s++) items[s] = container.getItem(s);
@@ -736,8 +759,32 @@ function watchedChests(now) {
     return out;
 }
 
+/** @type {Map<string, number>} player id → tick of the last placement that was called off */
+const lastRefused = new Map();
+
+/**
+ * The version that works here doesn't know the newer chests: the game would place a plain chest and use up the item. So it
+ * isn't placed, and whoever tries reads why.
+ */
+function refuseNewChest(ev) {
+    const kind = kindOfItem(ev.itemStack?.typeId);
+    if (!kind || kind === "worse" || guard.why()?.kind !== "old") return; // a newer version knows them
+    ev.cancel = true;
+    const player = ev.player, now = system.currentTick, last = lastRefused.get(player.id);
+    lastRefused.set(player.id, now);
+    if (!ev.isFirstEvent && last !== undefined && now - last <= 10) return; // the button is still down
+    system.run(() => {
+        try {
+            player.sendMessage(tr("prankchest.two.chat", VERSION));
+        } catch { /* player left */ }
+    });
+}
+
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
-    if (guard.role() === "asleep") return;
+    if (guard.role() === "asleep") {
+        refuseNewChest(ev);
+        return;
+    }
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
     if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
         bookOnBlock(ev);
@@ -771,6 +818,7 @@ world.afterEvents.playerPlaceBlock.subscribe(
                 `uses ${JSON.stringify(list ?? [])}`);
         }
         const kind = marked ?? inHand ?? lastOne;
+        joined(block);
         if (kind) {
             if (marked) list?.splice(i, 1); // one use → one chest
             else if (inHand) stats.placedByHeldItem++;
@@ -778,6 +826,7 @@ world.afterEvents.playerPlaceBlock.subscribe(
             if (ev.player) lastPrankHeld.delete(ev.player.id);
             stats.placed++;
             place(block, kind);
+            if (ev.player) sayPlaced(ev.player, block, kind);
             return;
         }
         // A normal chest placed where a (stale) entry still exists → normal chest.
@@ -788,9 +837,15 @@ world.afterEvents.playerPlaceBlock.subscribe(
 
 // ── Break / explosion: swap the dropped chest item ─────────────────────────────
 // A pending drop = "one of our chests just disappeared here; one minecraft:chest item that
-// spawns right there is its drop".
-/** @type {{ dimId: string, x: number, y: number, z: number, radius: number, expires: number, left: number, kind: import("./kinds.js").Kind }[]} */
+// spawns right there is its drop". An explosion that destroys several chests, ours and others, puts them on one pile, after
+// everything that was in them, where one of them stood (measured on 1.21.100.7, 1.26.13.1 and 1.26.71.1): `blast` = the
+// places of all of them, the same array for each of ours.
+/** @typedef {{ x: number, y: number, z: number }} Cell */
+/** @typedef {Cell & { dimId: string, radius: number, expires: number, left: number, kind: import("./kinds.js").Kind, blast?: Cell[] }} PendingDrop */
+/** @type {PendingDrop[]} */
 const pendingDrops = [];
+/** The chest items that have spawned while a drop is waited for, in this order, and where. */
+const spawnedChests = [];
 
 function tileDropsEnabled() {
     try {
@@ -800,7 +855,8 @@ function tileDropsEnabled() {
     }
 }
 
-function addPendingDrop(block, radius, kind) {
+/** @param {Cell[]} [blast] */
+function addPendingDrop(block, radius, kind, blast) {
     if (!tileDropsEnabled()) return; // no block drops at all
     const l = block.location;
     pendingDrops.push({
@@ -808,6 +864,7 @@ function addPendingDrop(block, radius, kind) {
         expires: system.currentTick + 8,
         left: 1,
         kind,
+        blast,
     });
 }
 
@@ -816,19 +873,27 @@ function prunePendingDrops() {
     for (let i = pendingDrops.length - 1; i >= 0; i--) {
         if (pendingDrops[i].left <= 0 || pendingDrops[i].expires < now) pendingDrops.splice(i, 1);
     }
+    if (!pendingDrops.length) spawnedChests.length = 0;
 }
 
+/** From the middle of a cell, squared. */
+function distance2(cell, loc) {
+    return (loc.x - cell.x - 0.5) ** 2 + (loc.y - cell.y - 0.5) ** 2 + (loc.z - cell.z - 0.5) ** 2;
+}
+
+/** Is the chest really gone? (A break or an explosion can be called off.) */
+function isGone(pd) {
+    return getBlockAt(pd.dimId, pd.x, pd.y, pd.z)?.typeId !== CHEST;
+}
+
+/** Whose drop is a chest item that lies at `loc`? */
 function findPendingDropFor(dimId, loc) {
     const now = system.currentTick;
     let best, bestD = Infinity;
     for (const pd of pendingDrops) {
-        if (pd.left <= 0 || pd.expires < now || pd.dimId !== dimId) continue;
-        const dx = loc.x - (pd.x + 0.5), dy = loc.y - (pd.y + 0.5), dz = loc.z - (pd.z + 0.5);
-        const d = dx * dx + dy * dy + dz * dz;
-        if (d > pd.radius * pd.radius || d >= bestD) continue;
-        // Only once the chest is really gone (the break/explosion was not cancelled).
-        const b = getBlockAt(pd.dimId, pd.x, pd.y, pd.z);
-        if (b && b.typeId === CHEST) continue;
+        if (pd.blast || pd.left <= 0 || pd.expires < now || pd.dimId !== dimId) continue;
+        const d = distance2(pd, loc);
+        if (d > pd.radius * pd.radius || d >= bestD || !isGone(pd)) continue;
         best = pd;
         bestD = d;
     }
@@ -847,22 +912,32 @@ function chestDropInfo(entity) {
     }
 }
 
-/** Swap one minecraft:chest from `entity` for the item of the chest that was there. */
-function convertDrop(entity, info, pd) {
+/**
+ * Swap chests of the stack `entity` for the items of our chests that were there, one for each.
+ * @param {PendingDrop[]} drops not more than there are in the stack
+ */
+function convertDrops(entity, info, drops) {
     const { stack, loc, dim } = info;
-    pd.left--; // before spawning, so our own spawns are never matched again
+    /** @type {Map<import("./kinds.js").Kind, number>} */
+    const counts = new Map();
+    for (const pd of drops) {
+        pd.left--; // before spawning, so our own spawns are never matched again
+        counts.set(pd.kind, (counts.get(pd.kind) ?? 0) + 1);
+    }
     try {
-        const replacement = new ItemStack(KINDS[pd.kind].item, 1);
-        if (stack.nameTag) replacement.nameTag = stack.nameTag;
+        const replacements = [...counts].map(([kind, n]) => new ItemStack(KINDS[kind].item, n));
         entity.remove();
-        dim.spawnItem(replacement, loc);
-        if (stack.amount > 1) {
+        for (const replacement of replacements) {
+            if (stack.nameTag) replacement.nameTag = stack.nameTag;
+            dim.spawnItem(replacement, loc);
+        }
+        if (stack.amount > drops.length) {
             const rest = stack.clone();
-            rest.amount = stack.amount - 1;
+            rest.amount = stack.amount - drops.length;
             dim.spawnItem(rest, loc);
         }
-        stats.dropsConverted++;
-        debug(`Converted dropped chest at ${Math.floor(loc.x)} ${Math.floor(loc.y)} ${Math.floor(loc.z)}`);
+        stats.dropsConverted += drops.length;
+        debug(`Converted ${drops.length} of ${stack.amount} dropped chest(s) at ${Math.floor(loc.x)} ${Math.floor(loc.y)} ${Math.floor(loc.z)}`);
         return true;
     } catch (e) {
         console.warn(`${LOG} Could not convert dropped chest: ${e}`);
@@ -875,16 +950,31 @@ function convertDrop(entity, info, pd) {
 world.afterEvents.entitySpawn.subscribe((ev) => {
     if (!pendingDrops.length) return;
     const info = chestDropInfo(ev.entity);
-    if (!info || info.stack.amount !== 1) return;
+    if (!info) return;
+    spawnedChests.push({ entity: ev.entity, dimId: info.dim.id, loc: info.loc });
+    if (info.stack.amount !== 1) return;
     const pd = findPendingDropFor(info.dim.id, info.loc);
-    if (pd) convertDrop(ev.entity, info, pd);
+    if (pd) convertDrops(ev.entity, info, [pd]);
 });
 
-/** Fallback, 2 ticks after a break: pick the best chest item lying around each pending drop. */
+/** Our chests of one explosion that destroyed several: their items are on its pile. */
+function takeFromPile(blast) {
+    const waiting = pendingDrops.filter((pd) => pd.blast === blast && pd.left > 0 && isGone(pd));
+    for (let i = spawnedChests.length - 1; i >= 0 && waiting.length; i--) { // the last one: what was in the chests came before it
+        const { entity, dimId, loc } = spawnedChests[i];
+        if (dimId !== waiting[0].dimId || !blast.some((c) => distance2(c, loc) <= 1)) continue;
+        const info = chestDropInfo(entity);
+        if (info) convertDrops(entity, info, waiting.splice(0, info.stack.amount));
+    }
+}
+
+/** 2 ticks after a break or an explosion: whatever hasn't found its drop yet. */
 function scanPendingDrops() {
     prunePendingDrops();
+    for (const blast of new Set(pendingDrops.map((pd) => pd.blast))) if (blast) takeFromPile(blast);
+    // the best chest item lying around
     for (const pd of [...pendingDrops]) {
-        if (pd.left <= 0) continue;
+        if (pd.left <= 0 || pd.blast) continue;
         const dim = getDim(pd.dimId);
         if (!dim) continue;
         let candidates = [];
@@ -898,7 +988,7 @@ function scanPendingDrops() {
         }
         candidates.sort((a, b) => (a.info.stack.amount === 1 ? 0 : 1) - (b.info.stack.amount === 1 ? 0 : 1));
         const c = candidates[0];
-        if (c && findPendingDropFor(pd.dimId, c.info.loc) === pd) convertDrop(c.e, c.info, pd);
+        if (c && findPendingDropFor(pd.dimId, c.info.loc) === pd) convertDrops(c.e, c.info, [pd]);
     }
     prunePendingDrops();
 }
@@ -930,10 +1020,14 @@ world.afterEvents.playerBreakBlock.subscribe((ev) => {
 world.beforeEvents.explosion.subscribe((ev) => {
     if (!ready || !anyChests()) return;
     try {
-        for (const block of ev.getImpactedBlocks()) {
+        const blocks = ev.getImpactedBlocks();
+        const ours = blocks.flatMap((block) => {
             const kind = kindAt(blockKey(block));
-            if (kind) addPendingDrop(block, 2.5, kind);
-        }
+            return kind ? [{ block, kind }] : [];
+        });
+        if (!ours.length) return;
+        const all = blocks.filter((b) => b.typeId === CHEST).map((b) => b.location);
+        for (const { block, kind } of ours) addPendingDrop(block, 2.5, kind, all.length > 1 ? all : undefined);
     } catch (e) {
         console.warn(`${LOG} explosion handler: ${e}`);
     }
@@ -967,7 +1061,8 @@ world.afterEvents.pistonActivate.subscribe((ev) => {
     }
     if (!locs?.length) return;
     const dimId = ev.dimension.id;
-    const moved = locs.map((l) => makeKey(dimId, l.x, l.y, l.z)).filter(kindAt);
+    // also those of a later version, which have no kind here
+    const moved = locs.map((l) => makeKey(dimId, l.x, l.y, l.z)).filter((k) => registry.has(k) || tricks.all.has(k));
     if (!moved.length) return;
 
     const p = ev.block.location;
@@ -1206,56 +1301,6 @@ function downgradeEffects(block) {
 // double chest is pranked if either half is a prank chest. If both halves are prank
 // chests, the one with the smaller key runs the timers, starting from whichever state is
 // newer, and mirrors the result to the other half.
-function lateralNeighbours(block) {
-    let facing;
-    try {
-        facing = block.permutation.getState("minecraft:cardinal_direction");
-    } catch { /* ignore */ }
-    if (facing === "north" || facing === "south") return [[1, 0], [-1, 0]];
-    if (facing === "east" || facing === "west") return [[0, 1], [0, -1]];
-    return [[1, 0], [-1, 0], [0, 1], [0, -1]];
-}
-
-function sameContents(a, b) {
-    if (a.size !== b.size) return false;
-    for (let s = 0; s < a.size; s++) {
-        const x = a.getItem(s), y = b.getItem(s);
-        if (!x !== !y) return false;
-        if (x && (x.typeId !== y.typeId || x.amount !== y.amount)) return false;
-    }
-    return true;
-}
-
-const PROBE_ITEM = "minecraft:barrier";
-
-/**
- * Do `a` and `b` (both 54 slots) belong to the same double chest? Put a marker in an
- * empty slot of `a`, look for it in `b`, take it out again — all in the same tick, so
- * nobody can see it. Two different double chests may well have identical (e.g. empty)
- * contents, so comparing contents is only the fallback for a completely full chest.
- */
-function sharesContainer(a, b) {
-    if (a.size !== b.size) return false;
-    let free = -1;
-    for (let s = 0; s < a.size; s++) {
-        if (!a.getItem(s)) {
-            free = s;
-            break;
-        }
-    }
-    if (free < 0) return sameContents(a, b);
-    try {
-        a.setItem(free, new ItemStack(PROBE_ITEM, 1));
-        return b.getItem(free)?.typeId === PROBE_ITEM;
-    } catch {
-        return false;
-    } finally {
-        try {
-            a.setItem(free, undefined);
-        } catch { /* ignore */ }
-    }
-}
-
 function findPrankPartner(st, block, container) {
     for (const [dx, dz] of lateralNeighbours(block)) {
         const other = registry.get(makeKey(st.dimId, st.x + dx, st.y, st.z + dz));
@@ -1286,25 +1331,8 @@ function adoptState(st, from) {
  */
 function processChest(st, now, ctx = { regular: true }) {
     if (guard.role() !== "working") return; // another version may be at work on it (the first seconds after a load)
-    const block = getBlockAt(st.dimId, st.x, st.y, st.z);
-    if (!block) return; // chunk not loaded — try again later
-    const type = block.typeId;
-    // being pushed by a piston: the arm or a moving block takes its place before
-    // afterEvents.pistonActivate (which moves the registry entry) is dispatched
-    if (type === MOVING_BLOCK || type.endsWith("piston_arm_collision")) return;
-    if (type !== CHEST) {
-        // gone (/setblock, /fill, …) — unless a piston event is about to re-key it: confirm
-        // on a later check, at least GONE_TICKS later
-        if (st.goneSince === undefined || now < st.goneSince) {
-            st.goneSince = now;
-            return;
-        }
-        if (now - st.goneSince < GONE_TICKS) return;
-        unregisterChest(st.key, `block is now ${type}`);
-        return;
-    }
-    st.goneSince = undefined;
-    const container = getContainer(block);
+    const block = chestBlock(st, now);
+    const container = block && getContainer(block);
     if (!container) return;
     // Smaller than recorded (54 → 27) while a lateral neighbour's chunk isn't loaded: we can't see whether the other
     // half is still there. Right after a world load the game reports a double chest's half as single until the other
@@ -1393,6 +1421,17 @@ function tick() {
         }
     }
     flushDirty();
+    if (tricks.all.size) {
+        const turn = now % POLL_TICKS;
+        for (const t of [...tricks.all.values()]) {
+            if (t.phase !== turn) continue;
+            try {
+                checkTrick(t, now);
+            } catch (e) {
+                console.warn(`${LOG} Error processing ${t.key}: ${e}`);
+            }
+        }
+    }
     if (pendingDrops.length) prunePendingDrops();
     if (prankUse.size) prunePrankUse();
     trackHeldPrankItems(now);
@@ -1460,10 +1499,18 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     }
 });
 
+/** How many chests there are, by kind; the newer kinds only if there are any. */
+function countText() {
+    const n = { bite: 0, shuffle: 0, later: 0 };
+    for (const t of tricks.all.values()) n[t.kind ?? "later"]++;
+    return `${registry.size} prank chest(s)${n.bite ? `, ${n.bite} biting` : ""}${n.shuffle ? `, ${n.shuffle} shuffling` : ""}` +
+        `${n.later ? `, ${n.later} of a later version` : ""}`;
+}
+
 function statusText() {
     // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state
     const { waiting } = summary();
-    return `v${VERSION}: ${registry.size} prank chest(s), ${waiting} stack(s) waiting, delay ${settings.delay} ticks ` +
+    return `v${VERSION}: ${countText()}, ${waiting} stack(s) waiting, delay ${settings.delay} ticks ` +
         `(${durationText(settings.delay)}), sound ${settings.sound ? "on" : "off"}, ` +
         `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
         `prank item uses ${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item, ` +
@@ -1471,7 +1518,9 @@ function statusText() {
         `chest checks ${stats.inspects}; watched now: ${watchedChests(system.currentTick).size}`;
 }
 
-/** Chests within r blocks (y ± 3) of the player; PRANK = registered. */
+const SCAN_WORDS = { worse: " PRANK", bite: " BITING", shuffle: " SHUFFLING" };
+
+/** Chests within r blocks (y ± 3) of the player; ours are marked. */
 function scanText(p, r) {
     const c = p.location;
     const found = [];
@@ -1486,7 +1535,7 @@ function scanText(p, r) {
                 const cont = getContainer(b);
                 let stacks = 0;
                 if (cont) for (let i = 0; i < cont.size; i++) if (cont.getItem(i)) stacks++;
-                found.push(`${b.typeId.replace("minecraft:", "")} ${fmtLoc(b.location)}${registry.has(blockKey(b)) ? " PRANK" : ""} ` +
+                found.push(`${b.typeId.replace("minecraft:", "")} ${fmtLoc(b.location)}${SCAN_WORDS[kindAt(blockKey(b)) ?? ""] ?? ""} ` +
                     `(${cont?.size ?? "?"} slots, ${stacks} stacks)`);
             }
         }
@@ -1764,7 +1813,7 @@ function init() {
     loadRegistry();
     ready = true;
     // console.log = info level: not shown as a warning in the player's content log.
-    console.log(`${LOG} v${VERSION} loaded — ${registry.size} prank chest(s), delay ${settings.delay} ticks`);
+    console.log(`${LOG} v${VERSION} loaded — ${countText()}, delay ${settings.delay} ticks`);
     guard.start(); // no chest changes before it says so
 }
 
@@ -1775,7 +1824,7 @@ system.runInterval(tick, 1);
 
 // Exposed for the end-to-end test build (tests/e2e). Not used by the game itself.
 export const __internals = {
-    registry, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
+    registry, tricks, kindAt, place, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
     guard,
     setMarkersEnabled: (on) => { markersEnabled = on; },

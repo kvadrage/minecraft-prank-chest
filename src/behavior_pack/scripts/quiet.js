@@ -1,0 +1,28 @@
+// Why a chest that bites or shuffles keeps still where it stands. The habits themselves, the line for whoever places one and the
+// chest check all ask here, so what is said is what is done.
+import { getBlockAt, halves } from "./blocks.js";
+
+const HOPPER = "minecraft:hopper";
+const ABOVE = [0, 1, 0];
+const AROUND = [ABOVE, [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+
+/** The block next to this one; undefined: above the world, or not loaded. */
+function next(block, way) {
+    const l = block.location;
+    return getBlockAt(block.dimension.id, l.x + way[0], l.y + way[1], l.z + way[2]);
+}
+
+/**
+ * off = switched off in this world; lid = something lies on it, so the mouth can't open; hopper = one touches it, and whoever
+ * built that wants the things to stay where they are. Both halves of a double chest count.
+ * @param {import("./kinds.js").Kind} kind
+ * @param {any} block the chest
+ * @param {{ bite: boolean, shuffle: boolean }} settings
+ * @returns {"off" | "lid" | "hopper" | undefined} undefined = nothing holds it back
+ */
+export function whyQuiet(kind, block, settings) {
+    if (kind === "worse") return undefined;
+    if (!settings[kind]) return "off";
+    if (kind === "bite") return halves(block).some((b) => next(b, ABOVE)?.isAir === false) ? "lid" : undefined;
+    return halves(block).some((b) => AROUND.some((way) => next(b, way)?.typeId === HOPPER)) ? "hopper" : undefined;
+}

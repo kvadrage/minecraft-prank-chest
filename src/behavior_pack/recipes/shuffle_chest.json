@@ -1,0 +1,26 @@
+{
+    "format_version": "1.20.10",
+    "minecraft:recipe_shaped": {
+        "description": {
+            "identifier": "prankchest:shuffle_chest"
+        },
+        "tags": ["crafting_table"],
+        "pattern": [
+            "#T#",
+            "#S#",
+            "###"
+        ],
+        "key": {
+            "#": { "tag": "minecraft:planks" },
+            "T": { "item": "minecraft:tripwire_hook" },
+            "S": { "item": "minecraft:stick" }
+        },
+        "unlock": [
+            { "item": "minecraft:tripwire_hook" }
+        ],
+        "result": {
+            "item": "prankchest:shuffle_chest",
+            "count": 1
+        }
+    }
+}

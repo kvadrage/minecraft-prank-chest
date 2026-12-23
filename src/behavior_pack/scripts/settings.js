@@ -1,9 +1,10 @@
 // Settings — pure data and functions, no Minecraft imports (unit-testable).
 //
-// main.js keeps one mutable `settings` object ({ delay, sound, debug }) and stores it in the
+// main.js keeps one mutable `settings` object ({ delay, sound, bite, shuffle, debug }) and stores it in the
 // world dynamic property `prankchest:settings` as JSON:
 //   v1 (≤ v0.4): {"delay":1000,"debug":false}
 //   v2 (v0.5+):  {"v":2, …only the values that differ from the defaults…, …unknown keys kept…}
+//                (bite and shuffle are from v0.6 on)
 // v0.4 reads a v2 string fine (it only looks at `delay` and `debug`).
 //
 // Adding an option = one OPTIONS entry + its lang keys + its button in book.js openSettings (+ tests).
@@ -26,9 +27,11 @@ export const PROBE_KEY = "probe";
  *   label?: string,
  *   icon?: string,
  *   hidden?: boolean,
+ *   stays?: boolean,
  * }} Option
  * min/max: what a stored value is clamped to when loading (the admin
  * `/scriptevent prankchest:delay <ticks>` may set less than MIN_DELAY, e.g. in tests).
+ * stays: "Reset to defaults" leaves it as it is.
  */
 
 /** @type {Option[]} */
@@ -53,6 +56,10 @@ export const OPTIONS = [
         label: "prankchest.opt.sound",
         icon: "textures/items/redstone_dust",
     },
+    // Do biting chests bite, do shuffle chests shuffle? Off = every one of them is a normal chest until it is on again.
+    // They stay: whoever has switched biting off must not get it back with a reset of the delay.
+    { id: "bite", type: "bool", def: true, label: "prankchest.opt.bite", icon: "textures/items/bone", stays: true },
+    { id: "shuffle", type: "bool", def: true, label: "prankchest.opt.shuffle", icon: "textures/items/stick", stays: true },
     { id: "debug", type: "bool", def: false, hidden: true },
 ];
 
@@ -62,7 +69,7 @@ export function optionById(id) {
     return BY_ID.get(id);
 }
 
-/** @returns {{ delay: number, sound: boolean, debug: boolean } & Record<string, any>} */
+/** @returns {{ delay: number, sound: boolean, bite: boolean, shuffle: boolean, debug: boolean } & Record<string, any>} */
 export function defaults() {
     const out = {};
     for (const o of OPTIONS) out[o.id] = o.def;

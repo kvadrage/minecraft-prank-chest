@@ -6,11 +6,14 @@
 //
 // A new kind = one line here, its item and recipe, its texts and its habit.
 
-/** @typedef {"worse"} Kind */
+/** @typedef {"worse" | "bite" | "shuffle"} Kind */
 
-/** @type {Record<Kind, { item: string }>} */
+/** name = the item's name: a lang key that reads as the English name (the server prints it as it is). */
+/** @type {Record<Kind, { item: string, name: string }>} */
 export const KINDS = {
-    worse: { item: "prankchest:prank_chest" }, // P-Chest: what is put in gets worse after a while
+    worse: { item: "prankchest:prank_chest", name: "P-Chest" }, // what is put in gets worse after a while
+    bite: { item: "prankchest:biting_chest", name: "P-Chomper" }, // bites whoever taps it
+    shuffle: { item: "prankchest:shuffle_chest", name: "P-Shuffler" }, // rearranges what lies in it
 };
 
 /** @type {Map<string, Kind>} */

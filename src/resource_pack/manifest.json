@@ -1,13 +1,13 @@
 {
     "format_version": 2,
     "header": {
-        "name": "Prank Chest Resources 0.5.2",
-        "description": "Names and texts for Prank Chest 0.5.2. Comes with the Prank Chest behavior pack. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+        "name": "Prank Chest Resources 0.6.0",
+        "description": "Names and texts for Prank Chest 0.6.0. Comes with the Prank Chest behavior pack. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
         "uuid": "084bec7c-e550-4a0c-ae13-a9afdd97ff7e",
         "version": [
             0,
-            5,
-            2
+            6,
+            0
         ],
         "min_engine_version": [
             1,
@@ -21,8 +21,8 @@
             "uuid": "3f5b8c2a-0d9e-4f1a-b6c7-8e2d0a4f9b3c",
             "version": [
                 0,
-                5,
-                2
+                6,
+                0
             ]
         }
     ],

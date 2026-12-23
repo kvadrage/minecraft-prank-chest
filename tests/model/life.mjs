@@ -89,8 +89,10 @@ function breakChest(p) {
 }
 function explode() {
     const d = pick([OW, NE]), c = cell(), dim = M.dimOf(d);
-    const hit = chests(d).filter((k) => Math.hypot(...k.map((v, i) => v - c[i])) <= 2.2);
-    world.beforeEvents.explosion.fire({ dimension: dim, cancel: false, getImpactedBlocks: () => [...hit, c].map((k) => at(d, k)) });
+    // one at a time: what several in one explosion drop is different since 0.6, see kinds_life.mjs
+    const near = chests(d).filter((k) => Math.hypot(...k.map((v, i) => v - c[i])) <= 2.2), here = near.filter((k) => k.join() === c.join());
+    const hit = [...here, ...near].slice(0, 1);
+    world.beforeEvents.explosion.fire({ dimension: dim, cancel: false, getImpactedBlocks: () => (here.length ? hit : [...hit, c]).map((k) => at(d, k)) });
     if (maybe(0.1)) return;
     const gone = hit.map((k) => [k, M.removeBlock(d, ...k)]);
     const n = main.stats.exploded;

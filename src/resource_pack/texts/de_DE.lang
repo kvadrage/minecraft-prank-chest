@@ -1,4 +1,6 @@
 P-Chest=P-Truhe
+P-Chomper=P-Chomper
+P-Shuffler=P-Shuffler
 P-Book=P-Buch
 
 prankchest.book.title=P-Buch
@@ -75,6 +77,8 @@ prankchest.settings.title=Einstellungen
 prankchest.settings.body=Änderungen gelten sofort und für alle P-Truhen in dieser Welt.
 prankchest.opt.delay=Wartezeit
 prankchest.opt.sound=Sound der P-Truhe
+prankchest.opt.bite=Biting chests
+prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Sound beim Kaputtgehen: an
 prankchest.settings.btn.sound_off=Sound beim Kaputtgehen: aus
 prankchest.settings.btn.reset=Auf Standard zurücksetzen
@@ -114,6 +118,13 @@ prankchest.inspect.waiting_soon=Wartende Stapel: %s. Nächste Änderung: jeden M
 prankchest.inspect.none_waiting=Es wartet nichts.
 prankchest.inspect.settled=Stapel, die sich nicht mehr ändern: %s.
 prankchest.inspect.unloaded=§7Die Truhe ist noch nicht ganz geladen – versuch es gleich noch mal.
+
+prankchest.quiet.off=These chests are switched off in this world.
+prankchest.quiet.lid=It needs free space above it.
+prankchest.quiet.hopper=It does nothing next to a hopper.
+prankchest.bite.chomp=Chomp!
+prankchest.hint.bite=This chest bites. Tap it again and it opens.
+prankchest.hint.shuffle=This chest likes to rearrange things. It never takes any.
 
 prankchest.version.title=Version %s
 prankchest.version.where=Neue Versionen gibt es auf CurseForge und MCPEDL.
