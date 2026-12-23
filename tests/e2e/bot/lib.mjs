@@ -133,6 +133,8 @@ export function durText(m) {
 }
 export const argOf = (m, key, i) => textOf(nodeOf(m, key)?.with?.rawtext?.[i]);
 export const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);
+/** Every translated key of a message, in reading order (not the ones inside `with`). */
+export const keysOf = (m) => (!m || typeof m !== "object" ? [] : [...(m.translate ? [m.translate] : []), ...(Array.isArray(m.rawtext) ? m.rawtext.flatMap(keysOf) : [])]);
 export const lineCount = (m) => (textOf(m).match(/\n/g)?.length ?? 0) + 1;
 /** Form strings are RawMessage JSON (or plain text). */
 function raw(v) {
