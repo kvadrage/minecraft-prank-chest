@@ -183,7 +183,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - **Several packs**: if a pack above ours cancels, our handler isn't called at all. If one below ours cancels, ours ran before
   it and saw `cancel: false`. So "let through" never proves that the block's window opened.
 - A button held down comes again and again (about 10 taps in 2 s), only the first with `isFirstEvent`; also 2, 4, 6 and 8
-  ticks after the tap that opened a window. Give one press one verdict.
+  ticks after the tap that opened a window. Give one press one verdict, also when it has slid over to the next block by then.
+- **Whoever taps has closed the window they had**, also if neither head nor feet have moved since: usual with a phone or a
+  controller. "Has anybody got it open?" has to leave out the one who taps.
 - **Sneaking, on a chest**: an empty hand or an axe opens it; with a sword, food, a bone or an ender pearl nothing happens; a
   block, a torch or a water bucket is placed in front of it. Never promise "sneak, and it opens".
 - Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
@@ -196,7 +198,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   left it kills; golden hearts lose half of one. No push comes with it; `applyKnockback` 0.9/0.3 moves a standing player 1.5
   to 1.7 blocks (and may do nothing in some worlds, MCPE-182886).
 - `Dimension.getBlockFromRay`: `maxDistance` counts whole blocks (something 1.5 away needs 2), and on a block's East, Up and
-  South side `faceLocation` is 0 instead of 1.
+  South side `faceLocation` is 0 instead of 1. Liquids, bubble columns and plants have no shape for it: with
+  `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Over water that means "no floor", over a
+  lift (soul sand under water) it means a floor of soul sand. Ask the cell itself too (`getBlock`).
 - `Container.swapItems` loses nothing (enchanted, named, full shulker boxes and bundles); **`moveItem` onto an occupied slot
   destroys that item**. Reading the `container` of a *bundle* that a player has seen crashes BDS 1.26.13.1 and 1.26.66.1.
 
@@ -341,6 +345,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   languages", "—", "–", "…", "×", "≤", "∙", "■", "»", ’ “ ” „; switch — "•", "→", "✔", "✓", "▪", "►", Ù Ò Ì, ș ț. So
   bullets "∙" + U+00A0, arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank Chest: a
   unit test on the lang files, render_forms on every rendered page).
+- **A page of a form is 200 font pixels wide on a phone and shows 16 rows and a half** (2400×1080); a button below that is out
+  of sight, and nobody looks for it. Count the rows in a unit test, in every language (the letters' widths are in Prank Chest's
+  `tests/unit/languages.test.mjs`).
 - **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
   respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s".
 - **How the game breaks lines** (retail Android 1.26.71.1, measured 2026-12-21; it matters for Japanese and Chinese,
@@ -400,7 +407,9 @@ system.beforeEvents.startup.subscribe((ev) => {
   return an English `message` only for the server console.
 - **The command parser:** a `String` parameter can't take `30` (lexed as a number) or `1:30` (split at `:`). Use
   `Float` + an optional unit `Enum` (`/ns:delay 2 m`), keep free-form text for form fields.
-- Command parameters can't be redefined on `/reload` (only the closure) → restart the server after changing them.
+- Command parameters can't be redefined on `/reload` (only the closure) → restart the server after changing them. **A changed
+  description counts too** ("Custom Command reload failed, cannot change parameters for …", one line in the log): that command
+  is gone until a restart, and two checks of a long suite fail for no visible reason. Let the runner look for that line.
 - `CustomCommandOrigin`: `sourceEntity` (the player, or the NPC for NPC dialogue), `initiator` (the player who
   clicked the NPC), `sourceType` Block | Entity | NPCDialogue | Server.
 - **Rights:** `isAdmin(p) = p.playerPermissionLevel === Operator || p.commandPermissionLevel >= GameDirectors`.
@@ -476,6 +485,10 @@ tester.
   piston) and noticed all nine planted mistakes that a player could have seen. Not a proof of what the engine does: a
   comparison. `registerHooks` (Node 22.15+) puts the stand-in in place of `@minecraft/server`; a query on the import
   (`main.js?n=2`) starts the scripts afresh, which plays a restart of the world.
+- **The same worlds with rules of their own** (`tests/model/kinds_life.mjs`): the model knows who may be bitten now, which chest
+  may shuffle, who may read which hint, and stops where the scripts say otherwise. 200 worlds take a quarter of a minute. When
+  they disagree it is the model's mistake more often than not; look before you repair either. Then take each correction in the
+  scripts back once: a world has to notice.
 
 ## 10. Headless BDS end-to-end tests (Docker)
 
@@ -554,7 +567,17 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - **Another pack's script may not see them:** on BDS 1.26.13.1 a script that doesn't import `@minecraft/server-gametest`
   gets `undefined` for a simulated player (`ev.player`, entries of `getAllPlayers()`); 1.26.71.1 gives it the object.
   Tests with a released pack next to the test pack: add the import and the dependency to the released one.
-- Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch.
+- Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch. A second one
+  with the same name is called "name(2)", and removing by name then takes the older one. Where something waits until nobody
+  looks, remove all of them at the *start* of a test: one left over 12 blocks away made three checks fail, in the full suite only.
+- **They can ride, swim and fly**: `boat.getComponent("minecraft:rideable").addRider(sim)`, `swim()` in water two blocks deep,
+  `fly()` in Creative; in a boat `isOnGround` is true, in a minecart it isn't. (`glide()` right after a teleport doesn't start.)
+- **Count what your script does to them, not where they end up**: wrap `Player.prototype.applyKnockback` and the like. Somebody in
+  a boat hardly moves anyway, so "they stayed where they were" passes without the guard you want to test.
+- **Things that fall out of a chest**: one in 650 comes down more than 1.6 blocks from its middle (1.8 at most), and the player
+  may pick some up. Count within three blocks, plus what their bag has gained.
+- **A test that turns the player round between two taps hides the bugs of everybody who doesn't turn.** Tap twice from the same
+  spot, with the head as it was, at least once for every rule about "they have just opened it".
 - `import * as gametest from "@minecraft/server-gametest"`: before 1.21.120 there is no `spawnSimulatedPlayer`, and a named
   import of it stops the whole script. A player sees what a sim holds only after the slot has changed (`selectedSlotIndex`).
 - Things a script can't make (a filled bundle, a map, a shulker box with things in it): `loot insert`, breaking a filled
