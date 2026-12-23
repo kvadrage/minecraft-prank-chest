@@ -78,7 +78,7 @@ Pack conventions that worked:
 - Every place that carries the version must agree: BP header + modules, RP header + modules, BP→RP dependency,
   `main.js` `VERSION`, `package.json`, the packs' names ("Prank Chest 0.5.2": the world's pack list shows only the icon
   and the name) and descriptions. The build script checks it.
-- **A names-only RP** is fine and useful when the add-on reuses vanilla looks (Prank Chest: lang files for item
+- **A names-only RP** is fine and useful when the add-on reuses vanilla looks (Prank Chest until 0.5.2: lang files for item
   names and all UI texts, no textures). If your item must look exactly like a vanilla item, give it **no
   `minecraft:icon`** (it inherits the vanilla look via `block_placer`). **Never put a file at a vanilla texture path**
   (v0.2 did and repainted every chest in every world); your own textures go under your namespace
@@ -158,7 +158,13 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - `system.currentTick` persists across server restarts.
 - The engine pairs a new chest synchronously (54 slots already in `playerPlaceBlock`).
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x; a pushed block is `minecraft:moving_block` meanwhile.
-- `beforeEvents.explosion.getImpactedBlocks()` works.
+- **A chest that a piston has pushed never pairs** (1.21.100.7 to 1.26.71.1, also after closing the world): half of a double
+  chest pushed away, or both halves pushed along, are two single ones, each with its own things in slots 0–26. A chest placed
+  beside a pushed one pairs with it, as the second half. `pistonActivate` names the attached blocks far one first: with several
+  records to move, take all of them up before putting any down.
+- `beforeEvents.explosion.getImpactedBlocks()` works. **An explosion drops everything that was in the chests first, each at its
+  chest, and then all chests it destroyed as ONE stack in the cell of the first**, in the same tick (1.21.100.7, 1.26.13.1,
+  1.26.71.1). Whoever swaps drops for a custom item has to look for that pile, not beside each chest.
 - Dynamic property strings ≤ 32767 UTF-8 bytes — measure, compact, refuse to save above a limit (warn once).
 - **Experimental items:** on 1.21.100 copper gear exists only behind an experiment — `new ItemStack(id)`
   succeeds but the item vanishes when stored. `ItemTypes.get(id)` is undefined for those → use it to decide whether
@@ -262,7 +268,7 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     the test must fail);
   - what a later version must never change (event ids, fields, the mark) stands in the source as KEEP FOREVER.
 - **A picture over a vanilla block** (an own entity that covers a chest, so that the block can "do" something; retail Android
-  1.26.71.1, BDS 1.21.100.7 to 1.26.66.1; working example: Prank Chest `drafts/v0.6/`):
+  1.26.71.1, BDS 1.21.100.7 to 1.26.66.1; working example: Prank Chest `entities/face.json`, `scripts/face.js`, `tools/face/`):
   - own geometry with the game's texture by reference (`textures/entity/chest/normal`; never copy it) plus an own one on top;
     a hair bigger than the block, and it covers it completely. For a double chest a second, wide one in the middle;
   - collision box 0×0: taps and tools go through to the block, hoppers work, the window opens under it. But nobody can build
@@ -453,8 +459,9 @@ tester.
   "A or B → C" must mean both A and B become C).
 - Lang files: all keys used in code (string literals + dynamic prefixes) exist in every language; same key sets;
   same `%s` counts; no edge spaces; project naming rules.
-- RP assets: no file at a vanilla texture path unless intended. Prank Chest's RP stays names-only (no textures, no
-  `item_texture.json`, the look-alike item has no icon). With your own textures and models (the scaffold's
+- RP assets: no file at a path that the game uses unless intended. In Prank Chest a unit test (`face.test.mjs`) walks through the
+  whole RP: only new files under our own names, no `item_texture.json`, no icon for the look-alike items; it also runs the
+  script that draws the model and the texture and compares, so nobody edits those by hand. With your own textures and models (the scaffold's
   `tests/unit/assets.test.mjs`): every atlas entry resolves to a file under your namespace folder, every item icon /
   block `material_instances` key is in your atlas or the vanilla one, every geometry id exists, pack icons equal.
 - No add-on display value equals a vanilla lang value (name collisions, §5).
@@ -551,7 +558,19 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - `import * as gametest from "@minecraft/server-gametest"`: before 1.21.120 there is no `spawnSimulatedPlayer`, and a named
   import of it stops the whole script. A player sees what a sim holds only after the slot has changed (`selectedSlotIndex`).
 - Things a script can't make (a filled bundle, a map, a shulker box with things in it): `loot insert`, breaking a filled
-  shulker box, or a structure file (`structure load`).
+  shulker box, or a structure file (`structure load`; Prank Chest writes one with `tests/e2e/make_box.mjs`).
+- **Recipes without a player**: a crafter block follows the recipes of the crafting table, tags included. `setblock … crafter`,
+  `replaceitem block x y z slot.container <slot> <id> 1` for each field, a redstone block beside it, and within 12 ticks the
+  result lies there as an item (1.21.100.7, 1.26.71.1).
+- **Did our handler cancel it?** A second subscriber in the same script context, registered after the add-on's, is still called
+  and sees `ev.cancel === true` (1.26.13.1, 1.26.71.1). A test build can write down every tap and its verdict that way.
+- `player.isSneaking` can be written; the view after `teleport(..., { rotation })` is there two ticks later. An after-event
+  comes at the end of its tick: wait two before looking. An entity killed with `/kill` stays valid for about a second.
+- The ItemStack of `getEquipment()` mustn't be a temporary: `getEquipment(slot).getComponent(…)` throws later when the stack is
+  gone. Keep it in a variable.
+- **How long do the add-on's ticks take?** A file loaded before `main.js` wraps `System.prototype.runInterval` and adds up
+  `Date.now()` over 200 ticks (`tests/e2e/scripts/clock.js`); one tick alone is too short for that clock. Then build the worst
+  case (200 of your blocks around three players) and hold it to a tenth of a tick.
 
 ## 12. The scripted player: recording forms, chat, rendering pages
 
@@ -662,7 +681,16 @@ What a bot sees and does (verified):
 - The device a script sees (`player.clientSystemInfo.platformType`) is `PlatformType` of the login's skin data: 0 desktop, 1
   mobile, 2 console. The same player again after leaving: the same name (we also kept `SelfSignedId` and `ClientRandomId`),
   and not before the server has logged "Player disconnected".
-- BDS ignores a tap on a chest while that player has another window open: close it first (`container_close`).
+- BDS ignores a tap on a chest while that player has another window open: close it first (`container_close`), and close
+  everything at the end of a scene, or the next scene fails for a reason of its own.
+- **What a bot can't do**: it has no physics. A push arrives as `set_entity_motion` and the server's own idea of where it stands,
+  but it neither falls nor lands. It sees and hears everything in view distance: filter pictures, sounds and particles by where
+  they are. Peaceful worlds heal it between two checks (`difficulty easy` + `gamerule naturalregeneration false`).
+- **Leaving the game**: the server notices it only when it logs "Player disconnected"; wait for that line before you look at
+  what the add-on does about it.
+- **One console for all bots.** `docker exec` for each line costs 0.1 s and stands in the way of everything else: keep one
+  `docker exec -i … bash` open and write lines into it (`consoleCmd` in `lib.mjs`). Then two clients can play different scenes at
+  the same time (`run_kinds.mjs`: a "computer" and a "tablet", 40 checks in 70 s), each check with the name of its scene.
 
 ## 14. LAN playtest server for real devices
 
@@ -1088,6 +1116,8 @@ Device notes:
   into it; for the emulator kit point `CLIENT_EMU_LOCAL` / `CLIENT_BDS_CACHE` at the main checkout. Worktrees of one
   repo share its container names: an ordinary `run.sh` and `all.mjs` run in one checkout at a time, runs with a name of their
   own (`E2E_RUN=<name>`) beside them. `git worktree remove` after merging.
+- **Test what you are about to commit, not what lies in the folder**: `git checkout-index -a --prefix=<empty folder>/` writes out
+  exactly the staged state; `node_modules` as a link beside it, and `npm test` there. A forgotten `git add` shows up at once.
 - **One canonical copy of this playbook:** the skill's `references/pipeline.md`. Each add-on keeps its own facts in
   its CLAUDE.md and links the skill; a generic lesson found in any repo goes into the skill in the same session (and
   into Prank Chest's `docs/ADDON-PIPELINE.md` while that mirror exists). The skill's sync script refreshes templates
