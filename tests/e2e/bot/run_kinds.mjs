@@ -155,6 +155,7 @@ const COMPUTER = [
         for (const id of opens) should[id] = [1, true];
         for (const id of shut) should[id] = [0, false];
         await hook("kind", { x, z, kind: "bite" });
+        await hook("forget", { name: bot.name }); // the bite before this has earned them peace: without this nobody would be bitten anyway
         await stand(bot, x, z);
         const { bites } = (await state(bot, x, z)).stats;
         for (const id of Object.keys(should)) {

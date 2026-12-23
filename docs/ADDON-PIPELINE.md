@@ -94,8 +94,9 @@ Pack conventions that worked:
 - `pack_icon.png` the same in BP and RP; no watermark.
 - `metadata` in both manifests: authors, license, url (store pages look for them) and **`"product_type": "addon"`**. By
   Minecraft's help pages and the wiki, a resource pack with neither this nor the `pbr` capability counts as a texture pack that
-  isn't made for Vibrant Visuals, and the game switches them off in every world that has it (we haven't seen it ourselves; the
-  field is in Microsoft's manifest reference). Before 26.50 it is also said to have kept achievements on (MCPE-242529).
+  isn't made for Vibrant Visuals, and the game switches them off in every world that has it. We haven't seen it ourselves, and
+  Microsoft's manifest reference lists the field but says it shouldn't change how a pack works in the game: what it does to
+  Vibrant Visuals is known only from the wiki. Before 26.50 it is also said to have kept achievements on (MCPE-242529).
 
 **Own textures, geometry and entities work; own blocks are unverified territory.** Prank Chest ships an entity with its own
 model, texture and animations since 0.6 (a picture over a vanilla chest: "A picture over a vanilla block" in §4), looked at on the retail
@@ -196,9 +197,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   ticks after the tap that opened it: a second click arrives before the window does.
 - **Shift comes up before the button does.** In a press that began sneaking the later events come standing. Whatever depends on
   sneaking has to keep the answer of the first one for those ten ticks.
-- **Sneaking, on a chest**: an empty hand, an axe, a hoe, shears or a honeycomb opens it, on 1.21.100 a shovel too (every item
-  tried with bots on three versions); with anything else nothing opens: a block, a torch or a water bucket is placed in front of
-  it, a pickaxe, a sword, food or a bone does nothing. Never promise "sneak, and it opens".
+- **Sneaking, on a chest**: an empty hand, an axe, a hoe, shears or a honeycomb opens it, on 1.21.100 a shovel too (bots with
+  every item that isn't a block or a spawn egg, three versions; `tests/e2e/bot/research/sneak_all.mjs`, run it again after a big
+  update); with anything else nothing opens: a block, a torch or a water bucket is placed in front of it, a pickaxe, a sword,
+  food or a bone does nothing. Never promise "sneak, and it opens".
 - Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
 - `blockContainerOpened/Closed` exist from 1.26.30 on, also for a pack that declares 2.1.0; the closing event doesn't come
   in time after a death or a disconnect.
@@ -746,7 +748,7 @@ What a bot sees and does (verified):
   what the add-on does about it.
 - **One console for all bots.** `docker exec` for each line costs 0.1 s and stands in the way of everything else: keep one
   `docker exec -i … bash` open and write lines into it (`consoleCmd` in `lib.mjs`). Then two clients can play different scenes at
-  the same time (`run_kinds.mjs`: a "computer" and a "tablet", 40 checks in 70 s), each check with the name of its scene.
+  the same time (`run_kinds.mjs`: a "computer" and a "tablet"), each check with the name of its scene.
 
 ## 14. LAN playtest server for real devices
 

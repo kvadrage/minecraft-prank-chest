@@ -288,7 +288,7 @@ async function runChain(build, chain) {
             const wrote = Object.keys(end.writes).filter((k) => !k.startsWith("working "));
             check("apart from two notes only a working copy writes", wrote.every((k) => allowed.includes(k)), end.writes);
             check("…and nothing has changed at the end", end.role === role.role && end.settings === stored && JSON.stringify(end.chests) === JSON.stringify(chests) && JSON.stringify(end.tricks) === tricks, end);
-            const log = server.log.filter((l) => /\[PrankChest\]|rror/.test(l) && !/bootstrap|PRANK_|content\.log/i.test(l)).map((l) => l.replace(/^\[[^\]]*\]\s*/, ""));
+            const log = server.log.filter((l) => /\[PrankChest\]|rror/.test(l) && !/bootstrap|PRANK_(E2E|TWO)|content\.log/i.test(l)).map((l) => l.replace(/^\[[^\]]*\]\s*/, ""));
             writeFileSync(join(WORK, `${build}-${chain}${i + 1}.log`), server.log.join("\n"));
             if (old) check("the console says which pack to remove, and where", log.some((l) => /An older version of Prank Chest is active/.test(l) && /world_behavior_packs\.json/.test(l)), log);
             check("no script errors", !log.some((l) => /TypeError|ReferenceError|Unhandled|Error processing/.test(l)), log);

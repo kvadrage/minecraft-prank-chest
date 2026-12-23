@@ -41,8 +41,9 @@ export const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow
 
 /**
  * With one of these in the hand (or with nothing) a chest opens for somebody who sneaks. With anything else the game opens nothing
- * (bots have tried every item, see run_kinds.mjs). A shovel opens it in 1.21.100 and no longer in 1.26.13; it stays here for all
- * versions: a chest that is open and nobody knows would be worse than one that counts as open until they look elsewhere.
+ * (bots have tried every item that isn't a block or a spawn egg: tests/e2e/bot/research/sneak_all.mjs; run_kinds.mjs goes on trying
+ * a few). A shovel opens it in 1.21.100 and no longer in 1.26.13; it stays here for all versions: a chest that is open and nobody
+ * knows would be worse than one that counts as open until they look elsewhere.
  */
 export const OPENS_SNEAKING = /^minecraft:(\w+_(axe|hoe|shovel)|shears|honeycomb)$/;
 

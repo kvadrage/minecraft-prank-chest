@@ -108,7 +108,8 @@ V10. (only for the bots, see above)
 V11. **The version (v0.5.2)** — Настройки → «Версия …»: the number and four steps for an update, nothing cut off. Then
     switch an older version on as well and open the world. Beside 0.5.1 or 0.4.0: a window «Prank Chest … ждёт» says what to
     remove, and the P-сундуки go on working under the old version. Beside 0.5.2 (it knows how to wait): no window, the newer one
-    works at once. Remove the old one → «В этом мире работает версия …» in the chat, all P-сундуки and settings still there.
+    works at once. Remove the old one: all P-сундуки and settings are still there, and after 0.5.1 or 0.4.0 the chat says «В этом
+    мире работает версия …» (beside 0.5.2 that line came when the new version ran for the first time, and doesn't come again).
 V12, V13. (scripted players, v0.6) The pages of the P-кусака and the P-путаник with their switches; the chest check of every
     kind and pair.
 

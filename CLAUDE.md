@@ -190,7 +190,8 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   `playTricks()` looks at those every second tick; at most one shuffle per look. 200 of them around three players: 1–2 ms per tick (E2E, `clock.js`).
 - **A tap that opens nothing disturbs nobody** (`eyes.opensNothing`, asked first in `tapChest`): a spectator, a Visitor, or
   somebody who sneaks with something in the hand that isn't in `OPENS_SNEAKING` (habits.js). The script hears it, the game
-  opens nothing.
+  opens nothing. (A shovel is in that list for the sake of 1.21.100: on newer games such a tap counts as an opening, though
+  nothing opens.)
 - **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking → opens;
   mouth full → stays shut; switched off, something on the lid, somebody else has it open → opens; a bone → lick; calm → opens;
   else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
@@ -589,10 +590,10 @@ counts a player's items without removing them.
   the block behind it (retail). `applyDamage` without an attacker adds no push; `applyKnockback` 0.9/0.3 moves a standing
   player 1.5–1.7 blocks.
 - **A sneaking tap on a chest** opens it with an empty hand, an axe, a hoe, shears or a honeycomb, on 1.21.100.7 with a shovel
-  too (bots with every item that isn't a block or a spawn egg, 1.21.100.7, 1.26.13.1, 1.26.66.1; a sample in every bots run,
-  `run_kinds.mjs`). With anything else nothing opens: a block, a torch or a water bucket is placed in front of it, a pickaxe, a
-  sword, food or a bone does nothing. So never promise "sneak, and it opens". Spectators' taps reach
-  `beforeEvents.playerInteractWithBlock` (no window follows).
+  too (bots with every item that isn't a block or a spawn egg, 1.21.100.7, 1.26.13.1, 1.26.66.1: `bot/research/sneak_all.mjs`;
+  a sample in every bots run, `run_kinds.mjs`). With anything else nothing opens: a block, a torch or a water bucket is placed
+  in front of it, a pickaxe, a sword, food or a bone does nothing. So never promise "sneak, and it opens". Spectators' taps
+  reach `beforeEvents.playerInteractWithBlock` (no window follows).
 - **Hurt without harm**: `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the client tilts and
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
   use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.
@@ -678,7 +679,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
-  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, about a minute per language.
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (61 pages in 0.6).
 Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the iPad/Windows layouts.
 
 ## Deleted (do not re-add)
