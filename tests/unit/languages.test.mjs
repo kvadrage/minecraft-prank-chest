@@ -39,6 +39,7 @@ function readLang(code) {
 const EN = readLang("en_US");
 const each = (fn) => { for (const code of LANGS) fn(code, readLang(code), WORDS[code]); };
 const all = (text, re) => text.match(re) ?? [];
+const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 });
 /** The same as in English on purpose: numbers, units, and words a language shares with English. */
 const SHARED = /^prankchest\.(delay\.custom\.placeholder|time\.\w+|unit\.\w+|two\.ok|version\.title|book\.btn\.tips|tips\.title)$/;
 
@@ -63,15 +64,19 @@ test("every text exists in every language, with the same placeholders and colour
 });
 
 test("nothing is left in English", (t) => {
-    // New texts are English in every language but Russian until the owner has read them. Such a build can be tried out, so this
-    // only counts as "todo"; before a release `npm test` has to say "todo 0".
-    // Also an English text that has been reworded since, in the other files only: then it stands word for word in languages that
-    // have nothing in common.
+    // New texts are English in every language but Russian until they have settled. Such a build can be tried out, so this only
+    // counts as "todo"; before a release `npm test` has to say "todo 0".
+    // Also an English text that has been reworded since: any wording it has ever had is English.
     const left = new Map(), bare = (text) => text.replace(/^§7\[[^\]]*\]§r /, ""); // the prefix is translated already
-    const [de, ja, pl] = ["de_DE", "ja_JP", "pl_PL"].map(readLang);
-    const same = (k) => bare(de.get(k)) === bare(ja.get(k)) && bare(ja.get(k)) === bare(pl.get(k));
+    const english = new Map([...EN].map(([k, v]) => [k, new Set([bare(v)])]));
+    try {
+        for (const line of git("log", "--format=", "-p", "--", ":(top)src/resource_pack/texts/en_US.lang").split("\n")) {
+            const [, k, v] = /^[-+]([^#=]+)=(.*)$/.exec(line) ?? [];
+            english.get(k)?.add(bare(v));
+        }
+    } catch { /* not a git repository */ }
     each((code, lang) => {
-        if (!code.startsWith("en_")) for (const [k, v] of lang) if ((bare(v) === bare(EN.get(k)) || (code !== "ru_RU" && same(k))) && !SHARED.test(k)) left.set(k, [...(left.get(k) ?? []), code]);
+        if (!code.startsWith("en_")) for (const [k, v] of lang) if (english.get(k).has(bare(v)) && !SHARED.test(k)) left.set(k, [...(left.get(k) ?? []), code]);
     });
     if (left.size) t.todo(`${left.size} texts wait for their translation, e.g. ${[...left.keys()].slice(0, 3).join(", ")}`);
     assert.deepEqual([...left.keys()], []);
@@ -80,7 +85,6 @@ test("nothing is left in English", (t) => {
 test("no text of a released version is gone, and each still takes the same values", (t) => {
     // A server can run a released behavior pack with this resource pack. Without its texts its P-Book would show their keys.
     // (v0.1.0 never worked in the game.)
-    const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     let tags = [];
     try {
         tags = git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0");

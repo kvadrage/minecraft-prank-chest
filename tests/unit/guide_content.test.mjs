@@ -214,6 +214,13 @@ test("every lang key the pack uses exists in every language", () => {
     }
 });
 
+test("every rule there is a text for is on a page of the book", () => {
+    const pages = langKeys(), older = ["prankchest.tips.inspect", "prankchest.safe.ours"]; // on the pages of 0.5.2
+    const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|chomper|shuffler)\./.test(k) && !k.endsWith(".title"));
+    assert.ok(texts.length > 30);
+    assert.deepEqual(texts.filter((k) => !pages.has(k)).sort(), older.sort());
+});
+
 test("dynamic keys resolve: units, delay errors, in-game times, what the chest check says", () => {
     for (const code of LANGS) {
         const lang = readLang(code);
