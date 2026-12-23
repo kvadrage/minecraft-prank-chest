@@ -339,7 +339,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     Portuguese letters and ’ “ ” „ – are there; Ù Ò Ì and Romanian ș ț are not. Japanese, Korean and Chinese always
     use the thin font, the game's own texts too;
   - one translator per group of languages plus an independent editor who sees the game's word list; say openly that no
-    native speaker has checked them, and where to send corrections.
+    native speaker has checked them, and where to send corrections;
+  - then a reader who gets the translation alone and says what each line tells a player; somebody else compares that with the
+    original. Two such readers saw that a French "Another bite right away?" can be taken for a complaint, and the switch named
+    after it for the cure. The translator and two readers who had the English at hand had let it through.
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
   Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
@@ -363,10 +366,14 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   bullets "∙" + U+00A0, arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank Chest: a
   unit test on the lang files, render_forms on every rendered page).
 - **A page of a form is 200 font pixels wide on a phone and shows 16 rows and a half** (2400×1080); a button below that is out
-  of sight, and nobody looks for it. Count the rows in a unit test, in every language (the letters' widths are in Prank Chest's
-  `tests/unit/languages.test.mjs`).
+  of sight, and nobody looks for it. The first button below the text is whole up to 13 rows, its label can be read at 14, at 16 a
+  strip two pixels high is left of it. Count the rows in a unit test, in every language: `rows()` in Prank Chest's
+  `tests/unit/languages.test.mjs` has the letters' widths and breaks every one of 488 photographed rows (39 pages, 14 languages)
+  where the game does. For Chinese, Japanese and Korean it counts a row or two too many.
 - **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
-  respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s".
+  respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s". **It costs room:** the game
+  draws it 4 pixels wide and counts 9 where it looks for the end of the row, so a row with a bullet and two of these (French
+  " :") breaks a word earlier than it seems to need. Counted without this, 7 of those pages were one to three rows short.
 - **How the game breaks lines** (retail Android 1.26.71.1, measured 2026-12-21; it matters for Japanese and Chinese,
   which have no spaces between words): it breaks at spaces first. A run without spaces that fits a whole line but not the
   rest of the current one moves to the next line, so "∙ " or "3. " with an ordinary space stood alone. A run longer than

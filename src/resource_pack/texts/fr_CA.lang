@@ -41,12 +41,12 @@ prankchest.how.3.piston=Un piston peut le pousser : ça reste un P-coffre et se
 prankchest.how.3.hopper=Ce que les entonnoirs apportent se dégrade aussi.
 prankchest.how.3.unloaded=Trop loin (tronçon non chargé), rien ne se passe; ce qui devait changer change dès que le tronçon se charge.
 
-prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça brasse, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre, et les P-mordeurs vous laissent en paix un bout de temps.
+prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça brasse, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre, et les P-mordeurs vous oublient un moment.
 prankchest.chomper.eye=Personne autour ne regarde? Un œil en dépasse. Retournez-vous : rien.
 prankchest.chomper.sneak=Il ne mord pas si vous le touchez en vous faufilant la main vide, ou s'il y a quelque chose dessus.
 prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans morsure, et vous gardez l'os.
 prankchest.chomper.craft=Recette : planches tout autour, crochet en haut, os au centre.
-prankchest.chomper.again=Une autre morsure tout de suite? Désactivez, puis réactivez ci-dessous.
+prankchest.chomper.again=Désactivez-le puis réactivez-le ci-dessous : il remordra aussitôt.
 
 prankchest.shuffler.what=Déposez ou prenez des objets, refermez le coffre et tournez-lui le dos : pendant que personne ne regarde, tout change de place.
 prankchest.shuffler.smile=Regardez de près : vos objets forment un motif, et parfois un sourire sur PC ou console.

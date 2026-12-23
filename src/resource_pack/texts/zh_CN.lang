@@ -43,7 +43,7 @@ prankchest.how.3.unloaded=离得太远（区块没有加载）时什么都不会
 
 prankchest.chomper.tap=点一下就会被它咬一口：画面一抖，人也被推开，不过不疼。再点一下就能打开，之后一段时间，P-咬人精都不会找你麻烦。
 prankchest.chomper.eye=趁附近没人看，一只眼睛会从盖子底下偷偷往外瞧。你一回头，它就不见了。
-prankchest.chomper.sneak=潜行并空手点它，或者它上面放着东西时，都不会挨咬。
+prankchest.chomper.sneak=潜行并空手点它，或者上面放着东西时，都不会挨咬。
 prankchest.chomper.bone=拿着骨头点它，20 分钟内都不会挨咬，骨头还是你的。
 prankchest.chomper.craft=合成方法：中间放骨头，正上方放绊线钩，其余格子全放木板。
 prankchest.chomper.again=想马上再看它咬一次，把下面的开关关掉再打开就行。

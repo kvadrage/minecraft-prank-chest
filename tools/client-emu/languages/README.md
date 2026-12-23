@@ -23,8 +23,11 @@ tools/client-emu/scene.sh stop
 
 What to look for: a label or a line cut off; a button text that wraps; the thin fallback font in a language written
 with Latin or Cyrillic letters (one letter the pixel font lacks changes the whole text); empty squares; a value in the
-wrong place. Message windows (the reset question) use the game's thin font in every language, and so do Japanese,
-Korean and Chinese everywhere.
+wrong place; in Chinese and Japanese a full stop alone on a row (the game has no rule against it). Message windows (the
+reset question) use the game's thin font in every language, and so do Japanese, Korean and Chinese everywhere.
+
+A line changed while the scene runs: make the pages again, copy `viewer/scripts/pages.js` over the one in the scene's
+`development_behavior_packs/page_viewer/scripts/`, then `scene.sh console reload`. The game needn't leave the world.
 
 The pack in `viewer/` never goes into the add-on: `scene.sh` copies it into the scene's world only, and `pages.js` is
 made fresh each time (not in git).

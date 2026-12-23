@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.6.0
+// Prank Chest — main.js  v0.6.1
 //
 // Three chests (kinds.js), each a REAL vanilla `minecraft:chest` with a bad habit of its own: the P-Chest makes what is put
 // in it worse, the P-Chomper bites, the P-Shuffler rearranges. This file has what they share (placing, breaking,
@@ -39,7 +39,7 @@ import { createBite } from "./bite.js";
 import { createShuffle } from "./shuffle.js";
 import { createGuard, compareVersions, isProbe, EVENT_HELLO } from "./versions.js";
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.6.1";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {

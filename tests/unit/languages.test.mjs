@@ -191,33 +191,46 @@ test("the game's line breaks tear nothing apart", () => {
     });
 });
 
-/** How wide the game's letters are, with the gap behind them: these, and 6 pixels for all others (9 for Chinese, Japanese and Korean ones). */
-const WIDTHS = { 2: "!',.:;i|¡ıі", 3: "`lìí", 4: ' \u00a0"()*I[]t{}ÍİïІЇї', 5: "<>fkîªºгк", 7: "@~«»ДЦЪдщъы", 8: "ÆæЖФШЫЮю", 9: "—™ŒœЩ" };
+/**
+ * How wide the game's letters are, with the gap behind them: these, and 6 pixels for all others. A no-break space is drawn 4 wide,
+ * but where the game looks for the end of a row it counts 9: a row with one ends up to a word earlier than it has to. In 39
+ * photographed pages in 14 languages every row ends where `rows` ends it (retail 1.26.71.1, 2400x1080).
+ */
+const WIDTHS = { 2: "!',.:;i|¡ıі", 3: "`lìí’", 4: ' "()*I[]t{}ÍİïІЇї', 5: "<>fkîłªºгк", 7: "@~«»ДЦЪдщъы", 8: "ÆæЖФШЫЮю", 9: "\u00a0—–™ŒœЩ" };
 const WIDTH = new Map(Object.entries(WIDTHS).flatMap(([w, letters]) => [...letters].map((c) => [c, Number(w)])));
-const wide = (text) => [...text].reduce((sum, c) => sum + (WIDTH.get(c) ?? (c > "\u2e80" ? 9 : 6)), -1);
-/** How many rows of a phone this takes: a page of the P-Book is 200 of these pixels wide there (retail 1.26.71.1, 2400x1080). */
+/** Chinese, Japanese or Korean letters bring in the thin font: 8 is the most one of them takes, so this counts a row or two too many. */
+const THIN = /[\u2e80-\uffef]/;
+/** The rows a phone breaks this into: a page of the P-Book is 200 of these pixels wide there. */
 function rows(text) {
-    let n = 1, row = "";
+    const thin = THIN.test(text), out = [];
+    const wide = (part) => [...part].reduce((sum, c) => sum + (c > "\u2e80" ? 8 : thin && c === "\u00a0" ? 4 : WIDTH.get(c) ?? 6), -1);
+    let row = "";
     for (const word of text.split(" ")) {
         const longer = row ? `${row} ${word}` : word;
-        if (row && wide(longer) > 200) { n++; row = word; } else row = longer;
-        for (; wide(row) > 200; n++) { // no space for so long: cut
+        if (row && wide(longer) > 200) { out.push(row); row = word; } else row = longer;
+        while (wide(row) > 200) { // no space for so long: cut
             let end = row.length;
             while (wide(row.slice(0, end)) > 200) end--;
+            out.push(row.slice(0, end));
             row = row.slice(end);
         }
     }
-    return n;
+    return [...out, row];
 }
 
 test("the pages of the new chests leave their switch in sight on a phone", () => {
     // 16 rows and a half are in sight; the switch comes after the text, and nobody looks for what they can't see
-    assert.equal(rows("∙\u00a0Свої скарби тримайте в ящику шалкера: P-скрині його ніколи не чіпають."), 3, "as photographed");
+    for (const photo of [
+        ["∙\u00a0Свої скарби тримайте в ящику", "шалкера: P-скрині його ніколи не", "чіпають."],
+        ["∙\u00a0Touchez-le avec un os\u00a0:", "20\u00a0minutes sans morsure, et vous", "gardez l'os."], // there is room for "20 minutes" in the first row
+        ["∙\u00a0Ketuk dengan tulang: 20\u00a0menit", "bebas gigitan, dan tulangnya tetap", "milikmu."], // and for "bebas"
+        ["∙\u00a0Il ne mord pas si vous le touchez en", "vous faufilant la main vide, ou s'il y a", "quelque chose dessus."], // none left for a pixel more
+    ]) assert.deepEqual(rows(photo.join(" ")), photo, "as photographed");
     each((code, lang) => {
         for (const [kind, lines] of Object.entries(KIND_PAGES)) for (const on of [true, false]) {
             const texts = lines.filter((l) => on || !l.on).map((l) => [l.key, `∙\u00a0${lang.get(l.key)}`]);
             if (!on) texts.unshift(["prankchest.quiet.off", lang.get("prankchest.quiet.off")]);
-            const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text)]), sum = long.reduce((n, [, r]) => n + r, 0);
+            const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text).length]), sum = long.reduce((n, [, r]) => n + r, 0);
             assert.ok(sum <= 16, `${code} ${kind}, switched ${on ? "on" : "off"}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
         }
     });

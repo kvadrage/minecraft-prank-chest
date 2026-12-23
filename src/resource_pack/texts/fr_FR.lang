@@ -45,8 +45,8 @@ prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça secoue, ça bouscu
 prankchest.chomper.eye=Si personne autour ne regarde, un œil en dépasse. Retournez-vous : rien.
 prankchest.chomper.sneak=Il ne mord pas si vous le touchez en vous faufilant la main vide, ou s'il y a quelque chose dessus.
 prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans morsure, et vous gardez l'os.
-prankchest.chomper.craft=Recette : planches tout autour, crochet de déclenchement en haut, os au milieu.
-prankchest.chomper.again=Une autre morsure tout de suite ? Désactivez, puis réactivez ci-dessous.
+prankchest.chomper.craft=Recette : planches autour, crochet de déclenchement en haut, os au milieu.
+prankchest.chomper.again=Désactivez-le puis réactivez-le ci-dessous : il remordra aussitôt.
 
 prankchest.shuffler.what=Rangez ou prenez des objets, refermez le coffre et tournez-lui le dos : dès que personne ne regarde, tout change de place.
 prankchest.shuffler.smile=Regardez bien : vos objets forment un motif, et parfois un sourire sur PC ou console.

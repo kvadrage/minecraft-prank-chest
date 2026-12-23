@@ -63,10 +63,14 @@ for (const lang of langs) {
         fields: (f.fields ?? []).map((x) => [render(x.label), render(x.placeholder), x.def]),
     }));
 }
+if (!pages.length) { // such as the log of a run that has just begun: the pages made before stay
+    console.error("no pages in this log");
+    process.exit(1);
+}
 writeFileSync(join(HERE, "viewer/scripts/pages.js"), `export const PAGES = ${JSON.stringify(result)};\n`);
 pages.forEach((f, i) => console.log(String(i).padStart(2, "0"), f.kind, keys(f.title), `${(f.buttons ?? []).length} buttons`));
 console.log(`${pages.length} pages x ${langs.length} languages`);
-if (!pages.length || missing.size) {
-    console.error(pages.length ? `no text for ${[...missing].slice(0, 10).join(", ")}` : "no pages in this log");
+if (missing.size) {
+    console.error(`no text for ${[...missing].slice(0, 10).join(", ")}`);
     process.exit(1);
 }

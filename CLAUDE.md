@@ -19,8 +19,11 @@ as in 0.5.2.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
   versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code; the file itself in the retail Android game,
   along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
-- **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`) and in the English and Russian texts, which they
-  haven't read before the trial. The texts are in all 19 languages since 2026-12-23 (translated, read by somebody who saw the
+- **src/ is 0.6.1 in the works, not built, not handed out**: shorter lines on the P-Chomper's page in French, Polish, Indonesian,
+  Ukrainian and Simplified Chinese (read by somebody without the English, compared by another, photographed in the retail game);
+  the code is the one on trial. The tester's sheet speaks of 0.6.0 until there is a new build.
+- **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
+  approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw the
   translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to change in
   all of them, `npm test` says "todo 1" while one is missing. Then the store page (drafts in `dist/drafts-0.6/store/`), a review
   with the lenses store and store-policy, the release set again, the line "Tested on … Not checked: …" in the notes, the owner's OK.
@@ -105,7 +108,7 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.6.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
+  manifest.json                 ← v0.6.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
                                   ends with the version and the description names it (the game's pack list shows only icon + name);
                                   `metadata.product_type` "addon" in both packs (0.6): without it the RP is said to switch off
                                   Vibrant Visuals in every world with it (help pages, wiki; not seen on a device yet). Seen on retail
@@ -143,7 +146,7 @@ src/behavior_pack/
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
   scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
 src/resource_pack/
-  manifest.json                 ← v0.6.0, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.6.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/<19 languages>.lang     ← item names (keys `P-Chest`, `P-Book`: "P-" + the game's word) + all P-Book/settings texts; en_US is
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
@@ -584,10 +587,11 @@ counts a player's items without removing them.
   "∙", "■", ’ “ ” „; switch the whole text element to a thin fallback font: "•", "→", "✔", "✓", "▪", "►", Romanian ș ț.
   Japanese, Korean and Chinese are drawn in that font by the game itself; ja_JP and zh_TW have glyph pages of their own
   (narrower kana), used only when the game runs in that language: look at those two in a game set to them.
-- **Line wrap (retail 1.26.71.1):** U+00A0 doesn't break (vanilla lang uses it: "%s\u00a0%%"). The game breaks at spaces
-  first; a run without spaces that fits a whole line but not the rest of this one moves to the next line; a longer run is
-  cut in place at any character (also right before 。), with a hyphen added where neither side of the cut is CJK. A form
-  line holds 25 full-width characters, ASCII counts half.
+- **Line wrap (retail 1.26.71.1):** U+00A0 doesn't break (vanilla lang uses it: "%s\u00a0%%"), and while it is drawn 4 pixels
+  wide the game counts 9 for it where it looks for the end of a row (`rows()` in `languages.test.mjs`: 488 photographed rows, all
+  broken in the same places). The game breaks at spaces first; a run without spaces that fits a whole line but not the rest
+  of this one moves to the next line; a longer run is cut in place at any character (also right before 。), with a hyphen
+  added where neither side of the cut is CJK. A form line holds 25 full-width characters, ASCII counts half.
 - **A chat line that reaches the client while its loading screen is still up is shown twice** (retail 1.26.71.1 joining a
   server, 2026-12-21: `say` from the console and the game's own "server is slow" line too; the next line once; in a local
   world once). So a doubled "You got the P-Book" right after joining isn't sent twice — the log's `books given 1` tells.
@@ -648,8 +652,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   that turn the player round between two taps had missed what goes wrong without it). It also reads what the scripts write into
   the log: an error there ends the world. More worlds: `WORLDS=400`, for both tests (`all.mjs release` does so). What it found
   that no other test had: with the last P-Shuffler broken nobody noticed any more who closes what, and a hint was lost.
-  `languages.test.mjs` counts the rows of the two new pages in every language: 16 at most, else a phone doesn't show the
-  switch below them.
+  `languages.test.mjs` counts the rows of the two new pages in every language as the game breaks them: 16 at most, else nothing
+  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
   border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11"–"V13" = QUESTIONS.md
   checklist). A run fails on a failed check, on a script error in the server's log (also while the tests play: so scripts don't

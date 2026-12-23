@@ -164,7 +164,7 @@ Any planks. Tripwire hook = it's a trap. In the middle: **redstone dust** for th
 
 ## Install
 
-Download `PrankChest-v0.6.0.mcaddon` from the
+Download `PrankChest-v0.6.1.mcaddon` from the
 [latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) or from
 [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) (a new version shows up there once they have
 checked it). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
@@ -176,14 +176,14 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   **Share → Minecraft** (if Minecraft isn't listed, tap *More*). Tapping the file alone only
   shows a preview. Email doesn't work: Gmail refuses `.mcaddon` attachments — send the
   link instead.
-- Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.0** → *Activate* (its resource
+- Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.1** → *Activate* (its resource
   pack comes with it). Best in a new world or a copy: achievements may go off for good. If the import says
   *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch** can't open the file. Join a world that has the add-on: a friend's (on a PC, phone or
   tablet) or a Realm. Both need the same version of Minecraft, you need a Microsoft account, and when the game asks
   about the packs, accept them.
 - **Realms:** import the file on the owner's device, then *Realm Hub* → *World* → *Edit world* → *Behavior packs* →
-  *Available* → **Prank Chest 0.6.0** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
+  *Available* → **Prank Chest 0.6.1** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
   problem", save once more. Switch *Shared packs* on (same screen, *Resource packs*), so that everyone who joins gets the
   item names and the P-Book's texts. A whole local world goes there with the three dots → *Replace World*; save the
   Realm's old world first (*Saves* → *Save active world*).
@@ -203,7 +203,7 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 Minecraft keeps the old version when you import a new one, and a world stays on the version it has. So:
 
 1. Open the new `.mcaddon` with Minecraft, as above.
-2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.0** (look for the number;
+2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.1** (look for the number;
    the new pack can be the last one in the list, below an old "Prank Chest" that you imported earlier). If the game asks,
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
@@ -225,7 +225,7 @@ Never leave two versions **older than 0.5.2** switched on in one world: both wor
 gets worse until it is gone.
 
 **On a Realm** switch it right there, and there is nothing to remove. First keep a copy: *Realm Hub* → *World* → *Saves* →
-*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.0** → *Activate*, **Add the
+*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.1** → *Activate*, **Add the
 pack anyway**, go back, *Save changes*. The new version takes the place of the old one; your P-Chests, their timers and
 the settings stay.
 
@@ -235,7 +235,7 @@ the settings stay.
 - If you put a whole local world there instead (*Replace World*), switch the old version off in it first, and remove the
   old *Prank Chest Resources* under *Resource packs* too. With both versions on, the Realm runs the new one with the texts
   of the old one, and you read things like `prankchest.time.s`. If you ever see that: *Edit world* → *Behavior packs* →
-  *Active*, remove Prank Chest 0.6.0, activate it again right away under *Available*, *Save changes*.
+  *Active*, remove Prank Chest 0.6.1, activate it again right away under *Available*, *Save changes*.
 
 On a dedicated server: stop it, replace both folders with those from the new `.mcaddon` (a zip archive), and change the
 version in both lists.
@@ -310,7 +310,7 @@ store/curseforge/         store page texts, images and the upload checklist
 `npm install` once for the type definitions, then `npm run typecheck`.
 Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
 [docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md), [docs/v0.5.2-DESIGN.md](docs/v0.5.2-DESIGN.md),
-[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.0-RN.md](docs/v0.6.0-RN.md),
+[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.1-RN.md](docs/v0.6.1-RN.md),
 [docs/v0.5.2-RN.md](docs/v0.5.2-RN.md), [docs/v0.5.1-RN.md](docs/v0.5.1-RN.md),
 [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 

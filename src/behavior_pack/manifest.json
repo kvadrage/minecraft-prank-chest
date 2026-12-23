@@ -1,13 +1,13 @@
 {
     "format_version": 2,
     "header": {
-        "name": "Prank Chest 0.6.0",
-        "description": "Chests that look and work like normal ones... until you turn your back. One quietly downgrades what you store in it, one bites, one rearranges your things. Version 0.6.0. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+        "name": "Prank Chest 0.6.1",
+        "description": "Chests that look and work like normal ones... until you turn your back. One quietly downgrades what you store in it, one bites, one rearranges your things. Version 0.6.1. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
         "uuid": "e39612b7-1e67-4fc8-a292-de4d26796ffc",
         "version": [
             0,
             6,
-            0
+            1
         ],
         "min_engine_version": [
             1,
@@ -22,7 +22,7 @@
             "version": [
                 0,
                 6,
-                0
+                1
             ]
         },
         {
@@ -32,7 +32,7 @@
             "version": [
                 0,
                 6,
-                0
+                1
             ],
             "entry": "scripts/main.js"
         }
@@ -51,7 +51,7 @@
             "version": [
                 0,
                 6,
-                0
+                1
             ]
         }
     ],
