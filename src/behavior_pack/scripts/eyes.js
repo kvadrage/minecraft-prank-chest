@@ -1,7 +1,7 @@
 // Who is there, where do they look, and who has which chest open: what the chests that bite and shuffle know about people.
 // Also what the world remembers about each of them (habits.js, readYou).
 import { world, system, GameMode, PlayerPermissionLevel } from "@minecraft/server";
-import { angleTo, readYou, writeYou } from "./habits.js";
+import { RULES, angleTo, readYou, writeYou } from "./habits.js";
 import { CHEST, blockKey, halves } from "./blocks.js";
 import { makeKey } from "./keys.js";
 
@@ -14,7 +14,7 @@ const OPEN_AFTER = 20;
 const TURNED = 0.9995; // the cosine of not quite two degrees
 const WALKED = 0.3; //    blocks
 
-/** Somebody who has opened a chest (main.js), and what is added here. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, then?: any, closed?: boolean, mess?: boolean }} Viewer */
+/** Somebody who has opened a chest (main.js), and what is added here. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, closed?: boolean, mess?: boolean }} Viewer */
 /** @typedef {{ x: number, y: number, z: number }} Place */
 /** @typedef {{ player: any, dimId: string, at: Place, head: Place, view: Place, invisible: boolean }} Person */
 
@@ -109,7 +109,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
         /** Every second tick. */
         tick(now) {
             for (const [id, v] of viewers) {
-                if (!v.closed && hasClosed(v, now)) {
+                if (!v.closed && (v.over || hasClosed(v, now))) {
                     v.closed = true;
                     closed(v);
                 }
@@ -118,13 +118,20 @@ export function createEyes({ viewers, hasLeft, closed }) {
         },
 
         /**
-         * Has anybody this chest open, no matter which half they tapped? `but`: apart from this player. Whoever taps a chest has
-         * closed the one before, also if they haven't moved since: on a phone or with a controller that is quite usual.
+         * Whoever taps a block, any block and with anything in the hand, has closed the chest they had open, also if they haven't
+         * moved since: on a phone or with a controller that is quite usual. But not in the first moments: the button may still
+         * be down, or the window isn't there yet.
          */
-        open(block, but) {
+        taps(player) {
+            const v = viewers.get(player.id);
+            if (v && system.currentTick - v.since >= RULES.held) v.over = true;
+        },
+
+        /** Has anybody this chest open, no matter which half they tapped? */
+        open(block) {
             if (!viewers.size) return false;
             const keys = halves(block).map(blockKey);
-            for (const [id, v] of viewers) if (!v.closed && id !== but?.id && keys.includes(makeKey(v.dimId, v.x, v.y, v.z))) return true;
+            for (const v of viewers.values()) if (!v.closed && !v.over && keys.includes(makeKey(v.dimId, v.x, v.y, v.z))) return true;
             return false;
         },
 

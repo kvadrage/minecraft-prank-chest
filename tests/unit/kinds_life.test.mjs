@@ -11,8 +11,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-const WORLDS = Number(process.env.WORLDS) || 24, ACTIONS = 900; // WORLDS=400 node --test tests/unit/kinds_life.test.mjs
-const ROOT = fileURLToPath(new URL("../..", import.meta.url)), MODEL = join(ROOT, "tests/model"), NOW = join(ROOT, "src/behavior_pack/scripts");
+const WORLDS = Number(process.env.WORLDS) || 24, ACTIONS = 900; // tests/e2e/all.mjs release plays 400
+const ROOT = fileURLToPath(new URL("../..", import.meta.url)), MODEL = join(ROOT, "tests/model"), NOW = join(process.env.E2E_SOURCE || ROOT, "src/behavior_pack/scripts"); // all.mjs tests a copy
 
 test(`every kind stays what it is, in ${WORLDS} random worlds`, async (t) => {
     if (!nodeModule.registerHooks) return t.skip("tests/model/hooks.mjs needs Node 22.15 or newer");
@@ -29,8 +29,10 @@ test(`every kind stays what it is, in ${WORLDS} random worlds`, async (t) => {
     // the same nothing would prove nothing
     const all = ["worse", "bite", "shuffle"].flatMap((k) => [`placed ${k}`, `broke ${k}`, `blew up ${k}`, `pushed ${k}`]);
     for (const k of [...all, "broke normal", "by held", "by last", "pushed in a row", "blew up three or more", "gone without an event", "replaced by a normal one", "a later version was here", "a second half that shuffles", "restart",
-        "bitten", "licked", "opened", "opened sneaking", "sneaking, with something in the hand", "two at chests side by side", "shuffled", "one that has shuffled", "told why", "an eye"]) {
+        "a P-Chest where another kind stood", "bitten", "licked", "opened", "opened sneaking", "sneaking, with something in the hand", "tapped twice", "tapped in the first moments", "a visitor", "two at chests side by side",
+        "shuffled", "one that has shuffled", "told why", "an eye", "bite switched off", "bite switched on", "shuffle switched off", "shuffle switched on"]) {
         assert.ok(happened[k] >= WORLDS, `${k}: ${happened[k]} times`);
     }
+    for (const k of ["laid for a phone", "a picture on Desktop", "a picture on Console", "the mouth was busy"]) assert.ok(happened[k] > 0, k); // about once in a world
     t.diagnostic(JSON.stringify(happened));
 });

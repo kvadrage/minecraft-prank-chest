@@ -316,7 +316,8 @@ async function main() {
         await sleep(500);
         let used = (await selectSlot(guest, (await hook("player", { name: guest.name })).bookSlot)) && (await useItem(guest));
         f = used ? await form(guest, 5000) : undefined;
-        if (!f) { await hook("open", { name: guest.name, page: "main" }); f = await form(guest); }
+        check("V8 a Member opens the book from the hand", used && !!f, { used });
+        if (!f) { await hook("open", { name: guest.name, page: "main" }); f = await form(guest); } // so that the rest is tried all the same
         check("V8 a Member's book: the three chests and the tips, no counters", buttonsAre(f, MAIN) && !hasKey(f.body, "prankchest.book.count"), f?.buttons);
         guest.press(f, "P-Chomper");
         f = await form(guest);

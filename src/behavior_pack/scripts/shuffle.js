@@ -37,27 +37,22 @@ export function createShuffle({ tricks, settings, eyes, faces, stats, debug }) {
     function tapped(ev, viewer) {
         const { player, block } = ev, l = block.location, dimId = block.dimension.id;
         if (![[0, 0], ...BESIDE].some(([dx, dz]) => tricks.all.get(makeKey(dimId, l.x + dx, l.y, l.z + dz))?.kind === "shuffle")) return;
-        const sneaking = player.isSneaking;
         // most likely the layout with as many columns as fit, see pictures.js
         const touch = player.clientSystemInfo?.platformType === PlatformType.Mobile;
         system.run(() => {
-            try {
-                for (const half of [block, otherHalf(block)]) if (half) opened(half, sneaking, touch, viewer);
-            } catch (e) {
-                debug(`Opened ${blockKey(block)}: ${e}`);
-            }
+            for (const half of [block, otherHalf(block)]) if (half) opened(half, touch, viewer);
         });
     }
 
     /** @param {import("./eyes.js").Viewer} viewer */
-    function opened(block, sneaking, touch, viewer) {
+    function opened(block, touch, viewer) {
         const t = tricks.all.get(blockKey(block));
         if (t?.kind !== "shuffle") return;
         if (t.mess) viewer.mess = true;
         /** @type {Mood} */
         const mood = (t.mood ??= {}), mine = block.typeId === CHEST ? own(t, block) : undefined;
         // sneaking: leave everything as it is; opened again before it got to it: what lay there at first counts
-        mood.armed = sneaking || !mine ? undefined : { was: mood.armed?.was ?? looks(mine.items), touch };
+        mood.armed = viewer.sneaks || !mine ? undefined : { was: mood.armed?.was ?? looks(mine.items), touch };
     }
 
     /**

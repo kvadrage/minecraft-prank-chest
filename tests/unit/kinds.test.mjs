@@ -44,6 +44,6 @@ test("every kind can be crafted and stands next to the chests in the creative in
         assert.ok(!seen.has(shape), `the recipe for ${item} is its own`);
         seen.add(shape);
         assert.ok(r.unlock?.length, `${item} appears in the recipe book`);
-        assert.equal(placers.find((i) => i.description.identifier === item).description.menu_category.group, "itemGroup.name.chest");
+        assert.deepEqual(placers.find((i) => i.description.identifier === item).description.menu_category, { category: "items", group: "itemGroup.name.chest" });
     }
 });

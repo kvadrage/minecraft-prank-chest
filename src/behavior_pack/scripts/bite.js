@@ -1,14 +1,12 @@
 // The chest that bites. While nobody looks an eye looks out of it. Whoever taps it gets a snap of the jaws, a jolt and a push; the
 // next tap opens it. It costs nothing: no health, no armour, no items (docs/v0.6-DESIGN.md §2).
 import { system, EntityDamageCause } from "@minecraft/server";
-import { RULES, Shy, between, room } from "./habits.js";
+import { RULES, Shy, TRICKY, between, room } from "./habits.js";
 import { CHEST, blockKey, getBlockAt, halves } from "./blocks.js";
 import { whyQuiet } from "./quiet.js";
 import { tr } from "./guide_content.js";
 
 const BONE = "minecraft:bone";
-/** Nobody is pushed onto or into these: they hurt, make a push longer, give way, set something off or break. */
-const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|bubble_column|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
 
 const FAR_SIDE = { East: "x", Up: "y", South: "z" };
 /**
@@ -84,11 +82,11 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         const last = presses.get(player.id), bites = t?.kind === "bite" || isBusy(key);
         const shut = !ev.isFirstEvent && last && now - last.tick < RULES.held ? last.shut : bites && staysShut(ev, t, key, now);
         presses.set(player.id, { tick: now, shut }); // for any chest: a press can slide over from the block beside it
-        if (!bites) return false;
         if (shut) {
             ev.cancel = true;
             return true;
         }
+        if (!bites) return false;
         for (const k of about.get(key) ?? []) about.delete(k); // somebody who sneaks was as quick as the one it was about to bite
         if (t?.kind === "bite") moodOf(t).shy.tapped(now);
         return false;
@@ -98,19 +96,15 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         const { player, block } = ev;
         if (player.isSneaking) return false;
         if (isBusy(key)) return true;
-        if (whyQuiet("bite", block, settings) || eyes.open(block, player)) return false;
+        if (whyQuiet("bite", block, settings) || eyes.open(block)) return false;
         const bone = ev.itemStack?.typeId === BONE && now - (moodOf(t).licked.get(player.id) ?? -Infinity) > RULES.enough;
         if (!bone && eyes.calm(player)) return false;
         const keys = halves(block).map(blockKey);
         for (const k of keys) about.set(k, keys);
         system.run(() => {
-            try {
-                if (about.get(key) !== keys) return;
-                for (const k of keys) about.delete(k);
-                if (stillThere(t) && player.isValid) (bone ? lick : bite)(t, block, player);
-            } catch (e) {
-                debug(`Bite at ${key}: ${e}`);
-            }
+            if (about.get(key) !== keys) return;
+            for (const k of keys) about.delete(k);
+            if (stillThere(t) && player.isValid) (bone ? lick : bite)(t, block, player);
         });
         return true;
     }
@@ -164,6 +158,7 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         });
         if (!what) return;
         const block = getBlockAt(t.dimId, t.x, t.y, t.z);
+        if (!block) return faces.stop(t.key); // its chunk has gone while the eye was out
         if (what === "peek") {
             stats.peeks++;
             faces.start(block, "peek", RULES.out[1] + 10)?.sound("random.chestopen", 0.3, 0.6); // the same lid, slowly

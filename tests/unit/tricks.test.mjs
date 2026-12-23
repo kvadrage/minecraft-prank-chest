@@ -75,6 +75,18 @@ test("it has shuffled: written once, there after a restart, taken along by a pis
     assert.deepEqual(w.now(), { [at(1, 64, 1)]: SHUFFLE, [at(2, 64, 1)]: MESSED });
 });
 
+test("what a later version adds to a record that is still version 1 stays in it, whatever happens to the chest", () => {
+    const w = saved({ [at(1)]: '{"wax":true,"v":1,"k":"shuffle","h":1}', [at(2)]: '{"v":1,"k":"bite","wax":[1]}' }), t = createTricks(w.world);
+    t.load();
+    const [shuffler] = t.all.values();
+    t.first(shuffler);
+    t.messed(shuffler);
+    assert.deepEqual(JSON.parse(w.now()[at(1)]), { wax: true, v: 1, k: "shuffle", m: 1 });
+    t.move([at(1), at(2)], [0, 0, 1]);
+    assert.deepEqual(Object.values(w.now()).map((raw) => JSON.parse(raw).wax), [true, [1]]);
+    assert.deepEqual(Object.keys(w.now()), [at(1, 64, 1), at(2, 64, 1)]);
+});
+
 test("loading writes nothing, and gives strange records back as they were", () => {
     const first = { [at(1)]: BITE, [at(2)]: SECOND, ...Object.fromEntries(STRANGE.map((s, i) => [at(10 + i), s])), nonsense: BITE };
     const w = saved(first), t = createTricks(w.world);

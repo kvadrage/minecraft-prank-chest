@@ -10,6 +10,7 @@ import { RULES } from "./habits.js";
 import { picture, rearrange } from "./pictures.js";
 import { FACE } from "./face.js";
 import { clock } from "./clock.js";
+import { bars } from "./kinds_tests.js";
 
 const CHEST = "minecraft:chest", STICK = "minecraft:stick", BONE = "minecraft:bone", AXE = "minecraft:iron_axe";
 const YOU = "prankchest:you";
@@ -18,16 +19,18 @@ const json = JSON.stringify;
 
 /** Every tap the scripts have heard of, and whether the chest stayed shut. */
 const taps = [];
-world.beforeEvents.playerInteractWithBlock.subscribe((ev) => taps.push({ id: ev.player.id, shut: ev.cancel, first: ev.isFirstEvent, tick: system.currentTick }));
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => taps.push({ id: ev.player.id, shut: ev.cancel, first: ev.isFirstEvent, sneaks: ev.player.isSneaking, tick: system.currentTick }));
 /** Everybody who was hurt. */
 const hurts = [];
 world.afterEvents.entityHurt.subscribe((ev) => hurts.push({ id: ev.hurtEntity.id, damage: ev.damage, cause: ev.damageSource.cause, tick: system.currentTick }));
 
-export function habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, dropSims, put, chat, hasKey, FLOOR_Y, Y }) {
+export function habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, dropSims, useOnFloor, put, chat, hasKey, FLOOR_Y, Y }) {
     const dim = () => world.getDimension("overworld");
     const faces = () => dim().getEntities({ type: FACE }).map((e) => ({ x: e.location.x, y: e.location.y, z: e.location.z, act: e.getProperty("prankchest:act"), wide: e.getProperty("prankchest:wide"), facing: e.getProperty("prankchest:facing") }));
     /** What the picture over the chest at x, z does; undefined = there is none, or it is so new that it doesn't show yet. */
     const act = (x, z) => faces().find((f) => f.act !== "none" && Math.abs(f.x - x - 0.5) <= 0.5 && Math.abs(f.z - z - 0.5) <= 0.5)?.act;
+    /** Which entity that picture is. */
+    const pictureId = (x, z) => dim().getEntities({ type: FACE }).find((e) => Math.abs(e.location.x - x - 0.5) <= 0.5 && Math.abs(e.location.z - z - 0.5) <= 0.5)?.id;
     const health = (p) => p.getComponent("minecraft:health").currentValue;
     const you = (p) => JSON.parse(p.getDynamicProperty(YOU) ?? "{}");
     /** As if they had never met one of these chests, or as if their peace were over. */
@@ -47,19 +50,31 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
     const at = (p, x, z, yaw = 0) => p.teleport({ x: x + 0.5, y: Y, z: z + 0.5 }, { rotation: { x: 0, y: yaw } });
     /**
      * One tap on the chest at x, z. Whoever sneaks holds an axe: with anything else in the hand the game opens nothing then.
+     * The game lets a simulated player tap again only ten ticks later; two quick taps are played by the bots (run_kinds.mjs).
+     * `still`: they don't turn their head to it, as with a phone or a controller. (Without it a simulated player goes on looking
+     * at the chest when they take a step or sneak, so the view changes with every move.)
      * @returns {Promise<boolean | undefined>} did it stay shut? undefined = the scripts didn't hear of it
      */
-    async function tap(p, x, z, { sneak = false, item = sneak ? AXE : STICK, face = Direction.North } = {}) {
+    async function tap(p, x, z, { sneak = false, item = sneak ? AXE : STICK, face = Direction.North, still = false } = {}) {
         p.isSneaking = sneak;
         p.setItem(new ItemStack(item, 1), 0, true);
-        p.lookAtBlock({ x, y: Y, z });
+        if (!still) p.lookAtBlock({ x, y: Y, z });
         await sleep(1);
         const n = taps.length;
         p.useItemInSlotOnBlock(0, { x, y: Y, z }, face, { x: 0.5, y: 0.5, z: 0 });
         await sleep(2);
         try { p.stopInteracting(); } catch { /* */ }
-        return taps.slice(n).find((t) => t.id === p.id)?.shut;
+        const heard = taps.slice(n).find((t) => t.id === p.id);
+        if (!heard) throw new Error(`${p.name}: the scripts haven't heard of the tap`);
+        if (heard.sneaks !== sneak) throw new Error(`${p.name}: ${sneak ? "meant to sneak, but stood" : "meant to stand, but sneaked"} at the tap`);
+        return heard.shut;
     }
+    /**
+     * With the window open they look away from the chest, as one can with a mouse or a controller in the first moment: a
+     * second after the tap the scripts remember where they look, and only what differs from that is "closed". Without it every
+     * check that something waits for the open window would pass because somebody looks at the chest.
+     */
+    const lookAway = (p) => p.teleport(p.location, { rotation: { x: 0, y: 100 } });
     /**
      * They close the window and turn away: the scripts compare with where they looked a second after the tap. To the
      * north, away from the whole row of chests: along the row they would look at the chests of the others.
@@ -145,6 +160,13 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["a chest of ours in the hand", async (p, x) => outcome(p, x, { item: KINDS.shuffle.item }), "bite"],
             ["something on the lid", async (p, x) => { block(x, Y + 1, z).setType("minecraft:stone"); return outcome(p, x); }, "open"],
             ["a carpet on the lid, a bone in the hand", async (p, x) => { block(x, Y + 1, z).setType("minecraft:red_carpet"); return outcome(p, x, { item: BONE }); }, "open"],
+            ["a carpet on the lid, and then it is taken away", async (p, x) => {
+                block(x, Y + 1, z).setType("minecraft:red_carpet");
+                const first = await outcome(p, x);
+                await sleep(25);
+                block(x, Y + 1, z).setType("minecraft:air");
+                return `${first}, ${await outcome(p, x)}`;
+            }, "open, bite"],
             ["creative", async (p, x) => { p.setGameMode(GameMode.Creative); return outcome(p, x); }, "bite"],
             ["at peace", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x); }, "open"],
             ["at peace, with a bone", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x, { item: BONE }); }, "lick"],
@@ -178,6 +200,13 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             PC.settings.shuffle = false;
             expect("switched on again, and only the other kind off; they haven't moved since they opened it", await outcome(p, 4), "bite");
             PC.settings.shuffle = true;
+            // switched on in the P-Book (V12 in e2e_tests.js): then everybody's peace is over
+            await sleep(RULES.show + 5);
+            at(p, 4, z - 2);
+            expect("at peace after that bite", [await outcome(p, 4), you(p).calm > system.currentTick], ["open", true]);
+            await sleep(25);
+            PC.eyes.endPeace();
+            expect("…and no longer", await outcome(p, 4), "bite");
             dropSim("pc_off");
         }
         // spectators: the script hears them tap, nothing opens
@@ -278,8 +307,94 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await sleep(12);
         const slides = (bx, isFirstEvent) => { const ev = { player: c, block: block(bx, Y, z), itemStack: undefined, isFirstEvent, cancel: false }; PC.bite.tapped(ev); return ev.cancel; };
         check("a press that has opened it at the other half and slides over is still that press", slides(x + 1, true) === false && slides(x, false) === false && stats.bites === n + 1 && slides(x, true) === true);
-        await sleep(2);
+        const long = [];
+        for (let i = 0; i < 9; i++) { // the bite is over long before that
+            await sleep(4);
+            long.push(slides(x + (i > 6 ? 1 : 0), false));
+        }
+        check("nor does one that was bitten open the other half, however long it lasts", long.every((h) => h === true) && act(x, z) === undefined && slides(x + 1, true) === false && stats.bites === n + 2, { long, act: act(x, z), bites: stats.bites - n });
         for (const s of ["a", "b", "c"]) dropSim(`pc_two_${s}`);
+        await clean();
+    });
+
+    test("the bite: what counts as closing the chest", async () => {
+        await clean();
+        const z = Z + 12, floor = (p, x, item) => { p.setItem(new ItemStack(item, 1), 0, true); p.useItemInSlotOnBlock(0, { x, y: FLOOR_Y, z: z - 1 }, Direction.Up, { x: 0.5, y: 1, z: 0.5 }); };
+        const turn = (p, by) => { const r = p.getRotation(); p.teleport(p.location, { rotation: { x: r.x, y: r.y + by } }); };
+        // somebody at peace has opened it; then a friend comes along. [what the first one does, is it open a second after the tap,
+        // is it open after that, is the friend bitten? does their view change?]
+        const lanes = [
+            ["(nothing: it counts as open)", {}, [true, true, false]],
+            ["the head still turns while the window is on its way", { first: (p) => turn(p, 20) }, [true, true, false], true],
+            ["they turn a little", { then: (p) => turn(p, 10) }, [true, false, true], true],
+            ["one step back", { then: (p) => p.teleport({ ...p.location, z: p.location.z - 1 }) }, [true, false, true]],
+            // on a phone or with a controller nothing turns the head between two taps
+            ["a bone for it", { then: (p, x) => tap(p, x, z, { item: BONE, still: true }) }, [true, false, true]],
+            ["a stick on the floor", { then: (p, x) => floor(p, x, STICK) }, [true, false, true]],
+            ["a torch in front of it", { then: (p, x) => floor(p, x, "minecraft:torch") }, [true, false, true]],
+            ["sneaking, something in the hand, on the chest", { then: (p, x) => tap(p, x, z, { sneak: true, item: STICK, still: true }) }, [true, false, true]],
+        ];
+        const is = await Promise.all(lanes.map(async ([, { first, then }], i) => {
+            const x = 5 + 12 * i, a = stand(`pc_had_${i}`, x, z), b = spawnSim(`pc_next_${i}`, x + 1, z - 2, 0), open = () => PC.eyes.open(block(x, Y, z)), view = () => json(a.getViewDirection());
+            put("bite", x, z);
+            a.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 5000 }));
+            await sleep(5);
+            const looked = view();
+            await tap(a, x, z, { still: true });
+            await sleep(3);
+            first?.(a);
+            await sleep(22);
+            const before = open();
+            await then?.(a, x);
+            await sleep(4);
+            const after = open(), turned = view() !== looked;
+            await sleep(RULES.lick);
+            const bitten = await tap(b, x, z);
+            for (const s of ["had", "next"]) dropSim(`pc_${s}_${i}`);
+            return { is: [before, after, bitten], turned };
+        }));
+        const wrong = lanes.flatMap(([name, , should, turns = false], i) => (json(is[i]) === json({ is: should, turned: turns }) ? [] : [{ name, ...is[i], should }]));
+        check(`${lanes.length} things to do next, and whether a friend is bitten then`, !wrong.length, wrong);
+        await clean();
+    });
+
+    test("the bite: what has changed by the time it snaps", async () => {
+        await clean();
+        const z = Z + 12, x = 6, wrong = [], pushed = [], real = Player.prototype.applyKnockback;
+        // [what happens between the tap and the snap, is there a "Chomp!"?, a jolt and a push?]
+        const lanes = [
+            ["nothing", () => {}, 1, 1],
+            ["they are as far away as an arm reaches", (p) => at(p, x, z - 3), 1, 1],
+            ["they are four blocks away", (p) => at(p, x, z - 4), 1, 0],
+            ["they stand two blocks higher", (p) => { block(x, Y + 1, z - 2).setType("minecraft:stone"); p.teleport({ x: x + 0.5, y: Y + 2, z: z - 1.5 }); }, 1, 0],
+            ["it is switched off", () => { PC.settings.bite = false; }, 0, 0],
+            ["a P-Chest stands there", () => put("worse", x, z), 0, 0],
+            ["broken, and a normal chest stands there", () => { PC.tricks.remove(key(x, Y, z)); put("normal", x, z); }, 0, 0],
+            ["no chest stands there", () => cmd(`setblock ${x} ${Y} ${z} air`), 0, 0],
+        ];
+        Player.prototype.applyKnockback = function (...how) { pushed.push(this.name); return real.apply(this, how); };
+        try {
+            for (const [i, [name, then, chomp, hurt]] of lanes.entries()) {
+                cmd(`fill 0 ${Y} ${z - 4} 12 ${Y + 2} ${z} air`);
+                await sleep(25); // the one before is forgotten
+                const p = stand(`pc_snap_${i}`, x, z);
+                put("bite", x, z);
+                await sleep(5);
+                const n = [bars, hurts, pushed].map((l) => l.length), bites = stats.bites, shut = await tap(p, x, z), mouth = act(x, z);
+                then(p);
+                await sleep(RULES.snap + 4);
+                const now = act(x, z), got = [bars, hurts, pushed].map((l, k) => l.length - n[k]);
+                await sleep(RULES.show);
+                const is = { shut, bites: stats.bites - bites, mouth, now, got, health: health(p) };
+                if (json(is) !== json({ shut: true, bites: 1, mouth: "bite", ...(chomp ? { now: "bite" } : {}), got: [chomp, hurt, hurt], health: 20 })) wrong.push({ name, ...is });
+                PC.settings.bite = true;
+                dropSim(`pc_snap_${i}`);
+            }
+        } finally {
+            Player.prototype.applyKnockback = real;
+            PC.settings.bite = true;
+        }
+        check(`${lanes.length} cases: a word on the screen, a jolt and a push only for whoever is still there`, !wrong.length, wrong);
         await clean();
     });
 
@@ -390,10 +505,20 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["a lift two blocks behind", (x) => { fill(x, 1, 3, Y, Y + 2, "stone"); cmd(`fill ${x} ${Y} ${z - 4} ${x} ${Y + 2} ${z - 3} air`); cmd(`fill ${x} ${Y} ${z - 3} ${x} ${Y + 2} ${z - 3} fence_gate ["minecraft:cardinal_direction"="north","open_bit"=true]`);
                 cmd(`fill ${x} ${Y} ${z - 4} ${x} ${Y + 2} ${z - 4} water`); system.runTimeout(() => cmd(`setblock ${x} ${top} ${z - 4} soul_sand`), 4); }, [0.3, 1.3], { has: [0, "bubble_column"] }],
             ["seagrass two blocks behind", (x) => { fill(x, 2, 4, top - 1, top - 1, "dirt"); fill(x, 2, 4, top, top, "water"); fill(x, 2, 4, top, top, "seagrass"); }, [0.3, 1.3], { has: [-1, "seagrass"] }],
+            ...["magma", "slime", "honey_block", "powder_snow"].map((id) => [`${id} behind`, (x) => fill(x, 1, 3, top, top, id), [0, 0.3], { has: [-1, id] }]),
+            ["a fire behind", (x) => { fill(x, 1, 3, top, top, "netherrack"); fill(x, 1, 3, Y, Y, "fire"); }, [0, 0.3], { has: [0, "fire"] }],
+            ["sweet berries behind", (x) => { fill(x, 1, 3, top, top, "grass_block"); fill(x, 1, 3, Y, Y, 'sweet_berry_bush ["growth"=3]'); }, [0, 0.3], { has: [0, "sweet_berry_bush"] }],
+            ["a cobweb behind", (x) => fill(x, 1, 3, Y, Y, "web"), [0, 0.3], { has: [0, "web"] }],
         ];
-        cmd(`fill 0 ${top - 3} ${z - 9} 95 ${top - 1} ${z + 1} stone`);
-        const is = await Promise.all(lanes.map(async ([name, build, , how = {}], i) => {
-            const x = 3 + 4 * i, p = spawnSim(`pc_push_${i}`, x, z - 2, 0), from = { x: x + 0.5, y: Y + (how.y ?? 0), z: z - 1.5 + (how.z ?? 0) };
+        const is = [], ROW = 24; // so many have room side by side
+        for (let first = 0; first < lanes.length; first += ROW) {
+            cmd(`fill 0 ${Y} ${z - 9} 95 ${Y + 3} ${z + 1} air`);
+            cmd(`fill 0 ${top - 3} ${z - 9} 95 ${top} ${z + 1} stone`);
+            await sleep(25); // the chests of the row before are forgotten
+            is.push(...await Promise.all(lanes.slice(first, first + ROW).map(async (lane, n) => push(lane, 2 + 4 * n))));
+        }
+        async function push([name, build, , how = {}], x) {
+            const who = `pc_push_${x}`, p = spawnSim(who, x, z - 2, 0), from = { x: x + 0.5, y: Y + (how.y ?? 0), z: z - 1.5 + (how.z ?? 0) };
             put("bite", x, z);
             await sleep(2);
             build(x);
@@ -402,9 +527,9 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             const was = { ...p.location }, there = !how.has || block(x, Y + how.has[0], z - 4)?.typeId === `minecraft:${how.has[1]}`, shut = await tap(p, x, z);
             await sleep(45);
             const now = p.location, r = { name, shut, there, from: +(was.y - Y).toFixed(3), back: +Math.hypot(now.x - was.x, now.z - was.z).toFixed(2), down: +(was.y - now.y).toFixed(2), health: health(p) };
-            dropSim(`pc_push_${i}`);
+            dropSim(who);
             return r;
-        }));
+        }
         const wrong = is.filter((r, i) => !r.shut || !r.there || r.back < lanes[i][2][0] || r.back > lanes[i][2][1] || r.down > 0.55 || r.health !== 20);
         check(`${lanes.length} places: nobody lands in trouble`, !wrong.length, wrong.length ? wrong : undefined);
         info("the push", is.map((r) => `${r.name}: ${r.back}`));
@@ -413,11 +538,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await clean();
     });
 
-    test("the bite: whoever rides, flies or swims stays where they are", async () => {
+    test("the bite: whoever rides, flies, swims or jumps stays where they are", async () => {
         await clean();
         const z = Z + 20, rode = (id) => (p, x) => dim().spawnEntity(id, { x: x + 0.5, y: Y, z: z - 1.5 }).getComponent("minecraft:rideable").addRider(p);
         const pool = (x, deep) => { cmd(`fill ${x - 1} ${Y} ${z - 4} ${x + 1} ${Y + deep} ${z - 1} glass`); cmd(`fill ${x} ${Y} ${z - 3} ${x} ${Y + deep - 1} ${z - 2} water`); };
-        // [what they do, how it begins, how to see that they are at it, are they pushed?]
+        // [what they do, how it begins, how to see that they are at it (before the tap; at the snap), are they pushed? what they do right before the snap]
         const lanes = [
             ["standing", () => {}, (p) => p.isOnGround, true],
             ["in a minecart", rode("minecraft:minecart"), (p) => !!p.getComponent("minecraft:riding"), false],
@@ -425,20 +550,24 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["standing in water", (p, x) => pool(x, 1), (p) => p.isInWater && !p.isSwimming, false],
             ["swimming", (p, x) => { pool(x, 2); p.swim(); }, (p) => p.isSwimming, false],
             ["flying", (p) => { p.setGameMode(GameMode.Creative); p.fly(); }, (p) => p.isFlying, false],
+            ["in the air", (p) => p.addEffect("minecraft:levitation", 200, { amplifier: 0 }), (p) => !p.isOnGround && !p.isFlying && p.location.y < Y + 1.6, false],
+            ["jumping up with fright", () => {}, (p, snap) => p.isOnGround !== snap && p.location.y < Y + 1.3, false, (p) => p.jump()], // so low that there is a floor to land on
         ];
         // a push would hardly move most of them: so what counts is whether there is one
         const pushed = [], real = Player.prototype.applyKnockback;
         Player.prototype.applyKnockback = function (...how) { pushed.push(this.name); return real.apply(this, how); };
         try {
-            const is = await Promise.all(lanes.map(async ([name, begin, at], i) => {
+            const is = await Promise.all(lanes.map(async ([name, begin, at, , last], i) => {
                 const x = 6 + 9 * i, p = stand(`pc_ride_${i}`, x, z);
                 put("bite", x, z);
                 await sleep(5);
                 begin(p, x);
                 await sleep(15);
-                const was = { ...p.location }, before = at(p), shut = await tap(p, x, z);
-                await sleep(RULES.snap);
-                const still = at(p);
+                const was = { ...p.location }, before = at(p, false), shut = await tap(p, x, z);
+                await sleep(RULES.snap - 2);
+                last?.(p);
+                await sleep(2);
+                const still = at(p, true);
                 await sleep(20);
                 return { name, at: [before, still], shut, pushed: pushed.includes(p.name), moved: +Math.hypot(p.location.x - was.x, p.location.z - was.z).toFixed(2) };
             }));
@@ -507,14 +636,20 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         const opened = await tap(p, x, z, { sneak: true });
         await sleep(1);
         check("opened while it looks out: no picture over an open chest", opened === false && act(x, z) === undefined, { opened, act: act(x, z) });
+        lookAway(p);
+        await sleep(30);
+        curious(x);
+        const held = [PC.eyes.open(block(x, Y, z)), await watch(x, 60), PC.eyes.open(block(x, Y, z))];
+        check("nor does it look out behind the back of somebody who has it open", json(held) === '[true,"-",true]', held);
         await close(p);
         at(p, x, z - 3, 180);
         await sleep(30);
         curious(x);
-        await waitFor(() => act(x, z) === "peek", 60, 1);
+        const peeked = await waitFor(() => act(x, z) === "peek", 60, 1), eye = pictureId(x, z);
         at(p, x, z - 2, 0);
         const bitten = await tap(p, x, z);
-        check("tapped while it looks out: it bites, with the same picture", bitten === true && act(x, z) === "bite" && faces().filter((f) => Math.abs(f.x - x) < 2).length === 1, { bitten, act: act(x, z) });
+        check("tapped while it looks out: it bites, with the same picture", peeked && bitten === true && act(x, z) === "bite" && pictureId(x, z) === eye && faces().filter((f) => Math.abs(f.x - x) < 2).length === 1,
+            { peeked, bitten, act: act(x, z), eye, now: pictureId(x, z) });
         // switched off while it looks out
         await sleep(30);
         at(p, x, z - 3, 180);
@@ -524,6 +659,15 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         PC.settings.bite = false;
         await sleep(10);
         check("switched off while it looks out: it shuts", again && act(x, z) === undefined, { again, act: act(x, z) });
+        PC.settings.bite = true;
+        const far = {};
+        for (const blocks of [7.5, 6.5]) {
+            at(p, x, z - blocks, 180);
+            await sleep(30);
+            curious(x);
+            far[blocks] = await watch(x, 60);
+        }
+        check("it looks out for somebody six and a half blocks away, not for somebody a block further", far[7.5] === "-" && /^(- )?peek$/.test(far[6.5]), far);
         chat.on(false);
         lanes.forEach((_, i) => dropSim(`pc_eye_${i}`));
         dropSim("pc_eye_friend");
@@ -576,17 +720,16 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             "/setblock": (x) => cmd(`setblock ${x} ${Y} ${z + 8} air`),
             "an explosion": (x) => dim().createExplosion({ x: x + 0.5, y: Y + 0.5, z: z + 9.5 }, 3, { breaksBlocks: true }),
             "a piston": (x) => { block(x, Y, z + 9).setPermutation(BlockPermutation.resolve("minecraft:piston", { facing_direction: 3 })); block(x, FLOOR_Y, z + 9).setType("minecraft:redstone_block"); },
-            "a new neighbour": (x) => { put("normal", x + 1, z + 8); PC.tricks.first(trick(x, z + 8)); },
         };
         for (const [i, [way, go]] of Object.entries(ways).entries()) {
             const x = 6 + 14 * i;
-            put(i === 3 ? "shuffle" : "bite", x, z + 8);
+            put("bite", x, z + 8);
             PC.faces.start(block(x, Y, z + 8), "peek", 200);
             await sleep(3);
             const was = all().length;
             go(x);
             const gone = await waitFor(() => !all().length, 12, 1);
-            if (was !== 1 || (!gone && way !== "a new neighbour")) wrong.push({ way, was, now: all().length });
+            if (was !== 1 || !gone) wrong.push({ way, was, now: all().length });
             for (const f of all()) f.remove();
             PC.faces.stop(key(x, Y, z + 8));
         }
@@ -616,6 +759,31 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         check("in the end none is left", all().length === 0, faces());
         await clean();
     }, { smoke: true });
+
+    test("the picture: somebody places a chest beside it, and the two are one from now on", async () => {
+        await clean();
+        const z = Z + 12, wrong = [];
+        for (const [i, kind] of ["bite", "shuffle"].entries()) {
+            const x = 10 + 20 * i, sim = spawnSim(`pc_builder_${i}`, x + 1, z - 2, 0);
+            put(kind, x, z);
+            sim.setItem(new ItemStack(CHEST, 2), 0, true);
+            await sleep(3);
+            PC.faces.start(block(x, Y, z), "peek", 200);
+            await sleep(3);
+            const was = faces();
+            await useOnFloor(sim, 0, x + 1, z);
+            const size = container(x, Y, z).size, left = faces();
+            PC.faces.start(block(x, Y, z), "peek", 60);
+            await sleep(2);
+            const now = faces();
+            if (was.length !== 1 || was[0].wide !== false || size !== 54 || left.length || now.length !== 1 || now[0].wide !== true) wrong.push({ kind, was, size, left, now });
+            PC.faces.stop(key(x, Y, z));
+            dropSim(`pc_builder_${i}`);
+            await sleep(2);
+        }
+        check("the picture for a single chest goes, the next one is as wide as both", !wrong.length, wrong);
+        await clean();
+    });
 
     test("the picture: goes away by itself if nobody takes it away", async () => {
         // the script that made it may be gone: /reload, another add-on, an error
@@ -651,8 +819,9 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await sleep(4);
         container(x, Y, z).setItem(8, new ItemStack("minecraft:apple", 4)); // the ninth stack
         const left = slots(x, z);
-        await sleep(40);
-        check("not while they stand there with the window open", shut === false && json(slots(x, z)) === json(left), slots(x, z));
+        lookAway(sim);
+        await sleep(RULES.unseenToShuffle + 40);
+        check("not while they stand there with the window open, wherever they look", shut === false && PC.eyes.open(block(x, Y, z)) && json(slots(x, z)) === json(left), slots(x, z));
         await close(sim);
         const t = system.currentTick, moved = await waitFor(() => json(slots(x, z)) !== json(left), 80, 1), took = system.currentTick - t, now = slots(x, z);
         await sleep(2);
@@ -685,40 +854,53 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
 
     test("the shuffle: when it keeps its hands off", async () => {
         await clean();
-        const z = Z + 12, HOPPER = "minecraft:hopper", b = {};
+        const z = Z + 12, HOPPER = "minecraft:hopper";
         /** They open it, put something in and close it again; at the end they stand with their side to it. */
         const visit = async (p, x, how) => { await tap(p, x, z, how); container(x, Y, z).setItem(20, new ItemStack("minecraft:apple", 1)); await close(p); };
-        // [name, what happens, is it shuffled?]; everybody has a chest of their own
+        /** One thing more, or some of a stack, or whatever. */
+        const change = async (p, x, how, slot, id, n) => { await tap(p, x, z, how); container(x, Y, z).setItem(slot, new ItemStack(`minecraft:${id}`, n)); await close(p); };
+        // [name, what happens, is it shuffled? does something take things out?]; everybody has a chest of their own
         const lanes = [
             ["(as ever)", visit, true],
+            ["some of a stack taken out", (p, x) => change(p, x, {}, 3, "torch", 4), true],
+            ["something added to a stack", (p, x) => change(p, x, {}, 3, "torch", 12), true],
             ["nothing was changed", async (p, x) => { await tap(p, x, z); await close(p); }, false],
             ["only looked at, never opened", async (p, x) => { container(x, Y, z).setItem(20, new ItemStack("minecraft:apple", 1)); at(p, x, z - 2, 180); }, false],
             ["they sneak", (p, x) => visit(p, x, { sneak: true }), false],
+            ["they sneak, close it and open it standing", async (p, x) => { await tap(p, x, z, { sneak: true }); await sleep(RULES.held); await visit(p, x); }, true],
             ["they sneak the second time", async (p, x) => { await visit(p, x); at(p, x, z - 2); await tap(p, x, z, { sneak: true }); await close(p); }, false],
             ["a hopper beside it", async (p, x) => { block(x + 1, Y, z).setType(HOPPER); await visit(p, x); }, false],
-            ["a hopper under it", async (p, x) => { block(x, FLOOR_Y, z).setType(HOPPER); block(x, FLOOR_Y, z).setPermutation(BlockPermutation.resolve(HOPPER, { toggle_bit: true })); await visit(p, x); }, false],
+            ["a hopper under it", async (p, x) => { block(x, FLOOR_Y, z).setType(HOPPER); block(x, FLOOR_Y, z).setPermutation(BlockPermutation.resolve(HOPPER, { toggle_bit: true })); await visit(p, x); }, false, true],
+            ["its other half lies to the south, and is the one that is opened", async (p, x) => {
+                put("shuffle", x, z, "east");
+                put("normal", x, z + 1, "east");
+                lay(x, z, NINE);
+                await tap(p, x, z + 1, { face: Direction.East });
+                container(x, Y, z).setItem(20, new ItemStack("minecraft:apple", 1));
+                await close(p);
+            }, true],
             ["they look at it again", async (p, x) => { await visit(p, x); at(p, x, z - 2, 0); }, false],
-            ["somebody ten blocks away looks at it", async (p, x) => { b.friend = spawnSim("pc_off_friend", x, z - 11, 0); await visit(p, x); }, false],
             ["changed, and changed back the next time", async (p, x) => { await visit(p, x); at(p, x, z - 2); await tap(p, x, z); container(x, Y, z).setItem(20, undefined); await close(p); }, false],
             ["changed, and only opened the next time", async (p, x) => { await visit(p, x); at(p, x, z - 2); await tap(p, x, z); await close(p); }, true],
+            // the last one, and twice as far away: the friend has the chests beside it before their eyes as well
+            ["somebody ten blocks away looks at it", async (p, x) => { spawnSim("pc_off_friend", x, z - 11, 0); await visit(p, x); }, false],
         ];
-        const is = await Promise.all(lanes.map(async ([, play], i) => {
-            const x = 4 + 8 * i, p = stand(`pc_off_${i}`, x, z);
-            put("shuffle", x, z);
-            lay(x, z, NINE);
-            await sleep(5);
-            await play(p, x);
-            const left = slots(x, z);
-            await sleep(60);
-            const now = slots(x, z);
-            return { shuffled: json(now) !== json(left), same: i === 6 || same(now, left) }; // the hopper under it takes things out
-        }));
-        const wrong = lanes.flatMap(([name, , should], i) => (is[i].shuffled === should || i === 6 ? [] : [{ name, ...is[i], should }]));
-        check(`${lanes.length} situations`, !wrong.length && is.every((r) => r.same), wrong.length ? wrong : is);
-        check("a hopper under it: it never shuffled", !trick(4 + 8 * 6, z).mess, trick(4 + 8 * 6, z));
-        lanes.forEach((_, i) => dropSim(`pc_off_${i}`));
-        dropSim("pc_off_friend");
-        await clean();
+        const wrong = [], ROW = 9;
+        for (let from = 0; from < lanes.length; from += ROW) {
+            await Promise.all(lanes.slice(from, from + ROW).map(async (lane, i) => {
+                const [name, play, should, drains] = lane, x = 4 + 8 * (lane === lanes.at(-1) ? i + 1 : i), p = stand(`pc_off_${i}`, x, z);
+                put("shuffle", x, z);
+                lay(x, z, NINE);
+                await sleep(5);
+                await play(p, x);
+                const left = slots(x, z);
+                await sleep(60);
+                const now = slots(x, z), r = { shuffled: !!trick(x, z).mess, ...(drains ? {} : { moved: json(now) !== json(left), nothingLost: same(now, left) }) };
+                if (json(r) !== json({ shuffled: should, ...(drains ? {} : { moved: should, nothingLost: true }) })) wrong.push({ name, ...r, should });
+            }));
+            await clean();
+        }
+        check(`${lanes.length} situations`, !wrong.length, wrong);
         // switched off; opened by somebody else; the wrong chest opened
         const x = 6, p = stand("pc_off_p", x, z), q = spawnSim("pc_off_q", x + 1, z - 2, 0);
         put("shuffle", x, z);
@@ -736,10 +918,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await tap(p, x, z);
         await sleep(20);
         await tap(q, x, z);
+        lookAway(q);
         container(x, Y, z).setItem(21, new ItemStack("minecraft:cake", 1));
         const two = slots(x, z);
         p.teleport(p.location, { rotation: { x: 0, y: 180 } });
-        await sleep(50);
+        await sleep(RULES.unseenToShuffle + 40);
         check("one has closed it, the other one still has it open: it waits", json(slots(x, z)) === json(two) && PC.eyes.open(block(x, Y, z)), slots(x, z));
         await close(q);
         check("both have closed it: now", await waitFor(() => json(slots(x, z)) !== json(two), 60, 1) && same(slots(x, z), two), slots(x, z));
@@ -766,6 +949,32 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await close(p);
         await sleep(4);
         check("…until they open it, also if the world was closed in between", json(told()) === '["pc_off_p"]', told());
+        // it has shuffled once, and is switched off since: that would be a lie
+        const later = told().length;
+        PC.settings.shuffle = false;
+        for (const on of [false, true]) {
+            PC.settings.shuffle = on;
+            at(q, x + 1, z - 2);
+            await sleep(12);
+            await tap(q, x, z);
+            await close(q);
+            await sleep(4);
+            check(on ? "…switched on again: they read it the next time" : "…while it is switched off nobody is told that it shuffles", told().length === later + (on ? 1 : 0) && trick(x, z).mess, told());
+        }
+        forgetAll(q);
+        // with a phone or a controller: the next chest from the same spot, and nobody has turned their head yet
+        put("normal", x + 2, z);
+        at(q, x + 1, z - 2);
+        await sleep(12);
+        const looked = [await tap(q, x, z)];
+        await sleep(25);
+        const quiet = told().length;
+        looked.push(await tap(q, x + 2, z, { still: true }));
+        await sleep(25);
+        const between = told().length;
+        await close(q);
+        check("…or the chest beside it first: they read it once they have closed that one too", json(looked) === "[false,false]" && quiet === 2 && between === 2 && json(told()) === '["pc_off_p","pc_off_q","pc_off_q"]', { looked, quiet, between, told: told() });
+        cmd(`setblock ${x + 2} ${Y} ${z} air`);
         // somebody else at a chest beside it that isn't its other half
         put("normal", x + 1, z, "east");
         for (const [how, one, two, should] of [["they sneak, the other one doesn't: it stays as they left it", true, false, false], ["the other one sneaks, they don't: it shuffles", false, true, true]]) {
@@ -781,6 +990,20 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             await sleep(50);
             check(`two at neighbouring chests: ${how}`, (json(slots(x, z)) !== json(as)) === should && same(slots(x, z), as), { as, is: slots(x, z) });
         }
+        // the only one there is, gone while they have it open
+        forgetAll(p);
+        cmd(`setblock ${x + 1} ${Y} ${z} air`);
+        at(p, x, z - 2);
+        await sleep(12);
+        const last = PC.tricks.all.size === 1 && trick(x, z).mess, before = told().length;
+        await tap(p, x, z);
+        await sleep(4);
+        cmd(`setblock ${x} ${Y} ${z} air`);
+        await waitFor(() => !PC.tricks.all.size, 40, 1);
+        const unsaid = told().length === before;
+        await close(p);
+        await sleep(4);
+        check("the last one in the world is broken before they turn away: they still read what it was", last && unsaid && !PC.tricks.all.size && told().length === before + 1, { last, unsaid, left: PC.tricks.all.size, told: told().slice(before) });
         chat.on(false);
         for (const s of ["p", "q"]) dropSim(`pc_off_${s}`);
         await clean();
@@ -806,7 +1029,9 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             const left = [slots(x, z), slots(x, z, true)], should = [a, b].map((kind, h) => (kind === "shuffle" ? cells([6, 5][h]) : taken(left[h])));
             await close(p);
             // one after the other: the second half waits until the first has done rattling, and until no eye looks out of the biting half
-            await waitFor(() => [0, 1].every((h) => taken(slots(x, z, !!h)) === should[h]), 400, 2);
+            const when = [];
+            await waitFor(() => [0, 1].filter((h) => (when[h] ??= taken(slots(x, z, !!h)) === should[h] ? system.currentTick : undefined)).length === 2, 400, 1);
+            if (a === b && a === "shuffle" && !(Math.abs(when[0] - when[1]) >= RULES.chew - 2)) wrong.push({ pair: [a, b, which], what: "both at once", when });
             await sleep(30);
             const now = [slots(x, z), slots(x, z, true)];
             for (const [h, kind] of [a, b].entries()) {
@@ -934,8 +1159,10 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         const left = slots(xs[0], z);
         for (const x of xs) trick(x, z).mood = { armed: { was: "", touch: false } };
         const t = system.currentTick;
+        let rattling = 0;
         for (let i = 0; i < 90 && when.size < n; i++) {
             for (const x of xs) if (!when.has(x) && json(slots(x, z)) !== json(left)) when.set(x, system.currentTick - t);
+            rattling = Math.max(rattling, faces().length);
             await sleep(1);
         }
         const one = 30; // a single stack, for somebody with a phone: from the first slot, where a quick move puts it, to another one in sight
@@ -945,7 +1172,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await waitFor(() => !slots(one, z)[0], 80, 1);
         check("a single stack for a phone: somewhere else in the first row", [2, 4, 6, 8].some((s) => slots(one, z)[s] === "bread*5"), slots(one, z));
         const ticks = [...when.values()].sort((a, b) => a - b), most = Math.max(...ticks.map((v) => ticks.filter((w) => w === v).length));
-        check("never two in one tick, and all of them within three seconds; eight rattle at most", ticks.length === n && most === 1 && ticks[n - 1] < 90 && faces().length <= 8, { ticks, faces: faces().length });
+        check("never two in one tick, and all of them within three seconds; eight rattle at a time, never more", ticks.length === n && most === 1 && ticks[n - 1] < 90 && rattling === 8, { ticks, rattling });
         dropSim("pc_many");
         await clean();
     });
@@ -1060,7 +1287,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         calm({ ticks }, p) { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + ticks })); return { ok: true }; },
         /** What the scripts have heard and seen since that tick. */
         heard: ({ since }, p) => ({
-            taps: taps.filter((t) => t.tick >= since && t.id === p.id).map((t) => [t.tick - since, t.first, t.shut]), hurts: hurts.filter((h) => h.tick >= since && h.id === p.id),
+            taps: taps.filter((t) => t.tick >= since && t.id === p.id).map((t) => [t.tick - since, t.first, t.shut]), sneaks: taps.filter((t) => t.tick >= since && t.id === p.id).map((t) => t.sneaks), hurts: hurts.filter((h) => h.tick >= since && h.id === p.id),
         }),
         curious({ x, z }) { const s = trick(x, z).mood.shy; s.next = 0; s.looks = 3; return { ok: true }; },
         show({ x, z, act: a, ticks }) { return { on: !!PC.faces.start(block(x, Y, z), a, ticks) }; },

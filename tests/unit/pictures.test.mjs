@@ -25,6 +25,23 @@ test("every picture has exactly as many cells as there are stacks", () => {
     assert.deepEqual(without, [0, 1, 26, 27], "almost empty and full chests have no picture");
 });
 
+test("what is to be seen: two eyes and a smile, HA, a chessboard", () => {
+    const drawn = {
+        3: ["..#...#..", ".........", "....#...."],
+        5: ["...#.#...", ".........", "...###..."],
+        8: ["..#...#..", ".#.....#.", "..##.##.."],
+        9: ["..#...#..", ".#.....#.", "..#####.."],
+        10: ["..#...#..", ".#..#..#.", "..#####.."],
+        12: [".##...##.", ".#..#..#.", "..#####.."],
+        13: [".#.#..#..", ".###.###.", ".#.#.#.#."],
+        14: ["#.#.#.#.#", ".#.#.#.#.", "#.#.#.#.#"],
+    };
+    for (const [n, rows] of Object.entries(drawn)) {
+        const { eyes, rest } = picture(Number(n)), cells = [...eyes, ...rest];
+        assert.deepEqual([0, 9, 18].map((from) => Array.from({ length: 9 }, (_, i) => (cells.includes(from + i) ? "#" : ".")).join("")), rows, n);
+    }
+});
+
 test("pictures are the same from the left and from the right (except letters)", () => {
     for (let n = 2; n < SLOTS / 2; n++) {
         if (n === 13) continue; // HA

@@ -19,6 +19,8 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = (build, ...args) => ({ cmd: "./run.sh", args, env: { BDS_VERSION: build } });
 const two = (build, chain) => ({ cmd: "node", args: ["two_versions.mjs", build, `--only=${chain}`], env: {} });
+/** No server: `npm test` plays the first few of the same random worlds every time, this many more. */
+const worlds = (n) => ({ cmd: "node", args: ["--test", "--test-reporter=spec", "../unit/kinds_life.test.mjs", "../unit/same_as_released.test.mjs"], env: { WORLDS: String(n) } });
 
 /** What every change needs. The longest first, here and below: then nothing is left running alone at the end. */
 const RUNS = {
@@ -55,6 +57,7 @@ const RELEASE = {
     "two-1.26.66.1-e": two("1.26.66.1", "E"),
     "two-1.26.13.1-e": two("1.26.13.1", "E"),
     "two-1.21.100.7-e": two("1.21.100.7", "E"),
+    "worlds-400": worlds(400),
 };
 const ALL = { ...RELEASE, ...RUNS };
 
@@ -116,11 +119,12 @@ async function play(name) {
     });
     await new Promise((r) => out.end(r));
     const lines = readFileSync(file, "utf8").trimEnd().split("\n");
-    const sum = lines.findLast((l) => /checks passed/.test(l)) ?? lines.at(-1);
-    console.log(`${code === 0 ? "ok    " : "FAILED"} ${name.padEnd(20)} ${sum}  (${seconds(t)})`);
-    if (code === 0) return void passed++;
+    const sum = lines.findLast((l) => /checks passed/.test(l)) ?? (lines.filter((l) => /^[✔✖] /.test(l)).slice(0, 2).join("; ") || lines.at(-1));
+    const ok = code === 0 && !lines.some((l) => /^ℹ skipped [1-9]/.test(l)); // the random worlds need a new enough Node and the released tag
+    console.log(`${ok ? "ok    " : "FAILED"} ${name.padEnd(20)} ${sum}  (${seconds(t)})`);
+    if (ok) return void passed++;
     failed.push(name);
-    for (const l of lines.filter((x) => /^\s*FAIL/.test(x)).slice(0, 12)) console.log(`         ${l.trim().slice(0, 300)}`);
+    for (const l of lines.filter((x) => /^\s*(FAIL|AssertionError)/.test(x)).slice(0, 12)) console.log(`         ${l.trim().slice(0, 300)}`);
 }
 
 const queue = [...todo];

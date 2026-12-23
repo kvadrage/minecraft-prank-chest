@@ -1190,6 +1190,29 @@ test("chunk border: a half that reads as single while the neighbour chunk is unl
     await cbCleanup();
 });
 
+test("chunk border: the shuffling half keeps its place while the neighbour chunk is unloaded", async () => {
+    // the same as above for the record of a P-Shuffler: taken for the first half it would mix up its neighbour's things
+    const { xa, xb, z } = CB;
+    if (!check("both chunks loaded", await cbSetup())) return;
+    block(xb, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    PC.place(block(xb, Y, z), "shuffle");
+    const t = PC.tricks.all.get(key(xb, Y, z)), raw = () => world.getDynamicProperty(`prankchest:trick|${key(xb, Y, z)}`), SECOND = '{"v":1,"k":"shuffle","h":1}';
+    check("a single one", t?.half === 0 && raw() === '{"v":1,"k":"shuffle"}', raw());
+    cmd("tickingarea remove pc_cb_a");
+    if (check("the neighbour's chunk unloaded", await waitFor(() => !block(xa, Y, z), 600, 5))) {
+        t.half = 1;
+        world.setDynamicProperty(`prankchest:trick|${key(xb, Y, z)}`, SECOND);
+        await sleep(50); // two regular polls
+        check("while the neighbour is unloaded: still the second half", container(xb, Y, z)?.size === 27 && t.half === 1 && raw() === SECOND, { half: t.half, raw: raw() });
+        cbArea("pc_cb_a", xa);
+        await waitFor(() => block(xa, Y, z), 600, 10);
+        await waitFor(() => t.half === 0, 100, 5);
+        check("once the neighbour is loaded (no chest there): a chest of its own", t.half === 0 && raw() === '{"v":1,"k":"shuffle"}', { half: t.half, raw: raw() });
+    }
+    await cbCleanup();
+    PC.tricks.remove(key(xb, Y, z));
+});
+
 // ── v0.5: settings, /prankchest: commands, P-Book ──────────────────────────────
 const SETTINGS_PROP = "prankchest:settings";
 
@@ -2006,13 +2029,29 @@ test("player V12: the pages of the P-Chomper and the P-Shuffler, and their switc
     check("V12 switching the P-Shuffler on leaves the peace alone", PC.settings.shuffle && [host, guest].every((p) => JSON.parse(p.getDynamicProperty(YOU)).calm > 0), guest.getDynamicProperty(YOU));
     r = await drive(() => useInAir(host), [press("P-Chomper"), OFF]);
     check("V12 switching the P-Chomper on ends it for everybody", PC.settings.bite && [host, guest].every((p) => p.getDynamicProperty(YOU) === '{"v":1,"told":["bite"]}'), [host, guest].map((p) => p.getDynamicProperty(YOU)));
-    // whoever has lost the rights in the meantime has a page with a switch that does nothing
-    r = await drive(() => useInAir(host), [press("P-Chomper"), (rec) => {
+    // whoever has lost the rights while they were reading has a page with buttons that do nothing any more
+    const noMore = (answer) => (rec) => {
         host.commandPermissionLevel = CommandPermissionLevel.Any;
-        return ON(rec);
-    }]);
-    host.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
-    check("V12 a switch pressed by somebody who is no operator any more does nothing", r.left === 0 && PC.settings.bite === true && r.shown.length === 2, { left: r.left, shown: r.shown.length, bite: PC.settings.bite });
+        return answer(rec);
+    };
+    const SETTINGS = press("prankchest.book.btn.settings"), DELAYS = [SETTINGS, press("prankchest.book.btn.delay")];
+    const late = {
+        "the switch of the P-Chomper": [press("P-Chomper"), noMore(ON)],
+        "the switch of the sound": [SETTINGS, noMore(press("prankchest.settings.btn.sound_on"))],
+        "a delay": [...DELAYS, noMore(pressAt(0, "prankchest.delay.title"))],
+        "a delay of their own": [...DELAYS, press("prankchest.delay.custom"), noMore(typeIn("5"))],
+        Reset: [SETTINGS, press("prankchest.settings.btn.reset"), noMore(confirmYes)],
+    };
+    resetSettings(2400);
+    PC.settings.sound = true;
+    const before = json(PC.settings), done = [];
+    for (const [what, answers] of Object.entries(late)) {
+        const said = chats.length, { left, shown } = await drive(() => useInAir(host), answers);
+        host.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+        // the last form is the one they answered: nothing comes after it
+        if (left || shown.length !== answers.length || json(PC.settings) !== before || chats.length !== said) done.push({ what, left, shown: shown.length, settings: { ...PC.settings }, said: chats.slice(said) });
+    }
+    check(`V12 pressed by somebody who is no operator any more: ${Object.keys(late).join(", ")}; nothing happens, nothing is said`, !done.length, done);
     check("V12 the real form classes accept every page", formErrors.length === 0, formErrors);
     resetSettings();
 });
@@ -2214,13 +2253,17 @@ test("player V9: placing P-chests from a stack, down to the last one", async () 
     check("V9 both through the placement marker (not a fallback)", stats.placed - b.placed === 2 && stats.placedByHeldItem === b.placedByHeldItem &&
         stats.placedByLastItem === b.placedByLastItem && stats.interact - b.interact >= 2,
         { placed: stats.placed - b.placed, held: stats.placedByHeldItem - b.placedByHeldItem, last: stats.placedByLastItem - b.placedByLastItem, interact: stats.interact - b.interact });
+    NEW.put("bite", 46, z - 1);
+    NEW.put("shuffle", 48, z - 1);
+    NEW.put("normal", 42, z - 2);
     const scan = PC.scanText(p, 8);
-    check("V9 /prankchest:scan lists both as PRANK", scan.includes(`chest 40,${Y},${z} PRANK`) && scan.includes(`chest 44,${Y},${z} PRANK`), scan);
+    check("V9 /prankchest:scan lists both as PRANK", scan.includes(`chest 40,${Y},${z} PRANK (`) && scan.includes(`chest 44,${Y},${z} PRANK (`), scan);
+    check("V9 …and says which of the others bites, which one shuffles and which is just a chest", scan.includes(`chest 46,${Y},${z - 1} BITING (`) && scan.includes(`chest 48,${Y},${z - 1} SHUFFLING (`) && scan.includes(`chest 42,${Y},${z - 2} (`), scan);
     if (SP.host) {
         SP.host.teleport({ x: 42.5, y: Y, z: z - 3.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
         check("V9 …and the command itself runs for the operator", runAs(SP.host, "prankchest:scan 8") === 1);
     }
-    for (const x of [40, 44]) cmd(`setblock ${x} ${Y} ${z} air`);
+    for (const [x, dz] of [[40, 0], [44, 0], [46, -1], [48, -1], [42, -2]]) cmd(`setblock ${x} ${Y} ${z + dz} air`);
     dropSim("pc_builder");
     // the scripted player is done: real forms and chat again, test defaults
     scriptedEnd();
@@ -2234,7 +2277,7 @@ test("player V9: placing P-chests from a stack, down to the last one", async () 
 
 // ── The other kinds of chests (kinds_tests.js) and what they do (habits_tests.js) ──
 const NEW = kindTests({ test, check, info, sleep, waitFor, cmd, block, container, key, facing, itemsNear, clearItemsNear, spawnSim, dropSim, dropSims, useOnFloor, chestProps: () => chestProps(), FLOOR_Y, Y });
-const HABITS = habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, dropSims, put: NEW.put, chat: { list: chats, on: captureChat }, hasKey, FLOOR_Y, Y });
+const HABITS = habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, dropSims, useOnFloor, put: NEW.put, chat: { list: chats, on: captureChat }, hasKey, FLOOR_Y, Y });
 
 // ── Runner ─────────────────────────────────────────────────────────────────────
 async function setupWorld() {
@@ -2252,6 +2295,8 @@ async function setupWorld() {
     cmd(`fill 0 ${FLOOR_Y} 0 95 ${FLOOR_Y} 31 stone`);
     cmd(`fill 0 ${Y} 0 95 ${Y + 4} 31 air`);
     cmd("kill @e[type=item]");
+    // the players of a run that was cut off are still here after /reload, and what they look at doesn't move
+    for (const p of world.getAllPlayers()) if (p.name.startsWith("pc_")) /** @type {any} */ (p).remove();
     // three seconds after a load it knows that no other version is there, and starts to work
     if (!await waitFor(() => PC.isReady() && PC.guard.role() === "working", 200)) throw new Error("the addon did not start to work (worldLoad)");
     PC.settings.delay = TEST_DELAY;

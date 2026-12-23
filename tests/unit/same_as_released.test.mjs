@@ -17,8 +17,8 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const RELEASED = "v0.5.2";
-const WORLDS = 40, ACTIONS = 1500;
-const ROOT = fileURLToPath(new URL("../..", import.meta.url)), MODEL = join(ROOT, "tests/model"), NOW = join(ROOT, "src/behavior_pack/scripts");
+const WORLDS = Number(process.env.WORLDS) || 40, ACTIONS = 1500; // tests/e2e/all.mjs release plays 400
+const ROOT = fileURLToPath(new URL("../..", import.meta.url)), MODEL = join(ROOT, "tests/model"), NOW = join(process.env.E2E_SOURCE || ROOT, "src/behavior_pack/scripts"); // all.mjs tests a copy
 
 /** What the scripts did in world `seed`, and what happened there. The version's own number may differ. */
 async function life(folder, seed) {

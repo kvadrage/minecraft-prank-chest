@@ -21,12 +21,12 @@ BDS_VERSION=1.21.100.7 tests/e2e/run.sh --smoke   # the oldest game version: doe
 node tests/e2e/two_versions.mjs 1.26.71.1 # this version and the released ones active in the same world
 ```
 
-Exit code `0` means every check passed and the content log had no errors while loading.
-The full log of the last run is in `tests/e2e/.build/e2e-<version>.log`.
+Exit code `0` means: every check passed, the server's log has no script errors, neither from loading nor from playing, and
+every bot program got to its end. The full log of the last run is in `tests/e2e/.build/e2e-<version>.log`.
 
 `all.mjs` plays the full suite on 1.26.71.1 and 1.26.13.1, the commands without cheats, the real clients, the oldest game
-and `two_versions.mjs` on 1.26.71.1. With `release` it also plays the full suite on 1.26.66.1 and `two_versions.mjs` on
-the three other versions.
+and `two_versions.mjs` on 1.26.71.1. With `release` it also plays the full suite on 1.26.66.1, `two_versions.mjs` on the
+three other versions, and 400 random worlds in the stand-in for the game (`tests/model/`; `npm test` plays the first few).
 
 Every one of these runs has a server of its own. With `E2E_RUN=<name>` set, `run.sh` uses the container
 `prankchest-bds-<name>`, a free port, its own build and a copy of `.data-<version>/`; `two_versions.mjs` calls its servers
@@ -66,7 +66,7 @@ ordinary `run.sh`, which downloads the server.
 | `run.sh` | Builds, boots, runs the suite, restarts the server for the persistence test, prints a report |
 | `all.mjs` | The runs that a change or a release needs, side by side |
 | `render_forms.mjs` | Turns the forms the scripted player saw into readable pages, one file per language (`forms-<lang>.md` beside the log) |
-| `two_versions.mjs` | Its own servers (`prankchest-two-<version>-<chain>`): this version next to the real 0.5.2, 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 11 minutes per game version |
+| `two_versions.mjs` | Its own servers (`prankchest-two-<version>-<chain>`): this version next to the real 0.5.2, 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 20 minutes per game version, 7 in `all.mjs`, which plays its cases side by side |
 
 The tests live **inside a test build of the addon's own pack** because simulated players
 only appear as real `Player` objects in packs that bind `@minecraft/server-gametest`, and

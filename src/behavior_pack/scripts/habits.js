@@ -36,6 +36,9 @@ export const RULES = {
 /** No biting chest leaves anybody alone for longer: a time further ahead comes from a world that was put back to an earlier day. */
 const LONGEST_CALM = Math.max(RULES.calm[1], RULES.friend);
 
+/** Nobody is pushed onto or into these: they hurt, make a push longer, give way, set something off or break. */
+export const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|bubble_column|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
+
 /** @param {number[]} range from, to */
 export const between = (range, random = Math.random) => Math.round(range[0] + (range[1] - range[0]) * random());
 

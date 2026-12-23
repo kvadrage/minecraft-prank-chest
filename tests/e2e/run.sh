@@ -118,6 +118,7 @@ S=$(( $(log_lines) + 1 ))
 docker compose restart >/dev/null   # always pick up the freshly built pack
 wait_for "$S" "PrankChest\] v[0-9.]+ loaded" 600
 LOAD_ERRORS=$(since "$S" | grep -E "\[(ERROR)\]|\]\[error\]|-error|Error" | grep -v "PRANK_E2E" || true)
+PLAYED=$(( $(log_lines) + 1 ))
 
 run_event() { # <scriptevent id> <done-regex> <timeout>
   local s
@@ -142,8 +143,10 @@ elif [[ $BOTS == 1 ]]; then
   bot/setup.sh >/dev/null
   # BOT_PROTOCOL: chosen (or refused) at the top of this script
   # On the oldest game only the new chests: there they are the only test with a player, and nobody has tried the rest there.
-  [[ "$BDS_VERSION" == 1.21.10?.* ]] || node bot/run_bots.mjs >> "$LOG_OUT" 2>&1 || true
-  node bot/run_kinds.mjs >> "$LOG_OUT" 2>&1 || true
+  BOTS_LEFT="" # a program that never got to its end: what it hadn't tried by then would be missing without a word
+  bots() { node "bot/$1.mjs" >> "$LOG_OUT" 2>&1 || BOTS_LEFT+="${BOTS_LEFT:+, }$1 (exit code $?)"; }
+  [[ "$BDS_VERSION" == 1.21.10?.* ]] || bots run_bots
+  bots run_kinds
   grep -E 'PRANK_E2E \{"done"' "$LOG_OUT" || true
 elif [[ $NOCHEATS == 1 ]]; then
   echo "== cheats off: the players' commands"
@@ -164,6 +167,10 @@ run_event prankchest_test:persist_b '"phase":"B"' 300
 fi
 fi
 
+# An exception in the add-on while the tests played costs no check anything, so it has to be looked for. A form of somebody
+# who has just left is the only harmless one.
+PLAY_ERRORS=$(since "$PLAYED" | grep -aE '[A-Za-z]*Error: |Unhandled|ran with error' | grep -avE 'PRANK_|Player quit before responding' | sed -E 's/^\[[0-9-]+ [0-9:]+ //' | sort | uniq -c | head -20 || true)
+
 [[ $KEEP == 1 ]] || docker compose stop >/dev/null
 
 # ── the P-Book pages the scripted players saw, as readable text, every language ──
@@ -171,9 +178,9 @@ RENDER_OK=1
 node render_forms.mjs "$LOG_OUT" "$DATA/resource_packs/vanilla/texts" "$BUILD" || RENDER_OK=0
 
 # ── report ──
-python3 - "$LOG_OUT" "$BDS_VERSION" "$LOAD_ERRORS" "$RENDER_OK" <<'EOF'
+python3 - "$LOG_OUT" "$BDS_VERSION" "$LOAD_ERRORS" "$RENDER_OK" "$PLAY_ERRORS" "${BOTS_LEFT:-}" <<'EOF'
 import json, re, sys
-path, version, load_errors, render_ok = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+path, version, load_errors, render_ok, play_errors, bots_left = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1", sys.argv[5], sys.argv[6]
 checks, bad, dones = [], [], []
 for line in open(path, encoding="utf-8", errors="replace"):
     if "PRANK_E2E {" not in line:
@@ -204,8 +211,12 @@ for c in checks:
 print()
 if load_errors.strip():
     print("Content-log errors while loading:\n" + load_errors)
+if play_errors.strip():
+    print("Script errors while the tests played:\n" + play_errors)
+if bots_left:
+    print("  FAIL a bot program ended before its time: " + bots_left)
 if not render_ok:
     print("P-Book pages: render_forms failed — missing lang keys or values, coloured button labels or characters outside the pixel font (see above)")
 print(f"BDS {version}: {len(checks) - len(failed)}/{len(checks)} checks passed")
-sys.exit(1 if failed or load_errors.strip() or not checks or not render_ok or bad or reported != len(failed) else 0)
+sys.exit(1 if failed or load_errors.strip() or play_errors.strip() or bots_left or not checks or not render_ok or bad or reported != len(failed) else 0)
 EOF

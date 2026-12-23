@@ -17,7 +17,7 @@ const Z = 32; // the first row of the area
 const json = JSON.stringify;
 
 /** Everything written on an action bar, in order. */
-const bars = [];
+export const bars = [];
 const setActionBar = ScreenDisplay.prototype.setActionBar;
 ScreenDisplay.prototype.setActionBar = function (text) {
     bars.push(text);
@@ -149,7 +149,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
             ["bite", above("minecraft:stone"), `P-Chomper ${LID}`], ["bite", above("minecraft:white_carpet"), `P-Chomper ${LID}`], ["bite", above("minecraft:glass"), `P-Chomper ${LID}`],
             ["bite", () => block(x + 1, Y, z).setType(HOPPER), "P-Chomper"], ["shuffle", above("minecraft:stone"), "P-Shuffler"],
             ["shuffle", above(HOPPER), `P-Shuffler ${PIPE}`], ["shuffle", () => block(x, Y, z + 1).setType(HOPPER), `P-Shuffler ${PIPE}`],
-            ["shuffle", () => block(x - 1, Y, z).setType(HOPPER), `P-Shuffler ${PIPE}`],
+            ["shuffle", () => block(x - 1, Y, z).setType(HOPPER), `P-Shuffler ${PIPE}`], ["shuffle", () => block(x, Y, z - 1).setType(HOPPER), `P-Shuffler ${PIPE}`],
             // the other half's lid and hoppers count too
             ["bite", () => { put("normal", x + 1, z); above("minecraft:stone", 1)(); }, `P-Chomper ${LID}`], ["shuffle", () => { put("normal", x + 1, z); block(x + 2, Y, z).setType(HOPPER); }, `P-Shuffler ${PIPE}`],
             // …but not those of a chest that only stands beside it
@@ -457,6 +457,8 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         await sleep(25);
         const should = KEPT.map(([kind, x], i) => `${kind} ${record(kind, [3, 5, 7, 9, 11].includes(i) ? 1 : 0).replace("}", MESSED.includes(i) ? ',"m":1}' : "}")} ${x < 10 ? 27 : 54}`);
         check("new chests, single and as halves of double ones, over chunk borders", json(what()) === json(should), what().map((w, i) => (w === should[i] ? "ok" : [w, should[i]])));
+        // 0.5.2 knows nothing of the new kinds: a P-Chest it has placed over one of them leaves the old record behind
+        world.setDynamicProperty(TRICK + key(47, Y, Z + 28), record("bite"));
         world.setDynamicProperty(LOSE_PROP, json(should));
     }
 

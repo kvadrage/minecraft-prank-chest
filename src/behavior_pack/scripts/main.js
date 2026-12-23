@@ -33,6 +33,7 @@ import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, getDim, lateralNeigh
 import { createTricks, POLL_TICKS } from "./tricks.js";
 import { whyQuiet } from "./quiet.js";
 import { createEyes } from "./eyes.js";
+import { RULES } from "./habits.js";
 import { createFaces } from "./face.js";
 import { createBite } from "./bite.js";
 import { createShuffle } from "./shuffle.js";
@@ -725,9 +726,14 @@ function usedUpLastPrankItem(player) {
 const viewers = new Map();
 
 function noteViewer(player, block) {
-    const l = block.location;
+    const l = block.location, now = system.currentTick, had = viewers.get(player.id);
     /** @type {import("./eyes.js").Viewer} */
-    const v = { player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: system.currentTick };
+    const v = {
+        player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: now,
+        // the sneak button may come up before the other one does, or they tap twice before the window is there
+        sneaks: player.isSneaking || (!!had?.sneaks && now - had.since < RULES.held),
+        mess: had?.mess && !had.closed, // what they saw before they'll be told after this one
+    };
     viewers.set(player.id, v);
     return v;
 }
@@ -787,7 +793,7 @@ function watchedChests(now) {
 const eyes = createEyes({
     viewers, hasLeft,
     closed: (v) => {
-        if (v.mess) eyes.tell(v.player, "shuffle", tr("prankchest.hint.shuffle"));
+        if (v.mess && settings.shuffle) eyes.tell(v.player, "shuffle", tr("prankchest.hint.shuffle"));
     },
 });
 const faces = createFaces({ warn: (text) => console.warn(`${LOG} ${text}`) });
@@ -798,7 +804,6 @@ const awake = new Set();
 
 /** Every second tick: does an eye look out, is it time to shuffle? */
 function playTricks(now) {
-    eyes.tick(now);
     let shuffled = false; // one chest at a time, so that a storage room full of them doesn't stutter
     for (const t of awake) {
         try {
@@ -815,10 +820,7 @@ function playTricks(now) {
 function tapChest(ev) {
     const habits = tricks.all.size > 0 && guard.role() === "working";
     try {
-        if (habits && eyes.opensNothing(ev)) { // they disturb nobody
-            noteViewer(ev.player, ev.block).closed = true;
-            return false;
-        }
+        if (eyes.opensNothing(ev)) return false; // they disturb nobody
         if (habits && bite.tapped(ev)) return true;
     } catch (e) {
         console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
@@ -861,6 +863,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
         return;
     }
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
+    eyes.taps(ev.player);
     if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
         bookOnBlock(ev);
         if (ev.cancel) return;
@@ -1496,6 +1499,7 @@ function tick() {
         }
     }
     flushDirty();
+    if (now % 2 === 0) eyes.tick(now); // also when the last of the chests below has just gone
     if (tricks.all.size) {
         const turn = now % POLL_TICKS;
         for (const t of [...tricks.all.values()]) {
@@ -1508,8 +1512,8 @@ function tick() {
         }
         if (now % 2 === 0) playTricks(now);
         if (now % 20 === 0) bite.tidy(now);
-        faces.tick(now);
     }
+    faces.tick(now);
     if (pendingDrops.length) prunePendingDrops();
     if (prankUse.size) prunePrankUse();
     trackHeldPrankItems(now);

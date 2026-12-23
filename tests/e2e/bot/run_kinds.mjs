@@ -13,9 +13,13 @@ import { Hands } from "./hands.mjs";
 
 const Y = -60, CHEST = "minecraft:chest", FACE = "prankchest:face";
 const ITEM = { worse: "prankchest:prank_chest", bite: "prankchest:biting_chest", shuffle: "prankchest:shuffle_chest" };
+/** What a client says it is. PlatformType: 0 a computer (as the other bots), 1 a phone or a tablet, 2 a console. */
+const TABLET_LOGIN = { deviceOS: 2, skinData: { PlatformType: 1 } }, CONSOLE = { deviceOS: 11, skinData: { PlatformType: 2 } };
 const json = (x) => JSON.stringify(x, (_, v) => (typeof v === "bigint" ? String(v) : v));
 const at = (x, z) => ({ x, y: Y, z });
 const NINE = ["diamond", "iron_ingot", "bread", "torch", "oak_log", "coal", "apple", "stone", "stick"].map((n, i) => [i, `minecraft:${n}`, i + 1]);
+/** How ten stacks lie on a computer or a console. */
+const SMILE = "2,6,10,13,16,20,21,22,23,24";
 const things = (items) => json(items.map(([, id, n]) => `${id}*${n}`).sort());
 const where = (items) => items.map(([slot]) => slot).join();
 
@@ -99,6 +103,18 @@ const COMPUTER = [
         await sleep(600);
         check("sneaking, with empty hands: it opens, no picture", was.sneaking && bot.windows(t) === 1 && !pictures(bot, t, x, z).length && (await state(bot, x, z)).stats.bites === was.stats.bites, { sneaking: was.sneaking, windows: bot.windows(t) });
         bot.closeWindows(t);
+        await sleep(600);
+        t = Date.now();
+        await bot.tap(at(x, z));
+        bot.sneaking = false;
+        await bot.tap(at(x, z)); // a quarter of a second later
+        await sleep(600);
+        const quick = await hook("heard", { name: bot.name, since: was.tick }), last = quick.taps.slice(-2);
+        check("…and a second click before the window is there, standing already: no bite over the chest they have just opened",
+            json(quick.sneaks.slice(-2)) === "[true,false]" && last[1][1] && last[1][0] - last[0][0] < 10 && !last[1][2] && bot.windows(t) > 0 && !pictures(bot, t, x, z).length && (await state(bot, x, z)).stats.bites === was.stats.bites, { taps: last, sneaks: quick.sneaks, windows: bot.windows(t) });
+        bot.closeWindows(t);
+        bot.sneaking = true;
+        await until(async () => (await state(bot, x, z)).sneaking);
         await hold(bot, "minecraft:cobblestone", 20);
         t = Date.now();
         await bot.tap(at(x, z));
@@ -204,10 +220,37 @@ const COMPUTER = [
     ["bot shuffle: a smile on a computer", async (bot, { check }) => {
         const [x, z] = [10, 56];
         await hook("calm", { name: bot.name, ticks: 1 });
-        await shuffled(bot, x, z, check, "2,6,10,13,16,20,21,22,23,24");
+        await shuffled(bot, x, z, check, SMILE);
     }],
-    ["bot shuffle: whoever goes away with the window open has closed it", async (bot, { check }) => {
+    ["bot shuffle: sneaking, and Shift comes up before the button does", async (bot, { check }) => {
+        const [x, z] = [17, 56];
+        for (const [how, down] of [["the button is still down", true], ["they click a second time", false]]) {
+            await hook("calm", { name: bot.name, ticks: 1 });
+            await hook("kind", { x, z, kind: "shuffle", items: NINE });
+            await stand(bot, x, z);
+            bot.sneaking = true;
+            await until(async () => (await state(bot, x, z)).sneaking);
+            const t = Date.now(), was = await state(bot, x, z);
+            await bot.tap(at(x, z));
+            bot.sneaking = false;
+            await sleep(down ? 150 : 0); // a click takes a quarter of a second
+            await bot.tap(at(x, z), { down });
+            await sleep(1300);
+            const { taps, sneaks } = await hook("heard", { name: bot.name, since: was.tick });
+            await hook("lay", { x, z, slot: 9, item: "minecraft:cake" });
+            await sleep(300);
+            bot.closeWindows(t);
+            bot.look(180);
+            await until(async () => !(await state(bot, x, z)).open);
+            await sleep(2500);
+            const now = await state(bot, x, z), { items } = await hook("items", { x, z });
+            check(`${how}: the scripts hear of it twice within half a second, sneaking and standing`, json(sneaks) === "[true,false]" && taps[1][1] === !down && taps[1][0] - taps[0][0] < 10 && bot.windows(t) > 0, { taps, sneaks, windows: bot.windows(t) });
+            check(`${how}: it was opened sneaking, so nothing moves behind their back`, now.stats.shuffles === was.stats.shuffles && where(items) === "0,1,2,3,4,5,6,7,8,9", where(items));
+        }
+    }],
+    ["bot shuffle: whoever goes away with the window open has closed it (on a console)", async (bot, { check }) => {
         const [x, z] = [24, 56], gone = new Hands("BotGone");
+        gone.login = CONSOLE;
         await gone.connect();
         await sleep(900);
         bot.look(180);
@@ -219,10 +262,11 @@ const COMPUTER = [
             await sleep(1500); // a second after the tap it remembers where they looked
             await hook("lay", { x, z, slot: 20, item: "minecraft:cake" });
             await sleep(2000);
-            const still = await hook("items", { x, z }), open = (await state(bot, x, z)).open;
+            const still = await hook("items", { x, z }), { open } = await state(bot, x, z), { device } = await state(gone, x, z);
             await go();
             const now = await until(async () => { const i = (await hook("items", { x, z })).items; return where(i) !== where(still.items) && i; }, 6000);
-            check(`${how}: only then it shuffles`, gone.windows(t) === 1 && open === true && where(still.items) === "0,1,2,3,4,5,6,7,8,20" && now && things(now) === things(still.items), { windows: gone.windows(t), open, still: where(still.items), now: now && where(now) });
+            check(`${how}: only then it shuffles, a smile again`, gone.windows(t) === 1 && open === true && where(still.items) === "0,1,2,3,4,5,6,7,8,20" && now && things(now) === things(still.items) && device === "Console" && where(now) === SMILE,
+                { device, windows: gone.windows(t), open, still: where(still.items), now: now && where(now) });
         }
     }],
 ];
@@ -365,7 +409,7 @@ async function play(bot, scenes) {
 serverLog.start();
 await sleep(300);
 const bit = new Hands("BotBit"), pad = new Hands("BotPad");
-pad.login = { deviceOS: 2, skinData: { PlatformType: 1 } }; // 0 a computer, 1 a phone or a tablet, 2 a console
+pad.login = TABLET_LOGIN;
 try {
     await Promise.all([bit.connect(), pad.connect()]);
     await sleep(800);
