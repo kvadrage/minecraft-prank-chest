@@ -5,6 +5,8 @@ P-Book=P-книга
 entity.prankchest:face.name=Сундук
 
 prankchest.book.title=P-книга
+prankchest.book.three=Три сундука, с виду обычных. И у каждого своя вредная привычка.
+prankchest.book.count=P-сундуков: %s, P-кусак: %s, P-путаников: %s
 prankchest.book.intro=Сундук, который выглядит и работает как обычный, — но тихо портит то, что в него кладут.
 prankchest.book.stats=P-сундуков: %s, стопок ждут порчи: %s, задержка: %s
 prankchest.book.btn.delay=Задержка: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=Поршни двигают его — он остаёт
 prankchest.how.3.hopper=Вещи, которые принесли воронки, тоже портятся.
 prankchest.how.3.unloaded=Далеко (чанк не загружен) ничего не происходит; просроченное меняется сразу после загрузки.
 
+prankchest.chomper.tap=Тронь его: клацнет зубами, дёрнет и оттолкнёт. Тронь ещё раз: откроется, и на время P-кусаки оставят тебя в покое.
+prankchest.chomper.free=Здоровье и вещи остаются при тебе.
+prankchest.chomper.eye=Пока никто не смотрит, из щели выглядывает глаз. Обернёшься, а его уже нет.
+prankchest.chomper.sneak=Тронь его крадучись, с пустой рукой: откроется без укуса.
+prankchest.chomper.bone=Дай ему кость, и вы друзья: 20 минут ни один P-кусака тебя не тронет. Кость останется у тебя.
+prankchest.chomper.lid=Если сверху что-то лежит, хотя бы ковёр, он сидит тихо.
+prankchest.chomper.craft=Крафт: доски по краям, натяжной датчик сверху, кость в центре.
+prankchest.chomper.again=Чтобы сразу увидеть укус ещё раз, выключи и включи его.
+
+prankchest.shuffler.what=Положи или забери что-нибудь, закрой и отвернись: пока никто не смотрит, всё внутри поменяется местами.
+prankchest.shuffler.smile=Открой снова и приглядись: иногда он улыбается.
+prankchest.shuffler.free=Он ничего не берёт и не добавляет. В двойном сундуке трогает только свою половину.
+prankchest.shuffler.sneak=Открой его крадучись, с пустой рукой, и всё останется на своих местах.
+prankchest.shuffler.hopper=Воронка рядом, сверху или снизу тоже его останавливает.
+prankchest.shuffler.craft=Крафт: доски по краям, натяжной датчик сверху, палка в центре.
+
 prankchest.wbw.title=Что во что превращается
 prankchest.wbw.intro=Один шаг каждый раз, когда вещи кладут в сундук. Несколько вещей после стрелки — одна из них наугад.
 prankchest.wbw.ingots=Слитки и самоцветы
@@ -70,18 +88,18 @@ prankchest.safe.before=То, что лежало в сундуке до того
 prankchest.tips.title=Советы
 prankchest.tips.members=Делай друзей Участниками, а не Операторами: операторы могут открыть настройки.
 prankchest.tips.mark=Пометь свои P-сундуки (табличкой, рамкой) — они ничем не отличаются от обычных.
-prankchest.tips.inspect=Тапни книгой по сундуку, чтобы проверить его: P-сундук или нет и что в нём ждёт.
+prankchest.tips.check=Тапни книгой по сундуку, чтобы проверить его: какой это сундук и что он задумал.
 prankchest.tips.book=Потерял книгу? /prankchest:book даст новую, а /prankchest:book <игрок> — другу.
 prankchest.tips.shulker=Свои ценности держи в шалкеровом ящике: P-сундуки его не трогают.
 
 prankchest.settings.title=Настройки
-prankchest.settings.body=Изменения действуют сразу, во всех P-сундуках этого мира.
+prankchest.settings.intro=Изменения действуют сразу, во всём этом мире. Выключенный P-кусака или P-путаник становится просто сундуком.
 prankchest.opt.delay=Задержка порчи
 prankchest.opt.sound=Звук порчи
-prankchest.opt.bite=Кусачие сундуки
-prankchest.opt.shuffle=Сундуки-путаники
 prankchest.settings.btn.sound_on=Звук поломки: вкл
 prankchest.settings.btn.sound_off=Звук поломки: выкл
+prankchest.settings.btn.on=%s: вкл
+prankchest.settings.btn.off=%s: выкл
 prankchest.settings.btn.reset=Сбросить настройки
 prankchest.settings.reset.title=Сбросить настройки?
 prankchest.settings.reset.values=Задержка %s, звук выключен.
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=Ничего не ждёт порчи.
 prankchest.inspect.settled=Стопок, которые больше не изменятся: %s.
 prankchest.inspect.unloaded=§7Состояние сундука ещё не загружено — попробуй через секунду.
 
+prankchest.check.bite=§aЭто P-кусака.
+prankchest.check.shuffle=§aЭто P-путаник.
+prankchest.check.plain=§7Эта половина — обычный сундук.
+prankchest.check.other_worse=Другая половина — P-сундук: вещи портятся в обеих.
+prankchest.check.other_bite=Другая половина — P-кусака.
+prankchest.check.other_shuffle=Другая половина — P-путаник.
+prankchest.check.other_plain=Другая половина — обычный сундук.
+prankchest.check.calm=P-кусаки не тронут тебя ещё %s.
+
 prankchest.quiet.off=Такие сундуки в этом мире выключены.
 prankchest.quiet.lid=Сверху нужно свободное место.
 prankchest.quiet.hopper=Рядом с воронкой ничего не делает.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. Настройки мира > Наборы пара�
 prankchest.version.step3=3. Активные: удали тот, у которого номер меньше. Если игра спросит, выбери «Продолжить без копирования».
 prankchest.version.step4=4. Вернись в мир. P-сундуки, их таймеры и настройки останутся.
 prankchest.version.works=§7[P-сундук]§r В этом мире работает версия %s.
+prankchest.news.v06=§7[P-сундук]§r Новое: ещё два сундука, P-кусака и P-путаник. О них расскажет P-книга.
 
 prankchest.two.title=Prank Chest %s ждёт
 prankchest.two.intro=В этом мире ещё включена старая версия аддона. Работать может только одна, поэтому новая ждёт.
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=Задержка 50 с, звук выключе�
 prankchest.unit.s=с
 prankchest.unit.min=мин
 prankchest.unit.h=ч
+prankchest.tips.inspect=Тапни книгой по сундуку, чтобы проверить его: P-сундук или нет и что в нём ждёт.
+prankchest.settings.body=Изменения действуют сразу, во всех P-сундуках этого мира.

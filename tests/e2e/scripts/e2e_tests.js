@@ -1398,6 +1398,7 @@ test("P-Book pages: names resolve, every section has content", async () => {
 // turns them into readable pages) and answered by a script — press this button, type that. Each
 // fake also feeds every call to a real server-ui builder (never shown), so content the real
 // classes would reject fails the test. Chat messages to players are captured too.
+const json = JSON.stringify;
 const forms = [];
 const formErrors = [];
 /** @type {((rec: any) => any)[]} */
@@ -1618,7 +1619,13 @@ const runAs = (p, c) => {
 const storedSettings = () => JSON.parse(String(world.getDynamicProperty("prankchest:settings") ?? "{}"));
 
 const SP = { host: undefined, guest: undefined, z: 18, opBy: undefined };
-const MAIN_OP = ["prankchest.book.btn.delay", "prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.tips", "prankchest.book.btn.settings"];
+const MAIN = ["P-Chest", "P-Chomper", "P-Shuffler", "prankchest.book.btn.tips"];
+const MAIN_OP = [...MAIN, "prankchest.book.btn.settings"];
+/** The P-Chest's chapter. */
+const WORSE = ["prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.back"];
+const WORSE_OP = ["prankchest.book.btn.delay", ...WORSE];
+/** Has the form these buttons in this order, and no others? */
+const buttonsAre = (f, keys) => f?.buttons?.length === keys.length && keys.every((k, i) => hasKey(f.buttons[i].text, k));
 
 /** Make `p` an operator the way a real server does (/op), else through its command level. */
 async function makeOperator(p) {
@@ -1652,6 +1659,7 @@ async function ensurePlayers() {
 function resetSettings(delay = 1000) {
     PC.settings.delay = delay;
     PC.settings.sound = false;
+    PC.settings.bite = PC.settings.shuffle = true;
     PC.saveSettings();
 }
 
@@ -1692,6 +1700,16 @@ test("player V1: the host gets the P-Book by joining, guests don't", async () =>
     await sleep(70);
     if (CHAT.ok) check("V1 after an update from 0.5.1 the first operator reads which version runs, and gets no second book", JSON.stringify(works(c1, "pc_first")) === JSON.stringify([VERSION]) &&
         chatWith(c1, "pc_first", "prankchest.book.welcome").length === 0 && invCount(first, PC.BOOK_ITEM) === 0 && works(c1, "pc_host").length === 0, chats.slice(c1));
+    const news = (from, name) => chatWith(from, name, "prankchest.news.v06").length;
+    if (CHAT.ok) check("V1 …and that there are two more chests", news(c1, "pc_first") === 1 && news(c0, "pc_host") === 1 && news(c0, "pc_guest") === 0, chats.slice(c0));
+    // the note of 0.5.2, then of some later 0.6: the version is told each time, the news only once
+    for (const [last, expected] of [["0.5.2", 1], ["0.6.0.1", 0], [VERSION, -1]]) {
+        world.setDynamicProperty("prankchest:version", last);
+        const c = chats.length;
+        PC.confirmVersion(first);
+        if (CHAT.ok) check(`V1 a world that last ran ${last}: ${expected < 0 ? "nothing to say" : `the version${expected ? " and the news" : ", no news"}`}`,
+            works(c, "pc_first").length === (expected < 0 ? 0 : 1) && news(c, "pc_first") === Math.max(0, expected) && world.getDynamicProperty("prankchest:version") === VERSION, chats.slice(c));
+    }
     dropSim("pc_first");
     const slot = BOOK_SLOT(SP.host);
     check("V1 the book sits in the hotbar and is kept on death", slot >= 0 &&
@@ -1714,19 +1732,26 @@ test("player V2: opening the book (use, tap the ground, chat still open)", async
     let r = await drive(() => useInAir(host), []);
     const main = titled(r.shown, "prankchest.book.title")[0];
     check("V2 using the book (the «Читать» button / right click) opens the main page", main && main.kind === "action", r.shown.length);
-    check("V2 operator's main page: 6 buttons — delay, how, what becomes what, never touched, tips, settings",
-        main?.buttons?.length === 6 && buttonKeys(main, MAIN_OP).every((v, i) => v && hasKey(main.buttons[i].text, MAIN_OP[i])), main?.buttons?.map((b) => b.text));
+    check("V2 operator's main page: 5 buttons — the three chests, tips, settings", buttonsAre(main, MAIN_OP), main?.buttons?.map((b) => b.text));
     check("V2 every button has an icon", main?.buttons?.every((b) => typeof b.icon === "string" && b.icon.startsWith("textures/")), main?.buttons?.map((b) => b.icon));
-    const s = PC.summary();
-    check("V2 counters: P-chests, stacks waiting, delay 50 s — the real numbers", argOf(main?.body, "prankchest.book.stats", 0) === String(s.chests) &&
-        argOf(main?.body, "prankchest.book.stats", 1) === String(s.waiting) && s.waiting >= 1 && durArg(main?.body, "prankchest.book.stats", 2) === "50 s",
-        { shown: [0, 1, 2].map((i) => argOf(main?.body, "prankchest.book.stats", i)), summary: s });
+    const s = PC.summary(), count = (f) => [0, 1, 2].map((i) => argOf(f?.body, "prankchest.book.count", i));
+    check("V2 how many chests of each kind there are — the real numbers", hasKey(main?.body, "prankchest.book.three") && json(count(main)) === json([s.chests, s.bite, s.shuffle].map(String)) &&
+        s.chests === PC.registry.size && s.chests >= 1, { shown: count(main), summary: s });
+    for (const [i, kind] of ["bite", "shuffle", "shuffle"].entries()) NEW.put(kind, x + 4 + 2 * i, z);
+    r = await drive(() => useInAir(host), [press("P-Chest")]);
+    const more = titled(r.shown, "prankchest.book.title")[0], worse = titled(r.shown, "P-Chest")[0];
+    check("V2 one P-Chomper and two P-Shufflers more are counted", json(count(more)) === json([s.chests, s.bite + 1, s.shuffle + 2].map(String)), count(more));
+    check("V2 the P-Chest's page: delay, how, what becomes what, never touched, back", buttonsAre(worse, WORSE_OP) && worse.buttons.slice(0, 4).every((b) => String(b.icon).startsWith("textures/")), worse?.buttons);
+    check("V2 …its counters: P-chests, stacks waiting, delay 50 s — the real numbers", argOf(worse?.body, "prankchest.book.stats", 0) === String(s.chests) &&
+        argOf(worse?.body, "prankchest.book.stats", 1) === String(s.waiting) && s.waiting >= 1 && durArg(worse?.body, "prankchest.book.stats", 2) === "50 s",
+        { shown: [0, 1, 2].map((i) => argOf(worse?.body, "prankchest.book.stats", i)), summary: s });
+    for (const i of [0, 1, 2]) cmd(`setblock ${x + 4 + 2 * i} ${Y} ${z} air`);
     r = await drive(() => tapBlock(host, 4, FLOOR_Y, SP.z - 3, Direction.Up), []);
     check("V2 tapping the ground with the book opens it too (touch screens)", titled(r.shown, "prankchest.book.title").length === 1, r.shown.length);
     const c0 = chats.length;
-    r = await drive(() => useInAir(host), [busy, busy, busy, busy, busy, busy, busy, press("prankchest.book.btn.how")]);
+    r = await drive(() => useInAir(host), [busy, busy, busy, busy, busy, busy, busy, press("P-Chest")]);
     check("V2 while the screen is busy (chat open) the book waits, then opens", titled(r.shown, "prankchest.book.title").length === 8 &&
-        titled(r.shown, "prankchest.how.title").length === 1 && r.left === 0, r.shown.map((f) => f.title?.translate));
+        titled(r.shown, "P-Chest").length === 1 && r.left === 0, r.shown.map((f) => f.title?.translate));
     if (CHAT.ok) check("V2 …and says once in chat to close it", chatWith(c0, "pc_host", "prankchest.book.close_chat").length === 1, chats.slice(c0).length);
     check("V2 the real form classes accept every page", formErrors.length === 0, formErrors);
     cmd(`setblock ${x} ${Y} ${z} air`);
@@ -1736,18 +1761,19 @@ test("player V3: every page of the book", async () => {
     if (!check("players with books", await ensurePlayers())) return;
     resetSettings();
     const host = SP.host;
-    let r = await drive(() => useInAir(host), [press("prankchest.book.btn.how"), press("prankchest.book.btn.next"), press("prankchest.book.btn.next"),
-        press("prankchest.book.btn.back"), press("prankchest.book.btn.back"), press("prankchest.book.btn.back")]);
+    const BACK = press("prankchest.book.btn.back");
+    let r = await drive(() => useInAir(host), [press("P-Chest"), press("prankchest.book.btn.how"), press("prankchest.book.btn.next"), press("prankchest.book.btn.next"),
+        BACK, BACK, BACK, BACK]);
     const how = titled(r.shown, "prankchest.how.title");
-    check("V3 How it works: 3 pages forward, Back, Back to the start, Back to the main page",
-        how.length === 5 && r.left === 0 && titled(r.shown, "prankchest.book.title").length === 2, how.map((f) => textOf(f.body).slice(-12)));
+    check("V3 How it works: 3 pages forward, Back, Back to the start, Back to the P-Chest's page, Back to the main page",
+        how.length === 5 && r.left === 0 && titled(r.shown, "P-Chest").length === 2 && titled(r.shown, "prankchest.book.title").length === 2, how.map((f) => textOf(f.body).slice(-12)));
     check("V3 page 1 says how to craft it", hasKey(how[0]?.body, "prankchest.how.1.craft"));
     check("V3 page 2 (operator) names the current delay (50 s)", durArg(how[1]?.body, "prankchest.how.2.delay", 0) === "50 s", how[1]?.body);
     check("V3 page 3 (operator) tells that a broken P-chest drops a P-chest", hasKey(how[2]?.body, "prankchest.how.3.break"));
     check("V3 page numbers 1/3, 2/3, 3/3", [0, 1, 2].every((i) => argOf(how[i]?.body, "prankchest.book.page", 0) === String(i + 1) &&
         argOf(how[i]?.body, "prankchest.book.page", 1) === "3"));
     const SECTIONS = ["ingots", "ores", "blocks", "food", "tools", "armor", "horse", "stone", "other"];
-    const script = [press("prankchest.book.btn.wbw")];
+    const script = [press("P-Chest"), press("prankchest.book.btn.wbw")];
     for (const s of SECTIONS) script.push(press(`prankchest.wbw.${s}`), press("prankchest.book.btn.back"));
     r = await drive(() => useInAir(host), script);
     const pages = SECTIONS.map((s) => titled(r.shown, `prankchest.wbw.${s}`)[0]);
@@ -1760,10 +1786,11 @@ test("player V3: every page of the book", async () => {
     check("V3 item names come from the game's lang keys (e.g. «Алмаз»)", hasKey(pages[0]?.body, new ItemStack("minecraft:diamond", 1).localizationKey), pages[0]?.body);
     check("V3 metals are coloured (netherite §j, diamond §s)", texts(pages[0]?.body).some((t) => t.includes("§j")) && texts(pages[0]?.body).some((t) => t.includes("§s")));
     check("V3 tools: the diamond line ends with 'vanishes'", hasKey(pages[4]?.body, "prankchest.wbw.vanish"));
-    r = await drive(() => useInAir(host), [press("prankchest.book.btn.safe"), press("prankchest.book.btn.back"), press("prankchest.book.btn.tips")]);
+    r = await drive(() => useInAir(host), [press("P-Chest"), press("prankchest.book.btn.safe"), BACK, BACK, press("prankchest.book.btn.tips")]);
     const safe = titled(r.shown, "prankchest.safe.title")[0], tips = titled(r.shown, "prankchest.tips.title")[0];
     check("V3 Never touched: 6 lines", safe && lineCount(safe.body) === 6, safe && lineCount(safe.body));
-    check("V3 Tips for an operator: 5 lines incl. 'make friends Members'", tips && lineCount(tips.body) === 5 && hasKey(tips.body, "prankchest.tips.members"), tips && lineCount(tips.body));
+    check("V3 Tips for an operator: 5 lines incl. 'make friends Members' and the chest check", tips && lineCount(tips.body) === 5 && hasKey(tips.body, "prankchest.tips.members") &&
+        hasKey(tips.body, "prankchest.tips.check"), tips && lineCount(tips.body));
     check("V3 the real form classes accept every page", formErrors.length === 0, formErrors);
 });
 
@@ -1772,7 +1799,8 @@ test("player V4: delay presets and Custom… — and the chest follows the new d
     const host = SP.host;
     resetSettings();
     let c0 = chats.length;
-    let r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), pressAt(0)]);
+    const DELAY = [press("P-Chest"), press("prankchest.book.btn.delay")];
+    let r = await drive(() => useInAir(host), [...DELAY, pressAt(0)]);
     const delayPage = titled(r.shown, "prankchest.delay.title")[0];
     check("V4 delay page: 7 presets + Custom… + Back", delayPage?.buttons?.length === 9, delayPage?.buttons?.length);
     const presetText = (f, i) => textOf(f?.buttons?.[i]?.text).replace(/§./g, "");
@@ -1789,7 +1817,7 @@ test("player V4: delay presets and Custom… — and the chest follows the new d
     check("V4 tap «10 с» → delay 10 s, saved", PC.settings.delay === 200 && storedSettings().delay === 200, PC.settings.delay);
     if (CHAT.ok) check("V4 chat: «Задержка: 10 с»", chatWith(c0, "pc_host", "prankchest.delay.set").some((c) => durArg(c.message, "prankchest.delay.set", 0) === "10 s"), chats.slice(c0));
     const back = r.shown[r.shown.length - 1];
-    check("V4 back on the main page, its button now says 10 s", hasKey(back?.title, "prankchest.book.title") && durArg(back?.buttons?.[0]?.text, "prankchest.book.btn.delay", 0) === "10 s", back?.buttons?.[0]);
+    check("V4 back on the P-Chest's page, its button now says 10 s", hasKey(back?.title, "P-Chest") && durArg(back?.buttons?.[0]?.text, "prankchest.book.btn.delay", 0) === "10 s", back?.buttons?.[0]);
     // the P-chest follows the new delay: an iron sword turns into copper after 10 s
     const x = 16, z = SP.z;
     if (check("P-chest for V4", placePrankByScriptAndRegister(x, z))) {
@@ -1800,19 +1828,20 @@ test("player V4: delay presets and Custom… — and the chest follows the new d
         await sleep(95);
         check("V4 an iron sword put into a P-chest is a copper sword 10 s later", slotInfo(container(x, Y, z), 0)?.id === "minecraft:copper_sword", slotInfo(container(x, Y, z), 0));
     }
-    r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), press("prankchest.delay.custom"), typeIn("1,5")]);
+    r = await drive(() => useInAir(host), [...DELAY, press("prankchest.delay.custom"), typeIn("1,5")]);
     const page10 = titled(r.shown, "prankchest.delay.title")[0];
     check("V4 after choosing 10 s, «10 с» has the check icon", JSON.stringify(ticked(page10)) === "[0]",
         page10?.buttons?.map((b) => textOf(b.text)));
     const modal = r.shown.find((f) => f.kind === "modal");
     check("V4 Custom…: one text field, prefilled with the current delay", modal?.fields?.length === 1 && modal.fields[0].def === "10", modal?.fields);
     check("V4 Custom… «1,5» → 1.5 s", PC.settings.delay === 30 && storedSettings().delay === 30, PC.settings.delay);
-    r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), press("prankchest.delay.custom"), typeIn("abc"), typeIn("25h"), typeIn("1:30")]);
+    r = await drive(() => useInAir(host), [...DELAY, press("prankchest.delay.custom"), typeIn("abc"), typeIn("25h"), typeIn("1:30")]);
     const modals = r.shown.filter((f) => f.kind === "modal");
     check("V4 «abc» → the same form again with a red 'can't read that', «abc» kept", hasKey(modals[1]?.fields?.[0]?.label, "prankchest.delay.error.format") && modals[1]?.fields?.[0]?.def === "abc", modals[1]?.fields);
     check("V4 «25h» → 'from 1 second to 24 hours'", hasKey(modals[2]?.fields?.[0]?.label, "prankchest.delay.error.range"), modals[2]?.fields);
     check("V4 «1:30» → 1 min 30 s", PC.settings.delay === 1800 && r.left === 0, PC.settings.delay);
-    r = await drive(() => useInAir(host), [press("prankchest.book.btn.delay"), pressAt(2)]);
+    r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.book.btn.delay"), pressAt(2)]);
+    check("V4 the delay can be changed from the settings too, and Back leads there", r.left === 0 && hasKey(r.shown.at(-1)?.title, "prankchest.settings.title"), r.shown.map((f) => f.title?.translate));
     check("V4 back to 50 s", PC.settings.delay === 1000 && storedSettings().delay === undefined, { delay: PC.settings.delay, stored: storedSettings() });
     check("V4 the real form classes accept every page", formErrors.length === 0, formErrors);
     cmd(`setblock ${x} ${Y} ${z} air`);
@@ -1928,6 +1957,120 @@ test("player V6: tapping chests with the book (operator)", async () => {
     check("V6 the real form classes accept every page", formErrors.length === 0, formErrors);
 });
 
+test("player V12: the pages of the P-Chomper and the P-Shuffler, and their switches", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const { host, guest } = SP;
+    resetSettings();
+    const BACK = press("prankchest.book.btn.back"), ON = press("prankchest.settings.btn.on"), OFF = press("prankchest.settings.btn.off");
+    const linesOf = (f, name) => (JSON.stringify(f?.body).match(new RegExp(`"prankchest\\.${name}\\.\\w+"`, "g")) ?? []).map((k) => k.slice(1, -1).split(".").pop());
+    const switchOf = (f) => ["on", "off"].find((v) => (f?.buttons ?? []).length === 2 && hasKey(f.buttons[0].text, `prankchest.settings.btn.${v}`));
+    const pages = { bite: ["P-Chomper", "chomper", ["tap", "free", "eye", "sneak", "bone", "lid", "craft"], "textures/items/bone"],
+        shuffle: ["P-Shuffler", "shuffler", ["what", "smile", "free", "sneak", "hopper", "craft"], "textures/items/stick"] };
+    for (const [kind, [title, name, keys, icon]] of Object.entries(pages)) {
+        const said = chats.length;
+        let r = await drive(() => useInAir(host), [press(title), ON, OFF, BACK]);
+        const seen = titled(r.shown, title);
+        check(`V12 ${title}: an operator reads the rules and has the switch there; it switches off, on again, and Back leads to the main page`, r.left === 0 && seen.length === 3 &&
+            json(seen.map(switchOf)) === '["on","off","on"]' && seen.every((f) => hasKey(f.buttons[0].text, title) && f.buttons[0].icon === icon) && hasKey(r.shown.at(-1)?.title, "prankchest.book.title"),
+            { left: r.left, seen: seen.map((f) => f.buttons) });
+        check(`V12 ${title}: every rule, in this order`, json(linesOf(seen[0], name)) === json(kind === "bite" ? [...keys, "again"] : keys), linesOf(seen[0], name));
+        check(`V12 ${title}: the page says so while it is switched off, and only then`, json(seen.map((f) => hasKey(f.body, "prankchest.quiet.off"))) === "[false,true,false]", seen.map((f) => f.body));
+        check(`V12 ${title}: nothing about the switch in the chat, nothing left in storage`, chats.length === said && storedSettings()[kind] === undefined && PC.settings[kind] === true, { said: chats.slice(said), stored: storedSettings() });
+        r = await drive(() => useInAir(guest), [press(title)]);
+        const page = titled(r.shown, title)[0];
+        check(`V12 ${title}: a Member reads the same rules, without the switch`, page && json(linesOf(page, name)) === json(keys) && buttonsAre(page, ["prankchest.book.btn.back"]), { page, lines: linesOf(page, name) });
+    }
+    // switched off in the settings, saved, and Reset doesn't switch them on again
+    let r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("P-Shuffler"), press("P-Chomper"), press("prankchest.settings.btn.reset"), confirmYes]);
+    const last = titled(r.shown, "prankchest.settings.title").at(-1);
+    check("V12 Settings has both switches, below what belongs to the P-Chest", r.left === 0 && buttonsAre(r.shown[1], ["prankchest.book.btn.delay", "prankchest.settings.btn.sound_off", "P-Chomper", "P-Shuffler",
+        "prankchest.settings.btn.reset", "prankchest.version.title", "prankchest.book.btn.back"]) && hasKey(r.shown[1].body, "prankchest.settings.intro"), r.shown[1]?.buttons);
+    check("V12 …they are saved, and Reset leaves them as they are", json([storedSettings().bite, storedSettings().shuffle]) === "[false,false]" && !PC.settings.bite && !PC.settings.shuffle &&
+        [2, 3].every((i) => hasKey(last?.buttons?.[i]?.text, "prankchest.settings.btn.off")), { stored: storedSettings(), last: last?.buttons });
+    // switched on again, biting starts afresh for everybody who is here; what they have been told stays noted
+    const YOU = "prankchest:you", peace = (p) => p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 5000, told: ["bite"] }));
+    for (const p of [host, guest]) peace(p);
+    r = await drive(() => useInAir(host), [press("P-Shuffler"), OFF]);
+    check("V12 switching the P-Shuffler on leaves the peace alone", PC.settings.shuffle && [host, guest].every((p) => JSON.parse(p.getDynamicProperty(YOU)).calm > 0), guest.getDynamicProperty(YOU));
+    r = await drive(() => useInAir(host), [press("P-Chomper"), OFF]);
+    check("V12 switching the P-Chomper on ends it for everybody", PC.settings.bite && [host, guest].every((p) => p.getDynamicProperty(YOU) === '{"v":1,"told":["bite"]}'), [host, guest].map((p) => p.getDynamicProperty(YOU)));
+    // whoever has lost the rights in the meantime has a page with a switch that does nothing
+    r = await drive(() => useInAir(host), [press("P-Chomper"), (rec) => {
+        host.commandPermissionLevel = CommandPermissionLevel.Any;
+        return ON(rec);
+    }]);
+    host.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
+    check("V12 a switch pressed by somebody who is no operator any more does nothing", r.left === 0 && PC.settings.bite === true && r.shown.length === 2, { left: r.left, shown: r.shown.length, bite: PC.settings.bite });
+    check("V12 the real form classes accept every page", formErrors.length === 0, formErrors);
+    resetSettings();
+});
+
+test("player V13: the chest check tells the chests apart, and why one keeps still", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const host = SP.host, z = SP.z, H = z + 1;
+    resetSettings(6000);
+    // [what stands there, the half that is tapped first, what the check says about it, line by line]
+    const Q = "prankchest.quiet.", C = "prankchest.check.", I = "prankchest.inspect.";
+    const single = { bite: 50, shuffle: 53, lid: 56, hopper: 59 };
+    NEW.put("bite", single.bite, z);
+    NEW.put("shuffle", single.shuffle, z);
+    NEW.put("bite", single.lid, z);
+    cmd(`setblock ${single.lid} ${Y + 1} ${z} white_carpet`);
+    NEW.put("shuffle", single.hopper, z);
+    cmd(`setblock ${single.hopper} ${Y} ${H} hopper`);
+    const pairs = [[62, "bite", "shuffle"], [66, "bite", "normal"], [70, "worse", "bite"], [74, "normal", "shuffle"]];
+    for (const [x, a, b] of pairs) {
+        NEW.put(a, x, z);
+        await sleep(2);
+        NEW.put(b, x + 1, z);
+        await sleep(2);
+    }
+    await sleep(25);
+    check("the pairs are double chests", pairs.every(([x]) => container(x, Y, z)?.size === 54), pairs.map(([x]) => container(x, Y, z)?.size));
+    container(71, Y, z).setItem(30, new ItemStack("minecraft:diamond", 5));
+    await sleep(25);
+    host.setDynamicProperty("prankchest:you", undefined);
+    const keysIn = (m) => [...JSON.stringify(m ?? {}).matchAll(/"translate":"(prankchest\.(?:quiet|check|inspect)\.\w+)"/g)].map((k) => k[1]);
+    async function check1(what, x, expected) {
+        host.teleport({ x: x + 0.5, y: Y, z: z - 2.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
+        PC.viewers.delete(host.id);
+        const bites = stats.bites;
+        const { shown } = await drive(() => tapBlock(host, x, Y, z), []);
+        const page = titled(shown, I + "title")[0];
+        check(`V13 ${what}`, page && json(keysIn(page.body)) === json(expected) && !PC.viewers.has(host.id) && stats.bites === bites, { says: keysIn(page?.body), opened: PC.viewers.has(host.id), bites: stats.bites - bites });
+        return page;
+    }
+    await check1("a P-Chomper: that's what it is; it neither bites nor opens", single.bite, [C + "bite"]);
+    await check1("a P-Shuffler", single.shuffle, [C + "shuffle"]);
+    await check1("a P-Chomper with a carpet on it needs space above", single.lid, [C + "bite", Q + "lid"]);
+    await check1("a P-Shuffler beside a hopper does nothing", single.hopper, [C + "shuffle", Q + "hopper"]);
+    await check1("both in one double chest, the biting half", 62, [C + "bite", C + "other_shuffle"]);
+    await check1("…the shuffling half", 63, [C + "shuffle", C + "other_bite"]);
+    await check1("a P-Chomper joined to a normal chest", 66, [C + "bite", C + "other_plain"]);
+    await check1("…the normal half", 67, [C + "plain", C + "other_bite"]);
+    const waits = await check1("a P-Chest joined to a P-Chomper: what waits in it, too", 70, [I + "prank", C + "other_bite", I + "waiting"]);
+    check("V13 …one stack, in less than 5 min", argOf(waits?.body, I + "waiting", 0) === "1" && /^4 min \d+(\.\d)? s$|^5 min$/.test(durArg(waits?.body, I + "waiting", 1)), durArg(waits?.body, I + "waiting", 1));
+    await check1("…the P-Chomper's half", 71, [C + "bite", C + "other_worse", I + "waiting"]);
+    await check1("a normal chest joined to a P-Shuffler", 74, [C + "plain", C + "other_shuffle"]);
+    // somebody a P-Chomper leaves alone reads for how long
+    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 7 * 1200 + 100 }));
+    const calm = await check1("whoever has been bitten reads how long the peace lasts", single.bite, [C + "bite", C + "calm"]);
+    check("V13 …in whole minutes", durArg(calm?.body, C + "calm", 0) === "8 min" || durArg(calm?.body, C + "calm", 0) === "7 min", durArg(calm?.body, C + "calm", 0));
+    await check1("…but not where nothing bites anyway", single.lid, [C + "bite", Q + "lid"]);
+    host.setDynamicProperty("prankchest:you", json({ v: 1, calm: system.currentTick + 700 }));
+    const soon = await check1("…the last minute", 63, [C + "shuffle", C + "other_bite", C + "calm"]);
+    check("V13 …in seconds", /^3[0-5] s$/.test(durArg(soon?.body, C + "calm", 0)), durArg(soon?.body, C + "calm", 0));
+    // switched off
+    PC.settings.bite = PC.settings.shuffle = false;
+    PC.saveSettings();
+    await check1("both switched off", 62, [C + "bite", Q + "off", C + "other_shuffle", Q + "off"]);
+    await check1("a P-Chest beside a P-Chomper that is switched off", 70, [I + "prank", C + "other_bite", Q + "off", I + "waiting"]);
+    resetSettings();
+    host.setDynamicProperty("prankchest:you", undefined);
+    check("V13 the real form classes accept every page", formErrors.length === 0, formErrors);
+    cmd(`fill 50 ${Y} ${z} 75 ${Y + 1} ${H} air`);
+});
+
 test("player V7: commands run as the players (by the script — the engine's own permission check is a manual V7/V8)", async () => {
     if (!check("players with books", await ensurePlayers())) return;
     const host = SP.host, guest = SP.guest;
@@ -2005,11 +2148,11 @@ test("player V8: what a Member's book shows", async () => {
     if (!check("players with books", await ensurePlayers())) return;
     const guest = SP.guest, z = SP.z;
     resetSettings();
-    let r = await drive(() => useInAir(guest), [press("prankchest.book.btn.how"), press("prankchest.book.btn.next"), press("prankchest.book.btn.next")]);
-    const main = titled(r.shown, "prankchest.book.title")[0];
-    check("V8 a Member's main page: only the 4 rule chapters", main?.buttons?.length === 4 &&
-        !buttonKeys(main, ["prankchest.book.btn.delay", "prankchest.book.btn.settings"]).some(Boolean), main?.buttons?.map((b) => b.text));
-    check("V8 no counters, no delay on the main page", main && !hasKey(main.body, "prankchest.book.stats") && !/\d/.test(textOf(main.body)), main?.body);
+    let r = await drive(() => useInAir(guest), [press("P-Chest"), press("prankchest.book.btn.how"), press("prankchest.book.btn.next"), press("prankchest.book.btn.next")]);
+    const main = titled(r.shown, "prankchest.book.title")[0], worse = titled(r.shown, "P-Chest")[0];
+    check("V8 a Member's main page: the three chests and the tips, no settings", buttonsAre(main, MAIN), main?.buttons?.map((b) => b.text));
+    check("V8 the P-Chest's page: only the 3 rule chapters", buttonsAre(worse, WORSE), worse?.buttons?.map((b) => b.text));
+    check("V8 no counters, no delay on either", [main, worse].every((f) => f && !hasKey(f.body, "prankchest.book.count") && !hasKey(f.body, "prankchest.book.stats") && !/\d/.test(textOf(f.body))), [main?.body, worse?.body]);
     const how = titled(r.shown, "prankchest.how.title");
     check("V8 How it works p.2 doesn't name the delay", how[1] && hasKey(how[1].body, "prankchest.how.2.delay_any") && !hasKey(how[1].body, "prankchest.how.2.delay"), how[1]?.body);
     check("V8 How it works p.3 doesn't say how to spot a P-chest", how[2] && !hasKey(how[2].body, "prankchest.how.3.break"), how[2]?.body);
@@ -2407,9 +2550,11 @@ async function botHook(req) {
         case "open": {
             const pg = req.page;
             if (pg === "main") PC.book.openMain(p);
+            else if (pg === "worse") PC.book.openWorse(p);
+            else if (pg === "bite" || pg === "shuffle") PC.book.openKind(p, pg);
             else if (pg === "settings") PC.book.openSettings(p, undefined);
             else if (pg === "delay") PC.book.openDelay(p, () => PC.book.openMain(p));
-            else if (pg === "inspect") PC.book.openInspect(p, PC.inspectInfo(block(req.x, Y, req.z)));
+            else if (pg === "inspect") PC.book.openInspect(p, PC.inspectInfo(block(req.x, Y, req.z), p));
             else return { error: `page ${pg}` };
             return { ok: true };
         }

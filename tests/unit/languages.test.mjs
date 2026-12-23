@@ -38,6 +38,8 @@ function readLang(code) {
 const EN = readLang("en_US");
 const each = (fn) => { for (const code of LANGS) fn(code, readLang(code), WORDS[code]); };
 const all = (text, re) => text.match(re) ?? [];
+/** The same as in English on purpose: numbers, units, and words a language shares with English. */
+const SHARED = /^prankchest\.(delay\.custom\.placeholder|time\.\w+|unit\.\w+|two\.ok|version\.title|book\.btn\.tips|tips\.title)$/;
 
 test("languages.json names every file there is, and only languages the game has", () => {
     assert.deepEqual(readdirSync(TEXTS).filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5)).sort(), [...LANGS].sort());
@@ -57,6 +59,17 @@ test("every text exists in every language, with the same placeholders and colour
             assert.deepEqual(all(v, /\/prankchest:\w+/g), all(en, /\/prankchest:\w+/g), `${code} ${k}: commands`);
         }
     });
+});
+
+test("nothing is left in English", (t) => {
+    // New texts are English in every language but Russian until the owner has read them. Such a build can be tried out, so this
+    // only counts as "todo"; before a release `npm test` has to say "todo 0".
+    const left = new Map();
+    each((code, lang) => {
+        if (!code.startsWith("en_")) for (const [k, v] of lang) if (v === EN.get(k) && !SHARED.test(k)) left.set(k, [...(left.get(k) ?? []), code]);
+    });
+    if (left.size) t.todo(`${left.size} texts wait for their translation, e.g. ${[...left.keys()].slice(0, 3).join(", ")}`);
+    assert.deepEqual([...left.keys()], []);
 });
 
 test("no text of a released version is gone, and each still takes the same values", (t) => {

@@ -12,8 +12,10 @@ import { useItem, useItemOn, selectSlot, attachInventory } from "./items.mjs";
 const Y = -60, FLOOR = -61, Z = 28;
 const BOOK = "prankchest:book", PCHEST = "prankchest:prank_chest";
 const titled = (f, key) => !!f && hasKey(f.title, key);
-const MAIN_OP = ["prankchest.book.btn.delay", "prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.tips", "prankchest.book.btn.settings"];
-const RULES = ["prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.tips"];
+const MAIN = ["P-Chest", "P-Chomper", "P-Shuffler", "prankchest.book.btn.tips"];
+const WORSE = ["prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.back"];
+/** Has the form these buttons in this order, and no others? */
+const buttonsAre = (f, keys) => f?.buttons?.length === keys.length && keys.every((k, i) => hasKey(f.buttons[i].text, k));
 
 /** Log a received form in the renderer's format (tests/e2e/render_forms.mjs). */
 function logForm(test, player, f) {
@@ -81,9 +83,15 @@ async function main() {
             f = await form(host);
         }
         const stats = await hook("stats");
-        check("V2 the main page as the client gets it: 6 buttons in order, each with a vanilla texture path", f?.buttons?.length === 6 &&
-            MAIN_OP.every((k, i) => hasKey(f.buttons[i].text, k)) && f.buttons.every((b) => b.iconType === "path" && /^textures\//.test(b.icon ?? "")), f?.buttons);
+        const pictures = (p) => p.buttons.filter((b) => !hasKey(b.text, "prankchest.book.btn.back")).every((b) => b.iconType === "path" && /^textures\//.test(b.icon ?? ""));
+        check("V2 the main page as the client gets it: 5 buttons in order, each with a vanilla texture path", buttonsAre(f, [...MAIN, "prankchest.book.btn.settings"]) && pictures(f), f?.buttons);
+        check("V2 …and how many chests there are", hasKey(f?.body, "prankchest.book.three") && Number(argOf(f?.body, "prankchest.book.count", 0)) >= 1, f?.body);
+        host.press(f, "P-Chest");
+        f = await form(host);
+        check("V2 the P-Chest's page: delay, the three rule chapters, back", titled(f, "P-Chest") && buttonsAre(f, ["prankchest.book.btn.delay", ...WORSE]) && pictures(f), f?.buttons);
         check("V2 counters: delay 50 s and at least one stack waiting", durArg(f?.body, "prankchest.book.stats", 2) === "50 s" && Number(argOf(f?.body, "prankchest.book.stats", 1)) >= 1, f?.body);
+        host.press(f, "prankchest.book.btn.back");
+        f = await form(host);
         // busy: the client says "busy" (chat open) → the add-on tries again
         const c1 = host.chat.length;
         host.answer(f, "busy");
@@ -98,7 +106,7 @@ async function main() {
 
         // ── V3 ──────────────────────────────────────────────────────────────
         T("bot V3: every page, pressed through by a real client");
-        await hook("open", { name: host.name, page: "main" });
+        await hook("open", { name: host.name, page: "worse" });
         f = await form(host);
         host.press(f, "prankchest.book.btn.how");
         const how = [];
@@ -115,7 +123,7 @@ async function main() {
         f = await form(host);
         host.press(f, "prankchest.book.btn.back");
         f = await form(host);
-        check("V3 Back, Back, Back → the main page", titled(f, "prankchest.book.title"));
+        check("V3 Back, Back, Back → the P-Chest's page", titled(f, "P-Chest"));
         host.press(f, "prankchest.book.btn.wbw");
         let list = await form(host);
         const SECTIONS = ["ingots", "ores", "blocks", "food", "tools", "armor", "horse", "stone", "other"];
@@ -135,6 +143,22 @@ async function main() {
         const safe = await form(host);
         host.press(safe, "prankchest.book.btn.back");
         f = await form(host);
+        host.press(f, "prankchest.book.btn.back");
+        f = await form(host);
+        check("V3 Back from the P-Chest's page → the main page", titled(f, "prankchest.book.title"));
+        for (const [title, key, n] of [["P-Chomper", "bite", 8], ["P-Shuffler", "shuffle", 6]]) {
+            host.press(f, title);
+            let p = await form(host);
+            check(`V3 the ${title}'s page: ${n} lines, the switch, Back`, titled(p, title) && lineCount(p.body) === n && buttonsAre(p, ["prankchest.settings.btn.on", "prankchest.book.btn.back"]) && hasKey(p.buttons[0].text, title), p);
+            host.press(p, "prankchest.settings.btn.on");
+            p = await form(host);
+            check("V3 …switched off", (await hook("settings")).settings[key] === false && hasKey(p?.buttons?.[0]?.text, "prankchest.settings.btn.off") && hasKey(p.body, "prankchest.quiet.off"), p);
+            host.press(p, "prankchest.settings.btn.off");
+            p = await form(host);
+            check("V3 …and on again", (await hook("settings")).settings[key] === true && hasKey(p?.buttons?.[0]?.text, "prankchest.settings.btn.on"), p);
+            host.press(p, "prankchest.book.btn.back");
+            f = await form(host);
+        }
         host.press(f, "prankchest.book.btn.tips");
         const tips = await form(host);
         check("V3 Never touched: 6 lines; Tips for an operator: 5 lines", safe && lineCount(safe.body) === 6 && tips && lineCount(tips.body) === 5);
@@ -142,7 +166,7 @@ async function main() {
 
         // ── V4 ──────────────────────────────────────────────────────────────
         T("bot V4: delay presets and Custom… through real forms");
-        await hook("open", { name: host.name, page: "main" });
+        await hook("open", { name: host.name, page: "worse" });
         f = await form(host);
         host.press(f, "prankchest.book.btn.delay");
         let dp = await form(host);
@@ -286,7 +310,15 @@ async function main() {
         let used = (await selectSlot(guest, (await hook("player", { name: guest.name })).bookSlot)) && (await useItem(guest));
         f = used ? await form(guest, 5000) : undefined;
         if (!f) { await hook("open", { name: guest.name, page: "main" }); f = await form(guest); }
-        check("V8 a Member's book: only the 4 rule chapters, no counters", f?.buttons?.length === 4 && RULES.every((k, i) => hasKey(f.buttons[i].text, k)) && !hasKey(f.body, "prankchest.book.stats"), f?.buttons);
+        check("V8 a Member's book: the three chests and the tips, no counters", buttonsAre(f, MAIN) && !hasKey(f.body, "prankchest.book.count"), f?.buttons);
+        guest.press(f, "P-Chomper");
+        f = await form(guest);
+        check("V8 the P-Chomper's page for a Member: the rules without the switch", titled(f, "P-Chomper") && lineCount(f.body) === 7 && buttonsAre(f, ["prankchest.book.btn.back"]), f);
+        guest.press(f, "prankchest.book.btn.back");
+        f = await form(guest);
+        guest.press(f, "P-Chest");
+        f = await form(guest);
+        check("V8 the P-Chest's page for a Member: only the 3 rule chapters, no counters", buttonsAre(f, WORSE) && !hasKey(f.body, "prankchest.book.stats"), f?.buttons);
         guest.press(f, "prankchest.book.btn.how");
         const h1 = await form(guest);
         guest.press(h1, "prankchest.book.btn.next");

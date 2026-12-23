@@ -22,7 +22,7 @@ NEXT = "book.btn.next"
 def normalize(s):
     # Minecraft's pixel font makes the Latin P in Russian P-книга look Cyrillic.
     s = unicodedata.normalize("NFKC", re.sub(r"§.", "", s)).casefold().replace("ё", "е")
-    s = re.sub(r"\bр(?=[-‐‑–]книга)", "p", s)
+    s = re.sub(r"\bр(?=[-‐‑–](?:книга|сундук|кусака|путаник))", "p", s)
     return " ".join(re.findall(r"[^\W_]+", s))
 
 
@@ -39,7 +39,7 @@ def similar(expected, observed, minimum=.76):
 def language(locale):
     values = {}
     for line in (TEXTS / f"{locale}.lang").read_text().splitlines():
-        if line.startswith("prankchest."):
+        if line.startswith(("prankchest.", "P-")):  # P-…: the names of the items
             key, value = line.split("=", 1)
             values[key.removeprefix("prankchest.")] = value
     version = json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]
@@ -51,27 +51,36 @@ def language(locale):
 
 def walk():
     # (button on previous form, destination, title key, optional distinct body key).
-    yield None, "main", "book.title", "book.intro"
+    main = "main", "book.title", "book.three"
+    worse = "worse", "P-Chest", "book.intro"
+    yield None, *main
+    for page, name, body in [("bite", "P-Chomper", "chomper.tap"), ("shuffle", "P-Shuffler", "shuffler.what")]:
+        yield name, page, name, body
+        yield BACK, *main
+    yield "P-Chest", *worse
     yield "book.btn.how", "how1", "how.title", "how.1.craft"
     yield NEXT, "how2", "how.title", "how.2.delay"
     yield NEXT, "how3", "how.title", "how.3.double"
     yield BACK, "how2", "how.title", "how.2.delay"
     yield BACK, "how1", "how.title", "how.1.craft"
-    yield BACK, "main", "book.title", "book.intro"
+    yield BACK, *worse
     yield "book.btn.wbw", "wbw", "wbw.title", "wbw.intro"
     for section in SECTIONS:
         key = f"wbw.{section}"
         yield key, key, key, None
         yield BACK, "wbw", "wbw.title", "wbw.intro"
-    yield BACK, "main", "book.title", "book.intro"
-    for page, body in [("safe", "safe.shulker"), ("tips", "tips.members")]:
-        yield f"book.btn.{page}", page, f"{page}.title", body
-        yield BACK, "main", "book.title", "book.intro"
-    yield "book.btn.settings", "settings", "settings.title", "settings.body"
+    yield BACK, *worse
+    yield "book.btn.safe", "safe", "safe.title", "safe.shulker"
+    yield BACK, *worse
+    yield BACK, *main
+    yield "book.btn.tips", "tips", "tips.title", "tips.members"
+    yield BACK, *main
+    settings = "settings", "settings.title", "settings.intro"
+    yield "book.btn.settings", *settings
     yield "settings.btn.reset", "reset", "settings.reset.title", "settings.reset.values"
-    yield "settings.reset.no", "settings", "settings.title", "settings.body"
+    yield "settings.reset.no", *settings
     yield "version.title", "version", "version.title", "version.where"
-    yield BACK, "settings", "settings.title", "settings.body"
+    yield BACK, *settings
     yield "book.btn.delay", "delay", "delay.title", "delay.body"
     yield "delay.custom", "delay.custom", "delay.custom.title", "delay.custom.label"
 
@@ -399,8 +408,8 @@ class Capture:
         # Cancel the custom form, preserving the scene's configured delay.
         self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         for page, title, body in [("delay", "delay.title", "delay.body"),
-                                  ("settings", "settings.title", "settings.body"),
-                                  ("main", "book.title", "book.intro")]:
+                                  ("settings", "settings.title", "settings.intro"),
+                                  ("main", "book.title", "book.three")]:
             self.page = page
             lines = self.page_state(title, body, previous)
             previous = (self.strings[title], self.box("title"))

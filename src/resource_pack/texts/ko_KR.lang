@@ -5,6 +5,8 @@ P-Book=P-책
 entity.prankchest:face.name=상자
 
 prankchest.book.title=P-책
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=P-상자는 겉모습도 쓰는 법도 평범한 상자와 똑같습니다. 하지만 안에 넣은 아이템을 몰래 더 나쁜 것으로 바꿔 놓습니다.
 prankchest.book.stats=P-상자: %s개, 바뀔 아이템: %s칸, 대기 시간: %s
 prankchest.book.btn.delay=대기 시간: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=피스톤으로 밀어도 여전히 P-상자이고, 타�
 prankchest.how.3.hopper=호퍼가 넣은 아이템도 똑같이 바뀝니다.
 prankchest.how.3.unloaded=멀리 있어서 청크를 불러오지 않은 동안에는 아무 일도 없습니다. 시간이 다 된 아이템은 청크를 불러오자마자 바뀝니다.
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=무엇이 무엇으로 바뀔까?
 prankchest.wbw.intro=넣을 때마다 한 단계씩 바뀝니다. 화살표 뒤에 여러 개가 있으면 그중 하나가 무작위로 나옵니다.
 prankchest.wbw.ingots=주괴와 보석
@@ -70,18 +88,18 @@ prankchest.safe.before=P-상자와 이어 붙이기 전부터 상자에 들어 �
 prankchest.tips.title=팁
 prankchest.tips.members=친구에게는 운영자 말고 멤버 권한을 주세요. 운영자는 설정을 열 수 있습니다.
 prankchest.tips.mark=내 P-상자에는 표지판이나 아이템 액자로 표시해 두세요. 겉모습은 다른 상자와 똑같습니다.
-prankchest.tips.inspect=P-책을 들고 상자를 탭하면 P-상자인지 아닌지, 바뀔 아이템이 몇 칸인지 알 수 있습니다.
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=책을 잃어버렸다면 /prankchest:book 명령어로 새로 받으세요. /prankchest:book <플레이어> 명령어로는 친구에게 줄 수 있습니다.
 prankchest.tips.shulker=내 귀중품은 셜커 상자에 넣어 두세요. P-상자는 셜커 상자를 건드리지 않습니다.
 
 prankchest.settings.title=설정
-prankchest.settings.body=변경 사항은 이 세계의 모든 P-상자에 바로 적용됩니다.
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=대기 시간
 prankchest.opt.sound=바뀔 때 나는 소리
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=아이템 부서지는 소리 켜짐
 prankchest.settings.btn.sound_off=아이템 부서지는 소리 꺼짐
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=기본값으로 초기화
 prankchest.settings.reset.title=설정을 초기화할까요?
 prankchest.settings.reset.values=대기 시간 %s, 소리 꺼짐으로 돌아갑니다.
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=바뀔 아이템이 없습니다.
 prankchest.inspect.settled=더는 바뀌지 않는 아이템: %s칸.
 prankchest.inspect.unloaded=§7상자의 상태를 아직 불러오지 못했습니다. 잠시 후 다시 시도하세요.
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. 세계 설정 > 행동 팩 > 사용 가능: 버전 �
 prankchest.version.step3=3. '사용 중' 탭에서 버전 번호가 낮은 것을 제거하세요. 확인 창이 뜨면 '계속하기'를 선택하세요.
 prankchest.version.step4=4. 세계를 다시 여세요. P-상자와 타이머, 설정은 그대로 남아 있습니다.
 prankchest.version.works=§7[P-상자]§r 이 세계에서는 %s 버전이 작동 중입니다.
+prankchest.news.v06=§7[P-상자]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s 대기 중
 prankchest.two.intro=이 세계에 이 애드온의 이전 버전이 아직 켜져 있습니다. 하나만 작동할 수 있어서 새 버전은 기다리고 있습니다.
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=대기 시간 50초, 소리 꺼짐으로 돌아�
 prankchest.unit.s=초
 prankchest.unit.min=분
 prankchest.unit.h=시간
+prankchest.tips.inspect=P-책을 들고 상자를 탭하면 P-상자인지 아닌지, 바뀔 아이템이 몇 칸인지 알 수 있습니다.
+prankchest.settings.body=변경 사항은 이 세계의 모든 P-상자에 바로 적용됩니다.

@@ -5,6 +5,8 @@ P-Book=P-Book
 entity.prankchest:face.name=Chest
 
 prankchest.book.title=P-Book
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=A chest that looks and works like any other chest — but quietly makes what you put in it worse.
 prankchest.book.stats=P-chests: %s, stacks waiting: %s, delay: %s
 prankchest.book.btn.delay=Delay: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=Pistons can push it: it stays a P-chest and its timers k
 prankchest.how.3.hopper=Items brought in by hoppers get worse too.
 prankchest.how.3.unloaded=Far away (chunk not loaded) nothing happens; overdue items change as soon as it loads.
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=What becomes what
 prankchest.wbw.intro=One step each time items are put in. Several items after an arrow: one of them, at random.
 prankchest.wbw.ingots=Ingots and gems
@@ -70,18 +88,18 @@ prankchest.safe.before=Whatever was in a chest before it became part of a P-ches
 prankchest.tips.title=Tips
 prankchest.tips.members=Make your friends Members, not Operators: operators can open the settings.
 prankchest.tips.mark=Mark your own P-chests (a sign, an item frame): they look like any other chest.
-prankchest.tips.inspect=Tap a chest with the book to check it: P-chest or not, and what is waiting.
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=Lost the book? /prankchest:book gives a new one — /prankchest:book <player> gives one to a friend.
 prankchest.tips.shulker=Keep your own valuables in a shulker box: P-chests never touch it.
 
 prankchest.settings.title=Settings
-prankchest.settings.body=Changes apply right away, in every P-chest of this world.
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=Downgrade delay
 prankchest.opt.sound=Downgrade sound
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Sound when items break: on
 prankchest.settings.btn.sound_off=Sound when items break: off
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=Reset to defaults
 prankchest.settings.reset.title=Reset the settings?
 prankchest.settings.reset.values=Delay %s, sound off.
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=Nothing is waiting.
 prankchest.inspect.settled=Stacks that won't change again: %s.
 prankchest.inspect.unloaded=§7The chest's state isn't loaded yet — try again in a moment.
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. The world's settings > Behavior packs > Available: a
 prankchest.version.step3=3. Active: remove the one with the lower number. If the game asks, choose "Just continue".
 prankchest.version.step4=4. Open the world again. Your P-chests, their timers and your settings stay.
 prankchest.version.works=§7[P-Chest]§r Version %s is running in this world.
+prankchest.news.v06=§7[P-Chest]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s is waiting
 prankchest.two.intro=An older version of this add-on is still on in this world. Only one can work, so the new one waits.
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=Delay 50 s, sound off.
 prankchest.unit.s=s
 prankchest.unit.min=min
 prankchest.unit.h=h
+prankchest.tips.inspect=Tap a chest with the book to check it: P-chest or not, and what is waiting.
+prankchest.settings.body=Changes apply right away, in every P-chest of this world.

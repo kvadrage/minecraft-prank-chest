@@ -1,5 +1,8 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
+**v0.6** (in the making): nobody has heard the sounds yet, felt the bite on a real screen, or seen the picture on an iPad, a PS5
+or with Vibrant Visuals. The list for trying it out is `docs/v0.6-BETA-TEST-ru.md`.
+
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:
 - an iPad on 26.71: the update of a world that has 0.5.1, step by step as in the README; the window about the old version
@@ -78,11 +81,12 @@ V1. **The book arrives** and the chat says which version runs (the headless test
     (on a server the game shows both lines twice while it is still loading). If there is no book: type `/prankchest:book`.
     If that command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
-    it too. The main page shows «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and 6 buttons with icons.
-V3. **Pages** — Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
+    it too. The main page shows how many chests of each kind there are and 5 buttons with icons (since v0.6: P-сундук, P-кусака,
+    P-путаник, Советы, Настройки). P-сундук → «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and its own buttons.
+V3. **Pages** — P-сундук → Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
     coloured metals, «»» arrows), Что не трогается, Советы. Text readable, one pixel font everywhere, nothing cut off,
     no `prankchest.…` keys. The item names in the hand: «P-сундук», «P-книга».
-V4. **Delay** — «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
+V4. **Delay** — P-сундук → «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
     P-сундук → copper after 10 s. «Своя…» → type `1,5` → 1.5 s; type `abc` → red error in the same form;
     type `1:30` → 1 min 30 s. Then back to 50 s.
 V5. **Sound** — it is off by default: a downgrade makes no sound. (Reset: press «Отмена» first — nothing changes.) Настройки → «Звук поломки: вкл» → the next
@@ -94,8 +98,8 @@ V7. **Commands without cheats** — `/prankchest:delay 30`, `/prankchest:sound o
     (The headless tests can't prove this one: a command a script runs for a player ignores cheats and rights. The bots on
     BDS and the retail Android game in a local world typed it with cheats off — 2026-12-12.)
 V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no book arrives; `/prankchest:…`
-    commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the 4 rule
-    chapters (no delay value, no settings, no counters), and tapping a chest with it simply opens the chest.
+    commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the
+    rules (no delay value, no settings, no switches, no counters), and tapping a chest with it simply opens the chest.
     (Not on the LAN playtest server: there everyone is an operator — `deop <name>` in its console first.)
 V9. **Placement after the API update** — place a P-сундук from a stack and the **last one** of a stack: both are
     P-сундуки (`/prankchest:scan` → `PRANK`).
@@ -104,6 +108,8 @@ V11. **The version (v0.5.2)** — Настройки → «Версия …»: t
     switch the previous version on as well and open the world: a window «Prank Chest … ждёт» says what to remove, and the
     P-сундуки go on working under the old version. Remove the old one as the window says → «В этом мире работает версия …»
     in the chat, all P-сундуки and settings still there.
+V12, V13. (scripted players, v0.6) The pages of the P-кусака and the P-путаник with their switches; the chest check of every
+    kind and pair.
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

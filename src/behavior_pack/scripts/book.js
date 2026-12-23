@@ -10,8 +10,9 @@
 
 import { system } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { tr, cat, lines, ICON, BULLET, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES, UPDATE_STEPS, TWO_VERSIONS_STEPS } from "./guide_content.js";
+import { tr, cat, lines, ICON, BULLET, KIND_PAGES, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES, UPDATE_STEPS, TWO_VERSIONS_STEPS } from "./guide_content.js";
 import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SECOND } from "./settings.js";
+import { KINDS } from "./kinds.js";
 
 /**
  * @typedef {{
@@ -19,14 +20,24 @@ import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SEC
  *   asleep: () => boolean,
  *   settings: { delay: number, sound: boolean, bite: boolean, shuffle: boolean, debug: boolean },
  *   saveSettings: () => void,
+ *   switched: (id: string, on: boolean) => void,
  *   isAdmin: (player: any) => boolean,
- *   summary: () => { chests: number, waiting: number },
+ *   summary: () => { chests: number, waiting: number, bite: number, shuffle: number },
  *   table: () => Map<string, string[]>,
  *   targets: (id: string) => string[] | undefined,
  *   nameOf: (id: string) => any,
  *   log: (msg: string) => void,
  *   onShow?: (page: string, player: any) => void,
  * }} BookContext
+ * switched: somebody has just switched this option on or off (and it is saved)
+ *
+ * @typedef {{
+ *   prank: boolean, double: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
+ *   here?: import("./kinds.js").Kind, there?: import("./kinds.js").Kind,
+ *   quietHere?: string, quietThere?: string, calm?: number }} ChestInfo
+ * What the chest check shows. prank … nextIn: the P-Chest in it, if there is one (both: both halves are). here: the kind of the
+ * tapped block, there: of the other half (undefined = a normal chest). quiet…: why it keeps still (quiet.js). calm: for how many
+ * more ticks biting chests leave this player alone.
  */
 
 const PAGE_TURN = "item.book.page_turn";
@@ -107,21 +118,67 @@ export function createBook(ctx) {
     async function openMain(player) {
         const admin = ctx.isAdmin(player);
         /** @type {any[]} */
+        const body = [tr("prankchest.book.three")];
+        if (admin) {
+            const s = ctx.summary();
+            body.push(cat("\n§7", tr("prankchest.book.count", String(s.chests), String(s.bite), String(s.shuffle)), "§r"));
+        }
+        const buttons = [
+            { label: tr(KINDS.worse.name), icon: ICON.worse, go: () => openWorse(player) },
+            { label: tr(KINDS.bite.name), icon: ICON.bite, go: () => openKind(player, "bite") },
+            { label: tr(KINDS.shuffle.name), icon: ICON.shuffle, go: () => openKind(player, "shuffle") },
+            { label: tr("prankchest.book.btn.tips"), icon: ICON.tips, go: () => openTips(player) },
+        ];
+        if (admin) buttons.push({ label: tr("prankchest.book.btn.settings"), icon: ICON.settings, go: () => openSettings(player, () => openMain(player)) });
+        await menu(player, "main", tr("prankchest.book.title"), lines(...body), buttons);
+    }
+
+    // ── The chests ─────────────────────────────────────────────────────────────
+    /** The P-Chest: a chapter of its own. */
+    async function openWorse(player) {
+        const admin = ctx.isAdmin(player);
+        /** @type {any[]} */
         const body = [tr("prankchest.book.intro")];
         if (admin) {
             const s = ctx.summary();
             body.push(cat("\n§7", tr("prankchest.book.stats", String(s.chests), String(s.waiting), durationRaw(ctx.settings.delay)), "§r"));
         }
         const buttons = [];
-        if (admin) buttons.push({ label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: ICON.delay, go: () => openDelay(player, () => openMain(player)) });
+        if (admin) buttons.push({ label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: ICON.delay, go: () => openDelay(player, () => openWorse(player)) });
         buttons.push(
             { label: tr("prankchest.book.btn.how"), icon: ICON.how, go: () => openHow(player, 0) },
             { label: tr("prankchest.book.btn.wbw"), icon: ICON.wbw, go: () => openWbw(player) },
             { label: tr("prankchest.book.btn.safe"), icon: ICON.safe, go: () => openSafe(player) },
-            { label: tr("prankchest.book.btn.tips"), icon: ICON.tips, go: () => openTips(player) },
+            back(() => openMain(player)),
         );
-        if (admin) buttons.push({ label: tr("prankchest.book.btn.settings"), icon: ICON.settings, go: () => openSettings(player, () => openMain(player)) });
-        await menu(player, "main", tr("prankchest.book.title"), lines(...body), buttons);
+        await menu(player, "worse", tr(KINDS.worse.name), lines(...body), buttons);
+    }
+
+    /** The P-Chomper and the P-Shuffler: one page. @param {"bite" | "shuffle"} kind */
+    async function openKind(player, kind) {
+        const admin = ctx.isAdmin(player);
+        const ls = KIND_PAGES[kind].filter((l) => admin || !l.admin).map((l) => cat(BULLET, tr(l.key)));
+        if (!ctx.settings[kind]) ls.unshift(cat("§7", tr("prankchest.quiet.off"), "§r\n")); // what follows isn't true now
+        const buttons = admin ? [toggle(player, kind, () => openKind(player, kind))] : [];
+        await menu(player, kind, tr(KINDS[kind].name), lines(...ls), [...buttons, back(() => openMain(player))]);
+    }
+
+    /** A button that switches a setting on or off and shows the page again. @param {"sound" | "bite" | "shuffle"} id */
+    function toggle(player, id, again) {
+        const on = ctx.settings[id], sound = id === "sound";
+        return {
+            label: sound ? tr(on ? "prankchest.settings.btn.sound_on" : "prankchest.settings.btn.sound_off") :
+                tr(on ? "prankchest.settings.btn.on" : "prankchest.settings.btn.off", tr(KINDS[id].name)),
+            icon: sound ? (on ? ICON.soundOn : ICON.soundOff) : ICON[id],
+            go: () => {
+                if (!ctx.isAdmin(player)) return;
+                ctx.settings[id] = !on;
+                ctx.saveSettings();
+                ctx.switched(id, !on);
+                if (sound) player.sendMessage(tr(on ? "prankchest.settings.sound.off" : "prankchest.settings.sound.on"));
+                return again();
+            },
+        };
     }
 
     // ── How it works ───────────────────────────────────────────────────────────
@@ -137,14 +194,14 @@ export function createBook(ctx) {
         text.push(cat("§7", tr("prankchest.book.page", String(i + 1), String(HOW_PAGES.length)), "§r"));
         const buttons = [];
         if (i + 1 < HOW_PAGES.length) buttons.push({ label: tr("prankchest.book.btn.next"), icon: ICON.next, go: () => openHow(player, i + 1) });
-        buttons.push(back(() => (i ? openHow(player, i - 1) : openMain(player))));
+        buttons.push(back(() => (i ? openHow(player, i - 1) : openWorse(player))));
         await menu(player, `how${i + 1}`, tr("prankchest.how.title"), lines(...text.map((t) => cat(BULLET, t)).slice(0, -1), text[text.length - 1]), buttons);
     }
 
     // ── What becomes what ──────────────────────────────────────────────────────
     async function openWbw(player) {
         const buttons = WBW_SECTIONS.map((s) => ({ label: tr(`prankchest.wbw.${s.id}`), icon: s.icon, go: () => openSection(player, s) }));
-        buttons.push(back(() => openMain(player)));
+        buttons.push(back(() => openWorse(player)));
         await menu(player, "wbw", tr("prankchest.wbw.title"), tr("prankchest.wbw.intro"), buttons);
     }
 
@@ -155,7 +212,7 @@ export function createBook(ctx) {
 
     // ── Never touched / tips ───────────────────────────────────────────────────
     async function openSafe(player) {
-        await menu(player, "safe", tr("prankchest.safe.title"), lines(...SAFE_LINES.map((k) => cat(BULLET, tr(k)))), [back(() => openMain(player))]);
+        await menu(player, "safe", tr("prankchest.safe.title"), lines(...SAFE_LINES.map((k) => cat(BULLET, tr(k)))), [back(() => openWorse(player))]);
     }
 
     async function openTips(player) {
@@ -173,25 +230,12 @@ export function createBook(ctx) {
             if (o.hidden) continue;
             if (o.id === "delay") {
                 buttons.push({ label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: o.icon, go: () => openDelay(player, () => openSettings(player, up)) });
-            } else if (o.id === "sound") {
-                const on = ctx.settings.sound;
-                buttons.push({
-                    label: tr(on ? "prankchest.settings.btn.sound_on" : "prankchest.settings.btn.sound_off"),
-                    icon: on ? ICON.soundOn : ICON.soundOff,
-                    go: () => {
-                        if (!ctx.isAdmin(player)) return;
-                        ctx.settings.sound = !on;
-                        ctx.saveSettings();
-                        player.sendMessage(tr(ctx.settings.sound ? "prankchest.settings.sound.on" : "prankchest.settings.sound.off"));
-                        return openSettings(player, up);
-                    },
-                });
-            }
+            } else buttons.push(toggle(player, /** @type {"sound" | "bite" | "shuffle"} */ (o.id), () => openSettings(player, up)));
         }
         buttons.push({ label: tr("prankchest.settings.btn.reset"), icon: ICON.reset, go: () => confirmReset(player, up) });
         buttons.push({ label: tr("prankchest.version.title", ctx.version), icon: ICON.version, go: () => openVersion(player, up) });
         if (up) buttons.push(back(up));
-        await menu(player, "settings", tr("prankchest.settings.title"), tr("prankchest.settings.body"), buttons);
+        await menu(player, "settings", tr("prankchest.settings.title"), tr("prankchest.settings.intro"), buttons);
     }
 
     /** Which version runs here and how to update it: the game keeps the old one switched on. */
@@ -275,17 +319,32 @@ export function createBook(ctx) {
     }
 
     // ── Chest check (operators, tap a chest with the book) ─────────────────────
-    /**
-     * @param {any} player
-     * @param {{ prank: boolean, double: boolean, both: boolean, loaded: boolean,
-     *   waiting: number, settled: number, nextIn?: number }} info
-     */
+    /** Which chest it is: of a double one the tapped half first, then the other. Why one of them keeps still stands below it. @param {ChestInfo} info */
+    function whichChest(info) {
+        const isNew = (kind) => kind === "bite" || kind === "shuffle";
+        if (!isNew(info.here) && !isNew(info.there)) {
+            if (!info.prank) return [tr("prankchest.inspect.normal")];
+            return [tr(info.both ? "prankchest.inspect.double_both" : info.double ? "prankchest.inspect.double_one" : "prankchest.inspect.prank")];
+        }
+        const why = (quiet) => quiet && cat("§7", tr(`prankchest.quiet.${quiet}`), "§r");
+        const ls = [tr(info.here === "worse" ? "prankchest.inspect.prank" : `prankchest.check.${info.here ?? "plain"}`), why(info.quietHere)];
+        if (info.double) ls.push(tr(`prankchest.check.other_${info.there ?? "plain"}`), why(info.quietThere));
+        const bites = (info.here === "bite" && !info.quietHere) || (info.there === "bite" && !info.quietThere);
+        if (bites && info.calm) ls.push(tr("prankchest.check.calm", durationRaw(roughly(info.calm))));
+        return ls;
+    }
+
+    /** Whole minutes, the last one in seconds. */
+    function roughly(ticks) {
+        const unit = ticks > 60 * TICKS_PER_SECOND ? 60 * TICKS_PER_SECOND : TICKS_PER_SECOND;
+        return Math.ceil(ticks / unit) * unit;
+    }
+
+    /** @param {any} player @param {ChestInfo} info */
     async function openInspect(player, info) {
         if (!ctx.isAdmin(player)) return;
-        const ls = [];
-        if (!info.prank) ls.push(tr("prankchest.inspect.normal"));
-        else {
-            ls.push(tr(info.both ? "prankchest.inspect.double_both" : info.double ? "prankchest.inspect.double_one" : "prankchest.inspect.prank"));
+        const ls = whichChest(info);
+        if (info.prank) {
             if (!info.loaded) ls.push(tr("prankchest.inspect.unloaded"));
             else if (!info.waiting) ls.push(tr("prankchest.inspect.none_waiting"));
             else if (info.nextIn !== undefined && info.nextIn > 0) ls.push(tr("prankchest.inspect.waiting", String(info.waiting), durationRaw(info.nextIn)));
@@ -297,5 +356,5 @@ export function createBook(ctx) {
         ]);
     }
 
-    return { openMain, openSettings, openDelay, openInspect, openVersion, openTwoVersions };
+    return { openMain, openWorse, openKind, openSettings, openDelay, openInspect, openVersion, openTwoVersions };
 }

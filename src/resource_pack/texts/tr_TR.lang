@@ -5,6 +5,8 @@ P-Book=P-Kitap
 entity.prankchest:face.name=Sandık
 
 prankchest.book.title=P-Kitap
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=Görünüşü de işleyişi de bildiğiniz sandık ama içine koyduklarınızı çaktırmadan kötüleştirir.
 prankchest.book.stats=P-sandık: %s, bekleyen yığın: %s, gecikme: %s
 prankchest.book.btn.delay=Gecikme: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=Pistonlar onu itebilir: P-sandık olarak kalır, geri sa
 prankchest.how.3.hopper=Hunilerin getirdiği eşyalar da kötüleşir.
 prankchest.how.3.unloaded=Uzaktayken (chunk yüklü değil) hiçbir şey olmaz; süresi dolmuş eşyalar chunk yüklenince hemen değişir.
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=Ne neye dönüşür
 prankchest.wbw.intro=Eşyalar her konduğunda bir kademe iner. Oktan sonra birden fazla eşya varsa rastgele birine dönüşür.
 prankchest.wbw.ingots=Külçeler ve değerli taşlar
@@ -70,18 +88,18 @@ prankchest.safe.before=Bir sandık P-sandığın parçası olmadan önce içinde
 prankchest.tips.title=İpuçları
 prankchest.tips.members=Arkadaşlarınızı Operatör değil, Üye yapın: Operatörler ayarları açabilir.
 prankchest.tips.mark=P-sandıklarınızı işaretleyin (levha, eşya çerçevesi): Diğer sandıklardan farksız görünürler.
-prankchest.tips.inspect=Kontrol etmek için sandığa kitapla dokunun: P-sandık mı, içinde ne bekliyor, görürsünüz.
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=Kitabı mı kaybettiniz? /prankchest:book yenisini verir; /prankchest:book <oyuncu> bir arkadaşınıza verir.
 prankchest.tips.shulker=Değerli eşyalarınızı shulker kutusunda saklayın: P-sandıklar ona asla dokunmaz.
 
 prankchest.settings.title=Ayarlar
-prankchest.settings.body=Değişiklikler bu dünyadaki bütün P-sandıklarda hemen geçerli olur.
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=Kötüleşme gecikmesi
 prankchest.opt.sound=Kötüleşme sesi
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Eşya kırılma sesi: açık
 prankchest.settings.btn.sound_off=Eşya kırılma sesi: kapalı
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=Varsayılana sıfırla
 prankchest.settings.reset.title=Ayarlar sıfırlansın mı?
 prankchest.settings.reset.values=Gecikme %s, ses kapalı.
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=Bekleyen bir şey yok.
 prankchest.inspect.settled=Artık değişmeyecek yığın: %s.
 prankchest.inspect.unloaded=§7Sandığın durumu henüz yüklenmedi, birazdan yeniden deneyin.
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. Dünya ayarları > Davranış paketleri > Kullanıla
 prankchest.version.step3=3. Etkin: Numarası küçük olanı kaldırın. Oyun sorarsa “Sadece devam et” seçeneğini seçin.
 prankchest.version.step4=4. Dünyayı yeniden açın. P-sandıklar, geri sayımlar ve ayarlar olduğu gibi kalır.
 prankchest.version.works=§7[P-Sandık]§r Bu dünyada %s sürümü çalışıyor.
+prankchest.news.v06=§7[P-Sandık]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s bekliyor
 prankchest.two.intro=Bu dünyada eklentinin eski bir sürümü hâlâ açık. Yalnızca biri çalışabilir, o yüzden yenisi bekliyor.
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=Gecikme 50 sn, ses kapalı.
 prankchest.unit.s=sn
 prankchest.unit.min=dk
 prankchest.unit.h=sa
+prankchest.tips.inspect=Kontrol etmek için sandığa kitapla dokunun: P-sandık mı, içinde ne bekliyor, görürsünüz.
+prankchest.settings.body=Değişiklikler bu dünyadaki bütün P-sandıklarda hemen geçerli olur.

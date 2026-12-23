@@ -59,6 +59,10 @@ export const ICON = {
     soundOff: "textures/ui/sound_glyph_2x",
     reset: "textures/ui/refresh_light",
     version: "textures/items/name_tag",
+    // the chests: what lies in the middle of their recipe
+    worse: "textures/items/redstone_dust",
+    bite: "textures/items/bone",
+    shuffle: "textures/items/stick",
 };
 
 // ── Material colours (Bedrock formatting codes) ─────────────────────────────────
@@ -202,6 +206,24 @@ export function shownIds(table, targetsOf) {
     return shown;
 }
 
+// ── The chests that bite and shuffle ────────────────────────────────────────────
+/**
+ * One page each, the same for everybody who holds the book: what it does, that it costs nothing, how to open it safely, what
+ * keeps it quiet, the recipe. `admin`: a line for those who also have the switch there.
+ * @type {Record<"bite" | "shuffle", { key: string, admin?: boolean }[]>}
+ */
+export const KIND_PAGES = {
+    bite: [
+        { key: "prankchest.chomper.tap" }, { key: "prankchest.chomper.free" }, { key: "prankchest.chomper.eye" },
+        { key: "prankchest.chomper.sneak" }, { key: "prankchest.chomper.bone" }, { key: "prankchest.chomper.lid" },
+        { key: "prankchest.chomper.craft" }, { key: "prankchest.chomper.again", admin: true },
+    ],
+    shuffle: [
+        { key: "prankchest.shuffler.what" }, { key: "prankchest.shuffler.smile" }, { key: "prankchest.shuffler.free" },
+        { key: "prankchest.shuffler.sneak" }, { key: "prankchest.shuffler.hopper" }, { key: "prankchest.shuffler.craft" },
+    ],
+};
+
 // ── Static chapters ─────────────────────────────────────────────────────────────
 /**
  * Pages of "How it works", in order; each line is a lang key. `admin` lines are only for operators,
@@ -223,7 +245,7 @@ export const SAFE_LINES = [
 export const TIP_LINES = [
     { key: "prankchest.tips.members", admin: true },
     { key: "prankchest.tips.mark" },
-    { key: "prankchest.tips.inspect", admin: true },
+    { key: "prankchest.tips.check", admin: true },
     { key: "prankchest.tips.book", admin: true },
     { key: "prankchest.tips.shulker" },
 ];
@@ -244,6 +266,7 @@ export function langKeys() {
         keys.add(l.key);
         if (l.other) keys.add(l.other);
     }
+    for (const page of Object.values(KIND_PAGES)) for (const l of page) keys.add(l.key);
     for (const k of SAFE_LINES) keys.add(k);
     for (const t of TIP_LINES) keys.add(t.key);
     for (const k of [...UPDATE_STEPS, ...TWO_VERSIONS_STEPS]) keys.add(k);

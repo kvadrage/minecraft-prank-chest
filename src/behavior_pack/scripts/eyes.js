@@ -121,12 +121,20 @@ export function createEyes({ viewers, hasLeft, closed }) {
             return false;
         },
 
-        /** Has a bite or a bone earned them some peace? */
-        calm: (player) => you(player).calm > 0,
+        /** For how many more ticks a bite or a bone has earned them some peace; 0 = none. */
+        calm: (player) => Math.max(0, you(player).calm - system.currentTick),
 
         /** No biting chest touches them for so long. */
         leaveAlone(player, ticks) {
             player.setDynamicProperty(PROP_YOU, writeYou({ ...you(player), calm: system.currentTick + ticks }));
+        },
+
+        /** Biting has been switched on again: everybody who is here can be bitten at once. */
+        endPeace() {
+            for (const player of world.getAllPlayers()) {
+                const y = you(player);
+                if (y.calm) player.setDynamicProperty(PROP_YOU, writeYou({ ...y, calm: 0 }));
+            }
         },
 
         /** A hint that everybody reads once in this world. */

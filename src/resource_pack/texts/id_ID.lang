@@ -5,6 +5,8 @@ P-Book=P-Buku
 entity.prankchest:face.name=Peti
 
 prankchest.book.title=P-Buku
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=Peti yang tampak dan bekerja seperti peti lain, tapi diam-diam membuat item yang kamu masukkan jadi lebih buruk.
 prankchest.book.stats=P-peti: %s, tumpukan menunggu: %s, jeda: %s
 prankchest.book.btn.delay=Jeda: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=Piston bisa mendorongnya: tetap P-peti, dan hitungan wak
 prankchest.how.3.hopper=Item yang dibawa penampung juga turun tingkat.
 prankchest.how.3.unloaded=Saat kamu jauh (bongkah tidak dimuat), tidak terjadi apa-apa; yang tertunda langsung berubah begitu dimuat.
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=Apa berubah jadi apa
 prankchest.wbw.intro=Satu tingkat setiap kali item dimasukkan. Beberapa item setelah panah: salah satunya, secara acak.
 prankchest.wbw.ingots=Batangan dan permata
@@ -70,18 +88,18 @@ prankchest.safe.before=Apa pun yang sudah ada di peti sebelum peti itu jadi bagi
 prankchest.tips.title=Tips
 prankchest.tips.members=Jadikan temanmu Anggota, bukan Operator: operator bisa membuka pengaturan.
 prankchest.tips.mark=Pasang tanda atau bingkai item di P-petimu agar tidak tertukar: tampilannya sama dengan peti lain.
-prankchest.tips.inspect=Ketuk peti dengan buku ini untuk memeriksanya: P-peti atau bukan, dan apa yang menunggu.
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=Bukunya hilang? /prankchest:book memberi yang baru, /prankchest:book <pemain> memberi satu untuk teman.
 prankchest.tips.shulker=Simpan barang berhargamu di kotak shulker: P-peti tidak pernah menyentuhnya.
 
 prankchest.settings.title=Pengaturan
-prankchest.settings.body=Perubahan langsung berlaku di semua P-peti di dunia ini.
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=Jeda turun tingkat
 prankchest.opt.sound=Suara turun tingkat
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Suara item rusak: aktif
 prankchest.settings.btn.sound_off=Suara item rusak: nonaktif
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=Atur ulang ke default
 prankchest.settings.reset.title=Atur ulang pengaturan?
 prankchest.settings.reset.values=Jeda %s, tanpa suara.
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=Tidak ada yang menunggu.
 prankchest.inspect.settled=Tumpukan yang tidak akan berubah lagi: %s.
 prankchest.inspect.unloaded=§7Data peti ini belum dimuat, coba beberapa saat lagi.
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. Pengaturan dunia > Paket perilaku > Tersedia: aktifk
 prankchest.version.step3=3. Aktif: hapus yang nomornya lebih kecil. Jika game bertanya, pilih “Lanjutkan saja”.
 prankchest.version.step4=4. Buka lagi duniamu. P-peti, hitungan waktunya, dan pengaturanmu tetap ada.
 prankchest.version.works=§7[P-Peti]§r Versi %s berjalan di dunia ini.
+prankchest.news.v06=§7[P-Peti]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s menunggu
 prankchest.two.intro=Versi lama add-on ini masih aktif di dunia ini. Hanya satu yang bisa berjalan, jadi yang baru menunggu.
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=Jeda 50 detik, tanpa suara.
 prankchest.unit.s=detik
 prankchest.unit.min=menit
 prankchest.unit.h=jam
+prankchest.tips.inspect=Ketuk peti dengan buku ini untuk memeriksanya: P-peti atau bukan, dan apa yang menunggu.
+prankchest.settings.body=Perubahan langsung berlaku di semua P-peti di dunia ini.

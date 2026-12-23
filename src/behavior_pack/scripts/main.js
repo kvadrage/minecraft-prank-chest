@@ -36,7 +36,7 @@ import { createEyes } from "./eyes.js";
 import { createFaces } from "./face.js";
 import { createBite } from "./bite.js";
 import { createShuffle } from "./shuffle.js";
-import { createGuard, isProbe, EVENT_HELLO } from "./versions.js";
+import { createGuard, compareVersions, isProbe, EVENT_HELLO } from "./versions.js";
 
 export const VERSION = "0.6.0";
 
@@ -238,8 +238,10 @@ async function tellOldVersion(player) {
 
 /** The first operator in a world reads once which version runs there: after an update this is how they know that it worked. */
 function confirmVersion(player) {
-    if (!isAdmin(player) || world.getDynamicProperty(PROP_VERSION) === VERSION) return;
+    const last = world.getDynamicProperty(PROP_VERSION);
+    if (!isAdmin(player) || last === VERSION) return;
     player.sendMessage(tr("prankchest.version.works", VERSION));
+    if (typeof last !== "string" || compareVersions(last, "0.6.0") < 0) player.sendMessage(tr("prankchest.news.v06"));
     world.setDynamicProperty(PROP_VERSION, VERSION);
 }
 
@@ -1582,10 +1584,12 @@ function countText() {
 
 function statusText() {
     // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state
-    const { waiting } = summary();
+    const { waiting, bite, shuffle } = summary();
     return `v${VERSION}: ${countText()}, ${waiting} stack(s) waiting, delay ${settings.delay} ticks ` +
         `(${durationText(settings.delay)}), sound ${settings.sound ? "on" : "off"}, ` +
         `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
+        (bite ? `biting ${settings.bite ? "on" : "off"}: bites ${stats.bites}, licks ${stats.licks}, eyes shown ${stats.peeks}; ` : "") +
+        (shuffle ? `shuffling ${settings.shuffle ? "on" : "off"}: shuffles ${stats.shuffles}; ` : "") +
         `prank item uses ${stats.interact}, placed ${stats.placed} (${stats.placedByHeldItem} by held item, ` +
         `${stats.placedByLastItem} by last item); books given ${stats.booksGiven}, opened ${stats.bookOpens}, ` +
         `chest checks ${stats.inspects}; watched now: ${watchedChests(system.currentTick).size}`;
@@ -1631,14 +1635,18 @@ function isAdmin(player) {
     }
 }
 
-/** Stacks waiting for a downgrade, each double chest counted once. */
+/** How many chests of each kind, and stacks waiting for a downgrade, each double chest counted once. */
 function summary() {
-    let waiting = 0;
+    let waiting = 0, bite = 0, shuffle = 0;
+    for (const t of tricks.all.values()) {
+        if (t.kind === "bite") bite++;
+        else if (t.kind === "shuffle") shuffle++;
+    }
     for (const st of registry.values()) {
         if (st.partnerKey && st.partnerKey < st.key) continue; // the partner runs (and counts) it
         for (const e of st.slots.values()) if (pendingCount(e)) waiting++;
     }
-    return { chests: registry.size, waiting };
+    return { chests: registry.size, waiting, bite, shuffle };
 }
 
 const nameCache = new Map();
@@ -1658,6 +1666,9 @@ function nameOf(id) {
 
 const book = createBook({
     settings, saveSettings, isAdmin, summary, nameOf,
+    switched: (id, on) => {
+        if (id === "bite" && on) eyes.endPeace();
+    },
     version: VERSION,
     asleep: () => guard.role() === "asleep",
     table: () => DOWNGRADES,
@@ -1791,7 +1802,7 @@ function bookOnBlock(ev) {
         try {
             if (isChest) {
                 stats.inspects++;
-                book.openInspect(p, inspectInfo(block));
+                book.openInspect(p, inspectInfo(block, p));
             } else {
                 stats.bookOpens++;
                 book.openMain(p);
@@ -1802,8 +1813,8 @@ function bookOnBlock(ev) {
     });
 }
 
-/** What the chest check shows for the chest at `block`. */
-function inspectInfo(block) {
+/** What the chest check shows this player for the chest at `block`. @returns {import("./book.js").ChestInfo} */
+function inspectInfo(block, player) {
     const key = blockKey(block);
     const self = registry.get(key);
     const container = getContainer(block);
@@ -1812,7 +1823,13 @@ function inspectInfo(block) {
     const probe = self ?? { key, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z };
     const partner = double ? findPrankPartner(/** @type {any} */ (probe), block, container) : undefined;
     const runner = self && partner ? (partner.key < self.key ? partner : self) : (self ?? partner);
-    const info = { prank: !!runner, double, both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined };
+    const other = double ? otherHalf(block) : undefined, here = kindAt(key), there = other ? kindAt(blockKey(other)) : undefined;
+    /** @type {import("./book.js").ChestInfo} */
+    const info = {
+        prank: !!runner, double, both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
+        here, there, quietHere: here && whyQuiet(here, block, settings), quietThere: there && whyQuiet(there, other, settings),
+        calm: player ? eyes.calm(player) : 0,
+    };
     if (!runner?.slots) return info;
     const now = system.currentTick;
     let next = Infinity;
@@ -1902,7 +1919,7 @@ export const __internals = {
     guard, eyes, faces, bite, shuffle, awake,
     whyQuiet: (kind, block) => whyQuiet(kind, block, settings),
     setMarkersEnabled: (on) => { markersEnabled = on; },
-    isAdmin, giveBook, autoGiveBook, inspectInfo, summary, nameOf, book, statusText, scanText,
+    isAdmin, giveBook, autoGiveBook, confirmVersion, inspectInfo, summary, nameOf, book, statusText, scanText,
     lastSound: () => lastSound,
     BOOK_ITEM, PROP_BOOK_GIVEN,
     pendingBooks: () => pendingBooks,

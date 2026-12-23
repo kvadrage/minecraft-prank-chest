@@ -5,6 +5,8 @@ P-Book=P-Livro
 entity.prankchest:face.name=Baú
 
 prankchest.book.title=P-Livro
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=Um baú que parece normal e funciona como qualquer outro, mas que, às escondidas, piora o que lá guardas.
 prankchest.book.stats=P-baús: %s, pilhas em espera: %s, tempo de espera: %s
 prankchest.book.btn.delay=Tempo de espera: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=Um pistão pode empurrá-lo: continua a ser um P-baú e 
 prankchest.how.3.hopper=O que os funis lá metem também piora.
 prankchest.how.3.unloaded=Longe de ti (chunk não carregado), nada acontece; o que já devia ter mudado muda assim que voltares.
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=O que se transforma em quê
 prankchest.wbw.intro=Sempre que guardas algo, piora um nível. Se uma seta apontar para vários itens, sai um deles, ao acaso.
 prankchest.wbw.ingots=Lingotes e gemas
@@ -70,18 +88,18 @@ prankchest.safe.before=O que já estava num baú antes de ele passar a fazer par
 prankchest.tips.title=Dicas
 prankchest.tips.members=Põe os teus amigos como Membros, não Operadores: os operadores podem abrir as definições.
 prankchest.tips.mark=Marca os teus P-baús (com uma tabuleta ou uma moldura): são iguais a qualquer outro baú.
-prankchest.tips.inspect=Toca num baú com o livro para veres se é um P-baú e o que está em espera.
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=Perdeste o livro? Com /prankchest:book recebes outro; com /prankchest:book <jogador> dás um livro a um amigo.
 prankchest.tips.shulker=Guarda as tuas coisas valiosas numa caixa de Shulker: os P-baús nunca lhe tocam.
 
 prankchest.settings.title=Definições
-prankchest.settings.body=As alterações aplicam-se de imediato em todos os P-baús deste mundo.
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=Tempo de espera
 prankchest.opt.sound=Som ao piorar
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=Som de item a partir-se: sim
 prankchest.settings.btn.sound_off=Som de item a partir-se: não
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=Repor predefinições
 prankchest.settings.reset.title=Repor as predefinições?
 prankchest.settings.reset.values=%s de espera, sem som.
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=Nada em espera.
 prankchest.inspect.settled=Pilhas que já não mudam: %s.
 prankchest.inspect.unloaded=§7O estado do baú ainda não carregou. Tenta outra vez daqui a pouco.
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. Definições do mundo > Packs de comportamentos > Di
 prankchest.version.step3=3. Ativo: remove o que tiver o número mais baixo. Se o jogo perguntar, escolhe “Continuar só”.
 prankchest.version.step4=4. Volta a abrir o mundo. Os teus P-baús, os temporizadores e as definições mantêm-se.
 prankchest.version.works=§7[P-Baú]§r Neste mundo está a funcionar a versão %s.
+prankchest.news.v06=§7[P-Baú]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s em espera
 prankchest.two.intro=Este mundo ainda tem ativa uma versão mais antiga deste suplemento. Só pode funcionar uma, por isso a nova fica em espera.
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=50 s de espera, sem som.
 prankchest.unit.s=s
 prankchest.unit.min=min
 prankchest.unit.h=h
+prankchest.tips.inspect=Toca num baú com o livro para veres se é um P-baú e o que está em espera.
+prankchest.settings.body=As alterações aplicam-se de imediato em todos os P-baús deste mundo.

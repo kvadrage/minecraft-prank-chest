@@ -9,6 +9,8 @@
 //
 // Adding an option = one OPTIONS entry + its lang keys + its button in book.js openSettings (+ tests).
 
+import { KINDS } from "./kinds.js";
+
 export const TICKS_PER_SECOND = 20;
 /** Shortest / longest delay the book and the slash commands accept (1 s … 24 h). */
 export const MIN_DELAY = 1 * TICKS_PER_SECOND;
@@ -58,8 +60,8 @@ export const OPTIONS = [
     },
     // Do biting chests bite, do shuffle chests shuffle? Off = every one of them is a normal chest until it is on again.
     // They stay: whoever has switched biting off must not get it back with a reset of the delay.
-    { id: "bite", type: "bool", def: true, label: "prankchest.opt.bite", icon: "textures/items/bone", stays: true },
-    { id: "shuffle", type: "bool", def: true, label: "prankchest.opt.shuffle", icon: "textures/items/stick", stays: true },
+    { id: "bite", type: "bool", def: true, label: KINDS.bite.name, icon: "textures/items/bone", stays: true },
+    { id: "shuffle", type: "bool", def: true, label: KINDS.shuffle.name, icon: "textures/items/stick", stays: true },
     { id: "debug", type: "bool", def: false, hidden: true },
 ];
 

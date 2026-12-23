@@ -5,6 +5,8 @@ P-Book=P-書本
 entity.prankchest:face.name=儲物箱
 
 prankchest.book.title=P-書本
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=P-儲物箱的外觀和用法都跟一般儲物箱一樣，卻會偷偷讓你放進去的東西變差。
 prankchest.book.stats=P-儲物箱：%s 個，等待降級：%s 格，降級延遲：%s
 prankchest.book.btn.delay=降級延遲：%s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=被活塞推動後還是 P-儲物箱，計時也會照�
 prankchest.how.3.hopper=漏斗送進來的東西也會降級。
 prankchest.how.3.unloaded=距離太遠 (區塊沒有載入) 時什麼都不會發生；時間已到的東西，區塊一載入就會變。
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=降級一覽表
 prankchest.wbw.intro=每放進去一次就降一級。箭頭後面如果有好幾種物品，就會隨機變成其中一種。
 prankchest.wbw.ingots=錠和寶石
@@ -70,18 +88,18 @@ prankchest.safe.before=儲物箱跟 P-儲物箱相連之前，裡面原本就有
 prankchest.tips.title=小技巧
 prankchest.tips.members=把朋友設為成員，不要設為操作者：操作者可以打開設定。
 prankchest.tips.mark=幫自己的 P-儲物箱做個記號 (告示牌、物品框架)，它們看起來跟其他儲物箱沒兩樣。
-prankchest.tips.inspect=拿著 P-書本點一下儲物箱，就能知道它是不是 P-儲物箱，還有多少東西在等著降級。
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=書本弄丟了？用 /prankchest:book 再拿一本；用 /prankchest:book <玩家> 可以給朋友一本。
 prankchest.tips.shulker=自己的貴重物品就放在界伏蚌盒裡吧，P-儲物箱絕對不會動它。
 
 prankchest.settings.title=設定
-prankchest.settings.body=變更會立即套用到這個世界裡的所有 P-儲物箱。
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=降級延遲
 prankchest.opt.sound=降級音效
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=物品損壞音效：開啟
 prankchest.settings.btn.sound_off=物品損壞音效：關閉
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=重設為預設值
 prankchest.settings.reset.title=要重設所有設定嗎？
 prankchest.settings.reset.values=會恢復成降級延遲 %s、音效關閉。
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=沒有東西在等待降級。
 prankchest.inspect.settled=不會再變：%s 格。
 prankchest.inspect.unloaded=§7儲物箱的狀態還沒載入，請稍後再試。
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. 世界設定 > 行為套件 > 可使用：啟用版
 prankchest.version.step3=3. 在「啟動」分頁移除版本號碼較小的那個。如果跳出確認視窗，請選擇「單純繼續」。
 prankchest.version.step4=4. 重新開啟世界。你的 P-儲物箱、計時和設定都會保留。
 prankchest.version.works=§7[P-儲物箱]§r 這個世界裡運作的是版本 %s。
+prankchest.news.v06=§7[P-儲物箱]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s 等待中
 prankchest.two.intro=這個世界還開著舊版的 Prank Chest。同時只能有一個版本運作，所以新版本只好先等著。
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=會恢復成降級延遲 50 秒、音效關閉�
 prankchest.unit.s=秒
 prankchest.unit.min=分鐘
 prankchest.unit.h=小時
+prankchest.tips.inspect=拿著 P-書本點一下儲物箱，就能知道它是不是 P-儲物箱，還有多少東西在等著降級。
+prankchest.settings.body=變更會立即套用到這個世界裡的所有 P-儲物箱。

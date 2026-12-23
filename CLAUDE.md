@@ -12,10 +12,11 @@ one habit; the bite costs no health; §12 = what fell out and why; §13 = what t
 pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**). Films for the
 owner: `dist/drafts-0.6/` (gitignored); the drafts they were made with, a film director and a yard to try both chests by hand, are
 gone from the tree since the real thing works: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
-In src/ so far (version 0.6.0): phases 1 to 5 of its §11, one base for all kinds of chests, the two new ones with their items,
-recipes, records, drops and pistons, and their habits with the picture; P-Chests behave as in 0.5.2. Missing: phase 6, the
-switches and pages in the P-Book, the chest check, the line after an update. The texts are done in English and Russian only: the
-other 17 languages show the English ones until the owner has read those.
+In src/ (version 0.6.0): phases 1 to 6 of its §11, one base for all kinds of chests, the two new ones with their items,
+recipes, records, drops and pistons, their habits with the picture, their pages and switches in the P-Book, the chest check, the
+line after an update; P-Chests behave as in 0.5.2. Next: phase 7, reviews, all tests, a build for the owner's iPad and PS5. The
+new texts are done in English and Russian only: 16 languages show the English ones until the owner has read those
+(`npm test` says "todo 1"; before a release it has to say "todo 0").
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -359,6 +360,13 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   pitch 1.0) at the chest per downgrade pass, decided by the user 2026-11-29: everyone nearby hears it, so it would
   give the chest away; v0.4 always played `random.click`; `debug` hidden). main.js keeps one live `settings` object; stored in
   `prankchest:settings` as v2 `{"v":2,…diff from defaults…, …unknown keys kept…}`; v1 `{delay,debug}` read. Applies at once.
+  0.6: `bite` and `shuffle` (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window names only delay and
+  sound). They have no commands. Switching biting on again ends everybody's peace (`ctx.switched` → `eyes.endPeace()`; what a
+  player has been told stays noted), so whoever wants to see a bite again needn't wait for 5 to 20 minutes.
+- Pages (0.6): main = the three chests, Tips, Settings (operators) and how many chests of each kind there are (operators);
+  `openWorse` = the P-Chest's chapter (delay, how it works, what becomes what, never touched), the main page of 0.5;
+  `openKind` = one page for each new chest (`KIND_PAGES` in guide_content.js), the same for everybody; an operator also has
+  the switch there. The names on buttons, titles and switches are the items' own lang keys (`KINDS[kind].name`).
 - Rights: `isAdmin(p)` = `playerPermissionLevel === Operator` or `commandPermissionLevel >= GameDirectors`. Operators see
   delay/settings buttons, counters, the chest check; everyone holding the book reads the rules. Rights are re-checked
   before every write (book.js).
@@ -372,6 +380,12 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 - Opening: `afterEvents.itemUse` (air / touch "Read" button) or tapping any non-chest block (`playerInteractWithBlock`,
   cancelled, `isFirstEvent`, 10-tick debounce). An operator tapping a chest → `inspectInfo()` + chest check (cancelled,
   the chest doesn't open); a non-operator tapping a chest → not cancelled, the chest opens, the book does nothing.
+- Chest check (`inspectInfo(block, player)` → `whichChest` in book.js): with P-Chests and normal chests only, the lines of 0.5.
+  As soon as a new kind is in it: the tapped half, then the other half (`prankchest.check.*`), below each why it keeps still
+  (`whyQuiet` in quiet.js, the function the habits themselves ask), how long P-Chompers leave this player alone, then what
+  waits in the P-Chest.
+- After an update the first operator reads once which version runs (`confirmVersion`, world property `prankchest:version`), and
+  coming from below 0.6 also that there are two more chests (`prankchest.news.v06`).
 - Forms (book.js): action forms use only title + body + buttons (no header/label/divider, so button indexes can't
   shift); `show()` retries while `UserBusy`; page-turn sound only for the reader. Text = RawMessage with RP lang keys;
   item names via `ItemStack.localizationKey` (`nameOf`); "what becomes what" lines come from the live table

@@ -5,6 +5,8 @@ P-Book=P-本
 entity.prankchest:face.name=チェスト
 
 prankchest.book.title=P-本
+prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=P-チェストは、見た目も使い方も普通のチェストと同じ。でも、入れたものをこっそり劣化させます。
 prankchest.book.stats=P-チェスト: %s、劣化待ち: %s スロット、劣化までの時間: %s
 prankchest.book.btn.delay=劣化までの時間: %s
@@ -39,6 +41,22 @@ prankchest.how.3.piston=ピストンで動かしても P-チェストのまま�
 prankchest.how.3.hopper=ホッパーで運び込まれたアイテムも劣化します。
 prankchest.how.3.unloaded=遠く離れてチャンクが読み込まれていない間は、何も起こりません。時間を過ぎた分は、読み込まれるとすぐ劣化します。
 
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push. Tap it again and it opens, and P-chompers leave you alone for a while.
+prankchest.chomper.free=It costs nothing: no health, no items.
+prankchest.chomper.eye=While nobody looks, an eye peeps out. Turn round, and it is gone.
+prankchest.chomper.sneak=Sneak and tap it with an empty hand: it opens without a bite.
+prankchest.chomper.bone=Give it a bone and you are friends: for 20 minutes no P-chomper bites you. You keep the bone.
+prankchest.chomper.lid=With something on top of it, even a carpet, it keeps still.
+prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
+prankchest.chomper.again=To see a bite again right away, switch it off and on.
+
+prankchest.shuffler.what=Put something in or take something out, close it and turn away: while nobody looks, everything in it changes places.
+prankchest.shuffler.smile=Open it again and look closely: sometimes it smiles.
+prankchest.shuffler.free=It never takes or adds anything. In a double chest it only touches its own half.
+prankchest.shuffler.sneak=Open it sneaking, with an empty hand, and everything stays in place.
+prankchest.shuffler.hopper=A hopper beside, above or below it stops it too.
+prankchest.shuffler.craft=Craft: planks all around, a tripwire hook at the top, a stick in the middle.
+
 prankchest.wbw.title=何が何になる?
 prankchest.wbw.intro=入れるたびに 1 段階ずつ変わります。矢印の先がいくつもあるときは、その中からランダムで 1 つに決まります。
 prankchest.wbw.ingots=インゴットと宝石
@@ -70,18 +88,18 @@ prankchest.safe.before=P-チェストとつながる前から、チェストに�
 prankchest.tips.title=ヒント
 prankchest.tips.members=フレンドは「オペレーター」ではなく「メンバー」に。オペレーターは設定を開けてしまいます。
 prankchest.tips.mark=自分の P-チェストには、看板や額縁で目印を。見た目はほかのチェストと変わりません。
-prankchest.tips.inspect=P-本を持ってチェストをタップすると、P-チェストかどうかと劣化待ちのスロット数がわかります。
+prankchest.tips.check=Tap a chest with the book to check it: which one it is, and what it is up to.
 prankchest.tips.book=本をなくしたら、/prankchest:book で新しい本をもらえます。/prankchest:book <プレイヤー> ならフレンドに渡せます。
 prankchest.tips.shulker=自分の大事なものはシュルカーボックスへ。箱ごと P-チェストに入れても劣化しません。
 
 prankchest.settings.title=設定
-prankchest.settings.body=変更は、このワールドのすべての P-チェストにすぐ反映されます。
+prankchest.settings.intro=Changes apply right away, everywhere in this world. A P-chomper or P-shuffler that is switched off is just a chest.
 prankchest.opt.delay=劣化までの時間
 prankchest.opt.sound=劣化したときの音
-prankchest.opt.bite=Biting chests
-prankchest.opt.shuffle=Shuffle chests
 prankchest.settings.btn.sound_on=アイテムが壊れる音: オン
 prankchest.settings.btn.sound_off=アイテムが壊れる音: オフ
+prankchest.settings.btn.on=%s: on
+prankchest.settings.btn.off=%s: off
 prankchest.settings.btn.reset=デフォルトに戻す
 prankchest.settings.reset.title=設定をリセットしますか?
 prankchest.settings.reset.values=劣化まで %s、音はオフになります。
@@ -120,6 +138,15 @@ prankchest.inspect.none_waiting=劣化待ちのものはありません。
 prankchest.inspect.settled=もう劣化しないアイテム: %s スロット。
 prankchest.inspect.unloaded=§7チェストの状態をまだ読み込めていません。少し待ってもう一度試してください。
 
+prankchest.check.bite=§aThis is a P-chomper.
+prankchest.check.shuffle=§aThis is a P-shuffler.
+prankchest.check.plain=§7This half is a normal chest.
+prankchest.check.other_worse=The other half is a P-chest: what lies in either half gets worse.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_shuffle=The other half is a P-shuffler.
+prankchest.check.other_plain=The other half is a normal chest.
+prankchest.check.calm=P-chompers leave you alone for another %s.
+
 prankchest.quiet.off=These chests are switched off in this world.
 prankchest.quiet.lid=It needs free space above it.
 prankchest.quiet.hopper=It does nothing next to a hopper.
@@ -135,6 +162,7 @@ prankchest.version.step2=2. ワールドの設定 > ビヘイビアーパック
 prankchest.version.step3=3. 「使用中」タブで、番号の小さいほうを削除します。確認が出たら「そのまま続ける」を選びます。
 prankchest.version.step4=4. もう一度ワールドを開きます。P-チェストもタイマーも設定もそのまま残ります。
 prankchest.version.works=§7[P-チェスト]§r このワールドではバージョン %s が動いています。
+prankchest.news.v06=§7[P-チェスト]§r New: two more chests, the P-Chomper and the P-Shuffler. The P-Book tells you about them.
 
 prankchest.two.title=Prank Chest %s は待機中
 prankchest.two.intro=このワールドでは、このアドオンの古いバージョンがまだ有効です。動くのは 1 つだけなので、新しいほうは待機しています。
@@ -154,3 +182,5 @@ prankchest.settings.reset.body=劣化まで 50 秒、音はオフになりま�
 prankchest.unit.s=秒
 prankchest.unit.min=分
 prankchest.unit.h=時間
+prankchest.tips.inspect=P-本を持ってチェストをタップすると、P-チェストかどうかと劣化待ちのスロット数がわかります。
+prankchest.settings.body=変更は、このワールドのすべての P-チェストにすぐ反映されます。
