@@ -102,6 +102,16 @@ test("stone blocks → a random log; wood blocks → a random dirt; then grass",
     assert.equal(resolve("grass_block"), undefined, "grass is the end");
 });
 
+test("the woods and stones that came after 1.26.13 follow the rules; a game without them keeps its scheme", () => {
+    const came = ["poplar_log", "poplar_wood", "stripped_poplar_log", "stripped_poplar_wood", "poplar_planks",
+        "polished_calcite", "polished_calcite_bricks", "calcite_pillar", "cinnabar", "polished_cinnabar", "cinnabar_bricks",
+        "chiseled_cinnabar", "sulfur", "potent_sulfur", "polished_sulfur", "sulfur_bricks", "chiseled_sulfur"];
+    const older = buildTable((id) => !came.includes(bare(id)));
+    assert.deepEqual(older.skipped.map(bare).sort(), [...came].sort(), "these are all that's new");
+    assert.deepEqual(older.table.get(mc("stone")), LOGS.filter((l) => l !== "poplar_log").map(mc));
+    assert.equal(schemeSignature(older.table), "qn1n3f", "the signature 0.5.2 has with the same game: its chests go on as they are");
+});
+
 test("any other block → grass block (mods too); anything else vanishes", () => {
     for (const n of ["chest", "glass", "brick_block", "lapis_block", "raw_copper_block", "lapis_ore", "mod:block",
         "oak_sign", "banner", "repeater", "comparator"]) {

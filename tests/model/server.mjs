@@ -240,7 +240,8 @@ export function closeWorld() {
     for (const s of [...Object.values(world.beforeEvents), ...Object.values(world.afterEvents), ...Object.values(system.afterEvents), ...Object.values(system.beforeEvents)]) s.clear();
 }
 const known = /^(minecraft|prankchest):/;
-// two things are missing, as copper gear is in the oldest game
-export const ItemTypes = { get: (id) => (known.test(id) && !/copper_(sword|pickaxe)/.test(id) ? { id } : undefined), getAll: () => [] };
+// two things are missing, as copper gear is in the oldest game; and the woods and stones that came after 1.26.13
+const missing = /copper_(sword|pickaxe)|poplar|cinnabar|sulfur|polished_calcite|calcite_pillar/;
+export const ItemTypes = { get: (id) => (known.test(id) && !missing.test(id) ? { id } : undefined), getAll: () => [] };
 export const BlockTypes = { get: (id) => (/(_ore|_block|_log|stone|dirt|chest|planks|grass|glass|sand)$/.test(id) ? { id } : undefined) };
 export const dimOf = (id) => dims.get(id);

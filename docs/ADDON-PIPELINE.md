@@ -259,7 +259,8 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     chest check; anyone else's tap opens the chest and the book reveals nothing), and tell testers to put the item away
     before normal interactions;
   - delivery: on `afterEvents.playerSpawn` with `initialSpawn`, 40 ticks later; `keepOnDeath`; a full inventory →
-    pending in memory, retried every 40 ticks; the "given" world flag only once it is really in the inventory;
+    pending, retried every 40 ticks; the "given" world flag only once it is really in the inventory; what the chat has promised
+    ("comes as soon as there is room") is kept in a property of the player, or it is forgotten when the world is closed first;
   - ask what an ambiguous wish means: «не выпадает» meant "always delivered", not `lockMode`.
 - **Two versions of the add-on in one world: put the guard into the FIRST release.** The game keeps an old version
   switched on beside the new one and says nothing (§15); both scripts run, share the dynamic properties and not their
@@ -356,7 +357,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     "while a hopper touches it, does nothing" reads as if the hopper did nothing, in Indonesian as an order to keep still;
   - then the other way round: somebody who has the code looks for a case in which each sentence is untrue. Decide case by case
     (exact wording that helps nobody stays out, and is written down), and expect that sometimes the code is the one to change:
-    "for another 2 min" was rounded up, with 61 seconds to go. Time that is left is a promise: round it down;
+    "for another 2 min" was rounded up, with 61 seconds to go. Time that is left is a promise: round it down. He needs the code itself:
+    a summary of the rules written from the texts repeats their mistakes. "What you put in gets one step worse" had passed every
+    comparison with such a summary, while food, bows and elytras simply vanish;
   - read what is out already once in this way too. Seven translations of Prank Chest 0.5.2 said that nothing happens far from
     **you**, or that it goes on as soon as **you** come back; the English says "far away (chunk not loaded)". With a second player
     near the chest the seven are untrue. Look for every "you" that the original doesn't have;
@@ -386,8 +389,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - **A page of a form is 200 font pixels wide on a phone and shows 16 rows and a half** (2400×1080); a button below that is out
   of sight, and nobody looks for it. The first button below the text is whole up to 13 rows, its label can be read at 14, at 16 a
   strip two pixels high is left of it. Count the rows in a unit test, in every language: `rows()` in Prank Chest's
-  `tests/unit/languages.test.mjs` has the letters' widths and breaks every one of 553 photographed rows (39 pages, 14 languages)
-  where the game does. For Chinese, Japanese and Korean it counts a row or two too many.
+  `tests/unit/languages.test.mjs` has the letters' widths and breaks every one of 1290 photographed rows (88 pages, all 15
+  languages with the pixel font) where the game does. For Chinese, Japanese and Korean it counts a row or two too many. With such
+  a counter two more faults need no eye: a page that got too long, and **a row that begins with a dash**, which looks like the next
+  entry of the list. U+00A0 before the dash takes its word along to the next row.
 - **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
   respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s". **It costs room:** the game
   draws it 4 pixels wide and counts 9 where it looks for the end of the row, so a row with a bullet and two of these (French

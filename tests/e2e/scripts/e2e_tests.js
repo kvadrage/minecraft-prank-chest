@@ -146,7 +146,11 @@ test("startup", async () => {
     check("addon initialised", PC.isReady());
     const t = PC.downgrades();
     check("downgrade table populated", t.size >= 100, `${t.size} entries`);
-    check("every item of the scheme exists in this game version", PC.downgradeSkipped().length === 0, PC.downgradeSkipped());
+    // an older game lacks what came after 1.26.13: all of a family or nothing. The calcite was the last to come.
+    const missing = PC.downgradeSkipped(), LATER = [[/poplar/, 5], [/cinnabar/, 4], [/sulfur/, 5], [/calcite/, 3]];
+    const lacks = LATER.map(([re]) => missing.filter((id) => re.test(id)).length);
+    check("every item of the scheme exists in this game version", missing.length === lacks.reduce((a, b) => a + b) && lacks.every((n, i) => !n || n === LATER[i][1]) &&
+        (lacks[3] > 0 || !missing.length), missing);
     const expect = {
         diamond: "gold_ingot", gold_ingot: "iron_ingot", copper_ingot: "brick", diamond_ore: "gold_ore",
         golden_sword: "stick", golden_pickaxe: "wooden_pickaxe", golden_helmet: "leather_helmet",
@@ -174,6 +178,11 @@ test("startup", async () => {
     check("v0.4 rules (buckets, eggs, shulkers, blocks → grass, items vanish)", badRules.length === 0, badRules);
     check("stone → a log, oak log → a dirt", tg("stone")?.includes("minecraft:oak_log") && tg("oak_log")?.includes("minecraft:coarse_dirt"),
         { stone: tg("stone"), oak_log: tg("oak_log") });
+    // a tree that a game update brings has to go into the list in downgrades.js; new kinds of stone are for the reader of this log
+    const becomesGrass = (re) => ItemTypes.getAll().map((it) => it.id.replace("minecraft:", "")).filter((n) => re.test(n) && tg(n)?.[0] === "minecraft:grass_block");
+    const trees = becomesGrass(/^(?!mushroom|melon|pumpkin)[a-z_]+_(log|wood|planks|stem|hyphae)$/);
+    check("logs, wood and planks of every tree in this game become some dirt", trees.length === 0, trees);
+    info("worked blocks that become grass (is there a new stone among them?)", becomesGrass(/^(polished|chiseled|cracked|cobbled|cut|smooth|mossy)_|_(bricks|tiles|pillar)$/).join(" "));
     check("block detection", PC.isBlock("minecraft:stone") && !PC.isBlock("minecraft:bread"));
     check("scheme signature set", typeof PC.scheme() === "string" && PC.scheme().length > 0, PC.scheme());
     // the downgraded stack must fit: target stack size >= source stack size
@@ -843,7 +852,7 @@ test("v0.4 rules: netherite, stone, wood, buckets, eggs, shulkers, other blocks,
     const is = (s, ids) => ids.map((i) => "minecraft:" + i).includes(slotInfo(c, s)?.id);
     info("v0.4 results", Object.fromEntries(got.map(([id, r]) => [id, r ? `${r.id.replace("minecraft:", "")} x${r.n}` : "—"])));
     check("netherite ingot → diamond or gold ingot", is(0, ["diamond", "gold_ingot"]) && slotInfo(c, 0).n === 4);
-    const logs = ["oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log"];
+    const logs = ["oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log", "poplar_log"];
     check("stone / cobblestone / deepslate → a random log", is(1, logs) && is(2, logs) && is(3, logs) && slotInfo(c, 1).n === 10);
     const dirts = ["dirt", "coarse_dirt", "dirt_with_roots", "podzol", "mud", "mycelium"];
     check("oak log / birch planks → a random dirt", is(4, dirts) && is(5, dirts));
@@ -852,6 +861,8 @@ test("v0.4 rules: netherite, stone, wood, buckets, eggs, shulkers, other blocks,
     check("bread and elytra vanished", slotInfo(c, 11) === null && slotInfo(c, 12) === null);
     check("chest, dirt, glass → grass block; grass stays grass", is(13, ["grass_block"]) && is(14, ["grass_block"]) && is(16, ["grass_block"]) &&
         JSON.stringify(slotInfo(c, 15)) === JSON.stringify({ id: "minecraft:grass_block", n: 7 }));
+    const lie = got.filter(([, r]) => r).length, seen = PC.inspectInfo(block(x, Y, z));
+    check("the chest check counts every stack as one that won't change again, also what no rule touches", seen.waiting === 0 && seen.settled === lie && lie === put.length - 2, { waiting: seen.waiting, settled: seen.settled, lie });
     await sleep(TEST_DELAY + 45);
     check("lying there: nothing changes further", JSON.stringify(put.map(([, ], s) => slotInfo(c, s)?.id ?? null)) ===
         JSON.stringify(got.map(([, r]) => r?.id ?? null)));
@@ -1336,6 +1347,17 @@ test("P-Book: rights, giving it out once, a full inventory", async () => {
     fc.setItem(7, undefined);
     check("…and on the next join it is offered again and arrives", PC.autoGiveBook(full) === true && invCount(full, BOOK) === 1 &&
         world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true, invCount(full, BOOK));
+    // one that a command promised, and the world is closed before there is room
+    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    PC.giveBook(full);
+    PC.pendingBooks().delete(full.id); // as after a restart
+    PC.welcome(full);
+    check("a promised book is still owed after a restart", PC.pendingBooks().has(full.id) && invCount(full, BOOK) === 0);
+    fc.setItem(9, undefined);
+    check("…and arrives once there is room", await waitFor(() => invCount(full, BOOK) === 1, 100), invCount(full, BOOK));
+    PC.welcome(full);
+    await sleep(5);
+    check("…once", invCount(full, BOOK) === 1 && !PC.pendingBooks().has(full.id), invCount(full, BOOK));
 });
 
 test("P-Book: tapping a chest — operators get the check, others open the chest", async () => {

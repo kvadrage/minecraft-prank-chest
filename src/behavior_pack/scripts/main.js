@@ -66,6 +66,7 @@ const PROP_CHEST_PREFIX = "prankchest:chest|"; // + key → serialized slot stat
 const PROP_SETTINGS = "prankchest:settings";   // JSON, see settings.js
 const PROP_LEGACY_REGISTRY = "prankchest:registry"; // v0.2.0 single-JSON registry
 const PROP_BOOK_GIVEN = "prankchest:book_given";    // true once the P-Book was given out automatically
+const PROP_BOOK_WAITS = "prankchest:book_waits";    // on a player: "the P-Book comes as soon as there is room", and it hasn't come yet
 const PROP_VERSION = "prankchest:version"; // the version whose "is running" line an operator has read (from 0.5.2 on)
 const OLD_WAS_HERE = "0";                  // its value after a load with a version before 0.5.2: they don't write it
 
@@ -1687,7 +1688,8 @@ const book = createBook({
     },
 });
 
-/** Players whose P-Book didn't fit into the inventory: retried every 40 ticks (not saved). */
+/** Players whose P-Book didn't fit into the inventory: retried every 40 ticks. The player keeps the promise too (PROP_BOOK_WAITS):
+ *  the world may be closed before there is room. */
 const pendingBooks = new Map(); // player id → welcome message?
 let bookErrorWarned = false;
 
@@ -1708,10 +1710,15 @@ function giveBook(player, by, welcome = false) {
     }
     try {
         if (left) {
-            if (!pendingBooks.has(player.id)) player.sendMessage(tr("prankchest.book.full"));
+            const first = !pendingBooks.has(player.id);
             pendingBooks.set(player.id, welcome);
+            if (first) {
+                player.setDynamicProperty(PROP_BOOK_WAITS, true);
+                player.sendMessage(tr("prankchest.book.full"));
+            }
         } else {
             pendingBooks.delete(player.id);
+            player.setDynamicProperty(PROP_BOOK_WAITS, undefined);
             stats.booksGiven++;
             // the automatic book counts as given only once it is really in the inventory
             if (welcome) world.setDynamicProperty(PROP_BOOK_GIVEN, true);
@@ -1724,10 +1731,8 @@ function giveBook(player, by, welcome = false) {
 
 function retryPendingBooks() {
     for (const p of world.getAllPlayers()) {
-        if (!pendingBooks.has(p.id)) continue;
-        const welcome = pendingBooks.get(p.id);
-        if (welcome && bookGiven()) pendingBooks.delete(p.id); // another operator got the automatic one first
-        else giveBook(p, undefined, welcome);
+        // (another operator may have got the automatic one by now: whoever has read that a book comes gets one all the same)
+        if (pendingBooks.has(p.id)) giveBook(p, undefined, pendingBooks.get(p.id) && !bookGiven());
     }
 }
 
@@ -1757,7 +1762,7 @@ function welcome(player) {
         if (guard.role() === "checking") system.runTimeout(() => welcome(player), 10);
         else if (guard.role() === "asleep") tellOldVersion(player);
         else if (ready) {
-            autoGiveBook(player);
+            if (!autoGiveBook(player) && player.getDynamicProperty(PROP_BOOK_WAITS)) giveBook(player); // still owed to them
             confirmVersion(player);
         }
     } catch { /* player left */ }
@@ -1845,6 +1850,8 @@ function inspectInfo(block, player) {
         else info.settled++;
         for (const part of e.parts ?? []) if (part.due !== SETTLED && part.due < next) next = part.due;
     }
+    // what no rule touches isn't tracked, but it lies there too: grass blocks (what most blocks become), shulker boxes, spawn eggs
+    if (container) for (const it of snapshot(container)) if (it && !isDowngradable(it.typeId)) info.settled++;
     if (next !== Infinity) info.nextIn = Math.max(0, Math.min(next - now, settings.delay));
     return info;
 }
@@ -1926,7 +1933,7 @@ export const __internals = {
     guard, eyes, faces, bite, shuffle, awake,
     whyQuiet: (kind, block) => whyQuiet(kind, block, settings),
     setMarkersEnabled: (on) => { markersEnabled = on; },
-    isAdmin, giveBook, autoGiveBook, confirmVersion, inspectInfo, summary, nameOf, book, statusText, scanText,
+    isAdmin, giveBook, autoGiveBook, welcome, confirmVersion, inspectInfo, summary, nameOf, book, statusText, scanText,
     lastSound: () => lastSound,
     BOOK_ITEM, PROP_BOOK_GIVEN,
     pendingBooks: () => pendingBooks,

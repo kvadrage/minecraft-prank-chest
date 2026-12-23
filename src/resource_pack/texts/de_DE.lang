@@ -133,7 +133,7 @@ prankchest.inspect.waiting=Wartende Stapel: %s. Nächste Änderung in %s.
 prankchest.inspect.waiting_soon=Wartende Stapel: %s. Nächste Änderung: jeden Moment.
 prankchest.inspect.none_waiting=Es wartet nichts.
 prankchest.inspect.settled=Stapel, die sich nicht mehr ändern: %s.
-prankchest.inspect.unloaded=§7Die Truhe ist noch nicht ganz geladen – versuch es gleich noch mal.
+prankchest.inspect.unloaded=§7Die Truhe ist noch nicht ganz geladen – versuch es gleich noch mal.
 
 prankchest.check.bite=§aDas ist ein P-Beißer.
 prankchest.check.shuffle=§aDas ist ein P-Chaot.

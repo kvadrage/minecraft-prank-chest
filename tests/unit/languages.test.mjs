@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDelay, parseSeconds, OPTIONS, durationParts } from "../../src/behavior_pack/scripts/settings.js";
-import { KIND_PAGES } from "../../src/behavior_pack/scripts/guide_content.js";
+import { HOW_PAGES, KIND_PAGES, SAFE_LINES, TIP_LINES, WBW_SECTIONS } from "../../src/behavior_pack/scripts/guide_content.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEXTS = join(HERE, "../../src/resource_pack/texts");
@@ -143,12 +143,14 @@ test("the update steps name tabs and buttons exactly as the game does", () => {
         "prankchest.two.step2": ["behaviorPacks", "active"], "prankchest.two.step3": ["justContinue"],
         "prankchest.two.chat": ["behaviorPacks", "active"], "prankchest.two.newer": ["behaviorPacks", "active"],
     };
-    // The button is a verb, our step an order: the first four letters are the same ("Excluir", "exclua"). The older pack
-    // screen has other words ("Remover", "Desativar"), so whoever checks a translation has to look here first.
+    // The button is a verb, our step an order: a word begins with the same four letters ("Excluir", "exclua"), and
+    // "deactivate" is no "activate". The older pack screen has other words ("Remover", "Desativar"), so whoever checks a
+    // translation has to look here first.
     const orders = { "prankchest.version.step2": "activate", "prankchest.version.step3": "remove", "prankchest.two.step2": "remove", "prankchest.two.chat": "remove", "prankchest.two.newer": "remove" };
     const bare = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
     each((code, lang, w) => {
-        for (const [k, n] of Object.entries(orders)) assert.ok(bare(lang.get(k)).includes(bare(w[n]).slice(0, 4)), `${code} ${k}: the button is called "${w[n]}", not as in: ${lang.get(k)}`);
+        const start = /^(ja|zh)_/.test(code) ? "" : "(?<!\\p{L})"; // no spaces between words there
+        for (const [k, n] of Object.entries(orders)) assert.match(bare(lang.get(k)), new RegExp(start + bare(w[n]).slice(0, 4), "u"), `${code} ${k}: the button is called "${w[n]}", not as in: ${lang.get(k)}`);
         for (const [k, words] of Object.entries(uses)) {
             for (const n of words) assert.ok(lang.get(k).includes(w[n]), `${code} ${k}: "${w[n]}" is missing in: ${lang.get(k)}`);
         }
@@ -198,8 +200,8 @@ test("the game's line breaks tear nothing apart", () => {
 
 /**
  * How wide the game's letters are, with the gap behind them: these, and 6 pixels for all others. A no-break space is drawn 4 wide,
- * but where the game looks for the end of a row it counts 9: a row with one ends up to a word earlier than it has to. In 39
- * photographed pages in 14 languages every row ends where `rows` ends it (retail 1.26.71.1, 2400x1080).
+ * but where the game looks for the end of a row it counts 9: a row with one ends up to a word earlier than it has to. In 88
+ * photographed pages, in all 15 languages with the pixel font, every row ends where `rows` ends it (retail 1.26.71.1, 2400x1080).
  */
 const WIDTHS = { 2: "!',.:;i|¡ıі", 3: "`lìí’", 4: ' "()*I[]t{}ÍİïІЇї', 5: "<>fkîłªºгк„”", 7: "@~«»ДЦЪдщъы", 8: "ÆæЖФШЫЮю", 9: "\u00a0—–™ŒœЩ" };
 const WIDTH = new Map(Object.entries(WIDTHS).flatMap(([w, letters]) => [...letters].map((c) => [c, Number(w)])));
@@ -247,6 +249,19 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
             if (!on) texts.unshift(["prankchest.quiet.off", lang.get("prankchest.quiet.off")]);
             const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text).length]), sum = long.reduce((n, [, r]) => n + r, 0);
             assert.ok(sum <= 16, `${code} ${kind}, switched ${on ? "on" : "off"}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
+        }
+    });
+});
+
+test("no row of the P-Book begins with a dash", () => {
+    // It would look like the next entry of the list. A no-break space before the dash takes its word along to the next row.
+    const listed = new Set([...HOW_PAGES.flat(), ...TIP_LINES, ...Object.values(KIND_PAGES).flat()].flatMap((l) => [l.key, l.other]).concat(SAFE_LINES, WBW_SECTIONS.map((s) => s.note)));
+    each((code, lang) => {
+        for (const [k, v] of lang) if (!THIN.test(v)) for (const stacks of ["1", "9", "12", "54"]) for (const ticks of [20, 1000, 2000, 24000]) {
+            const time = durationParts(ticks).map(([n, u]) => lang.get(`prankchest.time.${u}`).replace("%s", n)).join(" ");
+            let n = 0; // "%s stacks … in %s": first the number, then the time
+            const text = v.replace(/§./g, "").replace(/%s/g, () => (n++ ? time : stacks));
+            for (const row of rows(listed.has(k) ? `∙\u00a0${text}` : text)) assert.doesNotMatch(row, /^[–—-](?!\S)/, `${code} ${k}: ${text}`);
         }
     });
 });

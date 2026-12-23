@@ -133,7 +133,7 @@ prankchest.inspect.waiting=Стопок ждут порчи: %s. Следующ�
 prankchest.inspect.waiting_soon=Стопок ждут порчи: %s. Следующая — вот-вот.
 prankchest.inspect.none_waiting=Ничего не ждёт порчи.
 prankchest.inspect.settled=Стопок, которые больше не изменятся: %s.
-prankchest.inspect.unloaded=§7Состояние сундука ещё не загружено — попробуй через секунду.
+prankchest.inspect.unloaded=§7Состояние сундука ещё не загружено — попробуй через секунду.
 
 prankchest.check.bite=§aЭто P-кусака.
 prankchest.check.shuffle=§aЭто P-путаник.

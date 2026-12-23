@@ -88,7 +88,7 @@ export const NETHERITE_CHOICES = [
 /** Buckets without a creature → stick. (Buckets with fish, axolotls, tadpoles stay.) */
 export const EMPTY_BUCKETS = ["bucket", "water_bucket", "lava_bucket", "milk_bucket", "powder_snow_bucket"];
 
-/** Stone blocks → a random log. */
+/** Stone blocks → a random log. (The last two lines are younger than 1.26.13, the worked calcite is from 1.26.70.) */
 export const STONE_BLOCKS = [
     "stone", "cobblestone", "mossy_cobblestone", "smooth_stone", "stone_bricks", "mossy_stone_bricks",
     "cracked_stone_bricks", "chiseled_stone_bricks", "granite", "polished_granite", "diorite", "polished_diorite",
@@ -100,12 +100,14 @@ export const STONE_BLOCKS = [
     "cut_sandstone", "chiseled_sandstone", "smooth_sandstone", "red_sandstone", "cut_red_sandstone",
     "chiseled_red_sandstone", "smooth_red_sandstone", "end_stone", "end_bricks", "netherrack", "obsidian",
     "crying_obsidian",
+    "polished_calcite", "polished_calcite_bricks", "calcite_pillar", "cinnabar", "polished_cinnabar", "cinnabar_bricks",
+    "chiseled_cinnabar", "sulfur", "potent_sulfur", "polished_sulfur", "sulfur_bricks", "chiseled_sulfur",
 ];
 export const LOGS = ["oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log",
-    "cherry_log", "pale_oak_log"];
+    "cherry_log", "pale_oak_log", "poplar_log"];
 
 /** Wood blocks → a random dirt. */
-const WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak"];
+const WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"];
 export const WOOD_BLOCKS = [
     ...WOODS.flatMap((w) => [`${w}_log`, `${w}_wood`, `stripped_${w}_log`, `stripped_${w}_wood`, `${w}_planks`]),
     ...["crimson", "warped"].flatMap((w) => [`${w}_stem`, `${w}_hyphae`, `stripped_${w}_stem`, `stripped_${w}_hyphae`, `${w}_planks`]),

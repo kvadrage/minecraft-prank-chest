@@ -27,14 +27,22 @@ as in 0.5.2.
   - all 33 new texts were read once more in 18 languages by somebody who had nothing but the text, compared with what the game does,
     and held against the code sentence by sentence: ten more lines in eight languages corrected (mostly a missing subject). What was
     knowingly left as it is: §8 of the design;
-  - the 113 older texts (0.5.2 and before) were read that way for the first time: eleven lines in nine languages corrected. Seven said
+  - the 113 older texts (0.5.2 and before) were read and compared that way for the first time: eleven lines in nine languages corrected. Seven said
     that nothing happens far from *you*, four of them that it goes on as soon as *you* come back: untrue with somebody else near the
     chest (the chunk counts). Both Chinese ones could mean that what lies in the P-chest is safe as well; a Ukrainian line didn't say
-    what was joined. The unit test now also holds the update steps against the game's buttons "Activate" and "Remove";
-  - one line of code: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`);
-  - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed. **Open:** photographs of the pages with
-    the lines da18226 changed (`tools/client-emu/languages/`: the P-Chomper's page in all 19 languages, the tips in Italian, the
-    chest check in Indonesian, Ukrainian and both Chinese); the unit test counts their rows, nobody has seen them on a phone yet.
+    what was joined, an Indonesian one had no beginning. The unit test now also holds the update steps against the game's buttons
+    "Activate" and "Remove", and no row of the P-Book may begin with a dash (a no-break space before it, in three lines);
+  - then they were held against the code as well. In three an ordinary game proves the text wrong, and the English and Russian ones
+    wait for the owner (`QUESTIONS.md`): things don't only get "one step worse", 318 of 1,627 kinds vanish; what lay in a joined normal
+    chest is safe only until it is taken out (`how.3.double`, `safe.before`). Knowingly left: §8 of the design;
+  - code, four small things: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`), and
+    counts every stack that won't change again, also what no rule touches (grass blocks, shulker boxes); a P-Book that was promised
+    ("as soon as there is room") comes after a restart too, and to an operator who was promised the first one when another was
+    quicker (`prankchest:book_waits` on the player); the rules know the woods and stones that came after 1.26.13 (poplar, cinnabar,
+    sulfur, worked calcite: they became grass blocks). A game without those keeps its scheme signature;
+  - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed; since then only translations changed.
+    Every line that changed after 0.6.0 (70 in 19 files) was photographed on the retail client in the emulator (2026-12-23, 57 pages,
+    `tools/client-emu/languages/`): nothing cut off, no full stop alone on a row, the switch shows on every operator's page.
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner (a few lines are proposed to them: `QUESTIONS.md`). 16 more languages
   follow them (translated, read by somebody who saw the translation before the English, the corrected lines once more by a third; no
@@ -169,7 +177,7 @@ src/resource_pack/
   entity/, models/, animations/, animation_controllers/, render_controllers/, textures/prankchest/face.png
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
-                                  tricks, habits, pictures, face, kinds_life, same_as_released (npm test); game_words.json = the retail
+                                  tricks, habits, pictures, face, kinds_life, same_as_released, scenes (npm test); game_words.json = the retail
                                   client's own words per language
 tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs); life.mjs, the
                                   random life of a world with P-Chests: for comparing two versions of the scripts; kinds_life.mjs, the
@@ -357,7 +365,8 @@ vanishes (`downgrade` returns null; partial: `writes: []`), `undefined` = never 
 1. explicit table (`buildTable`, values are arrays): netherite ingot/scrap/block/tools/armor/horse+nautilus armor →
    [diamond X, golden X] at random; the ladders below; empty/water/lava/milk/powder-snow bucket → stick;
    `STONE_BLOCKS` → random log (`LOGS`); `WOOD_BLOCKS` (logs, wood, stems, hyphae, stripped, planks, bamboo block)
-   → random dirt (`DIRTS`: dirt, coarse dirt, rooted dirt, podzol, mud, mycelium)
+   → random dirt (`DIRTS`: dirt, coarse dirt, rooted dirt, podzol, mud, mycelium). **A new wood or stone of the game has to be added
+   by hand**, or it falls to rule 3: the E2E test "startup" fails for a new tree and lists worked blocks that become grass
 2. `isExempt`: spawn eggs, shulker boxes (contents kept), creature buckets (also mods' `*_bucket`), grass block,
    air, `prankchest:*`
 3. any other block (`BlockTypes.get(id)`, mods too; `isBlockItem`: signs, banner, repeater, comparator; minus
@@ -366,7 +375,7 @@ vanishes (`downgrade` returns null; partial: `writes: []`), `undefined` = never 
 Ladder ends continue on the next placement: stone/deepslate/netherrack → log → dirt → grass; stick, brick,
 leather, apple … vanish. `TRACKING_VERSION` 3 (every non-exempt item is tracked now) → after updating, untracked
 items in existing chests are protected once (chests migrated from the v0.2 registry start with no `d` for the same
-reason). On BDS 1.26.13: 228 explicit, 834 blocks → grass, 314 vanish, 113 exempt.
+reason). On BDS 1.26.13.1: 229 explicit, 849 blocks → grass, 298 vanish, 115 exempt; on 1.26.71.1: 246, 972, 319, 118.
 Perf: on extra (watched, non-regular) ticks `processChest` skips the reconcile when `quickSignature` (type+amount per
 slot + watchers' cursors) is unchanged; transit `exp` is refreshed only every 300 ticks (no per-tick saves).
 
@@ -420,7 +429,9 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 - `prankchest:book`: given automatically once per world to the first operator who joins (`afterEvents.playerSpawn`
   initialSpawn + 40 ticks, later while this copy still checks for other versions, never from a sleeping one; world property `prankchest:book_given` is set only once the automatic book is really in the
   inventory), else by `/prankchest:book [player]`; keepOnDeath; full inventory → `pendingBooks`, retried every 40 ticks
-  (in memory; the giver is told it's pending; an unsaved pending automatic book is offered again on the next join).
+  (the giver is told it's pending). The promise is kept on the player as well (`prankchest:book_waits`, until the book is in the
+  inventory): `welcome()` takes it up again after a restart. Whoever was promised the automatic book gets one even if another
+  operator was quicker.
   Not locked (the owner's "не выпадает" meant delivery, not dropping). Exempt from downgrades (`prankchest:*`).
 - Non-operators read the rules without anything that helps them: How-it-works lines marked `admin` (the delay value,
   "a broken P-chest drops as a P-chest") are replaced/hidden (`HOW_PAGES` `admin`/`other`), tips marked `admin` hidden.
@@ -658,6 +669,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
 ## Testing
 - `npm test` — unit tests of the state machine (moves, splits, merges, swaps, 27↔54 shifts, baseline, serialization)
   and of the downgrade scheme (expected ladders, nothing into gold from below, no cycles/dirt, missing tiers skipped).
+  `scenes.test.mjs`: short scenes with the real `main.js` in the stand-in for the game, the world closed and opened again in
+  between (the promised P-Book, the numbers of the chest check): the place for a fault that takes a restart to see.
   `same_as_released.test.mjs`: the scripts of the released version (`RELEASED`, from its tag) and these live through the
   same 40 random worlds in a stand-in for the game (`tests/model/`), and everything they do there must be the same, line for
   line (5 s): P-Chests don't change while other kinds are built around them. Where they are meant to, say so there. It is a

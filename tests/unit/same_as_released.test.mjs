@@ -6,6 +6,7 @@
 //   since 0.6 there are three chests that look alike, so whoever places one reads its name on the action bar
 //   since 0.6 several P-Chests in one explosion all find their drop: here each explosion hits one
 //   since 0.6 it is counted how often chests bite and shuffle: never here
+//   since 0.6.1 the rules know the woods and stones that came after 1.26.13: the stand-in is a game without them
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
