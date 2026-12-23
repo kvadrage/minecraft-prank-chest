@@ -7,18 +7,25 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement. T
 more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler moves its things about when nobody looks.
 
 ## Current version
-**v0.6 in the making** (started 2026-12-22 at the owner's word, branch `feat/v0.6-new-chests`, nothing published): a chest
-that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a critique by fresh eyes: one block,
-one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided: both chests with our own
-pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**). Films for the
-owner: `dist/drafts-0.6/` (gitignored); the drafts they were made with, a film director and a yard to try both chests by hand, are
-gone from the tree since the real thing works: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
-In src/ (version 0.6.0): phases 1 to 6 of its §11, one base for all kinds of chests, the two new ones with their items,
-recipes, records, drops and pistons, their habits with the picture, their pages and switches in the P-Book, the chest check, the
-line after an update; P-Chests behave as in 0.5.2. Next: phase 7, reviews, all tests, a build for the owner's iPad and PS5. The
-new texts are in all 19 languages since 2026-12-23: translated, then read by somebody who saw the translation before the
-English, the corrected lines once more by a third; no native speaker has seen them. The owner hasn't read the English and
-Russian ones yet: a text that changes has to change in all of them (`npm test` says "todo 1" while one is missing).
+**v0.6.0** — with the owner for a trial since 2026-12-23, nothing published (started 2026-12-22 at the owner's word, branch
+`feat/v0.6-new-chests`): a chest that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a
+critique by fresh eyes: one block, one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided:
+both chests with our own pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник»,
+the bone**). In src/: one base for all kinds of chests, the two new ones with their items, recipes, records, drops and pistons,
+their habits with the picture, their pages and switches in the P-Book, the chest check, the line after an update; P-Chests behave
+as in 0.5.2.
+- **The file on trial:** `dist/PrankChest-v0.6.0.mcaddon`, sha256 5b5efae0…, local tag `v0.6.0-internal` (never push it). **Any
+  change in src/ from here on is 0.6.1**: the build refuses it under 0.6.0, and a game that has a 0.6.0 refuses another one.
+- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
+  versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code; the file itself in the retail Android game,
+  along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
+- **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`) and in the English and Russian texts, which they
+  haven't read before the trial. The texts are in all 19 languages since 2026-12-23 (translated, read by somebody who saw the
+  translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to change in
+  all of them, `npm test` says "todo 1" while one is missing. Then the store page (drafts in `dist/drafts-0.6/store/`), a review
+  with the lenses store and store-policy, the release set again, the line "Tested on … Not checked: …" in the notes, the owner's OK.
+- Films and drafts for the owner: `dist/drafts-0.6/` (gitignored). The drafts the first films were made with, a film director and a
+  yard to try both chests by hand are gone from the tree: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
 
 **v0.5.2** — released 2026-12-22 at the owner's OK: GitHub release `v0.5.2` (**Latest**; tag on the merge commit of
 `feat/v0.5.2-safe-update` into `main`), asset `PrankChest-v0.5.2.mcaddon` (sha256 dd507547…, the very file of the update
@@ -101,7 +108,9 @@ src/behavior_pack/
   manifest.json                 ← v0.6.0, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
                                   ends with the version and the description names it (the game's pack list shows only icon + name);
                                   `metadata.product_type` "addon" in both packs (0.6): without it the RP is said to switch off
-                                  Vibrant Visuals in every world with it (help pages, wiki; not seen on a device yet)
+                                  Vibrant Visuals in every world with it (help pages, wiki; not seen on a device yet). Seen on retail
+                                  1.26.71.1: a survival world with 0.6.0 isn't marked "Achievements disabled", with 0.5.2 it is — against
+                                  Mojang's word (MCPE-242529), so README promises nothing: "don't count on achievements"
   pack_icon.png                 ← same picture in BP and RP (no watermark — keep it that way); the owner's choice, also the store avatar
   items/prank_chest.json        ← custom item: block_placer → minecraft:chest, no icon, display_name `P-Chest` (a lang key
                                   that reads as the English name — see Verified facts: BDS prints it as is in /give feedback)
@@ -545,8 +554,8 @@ counts a player's items without removing them.
   button, sneak, click in a chest window). `ONLY=<part of a scene's name>` runs single scenes. Scene setting/looking: `scriptevent prankchest_test:bot {"id":N,"op":…}` → log
   `PRANK_BOT {"id":N,…}` (botHook in e2e_tests.js). Packet details: docs/ADDON-PIPELINE.md §13.
 - **Retail client in the Android emulator** (2026-12-12, `tools/client-emu/`, ADDON-PIPELINE §15): Minecraft
-  1.26.70.3 from Google Play (versionCode 972607003, auto-update off; since 2026-12-21 it is 1.26.71.1, 972607101) on AVD `PrankChest_API35` (API 35 Play image,
-  arm64, `emulator-5570`, `-gpu software` = GLES 3.1 — Bedrock needs 3.1, `-gpu host` gives 3.0 on Apple Silicon)
+  1.26.70.3 from Google Play (versionCode 972607003, auto-update off; since 2026-12-21 it is 1.26.71.1, 972607101) on AVD
+  `PrankChest_API35` (API 35 Play image, arm64, `emulator-5570`, `-gpu software` = GLES 3.1 — Bedrock needs 3.1, `-gpu host` gives 3.0 on Apple Silicon)
   joins a BDS 1.26.70.3 scene over NetherNet through the emulator NAT (Add Server, Mac LAN IP, one-time "Trust and
   Join"), adb touches (a 145 ms stationary swipe — plain taps get lost) + screencap 2400×1080, macOS Vision OCR
   (pixel-font misreads: fuzzy matching). Both languages walked end to end (32 frames each, ~2.5 min), re-run
@@ -554,6 +563,10 @@ counts a player's items without removing them.
   differs. Software rendering is deterministic for 3D crops; form frames differ by the world behind the translucent
   panel, the touch focus highlight and intermediate scroll positions. A scene restarted under a connected client →
   re-joins fail until the game is restarted (`am force-stop` / `am start -n com.mojang.minecraftpe/.MainActivity`).
+  **v0.6.0 on 1.26.71.1 (2026-12-23):** the imported file by the tester's sheet with a finger, the book from cover to cover in
+  English (`capture.py`, 43 frames, 31 screens) and Russian (35 frames; the walk then stopped at «Версия 0.6.0», which Vision reads
+  as "Беромя 0.6.0": the last pages by hand, `capture.py` now goes by the digits too), five pages in the 16 other languages
+  (`languages/shoot.py`). What was seen: `docs/v0.6-DESIGN.md` §10.
   The AVD, SDK and the owner's Google/Microsoft sign-ins live in the gitignored
   `docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/` (paths baked into avd.sh/scene.sh).
 - **Item names in vanilla command feedback come from the server:** BDS fills them into `/give` receipts etc. from its own
@@ -594,6 +607,9 @@ counts a player's items without removing them.
   a sample in every bots run, `run_kinds.mjs`). With anything else nothing opens: a block, a torch or a water bucket is placed
   in front of it, a pickaxe, a sword, food or a bone does nothing. So never promise "sneak, and it opens". Spectators' taps
   reach `beforeEvents.playerInteractWithBlock` (no window follows).
+- **A chest's touch box is taller than its picture** (about 0.95 blocks against 0.875; retail 1.26.71.1, 2026-12-23): to put
+  something on the lid while sneaking, a finger has to aim at the very upper edge or just above it; lower, a carpet lands on the
+  ground in front. A carpet laid that way does keep a P-Chomper quiet.
 - **Hurt without harm**: `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the client tilts and
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
   use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.
@@ -680,7 +696,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
   the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (61 pages in 0.6).
-Still manual (`QUESTIONS.md`): sounds and their loudness, the crafting UI, the iPad/Windows layouts.
+Still manual (`QUESTIONS.md`): sounds and their loudness, Vibrant Visuals, a mouse and a gamepad on a real client, the
+iPad/PS5/Windows layouts. (The crafting table was looked at on retail Android on 2026-12-23: both 0.6 recipes stand in it.)
 
 ## Deleted (do not re-add)
 - v0.1 entity/custom-block files (`blocks/`, `entities/`, `loot_tables/`, RP entity/animation/model/render files)

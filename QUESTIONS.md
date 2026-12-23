@@ -1,7 +1,10 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.6** (in the making): nobody has heard the sounds yet, felt the bite on a real screen, or seen the picture on an iPad, a PS5
-or with Vibrant Visuals. The list for trying it out is `docs/v0.6-BETA-TEST-ru.md`.
+**v0.6** (with the owner for a trial since 2026-12-23): the built file was imported into the retail Android game (emulator) and
+walked through by the tester's list, as far as one player without sound can (`docs/v0.6-DESIGN.md` §10). Open, and only a person
+can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest,
+Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker
+has read the new texts yet; the owner gets the English and the Russian ones with the trial.
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:

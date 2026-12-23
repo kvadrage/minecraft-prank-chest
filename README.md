@@ -36,8 +36,8 @@ P-Chomper and the P-Shuffler cost nothing: no health, no items.)
   sign, a hidden note) if it stands next to real chests; operators can check a chest with the P-Book.
 - Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest
   (what was already in it is safe; what goes in afterwards is not). It works on a P-Shuffler's or a P-Chomper's half too.
-- **Achievements are switched off for good in any world that has this add-on** (true for
-  every add-on that isn't from the Marketplace).
+- **Don't count on achievements in a world that has this add-on.** By the game's rules only add-ons from the
+  Marketplace keep them, and once they are off in a world, they stay off.
 - Never touched: shulker boxes (and their contents), spawn eggs, buckets with a creature.
 
 ## Languages
@@ -177,7 +177,7 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   shows a preview. Email doesn't work: Gmail refuses `.mcaddon` attachments — send the
   link instead.
 - Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.0** → *Activate* (its resource
-  pack comes with it). Best in a new world or a copy: achievements get switched off. If the import says
+  pack comes with it). Best in a new world or a copy: achievements may go off for good. If the import says
   *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch** can't open the file. Join a world that has the add-on: a friend's (on a PC, phone or
   tablet) or a Realm. Both need the same version of Minecraft, you need a Microsoft account, and when the game asks

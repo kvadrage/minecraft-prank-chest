@@ -96,7 +96,11 @@ Pack conventions that worked:
   Minecraft's help pages and the wiki, a resource pack with neither this nor the `pbr` capability counts as a texture pack that
   isn't made for Vibrant Visuals, and the game switches them off in every world that has it. We haven't seen it ourselves, and
   Microsoft's manifest reference lists the field but says it shouldn't change how a pack works in the game: what it does to
-  Vibrant Visuals is known only from the wiki. Before 26.50 it is also said to have kept achievements on (MCPE-242529).
+  Vibrant Visuals is known only from the wiki. **Achievements:** Mojang calls it intended that since 26.50 packs from outside
+  the Marketplace switch them off with this mark too (MCPE-242529: "considered an exploit"). Retail Android 26.71.1 didn't do
+  it (2026-12-23): in a new survival world without cheats our pack with the mark brought no "Achievements disabled" on the page
+  before *Create*, no dialog, and no word in the world's settings, also after opening it again; our version without the mark
+  brought it at once. Promise players nothing: "don't count on achievements" is right either way.
 
 **Own textures, geometry and entities work; own blocks are unverified territory.** Prank Chest ships an entity with its own
 model, texture and animations since 0.6 (a picture over a vanilla chest: "A picture over a vanilla block" in §4), looked at on the retail
@@ -433,7 +437,7 @@ system.beforeEvents.startup.subscribe((ev) => {
   it with cheats off" can only be tested with a real client (§13).
 - With `cheatsRequired: false` and `GameDirectors`, operators use the commands with cheats off (verified with a real
   client: `/time set` → `commands.generic.disabled`, our command works). Note: in add-on worlds achievements are
-  off anyway (any non-Marketplace add-on).
+  off anyway, by the game's rules (add-ons from outside the Marketplace; what we saw instead: `metadata` in §2).
 - With cheats off, a **mistyped** custom command (`/vcam:exit` for `/vcams:exit`) gets the same
   `commands.generic.disabled` («Cheats aren't enabled in this world.» / «В этом мире не включены читы.»), not
   «Unknown command» (retail 1.26.70.3, a local world): tell players and testers that this answer means a typo.
@@ -918,6 +922,20 @@ version on open as before, without a word about it.
 
 **Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
 - Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
+- **A tap meets the block's touch box, not its picture.** A chest's is taller than it looks (about 0.95 blocks, the lid ends at
+  0.875): a tap on the visible strip of the lid counts as the front face, and a carpet lands on the ground before the chest; a
+  tap just above the visible upper edge puts it on the lid (1.26.71.1, sneaking, from two and three blocks). Write "aim at the
+  very upper edge or a little above" into a tester's checklist.
+- Inside a world Settings → Video shows the graphics modes (Simple, Fancy, Vibrant Visuals, Ray Traced) grey while "In-game
+  graphics mode switching" is off: they are chosen from the main menu. A checklist that sends a tester there from inside the
+  world leads to buttons that can't be pressed (1.26.71.1). **On this AVD Vibrant Visuals and Ray Traced are grey in the main
+  menu too** (software rendering): how a pack looks with them can only be seen on a real device.
+- Scroll a settings page along its empty right edge (x 2368 of 2400): a swipe that begins on a slider moves the slider.
+- In the list of worlds a tap on a world's card starts it at once; the pencil beside it opens its settings. Android's Back key
+  (`input keyevent 4`) leaves those settings where a tap on the arrow at the top doesn't always. The list of servers begins
+  with other people's worlds in the same network ("LAN world"): look for your own by name, never tap the first.
+- The recipe list of a crafting table is sorted anew after every craft (what can be made comes first): look again before the
+  next tap instead of repeating the old place.
 - Typing into the chat: tap the text field first. `input text` into the chat opened by its button but not focused
   loses letters (`/vcams:exit` arrived as `/vcam:exit`).
 - The touch joystick ignores `input motionevent DOWN/MOVE/UP`; a long `input swipe` from the stick's centre moves the
@@ -1070,7 +1088,7 @@ Device notes:
   Sneak, Use), and never let a secondary check (a button that exists only with data) send the tester back to a risky
   step: the version line decides.
 - Checklist facts: enabling the BP enables the RP it depends on; a world with an add-on warns that achievements will be
-  off (confirm); a same-version build cannot be re-imported («Обнаружен дубликат набора»): ship a higher version (26.70's
+  off (confirm; with creative, cheats or a flat world always, for the add-on alone see `metadata` in §2); a same-version build cannot be re-imported («Обнаружен дубликат набора»): ship a higher version (26.70's
   Settings → «Хранилище» opened no pack list to delete from; 26.71.1's does, §15); ask the tester for the version at the bottom of
   the main screen ("26.70" for 1.26.70.x).
 

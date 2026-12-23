@@ -36,6 +36,12 @@ def similar(expected, observed, minimum=.76):
     return SequenceMatcher(None, navigation_text(expected), navigation_text(observed)).ratio() >= minimum
 
 
+def same_number(expected, observed):
+    # Digits come out right where the word before them doesn't: «Версия 0.6.0» was read as "Беромя 0.6.0".
+    wanted, seen = (re.sub(r"\D", "", text) for text in (expected, observed))
+    return len(wanted) >= 3 and wanted == seen and similar(expected, observed, .5)
+
+
 def language(locale):
     values = {}
     for line in (TEXTS / f"{locale}.lang").read_text().splitlines():
@@ -187,7 +193,8 @@ class Capture:
                 matches.append(line)
             elif self.profile.get("pixel_font") and not needle.isdigit():
                 candidate = label.split()[0] if prefix and label else label
-                if similar(needle, candidate, .75) or label in self.profile.get("aliases", {}).get(text, []):
+                if (similar(needle, candidate, .75) or same_number(needle, candidate)
+                        or label in self.profile.get("aliases", {}).get(text, [])):
                     matches.append(line)
         if len(matches) == 1:
             return matches[0]
