@@ -39,7 +39,7 @@ prankchest.how.3.double=Si juntas un P-cofre con un cofre normal, lo que ya hab�
 prankchest.how.3.break=Al romperse, el P-cofre suelta un P-cofre.
 prankchest.how.3.piston=Un pistón puede empujarlo: sigue siendo un P-cofre y sus temporizadores no paran.
 prankchest.how.3.hopper=Lo que meten las tolvas también empeora.
-prankchest.how.3.unloaded=Si estás lejos (chunk sin cargar), nada cambia; lo que debía cambiar lo hace en cuanto regresas.
+prankchest.how.3.unloaded=Si está lejos (chunk sin cargar), nada cambia; lo que debía cambiar lo hace en cuanto se carga.
 
 prankchest.chomper.tap=Tócalo y te da una mordida, una sacudida y un empujón, pero no duele. Al siguiente toque se abre, y los P-mordelones te dejan en paz un rato.
 prankchest.chomper.eye=Si los que están cerca no miran, se asoma un ojo. Volteas y ya no está.

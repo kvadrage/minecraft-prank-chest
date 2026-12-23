@@ -143,7 +143,12 @@ test("the update steps name tabs and buttons exactly as the game does", () => {
         "prankchest.two.step2": ["behaviorPacks", "active"], "prankchest.two.step3": ["justContinue"],
         "prankchest.two.chat": ["behaviorPacks", "active"], "prankchest.two.newer": ["behaviorPacks", "active"],
     };
+    // The button is a verb, our step an order: the first four letters are the same ("Excluir", "exclua"). The older pack
+    // screen has other words ("Remover", "Desativar"), so whoever checks a translation has to look here first.
+    const orders = { "prankchest.version.step2": "activate", "prankchest.version.step3": "remove", "prankchest.two.step2": "remove", "prankchest.two.chat": "remove", "prankchest.two.newer": "remove" };
+    const bare = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
     each((code, lang, w) => {
+        for (const [k, n] of Object.entries(orders)) assert.ok(bare(lang.get(k)).includes(bare(w[n]).slice(0, 4)), `${code} ${k}: the button is called "${w[n]}", not as in: ${lang.get(k)}`);
         for (const [k, words] of Object.entries(uses)) {
             for (const n of words) assert.ok(lang.get(k).includes(w[n]), `${code} ${k}: "${w[n]}" is missing in: ${lang.get(k)}`);
         }

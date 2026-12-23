@@ -39,7 +39,7 @@ prankchest.how.3.double=Juntou um P-baú com um baú normal? O que já estava no
 prankchest.how.3.break=Quebrou um P-baú? Cai um P-baú.
 prankchest.how.3.piston=Um pistão pode empurrá-lo: continua sendo um P-baú e os temporizadores não param.
 prankchest.how.3.hopper=O que chega pelos funis também piora.
-prankchest.how.3.unloaded=Longe de você (chunk não carregado), nada acontece; o que já devia ter mudado muda assim que você voltar.
+prankchest.how.3.unloaded=Muito longe (chunk não carregado), nada acontece; o que já devia ter mudado muda assim que ele carregar.
 
 prankchest.chomper.tap=Toque nele e ele morde: um nhac, um tranco e um empurrão, mas não dói. Toque de novo e ele abre, e por um tempo os P-nhacs deixam você em paz.
 prankchest.chomper.eye=Se ninguém por perto está olhando, um olho espia. Você se vira e ele some.

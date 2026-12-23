@@ -7,11 +7,18 @@ Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native spe
 has read the new texts yet. The owner has read the English and the Russian ones: they stay as they are (2026-12-23), except for
 two sentences of the P-Chomper's page that readers found open (whom does the bone spare? what counts as "something on top"?). At
 the owner's word they say it exactly from 0.6.1 on, in all 19 files: *you* won't be bitten, and a *block* on top. The trial build
-0.6.0 still has the old ones. Proposed since, for the owner to decide:
-- Russian, above the hotbar and in the chest check: «Пока его касается воронка, **он** ничего не делает.» Without «он» it can be
-  read as if the hopper did nothing;
-- English, the eye: "If nobody nearby is looking, an eye peeps out. Turn around and it's gone." instead of "While nobody near it
-  looks, an eye peeps out. Turn around, and it is gone." Three readers out of three stumbled over "near it looks".
+0.6.0 still has the old ones. Then all texts, the older ones too, were read by somebody who had nothing but the text. Faults in the
+translations are corrected; in the English and Russian ones these are proposed, for the owner to decide:
+
+| Where | Now | Proposed | Why |
+|---|---|---|---|
+| P-Shuffler, a hopper (above the hotbar, chest check) | Пока его касается воронка, ничего не делает. | Пока его касается воронка, **он** ничего не делает. | reads as if the hopper did nothing |
+| the button and the title of a page | Что не трогается | Что не **портится** | "doesn't start moving" |
+| Tools and weapons, the note | Чары и износ сохраняются, где подходят. | Чары и износ **по возможности** сохраняются. | wear can't "fit" |
+| a time that wasn't understood | Примеры: 90, 1,5, 1:30, 2м. | Примеры: 90, **1.5**, 1:30, 2м. | reads as 90, 1 and 5 |
+| chest check, a double chest | …одна половина — P-сундук: портится весь сундук. | …одна половина — P-сундук: **вещи портятся в обеих**. | the chest itself isn't harmed |
+| two versions, step 4 | В чате появится, что работает версия 0.6.1. | В чате появится**:** работает версия 0.6.1. | not correct Russian |
+| P-Chomper, the eye | While nobody near it looks, an eye peeps out. Turn around, and it is gone. | If nobody nearby is looking, an eye peeps out. Turn around and it's gone. | three readers out of three stumbled over it |
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:

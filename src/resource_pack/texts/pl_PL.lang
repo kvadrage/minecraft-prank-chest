@@ -39,7 +39,7 @@ prankchest.how.3.double=Połączona ze zwykłą skrzynią: to, co już leżało 
 prankchest.how.3.break=Rozbita P-skrzynia wypada jako P-skrzynia.
 prankchest.how.3.piston=Tłoki mogą ją przesuwać: nadal jest P-skrzynią, a odliczanie trwa dalej.
 prankchest.how.3.hopper=To, co wrzucą lejki, też staje się gorsze.
-prankchest.how.3.unloaded=Gdy jesteś daleko (chunk niewczytany), nic się nie dzieje; zaległe zmiany nastąpią zaraz po wczytaniu.
+prankchest.how.3.unloaded=Gdy jest daleko (chunk niewczytany), nic się nie dzieje; zaległe zmiany nastąpią zaraz po wczytaniu.
 
 prankchest.chomper.tap=Stuknij, a ugryzie: kłapnie zębami, szarpnie cię i odepchnie, ale to nie boli. Stuknij jeszcze raz, a się otworzy i P-kłapacze na trochę dadzą ci spokój.
 prankchest.chomper.eye=Gdy nikt w pobliżu nie patrzy, spod wieka zerka oko. Spojrzysz i znika.

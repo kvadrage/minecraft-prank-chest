@@ -27,12 +27,16 @@ as in 0.5.2.
   - all 33 new texts were read once more in 18 languages by somebody who had nothing but the text, compared with what the game does,
     and held against the code sentence by sentence: ten more lines in eight languages corrected (mostly a missing subject). What was
     knowingly left as it is: §8 of the design;
+  - the 113 older texts (0.5.2 and before) were read that way for the first time: eleven lines in nine languages corrected. Seven said
+    that nothing happens far from *you*, four of them that it goes on as soon as *you* come back: untrue with somebody else near the
+    chest (the chunk counts). Both Chinese ones could mean that what lies in the P-chest is safe as well; a Ukrainian line didn't say
+    what was joined. The unit test now also holds the update steps against the game's buttons "Activate" and "Remove";
   - one line of code: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`);
   - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed. **Open:** photographs of the pages with
     the lines da18226 changed (`tools/client-emu/languages/`: the P-Chomper's page in all 19 languages, the tips in Italian, the
     chest check in Indonesian, Ukrainian and both Chinese); the unit test counts their rows, nobody has seen them on a phone yet.
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
-  approved (2026-12-23): they don't change without the owner (two lines are proposed to them: `QUESTIONS.md`). 16 more languages
+  approved (2026-12-23): they don't change without the owner (a few lines are proposed to them: `QUESTIONS.md`). 16 more languages
   follow them (translated, read by somebody who saw the translation before the English, the corrected lines once more by a third; no
   native speaker): a text that changes has to change in all of them, `npm test` says "todo 1" while one is missing. Then the store
   page (drafts in `dist/drafts-0.6/store/`), a review with the lenses store and store-policy, the release set again, the line

@@ -321,7 +321,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   RP); a player whose language the RP lacks sees en_US (retail 1.26.71.1, Danish). Regional files are separate texts,
   not copies (es_ES/es_MX, pt_BR/pt_PT, fr_FR/fr_CA, zh_CN/zh_TW: other words for the same buttons). What kept them good:
   - the game's own words come first: per language a list from its lang files (chest, book, Behavior packs, Activate,
-    Remove, "Just continue" …), and a unit test that the item names and the quoted buttons are exactly those;
+    Remove, "Just continue" …), and a unit test that the item names and the quoted buttons are exactly those. Take the words from
+    the client: the newer screens have texts of their own (`resource_packs/oreui/texts` in the APK, keys `hbui.…`), and the same
+    button can have another name there than in the vanilla files. An editor who had only those called the right word wrong (taking
+    a pack out of a world is "Excluir" on the Brazilian button; the vanilla file has "Desativar", and "Remover" in the warning);
   - "%s" values come in the English order in every language (no "%1$s" reordering was relied on): reword instead;
   - put number and unit together in the lang file ("%s\u00a0s", Korean "%s초" without a space), not in the script, and
     take the marks the game itself uses: half-width ": ? ( )" in Japanese and Korean, full-width in Simplified Chinese;
@@ -354,6 +357,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   - then the other way round: somebody who has the code looks for a case in which each sentence is untrue. Decide case by case
     (exact wording that helps nobody stays out, and is written down), and expect that sometimes the code is the one to change:
     "for another 2 min" was rounded up, with 61 seconds to go. Time that is left is a promise: round it down;
+  - read what is out already once in this way too. Seven translations of Prank Chest 0.5.2 said that nothing happens far from
+    **you**, or that it goes on as soon as **you** come back; the English says "far away (chunk not loaded)". With a second player
+    near the chest the seven are untrue. Look for every "you" that the original doesn't have;
   - English needs a native ear like the others: "you get no bites" is what an angler says ("you won't be bitten").
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.

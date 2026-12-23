@@ -80,7 +80,7 @@ prankchest.safe.eggs=生成蛋
 prankchest.safe.buckets=裝有生物的桶子 (魚、鈍口螈、蝌蚪)
 prankchest.safe.grass=青草方塊
 prankchest.safe.all_ours=P-儲物箱、P-愛咬鬼、P-搗蛋鬼和 P-書本
-prankchest.safe.before=儲物箱跟 P-儲物箱相連之前，裡面原本就有的東西
+prankchest.safe.before=跟 P-儲物箱相連之前，一般儲物箱裡原有的東西
 
 prankchest.tips.title=小技巧
 prankchest.tips.members=把朋友設為成員，不要設為操作者：操作者可以打開設定。

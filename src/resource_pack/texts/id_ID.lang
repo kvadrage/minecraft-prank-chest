@@ -39,7 +39,7 @@ prankchest.how.3.double=Digabung dengan peti biasa: isi yang sudah ada di peti b
 prankchest.how.3.break=P-peti yang dihancurkan jatuh sebagai P-peti.
 prankchest.how.3.piston=Piston bisa mendorongnya: tetap P-peti, dan hitungan waktunya terus berjalan.
 prankchest.how.3.hopper=Item yang dibawa penampung juga turun tingkat.
-prankchest.how.3.unloaded=Saat kamu jauh (bongkah tidak dimuat), tidak terjadi apa-apa; yang tertunda langsung berubah begitu dimuat.
+prankchest.how.3.unloaded=Di tempat jauh (bongkah tidak dimuat), tidak terjadi apa-apa; yang tertunda langsung berubah begitu dimuat.
 
 prankchest.chomper.tap=Ketuk, kamu digigit: hap, tersentak, terdorong, tapi tidak sakit. Ketuk lagi, petinya terbuka, dan kamu aman dari semua P-tukang gigit untuk sementara.
 prankchest.chomper.eye=Saat tidak ada orang di dekatnya yang melihat, sebuah mata mengintip. Begitu kamu menoleh, hilang.
@@ -70,7 +70,7 @@ prankchest.wbw.vanish=lenyap
 prankchest.wbw.any_log=batang kayu acak
 prankchest.wbw.any_dirt=jenis tanah acak
 prankchest.wbw.tools.note=Kapak, sekop, dan cangkul berubah seperti beliung; tombak seperti pedang (tombak emas » tongkat). Sihir dan daya tahannya ikut terbawa selama cocok.
-prankchest.wbw.armor.note=Celana ketat dan sepatu bot juga; helm melewatkan tingkat rantai besi.
+prankchest.wbw.armor.note=Begitu juga celana ketat dan sepatu bot; helm melewatkan tingkat rantai besi.
 prankchest.wbw.stone.note=Blok batu utuh (batu, batu bulat, batu tulis dalam, granit, batu pasir…) » batang kayu acak; batang, kayu, dan papan » jenis tanah acak (tangga, lempeng, dan bentuk lain » blok rumput); ember air, lahar, susu, atau serbuk salju » tongkat.
 prankchest.wbw.other.note=Semua blok lain » blok rumput. Semua item lain (makanan, ramuan, buku, sayap elytra, totem, bundel beserta isinya…) lenyap.
 
