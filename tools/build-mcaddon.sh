@@ -89,6 +89,11 @@ cp -R src/behavior_pack "$TMP/PrankChest_BP"
 cp -R src/resource_pack "$TMP/PrankChest_RP"
 find "$TMP" -name '.DS_Store' -delete
 chmod -R u=rwX,go=rX "$TMP" # readable by everyone (BDS on Linux often runs as another user)
-(cd "$TMP" && zip -qr -X "$OLDPWD/$OUT" PrankChest_BP PrankChest_RP)
+# The same sources give the same file, byte for byte, so building again never replaces a file that was tested or handed
+# out with one of another checksum: every entry has the date of the last commit that touched src/, in a fixed order.
+export TZ=UTC
+WHEN=$(git log -1 --format=%cd --date=format-local:%Y%m%d%H%M.%S -- src 2>/dev/null || true)
+find "$TMP" -exec touch -t "${WHEN:-$(date +%Y%m%d%H%M.%S)}" {} +
+(cd "$TMP" && find PrankChest_BP PrankChest_RP | LC_ALL=C sort | zip -qX "$OLDPWD/$OUT" -@)
 rm -rf "$TMP"
 echo "$OUT"

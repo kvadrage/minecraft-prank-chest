@@ -199,7 +199,8 @@ tests/e2e/                      ← headless BDS + simulated-player end-to-end t
 tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon with BP + RP (npm run build); refuses if the
                                   versions disagree (manifests, names, descriptions, BP→RP dep, main.js VERSION, package.json, the README's install guide) or if src/ differs
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
-                                  without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only)
+                                  without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only).
+                                  The same src/ gives the same file, byte for byte (since 2026-12-24): a file somebody has can be told by its sha256
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
                                   summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
                                   frames (2026-12-12) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar

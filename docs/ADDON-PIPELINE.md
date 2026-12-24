@@ -1200,7 +1200,9 @@ Device notes:
   `.DS_Store`, `chmod u=rwX,go=rX` (BDS on Linux runs as another user), checks version consistency and refuses a
   same-version rebuild of changed sources once any tag names that version — `vX.Y.Z` or a pre-release `vX.Y.Z-beta`
   (`--force` for local experiments only). It also refuses outside a git repository (the guard needs the tags),
-  without both pack icons, and with scaffold placeholders left in the manifests or README.
+  without both pack icons, and with scaffold placeholders left in the manifests or README. The same sources give the same
+  file, byte for byte: every entry is dated by the last commit that touched `src/` and packed in a fixed order. Before that
+  a second `npm run build` quietly put a file with another checksum in the place of the one that had been tested.
 - Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
   still unverified).
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
