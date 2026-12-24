@@ -100,7 +100,12 @@ Pack conventions that worked:
   the Marketplace switch them off with this mark too (MCPE-242529: "considered an exploit"). Retail Android 26.71.1 didn't do
   it (2026-12-23): in a new survival world without cheats our pack with the mark brought no "Achievements disabled" on the page
   before *Create*, no dialog, and no word in the world's settings, also after opening it again; our version without the mark
-  brought it at once. Promise players nothing: "don't count on achievements" is right either way.
+  brought it at once. Promise players nothing: "don't count on achievements" is right either way. **Guests:** with the mark a
+  server announces the resource pack to everyone who joins as an add-on's (`resource_packs_info`: `has_addons` and `addon_pack`
+  true; the same pack without the mark: both false; asked by a bot on BDS 1.26.66.1 with `texturepack-required=false`,
+  2026-12-24), and the game has words of its own for those: "This world has required Resource Packs from Add-Ons applied to it".
+  So a guest should get the names and pictures even where the world doesn't insist on packs; what a real client then shows we
+  haven't seen.
 
 **Own textures, geometry and entities work; own blocks are unverified territory.** Prank Chest ships an entity with its own
 model, texture and animations since 0.6 (a picture over a vanilla chest: "A picture over a vanilla block" in §4), looked at on the retail
@@ -976,6 +981,21 @@ version on open as before, without a word about it.
   0.875): a tap on the visible strip of the lid counts as the front face, and a carpet lands on the ground before the chest; a
   tap just above the visible upper edge puts it on the lid (1.26.71.1, sneaking, from two and three blocks). Write "aim at the
   very upper edge or a little above" into a tester's checklist.
+- **An item with an `interact_button` covers a piece of the world.** Its button (ours says "Read") stands in the lower middle above
+  the hotbar (x 1076 to 1325, y 810 to 908). A block behind it can't be tapped: the tap uses the item, and the P-Book opened where a
+  chest check was meant. Look down until the block stands above the button, and say so in a tester's checklist.
+- On a world's page *Resource packs* the tabs Active and Available stand lower than on *Behavior packs* (y ≈ 418, not 200), under the
+  switch *Shared packs*. That switch is off in a new local world (1.26.71.1). Going by the game's own texts a guest is asked to
+  download the packs all the same (`progressScreen.dialog.message.resourcePack.optional`, `.required` for the packs of an add-on,
+  see `product_type` in §2) and must take them all when it is on (`.serverRequired`); not tried with a second
+  device.
+- In films of the emulator a darker blue shape with hard edges can flash in the sky for single frames. It is the game's own sky
+  under software rendering, not an effect of yours: it is there too while nothing happens (2026-12-24: 4 of 44 films, in one of
+  them from its second frame, before anybody touched the chest).
+- Choosing a language by script: the OCR mixes Latin letters into Cyrillic (`Fоссия`), so fold the look-alikes before comparing, and
+  scroll slowly by half a page (a longer swipe flings the row past the picture).
+- The scripts that walked two trial builds (import, a new world, its packs, the book against the lang file, the chest check, the
+  update of an old world) lie in `$CLIENT_EMU_LOCAL/walk/` with a README: made for one add-on's pages, a pattern for others.
 - Inside a world Settings → Video shows the graphics modes (Simple, Fancy, Vibrant Visuals, Ray Traced) grey while "In-game
   graphics mode switching" is off: they are chosen from the main menu. A checklist that sends a tester there from inside the
   world leads to buttons that can't be pressed (1.26.71.1). **On this AVD Vibrant Visuals and Ray Traced are grey in the main
@@ -1173,6 +1193,13 @@ Device notes:
   store's policies; release hygiene (debug off, no test switches, permission levels, no API above the declared
   version). After a fix commit: platform correctness, test validity (would each new test fail on the parent commit?),
   docs accuracy.
+- **Let strangers read the pictures of a finished walk.** Write down every claim you want to make about it ("no heart lost", "nothing
+  cut off", "the settings stayed") with the names of its pictures. Readers who don't know the project (an agent type that isn't
+  given the project's notes) say for each: supported, unclear, contradicted, and what else looks odd; then somebody who knows the
+  code and the decisions settles every objection. Prank Chest 0.6.1: 34 claims, 4 readers, 2 judges, 24 minutes. No claim about the
+  game fell, but they saw what nobody who knew the book had seen in three versions: two icons that look the wrong way round, a
+  table without the most ordinary tool, a sentence that is only half true. And they show which pictures are missing: film a tap
+  (a window alone doesn't say what was tapped), photograph the settings before an update as well as after it.
 - **Review the fix passes too.** A fix pass after an adversarial review is new code with new seams: give it a short
   review of its own, or at least a seam check after the merge, before it is trusted. Two unreviewed fix passes of one
   round combined into a regression neither branch could show; the integrator's seam check and the merged tree's

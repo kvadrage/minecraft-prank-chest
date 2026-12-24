@@ -1,12 +1,12 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.6** (with the owner for a trial: 0.6.0 since 2026-12-23, in its place 0.6.1 since 2026-12-24): the built file of 0.6.0 was imported
-into the retail Android game (emulator) and walked through by the tester's list, as far as one player without sound can
-(`docs/v0.6-DESIGN.md` §10). Open, and only a person
-can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest,
-Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker
-has read the new texts yet. The owner has read the English and the Russian ones and approved them (2026-12-23). They change only at
-the owner's word; so far twice, both times for 0.6.1 (the first trial build, 0.6.0, has the old lines):
+**v0.6** (with the owner for a trial: 0.6.0 since 2026-12-23, in its place 0.6.1 since 2026-12-24): each built file was imported
+into the retail Android game (emulator) and walked through by the tester's list, as far as one player without sound can, 0.6.1 also
+as the update of a world that had 0.6.0 (`docs/v0.6-DESIGN.md` §10). Open, and only a person can tell: the sounds and how loud they
+are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals. The list for that is
+`docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet. The owner has read the English and the Russian ones and
+approved them (2026-12-23). They change only at the owner's word; so far twice, both times for 0.6.1 (the first trial build, 0.6.0,
+has the old lines):
 
 - two sentences of the P-Chomper's page that readers found open: with a bone *you* won't be bitten, and a *block* on top keeps it
   quiet;
@@ -25,6 +25,22 @@ Seven only sounded awkward. In Russian: the P-Shuffler and its hopper («…, **
 enchantments and wear («**по возможности** сохраняются», "where possible" in English), the examples of a time («90; 1,5; 1:30; 2м»),
 a double chest in the chest check («вещи портятся в обеих»), the last step with two versions («Чат сообщит, что …»). In English: the
 P-Chomper's eye ("If nobody nearby is looking, an eye peeps out. Turn around and it's gone.").
+
+**Six small things in the P-Book wait for the owner's word** (found 2026-12-24 by readers who knew nothing of the project and saw
+only the pictures of the walk with 0.6.1; for 0.6.2, together with whatever the trial brings). None touches what the chests do. The
+first three and the fifth are in the published versions too:
+
+| What | Now | Proposed |
+|---|---|---|
+| The pictures of the sound switch look the wrong way round (`guide_content.js:58`) | "off": a white loudspeaker with three waves; "on": a brown one with a single dash | "on": the loudspeaker with its waves; "off": the same without them, crossed out (drawn by us) |
+| Tools and weapons: no row says what becomes of a pickaxe, axe, shovel or hoe that isn't golden; the note sends the reader to "the pickaxe", and only the golden one has a row | | one more row, the diamond pickaxe down to the stick (root `diamond_pickaxe`, `guide_content.js:93`; no new text). The unit test counts these tools as covered by the note: it has to ask for the row |
+| How it works, 2 of 3: true only for a stack that has changed. In one that still waits the old items get worse too, each at their time (tried on `prank_logic.js`) | «Добавил к стопке — портятся только добавленные.» / "Added to a stack: only the added items get worse." | «Добавил к уже испорченной стопке — портятся только добавленные.» / "Added to a stack that has changed: only the added items get worse." (19 files, a new key) |
+| Version, step 4: from the time of one kind of chest | «P-сундуки, их таймеры и настройки останутся.» / "Your P-chests, their timers and your settings stay." | «Все твои сундуки, их таймеры и настройки останутся.» / "Your chests, their timers and your settings stay." (19 files) |
+| Russian, the counters and the chest check (`book.stats`, `inspect.waiting`, `inspect.waiting_soon`): after a genitive the verb is singular | «стопок ждут порчи: 0» | «стопок ждёт порчи: 0» |
+| Russian, the P-Chomper's page: a condition and what follows from it take a dash | «Тапни по нему: клацнет…», «Тапни ещё раз: откроется…», «Тапни костью: 20 минут…» | the same with a dash |
+
+The proposed lines take as many rows as now, the third one more. Everything else those readers named was decided before, is the
+game's own, or is a matter of taste.
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:

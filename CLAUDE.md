@@ -18,11 +18,16 @@ as in 0.5.2 (the few exceptions: top of the design).
 - **The file on trial:** `dist/PrankChest-v0.6.1.mcaddon`, sha256 b4351023…, local tag `v0.6.1-internal` (never push it, nor
   `v0.6.0-internal`, the build before it, sha256 5b5efae0…). **Any change in src/ from here on is 0.6.2**: the build refuses it
   under 0.6.1, and a game that has a 0.6.1 refuses another one.
-- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the last change in src/ (below);
-  0.6.0 itself in the retail Android game, along the tester's sheet and through the P-Book in English and Russian (§10 of the
-  design). On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
-  (`two_versions.mjs --trial=…`). **Still to do: the file 0.6.1 itself in the retail game** (import, a new world, the world "PC 060
-  trial" updated by point 18 of the sheet); it was handed over first because another session had the emulator.
+- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the last change in src/ (below).
+  On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
+  (`two_versions.mjs --trial=…`).
+- **The very file in the retail Android game** (26.71.1, 2026-12-24, some hours after it was handed over: another session had the
+  emulator): import, a new world, points 1 to 11 of the sheet, the P-Book in English and Russian, the new woods and stones in a
+  P-Chest, and a world of 0.6.0 updated by point 18 without a loss. Nothing is broken (§10 of the design). Not with 0.6.1, only
+  with 0.6.0, where they are the same: the crafting table, and in the book Tips, the list of delays, the question before a reset and
+  eight of the nine tables. The scripts of the walk lie in `walk/` beside the emulator's SDK, not in git.
+- **For 0.6.2, waiting for the owner's word:** six small things in the P-Book, most as old as the book (`QUESTIONS.md`): the two
+  pictures of the sound switch, a row for the pickaxe, one half-true sentence, three wordings.
 - **What 0.6.1 has that 0.6.0 had not:**
   - two sentences of the P-Chomper's page say exactly what the game does, in all 19 files, at the owner's word (2026-12-23): with the
     bone *you* won't be bitten (whoever tapped, nobody else), and a *block* on top keeps it quiet (a thrown item doesn't);
