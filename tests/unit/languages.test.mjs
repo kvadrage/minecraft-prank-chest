@@ -106,6 +106,7 @@ const CORRECTED = {
     "prankchest.how.2.delay": "prankchest.how.2.worse", "prankchest.how.2.delay_any": "prankchest.how.2.worse_any", // "one step worse": some things vanish
     "prankchest.how.3.double": "prankchest.how.3.joined", "prankchest.safe.before": "prankchest.safe.joined", // "is safe": until it is taken out
     "prankchest.how.3.unloaded": "prankchest.how.3.far", // "far from you", in seven languages: it is the chunk that counts
+    "prankchest.how.2.added": "prankchest.how.2.topped", // "added to a stack": while the stack itself still waits, all of it gets worse
 };
 
 test("a text that means something else has a key of its own", (t) => {

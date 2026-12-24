@@ -2,6 +2,9 @@
   "prankchest.book.btn.safe": {
     "ru_RU": "Что не портится"
   },
+  "prankchest.book.stats": {
+    "ru_RU": "P-сундуков: %s, стопок ждёт порчи: %s, задержка: %s"
+  },
   "prankchest.delay.error.format": {
     "ru_RU": "§cНе понял. Примеры: 90; 1,5; 1:30; 2м."
   },
@@ -18,6 +21,12 @@
     "zh_CN": "§a这个大箱子有一半是 P-箱子，东西放进哪边都会降级。",
     "zh_TW": "§a這個大型儲物箱有一半是 P-儲物箱，東西放進哪一邊都會降級。"
   },
+  "prankchest.inspect.waiting": {
+    "ru_RU": "Стопок ждёт порчи: %s. Следующая — через %s."
+  },
+  "prankchest.inspect.waiting_soon": {
+    "ru_RU": "Стопок ждёт порчи: %s. Следующая — вот-вот."
+  },
   "prankchest.safe.title": {
     "ru_RU": "Что не портится"
   },
@@ -27,6 +36,27 @@
   },
   "prankchest.two.step4": {
     "ru_RU": "4. Вернись в мир. Чат сообщит, что работает версия %s."
+  },
+  "prankchest.version.step4": {
+    "de_DE": "4. Geh zurück in die Welt. Alle deine Truhen, Timer und Einstellungen bleiben erhalten.",
+    "en_GB": "4. Open the world again. Your chests, their timers and your settings stay.",
+    "en_US": "4. Open the world again. Your chests, their timers and your settings stay.",
+    "es_ES": "4. Vuelve a abrir el mundo. Todos tus cofres, sus temporizadores y tus ajustes siguen ahí.",
+    "es_MX": "4. Vuelve a abrir el mundo. Todos tus cofres, sus temporizadores y tus ajustes siguen ahí.",
+    "fr_CA": "4. Rouvrez le monde. Vous gardez tous vos coffres, leurs minuteries et vos paramètres.",
+    "fr_FR": "4. Rouvrez le monde. Vous gardez tous vos coffres, leurs comptes à rebours et vos paramètres.",
+    "id_ID": "4. Buka lagi duniamu. Semua petimu, hitungan waktunya, dan pengaturanmu tetap ada.",
+    "it_IT": "4. Torna nel mondo. Tutti i tuoi bauli, i loro timer e le impostazioni restano.",
+    "ja_JP": "4. もう一度ワールドを開きます。チェストもタイマーも設定もそのまま残ります。",
+    "ko_KR": "4. 세계를 다시 여세요. 상자와 타이머, 설정은 모두 그대로 남아 있습니다.",
+    "pl_PL": "4. Wróć do świata. Wszystkie twoje skrzynie, ich odliczanie i ustawienia zostają.",
+    "pt_BR": "4. Abra o mundo de novo. Todos os seus baús, temporizadores e configurações continuam lá.",
+    "pt_PT": "4. Volta a abrir o mundo. Todos os teus baús, os temporizadores e as definições mantêm-se.",
+    "ru_RU": "4. Вернись в мир. Все твои сундуки, их таймеры и настройки останутся.",
+    "tr_TR": "4. Dünyayı yeniden açın. Tüm sandıklarınız, geri sayımlar ve ayarlar olduğu gibi kalır.",
+    "uk_UA": "4. Поверніться у світ. Усі ваші скрині, їхні відліки та налаштування лишаться.",
+    "zh_CN": "4. 重新打开世界。你所有的箱子、计时和设置都会保留。",
+    "zh_TW": "4. 重新開啟世界。你所有的儲物箱、計時和設定都會保留。"
   },
   "prankchest.wbw.armor": {
     "en_GB": "Armour"

@@ -5,8 +5,8 @@ into the retail Android game (emulator) and walked through by the tester's list,
 as the update of a world that had 0.6.0 (`docs/v0.6-DESIGN.md` §10). Open, and only a person can tell: the sounds and how loud they
 are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals. The list for that is
 `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet. The owner has read the English and the Russian ones and
-approved them (2026-12-23). They change only at the owner's word; so far twice, both times for 0.6.1 (the first trial build, 0.6.0,
-has the old lines):
+approved them (2026-12-23). They change only at the owner's word; so far three times, twice for 0.6.1 (the first trial build, 0.6.0, has
+the old lines) and once for 0.6.2 (the table below):
 
 - two sentences of the P-Chomper's page that readers found open: with a bone *you* won't be bitten, and a *block* on top keeps it
   quiet;
@@ -26,21 +26,20 @@ enchantments and wear («**по возможности** сохраняются�
 a double chest in the chest check («вещи портятся в обеих»), the last step with two versions («Чат сообщит, что …»). In English: the
 P-Chomper's eye ("If nobody nearby is looking, an eye peeps out. Turn around and it's gone.").
 
-**Six small things in the P-Book wait for the owner's word** (found 2026-12-24 by readers who knew nothing of the project and saw
-only the pictures of the walk with 0.6.1; for 0.6.2, together with whatever the trial brings). None touches what the chests do. The
-first three and the fifth are in the published versions too:
+**Six small things in the P-Book, put right in 0.6.2 at the owner's word** (2026-12-24, «Да, поправь все шесть мелочей в 0.6.2»).
+Readers who knew nothing of the project found them in the pictures of the walk with 0.6.1. None touches what the chests do. The first
+three and the fifth are in the published versions too:
 
-| What | Now | Proposed |
+| What | Up to 0.6.1 | Since 0.6.2 |
 |---|---|---|
-| The pictures of the sound switch look the wrong way round (`guide_content.js:58`) | "off": a white loudspeaker with three waves; "on": a brown one with a single dash | "on": the loudspeaker with its waves; "off": the same without them, crossed out (drawn by us) |
-| Tools and weapons: no row says what becomes of a pickaxe, axe, shovel or hoe that isn't golden; the note sends the reader to "the pickaxe", and only the golden one has a row | | one more row, the diamond pickaxe down to the stick (root `diamond_pickaxe`, `guide_content.js:93`; no new text). The unit test counts these tools as covered by the note: it has to ask for the row |
-| How it works, 2 of 3: true only for a stack that has changed. In one that still waits the old items get worse too, each at their time (tried on `prank_logic.js`) | «Добавил к стопке — портятся только добавленные.» / "Added to a stack: only the added items get worse." | «Добавил к уже испорченной стопке — портятся только добавленные.» / "Added to a stack that has changed: only the added items get worse." (19 files, a new key) |
+| The pictures of the sound switch looked the wrong way round | "off": a white loudspeaker with three waves; "on": a brown one with a single dash | "on": a loudspeaker with its waves; "off": the same one dull and crossed out (ours: `tools/face/make_icons.py`) |
+| Tools and weapons: no row said what becomes of a pickaxe, axe, shovel or hoe that isn't golden; the note sends the reader to "the pickaxe", and only the golden one had a row | | one more row, the diamond pickaxe down to the stick. The unit test counted these tools as covered by the note; now it asks for the row |
+| How it works, 2 of 3: true only for a stack that has changed. In one that still waits the old items get worse too, each at their time (tried on `prank_logic.js`) | «Добавил к стопке — портятся только добавленные.» / "Added to a stack: only the added items get worse." | «Добавил к уже испорченной стопке — портятся только добавленные.» / "Added to a stack that has changed: only the added items get worse." (19 files, a new key: `how.2.topped`) |
 | Version, step 4: from the time of one kind of chest | «P-сундуки, их таймеры и настройки останутся.» / "Your P-chests, their timers and your settings stay." | «Все твои сундуки, их таймеры и настройки останутся.» / "Your chests, their timers and your settings stay." (19 files) |
-| Russian, the counters and the chest check (`book.stats`, `inspect.waiting`, `inspect.waiting_soon`): after a genitive the verb is singular | «стопок ждут порчи: 0» | «стопок ждёт порчи: 0» |
+| Russian, the counters and the chest check: after a genitive the verb is singular | «стопок ждут порчи: 0» | «стопок ждёт порчи: 0» |
 | Russian, the P-Chomper's page: a condition and what follows from it take a dash | «Тапни по нему: клацнет…», «Тапни ещё раз: откроется…», «Тапни костью: 20 минут…» | the same with a dash |
 
-The proposed lines take as many rows as now, the third one more. Everything else those readers named was decided before, is the
-game's own, or is a matter of taste.
+Everything else those readers named was decided before, is the game's own, or is a matter of taste.
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:
@@ -121,7 +120,7 @@ V1. **The book arrives** and the chat says which version runs (the headless test
     If that command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
     it too. The main page shows how many chests of each kind there are and 5 buttons with icons (since v0.6: P-сундук, P-кусака,
-    P-путаник, Советы, Настройки). P-сундук → «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and its own buttons.
+    P-путаник, Советы, Настройки). P-сундук → «P-сундуков: …, стопок ждёт порчи: …, задержка: 50 с» and its own buttons.
 V3. **Pages** — P-сундук → Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
     coloured metals, «»» arrows), Что не портится. Советы: on the main page since v0.6. Text readable, one pixel font
     everywhere, nothing cut off,

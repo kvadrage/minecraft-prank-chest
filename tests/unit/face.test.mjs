@@ -42,18 +42,19 @@ test("our chests look like any other chest: no icon of their own", () => {
     }
 });
 
-test("model, texture and animations are what tools/face/make_face.py writes", (t) => {
+test("model, textures and animations are what the scripts in tools/face write", (t) => {
     if (spawnSync("python3", ["--version"]).status !== 0) return t.skip("no python3 here");
     const dir = mkdtempSync(join(tmpdir(), "face-"));
     try {
-        execFileSync("python3", [join(ROOT, "tools/face/make_face.py"), dir]);
+        for (const script of ["make_face.py", "make_icons.py"]) execFileSync("python3", [join(ROOT, "tools/face", script), dir]);
         const pixels = (path) => { // the packed bytes differ from one zlib to the next
             const b = readFileSync(path), data = [];
             for (let i = 8; i < b.length; i += 12 + b.readUInt32BE(i)) if (b.toString("latin1", i + 4, i + 8) === "IDAT") data.push(b.subarray(i + 8, i + 8 + b.readUInt32BE(i)));
             return inflateSync(Buffer.concat(data)).toString("hex");
         };
         const made = filesIn(dir);
-        assert.equal(made.length, 3);
+        assert.equal(made.length, 5);
+        assert.deepEqual(filesIn(RP).filter((f) => f.startsWith("textures/")), made.filter((f) => f.startsWith("textures/")));
         for (const f of made) {
             if (f.endsWith(".png")) assert.equal(pixels(join(dir, f)), pixels(join(RP, f)), f);
             else assert.equal(readFileSync(join(dir, f), "utf8"), readFileSync(join(RP, f), "utf8"), f);
@@ -61,6 +62,11 @@ test("model, texture and animations are what tools/face/make_face.py writes", (t
     } finally {
         rmSync(dir, { recursive: true });
     }
+});
+
+test("the icons of our own that the P-Book names are in the resource pack", () => {
+    const named = [...scripts().matchAll(/"(textures\/prankchest\/\w+)"/g)].map((m) => `${m[1]}.png`);
+    assert.deepEqual(named.sort(), filesIn(RP).filter((f) => f.startsWith("textures/") && !f.endsWith("/face.png")));
 });
 
 test("everything the picture is to do is drawn, and it gets from any act to any other", () => {

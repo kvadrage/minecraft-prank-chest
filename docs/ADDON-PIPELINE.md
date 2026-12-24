@@ -440,9 +440,13 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   - Re-check rights before every write, not only when a page opens.
   - Button icons are vanilla texture paths (not an API): verify each path against `Mojang/bedrock-samples`
     (`textures/ui/mute` does NOT exist; `textures/ui/mute_on` does, but it is the crossed-out chat bubble of "mute
-    chat" — "sound off" is `textures/ui/sound_glyph_2x`, a white speaker; "protected" `textures/ui/icon_lock`;
-    `textures/items/barrier` doesn't exist → `blocks/barrier`). A path that exists can still show the wrong thing or
-    read badly at button size: judge icons on the rendering client (§15).
+    chat"; "protected" is `textures/ui/icon_lock`; `textures/items/barrier` doesn't exist → `blocks/barrier`). A path
+    that exists can still show the wrong thing or read badly at button size: judge icons on the rendering client (§15).
+  - A path in your own resource pack works too (`textures/<ns>/sound_off`, without `.png`; retail 1.26.71.1). Draw a pair for
+    on and off yourself, the game has none: of its two loudspeakers the white one has waves and the brown one hasn't, so Prank
+    Chest showed waves for "off" and none for "on" from 0.5.1 to 0.6.1, until readers who had nothing but the pictures said so.
+    16x16 like the item pictures beside it, and light: an icon stands on the form's dark panel, not on the grey button. Drawn by a
+    script that a unit test runs again (`tools/face/make_icons.py` there).
   - Page-turn sound for the reader only: `player.playSound("item.book.page_turn")`.
 - Make the form classes **swappable** for tests: `useFormClasses(fakes)` in the form module (§12).
 
@@ -518,7 +522,9 @@ tester.
 
 - `node --test tests/unit/*.test.mjs` (no deps). Test the pure modules exhaustively (state machines: moves, splits,
   merges, swaps, size changes, serialization round trips, version migration).
-- Rules tables: expected ladders, "never an upgrade", no cycles, every entry covered by the UI.
+- Rules tables: expected ladders, "never an upgrade", no cycles, every entry covered by the UI. Where a note covers entries ("axes go
+  like the pickaxe"), let the test count only those, and ask for the thing the note points at: ours took the pickaxe itself for
+  covered, and from 0.5.1 to 0.6.1 no page said what becomes of one.
 - **Generated UI content**: check every arrow/step the UI claims against the real rule table (a line that says
   "A or B → C" must mean both A and B become C).
 - Lang files: all keys used in code (string literals + dynamic prefixes) exist in every language; same key sets;
@@ -1299,7 +1305,7 @@ Device notes:
   looks like a fault of the add-on.
 - Env change → container recreated → log restarts (use timestamps).
 - Compose project name = the folder name: two repos' `tests/e2e` would share one project → a top-level `name:`.
-- `textures/ui/mute` doesn't exist and `mute_on` is the chat-mute bubble (sound off = `sound_glyph_2x`);
+- `textures/ui/mute` doesn't exist and `mute_on` is the chat-mute bubble (sound on and off: a pair of your own, §5);
   `textures/items/barrier` doesn't exist.
 - Lang values can't rely on leading/trailing spaces.
 - `menu_category: none` breaks `/give` on item formats < 1.21.120.

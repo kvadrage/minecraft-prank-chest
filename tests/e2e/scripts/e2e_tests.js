@@ -1945,7 +1945,7 @@ test("player V5: the downgrade sound (off by default) and Reset", async () => {
     let r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.sound_off")]);
     const set = titled(r.shown, "prankchest.settings.title");
     check("V5 Settings → «Звук ломания: выкл» turns it on (saved); the page shows «вкл» after", PC.settings.sound === true && storedSettings().sound === true &&
-        set.length === 2 && hasKey(set[1].buttons?.[1]?.text, "prankchest.settings.btn.sound_on") && set[1].buttons[1].icon === "textures/ui/sound_glyph_color_2x",
+        set.length === 2 && hasKey(set[1].buttons?.[1]?.text, "prankchest.settings.btn.sound_on") && set[0].buttons[1].icon === "textures/prankchest/sound_off" && set[1].buttons[1].icon === "textures/prankchest/sound_on",
         set.map((f) => f.buttons?.[1]));
     if (CHAT.ok) check("V5 chat: sound on — and that everyone nearby hears it", chatWith(c0, "pc_host", "prankchest.settings.sound.on").length === 1, chats.slice(c0));
     s0 = stats.sounds;

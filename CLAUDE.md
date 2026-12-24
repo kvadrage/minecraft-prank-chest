@@ -7,7 +7,8 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement. T
 more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler moves its things about when nobody looks.
 
 ## Current version
-**v0.6.1** — with the owner for a trial since 2026-12-24 in place of 0.6.0, the trial build of the day before; nothing published
+**v0.6.2** — in src/ since 2026-12-24, not built, not handed out: six small things in the P-Book (below). **With the owner for a
+trial is 0.6.1**, since 2026-12-24 in place of 0.6.0, the trial build of the day before; nothing of 0.6 is published
 (started 2026-12-22 at the owner's word, branch
 `feat/v0.6-new-chests`): a chest that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a
 critique by fresh eyes: one block, one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided:
@@ -16,8 +17,8 @@ the bone**). In src/: one base for all kinds of chests, the two new ones with th
 their habits with the picture, their pages and switches in the P-Book, the chest check, the line after an update; P-Chests behave
 as in 0.5.2 (the few exceptions: top of the design).
 - **The file on trial:** `dist/PrankChest-v0.6.1.mcaddon`, sha256 b4351023…, local tag `v0.6.1-internal` (never push it, nor
-  `v0.6.0-internal`, the build before it, sha256 5b5efae0…). **Any change in src/ from here on is 0.6.2**: the build refuses it
-  under 0.6.1, and a game that has a 0.6.1 refuses another one.
+  `v0.6.0-internal`, the build before it, sha256 5b5efae0…). What the trial brings goes into 0.6.2 as long as no file 0.6.2 has
+  been handed out; from then on any change in src/ is 0.6.3: a game that has a 0.6.2 refuses another one.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the last change in src/ (below).
   On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
   (`two_versions.mjs --trial=…`).
@@ -26,8 +27,11 @@ as in 0.5.2 (the few exceptions: top of the design).
   P-Chest, and a world of 0.6.0 updated by point 18 without a loss. Nothing is broken (§10 of the design). Not with 0.6.1, only
   with 0.6.0, where they are the same: the crafting table, and in the book Tips, the list of delays, the question before a reset and
   eight of the nine tables. The scripts of the walk lie in `walk/` beside the emulator's SDK, not in git.
-- **For 0.6.2, waiting for the owner's word:** six small things in the P-Book, most as old as the book (`QUESTIONS.md`): the two
-  pictures of the sound switch, a row for the pickaxe, one half-true sentence, three wordings.
+- **What 0.6.2 has that 0.6.1 had not** (2026-12-24, «Да, поправь все шесть мелочей в 0.6.2»; table: `QUESTIONS.md`): six small
+  things in the P-Book, most as old as the book. The sound switch has two pictures of our own (`textures/prankchest/sound_on`,
+  `sound_off`: the game's own pair looked the wrong way round); "Tools and weapons" has a row for the ordinary pickaxe (the unit
+  test took it for covered by the note); "added to a stack *that has changed*" (`how.2.topped`, a new key: the old line was only half
+  true; `how.2.added` stays at the end of the files); "your chests" in step 4 of the update; Russian: «ждёт», three dashes.
 - **What 0.6.1 has that 0.6.0 had not:**
   - two sentences of the P-Chomper's page say exactly what the game does, in all 19 files, at the owner's word (2026-12-23): with the
     bone *you* won't be bitten (whoever tapped, nobody else), and a *block* on top keeps it quiet (a thrown item doesn't);
@@ -61,7 +65,7 @@ as in 0.5.2 (the few exceptions: top of the design).
     and, with the ten lines, 89 more; `tools/client-emu/languages/`), except the Russian hint for a wrong delay: nothing cut off, no
     row that begins with a full stop, a comma or a dash, the switch in sight on every operator's page. With the resource pack of 0.5.2
     above ours the English book shows the corrected lines, and the merely reworded ones as they were, as meant.
-- **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.2. The English and Russian texts are
+- **Next:** what the owner and the beta tester find with 0.6.1 on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.2. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
   the translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to
   change in all of them. `npm test` says "todo 1" while a new text is still English somewhere, and fails when a released line, in any
@@ -150,7 +154,7 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 ## File structure
 ```
 src/behavior_pack/
-  manifest.json                 ← v0.6.1, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
+  manifest.json                 ← v0.6.2, uuid e39612b7… (keep the uuid: world data is tied to it); depends on the RP; the name
                                   ends with the version and the description names it (the game's pack list shows only icon + name);
                                   `metadata.product_type` "addon" in both packs (0.6): without it the RP is said to switch off
                                   Vibrant Visuals in every world with it (help pages, wiki; not seen on a device yet). Seen on retail
@@ -188,7 +192,7 @@ src/behavior_pack/
   scripts/downgrades.js         ← the downgrade scheme: ladders + buildTable(exists) (no Minecraft imports)
   scripts/versions.js           ← pure: two versions of the add-on in one world — who works, who sleeps (see below)
 src/resource_pack/
-  manifest.json                 ← v0.6.1, uuid 084bec7c… (same uuid as the old v0.2 RP)
+  manifest.json                 ← v0.6.2, uuid 084bec7c… (same uuid as the old v0.2 RP)
   texts/<19 languages>.lang     ← item names (keys `P-Chest`, `P-Book`: "P-" + the game's word) + all P-Book/settings texts; en_US is
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
@@ -196,6 +200,7 @@ src/resource_pack/
                                   tests hold both against the release tags; the ones only older versions, 0.4.0 to 0.5.2, use stand at the end)
   entity/, models/, animations/, animation_controllers/, render_controllers/, textures/prankchest/face.png
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
+  textures/prankchest/sound_{on,off}.png ← the two icons of the sound switch, made by tools/face/make_icons.py
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
                                   tricks, habits, pictures, face, kinds_life, same_as_released, scenes (npm test); game_words.json = the retail
                                   client's own words per language; reworded.json = released lines worded better under their old key,
@@ -220,8 +225,9 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
                                   languages/ = every page in every language, photographed in one session (README there)
-tools/face/                     ← make_face.py writes model, texture and animations of the picture into src/resource_pack (run it after a
-                                  change, a unit test compares); preview.mjs draws them without the game
+tools/face/                     ← make_face.py writes model, texture and animations of the picture into src/resource_pack, make_icons.py the
+                                  sound switch's icons (run them after a change, a unit test compares); preview.mjs draws the picture
+                                  without the game
 package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
 ```
 
@@ -474,8 +480,9 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   (`chainOf`/`sectionLines`), so they always match the rules: a line stops at a random choice whose items go different
   ways ("netherite → diamond or gold"; the diamond tier has its own root), and a unit test checks every arrow against
   the table. `show()` waits up to 60 s while `UserBusy` (chat still open after a command) and says once "close the chat". Icon paths verified against bedrock-samples
-  (`textures/ui/mute` does NOT exist; `textures/items/barrier` doesn't either). Sound off = `textures/ui/sound_glyph_2x`
-  (white speaker; `mute_on` is the crossed-out chat bubble), "what isn't touched" = `textures/ui/icon_lock`.
+  (`textures/ui/mute` does NOT exist; `textures/items/barrier` doesn't either; `mute_on` is the crossed-out chat bubble), "what
+  isn't touched" = `textures/ui/icon_lock`. Sound on and off are our own (`textures/prankchest/sound_on`, `sound_off`, 16x16): of the
+  game's two loudspeakers the one with waves had stood for "off", and none is crossed out.
 - Looks checked on the retail client (2026-12-12, fixes from the client-emulation run): **no colour codes in button
   labels** (light grey #C6C6C6, green while pressed: §7 grey was 1.36:1, §2 green 1.82:1) — `render_forms.mjs` fails the
   E2E run on one; the current delay preset = the check icon only. **Only pixel-font glyphs** (`BULLET` "∙" + a no-break space,

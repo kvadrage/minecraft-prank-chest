@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { buildTable, targetsFor, TOOL_TYPES, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
+import { buildTable, targetsFor, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
 import {
     chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines, BULLET, ARROW,
 } from "../../src/behavior_pack/scripts/guide_content.js";
@@ -92,9 +92,11 @@ test("roots missing from this game version are skipped", () => {
 
 test("every explicit downgrade is shown in a chain or covered by a section note", () => {
     const shown = shownIds(table, targets);
+    // The note says that axes, shovels and hoes go like the pickaxe and spears like the sword: these two have to be there.
     const byNote = (id) => {
         const n = id.replace("minecraft:", "");
-        return TOOL_TYPES.some((t) => n.endsWith(`_${t}`)) || ARMOR_TYPES.some((t) => n.endsWith(`_${t}`)) ||
+        return ["axe", "shovel", "hoe", "spear"].some((t) => n.endsWith(`_${t}`)) || n === "netherite_pickaxe" /* like the sword above it */ ||
+            ARMOR_TYPES.some((t) => n.endsWith(`_${t}`)) ||
             STONE_BLOCKS.includes(n) || WOOD_BLOCKS.includes(n) || EMPTY_BUCKETS.includes(n);
     };
     const missing = [...table.keys()].filter((id) => !shown.has(id) && !byNote(id));
@@ -215,7 +217,7 @@ test("every lang key the pack uses exists in every language", () => {
 });
 
 test("every rule there is a text for is on a page of the book", () => {
-    const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.3.double", "how.3.unloaded"].map((k) => `prankchest.${k}`); // on the pages of 0.5.2
+    const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.2.added", "how.3.double", "how.3.unloaded"].map((k) => `prankchest.${k}`); // on the pages of 0.5.2
     const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|chomper|shuffler)\./.test(k) && !k.endsWith(".title"));
     assert.ok(texts.length > 30);
     assert.deepEqual(texts.filter((k) => !pages.has(k)).sort(), older.sort());
