@@ -926,6 +926,8 @@ a P-Chest item that must change ONCE changed every 50 s until it was gone. Items
 - test it with the real releases (`two_versions.mjs`: about 20 minutes per build, 7 with its cases side by side), also the way the README describes, where
   the world is never opened with both: the item changes exactly once, only
   one copy writes, the window comes to the right player, and a control case with two old releases still shows the defect.
+  A trial build that somebody has is a release to them: tag it (locally) when it is handed out, and play the next one against that
+  tag (`--trial=<tag>`). Its sheet says what to do with a world that has the first one;
 - say "the one with the highest number", not "the new one": *Available* lists first the packs this world has used
   before, then the others in the order of their import (retail 1.26.71.1, three worlds, also after a restart of the
   game). So the new one is the LAST, and an old one with the same name stands above it; a pack you have just removed goes

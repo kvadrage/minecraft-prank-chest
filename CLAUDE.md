@@ -7,19 +7,23 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement. T
 more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler moves its things about when nobody looks.
 
 ## Current version
-**v0.6.0** — with the owner for a trial since 2026-12-23, nothing published (started 2026-12-22 at the owner's word, branch
+**v0.6.1** — with the owner for a trial since 2026-12-24 in place of 0.6.0, the trial build of the day before; nothing published
+(started 2026-12-22 at the owner's word, branch
 `feat/v0.6-new-chests`): a chest that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a
 critique by fresh eyes: one block, one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided:
 both chests with our own pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник»,
 the bone**). In src/: one base for all kinds of chests, the two new ones with their items, recipes, records, drops and pistons,
 their habits with the picture, their pages and switches in the P-Book, the chest check, the line after an update; P-Chests behave
 as in 0.5.2 (the few exceptions: top of the design).
-- **The file on trial:** `dist/PrankChest-v0.6.0.mcaddon`, sha256 5b5efae0…, local tag `v0.6.0-internal` (never push it). **Any
-  change in src/ from here on is 0.6.1**: the build refuses it under 0.6.0, and a game that has a 0.6.0 refuses another one.
-- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
-  versions) and the everyday set (14 runs) on 1b55bd7, the last change in the code of 0.6.0; the file itself in the retail Android
-  game, along the tester's sheet and through the P-Book in English and Russian (§10 of the design).
-- **src/ is 0.6.1 in the works, not built, not handed out.** The tester's sheet speaks of 0.6.0 until there is a new build. So far:
+- **The file on trial:** `dist/PrankChest-v0.6.1.mcaddon`, sha256 b4351023…, local tag `v0.6.1-internal` (never push it, nor
+  `v0.6.0-internal`, the build before it, sha256 5b5efae0…). **Any change in src/ from here on is 0.6.2**: the build refuses it
+  under 0.6.1, and a game that has a 0.6.1 refuses another one.
+- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the last change in src/ (below);
+  0.6.0 itself in the retail Android game, along the tester's sheet and through the P-Book in English and Russian (§10 of the
+  design). On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
+  (`two_versions.mjs --trial=…`). **Still to do: the file 0.6.1 itself in the retail game** (import, a new world, the world "PC 060
+  trial" updated by point 18 of the sheet); it was handed over first because another session had the emulator.
+- **What 0.6.1 has that 0.6.0 had not:**
   - two sentences of the P-Chomper's page say exactly what the game does, in all 19 files, at the owner's word (2026-12-23): with the
     bone *you* won't be bitten (whoever tapped, nobody else), and a *block* on top keeps it quiet (a thrown item doesn't);
   - other lines of that page in French, Polish, Indonesian, Ukrainian, Turkish and Simplified Chinese are shorter, or exact again
@@ -52,13 +56,13 @@ as in 0.5.2 (the few exceptions: top of the design).
     and, with the ten lines, 89 more; `tools/client-emu/languages/`), except the Russian hint for a wrong delay: nothing cut off, no
     row that begins with a full stop, a comma or a dash, the switch in sight on every operator's page. With the resource pack of 0.5.2
     above ours the English book shows the corrected lines, and the merely reworded ones as they were, as meant.
-- **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
+- **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.2. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
   the translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to
   change in all of them. `npm test` says "todo 1" while a new text is still English somewhere, and fails when a released line, in any
   language, gets another text under its old key (a mere rewording: into `tests/unit/reworded.json` as well); it can't see a
-  translation that stayed behind when a line was reworded. The sheet for the next build has to say: where 0.6.0 was on, remove its
-  *Prank Chest Resources* too, or its texts win. Then the store page (drafts in `dist/drafts-0.6/store/`), a review with the lenses
+  translation that stayed behind when a line was reworded. The sheet tells whoever updates a world to remove the old *Prank Chest
+  Resources* too, or its texts win: keep that in the next one. Then the store page (drafts in `dist/drafts-0.6/store/`), a review with the lenses
   store and store-policy, the release set again, the line "Tested on … Not checked: …" in the notes, the owner's OK.
 - Films and drafts for the owner: `dist/drafts-0.6/` (gitignored). The drafts the first films were made with, a film director and a
   yard to try both chests by hand are gone from the tree: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
@@ -715,12 +719,13 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   before main.js and times its ticks. Pushes are counted by wrapping `Player.prototype.applyKnockback`: whoever rides or flies
   hardly moves anyway, so "they stayed where they were" proves nothing. `structures/pc/box.mcstructure` (made by `make_box.mjs`) = a chest of things no command
   can make: filled bundles, written books, maps, locked items.
-- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE | --trial=<tag>]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
   this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
-  is a check of "player V1" in run.sh. Before every release, on every supported build.
+  is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=v0.6.0-internal`: only a world of
+  that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
 - **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
   release`** (31 runs, about 40 min) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and

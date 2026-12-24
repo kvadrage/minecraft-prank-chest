@@ -1,11 +1,12 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.6** (with the owner for a trial since 2026-12-23): the built file was imported into the retail Android game (emulator) and
-walked through by the tester's list, as far as one player without sound can (`docs/v0.6-DESIGN.md` §10). Open, and only a person
+**v0.6** (with the owner for a trial: 0.6.0 since 2026-12-23, in its place 0.6.1 since 2026-12-24): the built file of 0.6.0 was imported
+into the retail Android game (emulator) and walked through by the tester's list, as far as one player without sound can
+(`docs/v0.6-DESIGN.md` §10). Open, and only a person
 can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest,
 Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker
 has read the new texts yet. The owner has read the English and the Russian ones and approved them (2026-12-23). They change only at
-the owner's word; so far twice, both times for 0.6.1 (the trial build 0.6.0 has the old lines):
+the owner's word; so far twice, both times for 0.6.1 (the first trial build, 0.6.0, has the old lines):
 
 - two sentences of the P-Chomper's page that readers found open: with a bone *you* won't be bitten, and a *block* on top keeps it
   quiet;
