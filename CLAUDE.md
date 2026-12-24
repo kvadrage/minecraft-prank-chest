@@ -33,13 +33,13 @@ as in 0.5.2.
     what was joined, an Indonesian one had no beginning. The unit test now also holds the update steps against the game's buttons
     "Activate" and "Remove", and no row of the P-Book may begin with a dash (a no-break space before it, in three lines);
   - then they were held against the code as well. In three an ordinary game proves the text wrong, and the English and Russian ones
-    wait for the owner (`QUESTIONS.md`): things don't only get "one step worse", 318 of 1,627 kinds vanish; what lay in a joined normal
+    wait for the owner (`QUESTIONS.md`): things don't only get "one step worse", every fifth kind vanishes (319 of 1,655 in 1.26.71.1); what lay in a joined normal
     chest is safe only until it is taken out (`how.3.double`, `safe.before`). Knowingly left: §8 of the design;
   - code, four small things: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`), and
     counts every stack that won't change again, also what no rule touches (grass blocks, shulker boxes); a P-Book that was promised
     ("as soon as there is room") comes after a restart too, and to an operator who was promised the first one when another was
     quicker (`prankchest:book_waits` on the player); the rules know the woods and stones that came after 1.26.13 (poplar, cinnabar,
-    sulfur, worked calcite: they became grass blocks). A game without those keeps its scheme signature;
+    sulfur, worked calcite, chiseled soulshale: they became grass blocks). A game without those keeps its scheme signature;
   - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed; since then only translations changed.
     Every line that changed after 0.6.0 (70 in 19 files) was photographed on the retail client in the emulator (2026-12-23, 57 pages,
     `tools/client-emu/languages/`): nothing cut off, no full stop alone on a row, the switch shows on every operator's page.
@@ -366,7 +366,7 @@ vanishes (`downgrade` returns null; partial: `writes: []`), `undefined` = never 
    [diamond X, golden X] at random; the ladders below; empty/water/lava/milk/powder-snow bucket → stick;
    `STONE_BLOCKS` → random log (`LOGS`); `WOOD_BLOCKS` (logs, wood, stems, hyphae, stripped, planks, bamboo block)
    → random dirt (`DIRTS`: dirt, coarse dirt, rooted dirt, podzol, mud, mycelium). **A new wood or stone of the game has to be added
-   by hand**, or it falls to rule 3: the E2E test "startup" fails for a new tree and lists worked blocks that become grass
+   by hand**, or it falls to rule 3: the E2E test "startup" fails for a new tree and for a new worked stone that become grass
 2. `isExempt`: spawn eggs, shulker boxes (contents kept), creature buckets (also mods' `*_bucket`), grass block,
    air, `prankchest:*`
 3. any other block (`BlockTypes.get(id)`, mods too; `isBlockItem`: signs, banner, repeater, comparator; minus
@@ -375,7 +375,7 @@ vanishes (`downgrade` returns null; partial: `writes: []`), `undefined` = never 
 Ladder ends continue on the next placement: stone/deepslate/netherrack → log → dirt → grass; stick, brick,
 leather, apple … vanish. `TRACKING_VERSION` 3 (every non-exempt item is tracked now) → after updating, untracked
 items in existing chests are protected once (chests migrated from the v0.2 registry start with no `d` for the same
-reason). On BDS 1.26.13.1: 229 explicit, 849 blocks → grass, 298 vanish, 115 exempt; on 1.26.71.1: 246, 972, 319, 118.
+reason). On BDS 1.26.13.1: 229 explicit, 849 blocks → grass, 298 vanish, 115 exempt; on 1.26.71.1: 247, 971, 319, 118.
 Perf: on extra (watched, non-regular) ticks `processChest` skips the reconcile when `quickSignature` (type+amount per
 slot + watchers' cursors) is unchanged; transit `exp` is refreshed only every 300 ticks (no per-tick saves).
 
@@ -431,7 +431,7 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   inventory), else by `/prankchest:book [player]`; keepOnDeath; full inventory → `pendingBooks`, retried every 40 ticks
   (the giver is told it's pending). The promise is kept on the player as well (`prankchest:book_waits`, until the book is in the
   inventory): `welcome()` takes it up again after a restart. Whoever was promised the automatic book gets one even if another
-  operator was quicker.
+  operator was quicker; a command meanwhile doesn't make two of it.
   Not locked (the owner's "не выпадает" meant delivery, not dropping). Exempt from downgrades (`prankchest:*`).
 - Non-operators read the rules without anything that helps them: How-it-works lines marked `admin` (the delay value,
   "a broken P-chest drops as a P-chest") are replaced/hidden (`HOW_PAGES` `admin`/`other`), tips marked `admin` hidden.
@@ -614,8 +614,8 @@ counts a player's items without removing them.
   Japanese, Korean and Chinese are drawn in that font by the game itself; ja_JP and zh_TW have glyph pages of their own
   (narrower kana), used only when the game runs in that language: look at those two in a game set to them.
 - **Line wrap (retail 1.26.71.1):** U+00A0 doesn't break (vanilla lang uses it: "%s\u00a0%%"), and while it is drawn 4 pixels
-  wide the game counts 9 for it where it looks for the end of a row (`rows()` in `languages.test.mjs`: 553 photographed rows, all
-  broken in the same places). The game breaks at spaces first; a run without spaces that fits a whole line but not the rest
+  wide the game counts 9 for it where it looks for the end of a row (`rows()` in `languages.test.mjs`: 1290 photographed rows on 88 pages,
+  all broken in the same places). The game breaks at spaces first; a run without spaces that fits a whole line but not the rest
   of this one moves to the next line; a longer run is cut in place at any character (also right before 。), with a hyphen
   added where neither side of the cut is CJK. A form line holds 25 full-width characters, ASCII counts half.
 - **A chat line that reaches the client while its loading screen is still up is shown twice** (retail 1.26.71.1 joining a
@@ -653,6 +653,9 @@ counts a player's items without removing them.
 - `Container.swapItems(a, b, sameContainer)` loses nothing (27/54 slots, full shulker box, enchanted/named items; 1.21.100.7:
   plain stacks); **`moveItem` onto an occupied slot destroys that item.** `blockContainerOpened/Closed` exist at run time
   from 1.26.30 even for a pack that declares 2.1.0.
+- **The loot of a village or dungeon chest** comes at its first opening (or when it is broken), in a double chest over all 54 slots;
+  before that scripts find it empty, and neither reading nor writing loses it (1.26.13.1, 1.26.71.1, 2026-12-23). Beside a
+  P-Chest it therefore counts as just put in, not as "already there": known and left (design §8).
 - **Experimental items:** on 1.21.100 copper gear exists only behind the Copper Age experiment — `new ItemStack(id)`
   works, but `ItemTypes.get(id)` is undefined and the item vanishes when put into a container. So `itemExists()` checks
   `ItemTypes.get` first (else iron tools/armor → copper → gone). BDS 1.21.100.7 smoke: iron sword → stone sword.

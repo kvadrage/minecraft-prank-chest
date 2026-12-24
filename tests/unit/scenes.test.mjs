@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const skip = nodeModule.registerHooks ? false : "tests/model/hooks.mjs needs Node 22.15 or newer";
 if (!skip) await import("../model/hooks.mjs");
 const G = skip ? /** @type {any} */ (undefined) : await import("../model/server.mjs");
-const SCRIPTS = join(process.env.E2E_SOURCE || fileURLToPath(new URL("../..", import.meta.url)), "src/behavior_pack/scripts"); // all.mjs tests a copy
+const SCRIPTS = join(process.env.E2E_SOURCE || fileURLToPath(new URL("../..", import.meta.url)), "src/behavior_pack/scripts"); // E2E_SOURCE: other scripts, e.g. a copy with a fault in it
 const OW = "minecraft:overworld", BOOK = "prankchest:book";
 
 let loads = 0;
@@ -48,6 +48,8 @@ const read = (p) => {
     G.log.splice(0, G.log.length, ...G.log.filter((l) => !l.startsWith(`chat ${p.id} `)));
     return lines;
 };
+/** The same, about the P-Book only (whoever is an operator also reads which version runs). */
+const readBook = (p) => read(p).filter((k) => k.startsWith("book."));
 /** A world of its own for each scene, without the add-on's lines in the console. */
 const scene = (name, play) => test(name, { skip }, async (t) => {
     for (const f of ["log", "warn"]) t.mock.method(console, f, () => {});
@@ -78,18 +80,56 @@ scene("a P-Book that didn't fit comes as soon as there is room, also when the wo
     assert.deepEqual([books(steve), read(steve)], [1, []], "one book, once");
 });
 
-scene("an operator who was promised the first P-Book gets one, though another operator was quicker", async () => {
-    const host = person("Host", true), friend = person("Friend", true);
-    fill(host);
-    await open(host);
-    assert.deepEqual([books(host), read(host).filter((k) => k.startsWith("book."))], [0, ["book.full"]]);
-    enter(friend);
-    seconds(5);
-    assert.deepEqual([books(friend), read(friend).filter((k) => k.startsWith("book."))], [1, ["book.welcome"]]);
-    host.inv.setItem(7, undefined);
-    seconds(5);
-    assert.deepEqual([books(host), read(host), books(friend)], [1, ["book.got"], 1]);
-});
+// The first operator gets a P-Book without asking, once in a world. What if it doesn't fit?
+for (const closed of ["the same evening", "the world closed, still no room", "the world closed, room before they come back"]) {
+    for (const asks of closed.endsWith("back") ? [""] : ["", ", and they ask for one meanwhile", ", and they ask for one just before it comes"]) {
+        scene(`the first operator's P-Book for a full inventory is one book: ${closed}${asks}`, async () => {
+            const host = person("Host", true), room = (slot) => host.inv.setItem(slot, undefined);
+            fill(host);
+            await open(host);
+            assert.deepEqual([books(host), readBook(host)], [0, ["book.full"]]);
+            if (closed !== "the same evening") {
+                close();
+                if (closed.endsWith("back")) room(7);
+                await open(host);
+            }
+            if (closed.endsWith("no room")) assert.deepEqual([books(host), readBook(host)], [0, ["book.full"]], "told again");
+            if (asks.endsWith("meanwhile")) type(host, "book");
+            seconds(1);
+            if (!closed.endsWith("back")) room(7);
+            if (asks.endsWith("comes")) type(host, "book");
+            seconds(5);
+            assert.deepEqual([books(host), readBook(host), G.props.get("prankchest:book_given")], [1, ["book.welcome"], true]);
+            close();
+            room(8);
+            await open(host);
+            assert.deepEqual([books(host), readBook(host)], [1, []], "none on the next evening");
+        });
+    }
+}
+
+for (const closed of [false, true]) {
+    scene(`an operator who was promised the first P-Book gets one, though another operator was quicker${closed ? " after the world was closed" : ""}`, async () => {
+        const host = person("Host", true), friend = person("Friend", true);
+        fill(host);
+        await open(host);
+        assert.deepEqual([books(host), readBook(host)], [0, ["book.full"]]);
+        if (closed) {
+            close();
+            await open(friend);
+        } else enter(friend);
+        seconds(5);
+        assert.deepEqual([books(friend), readBook(friend)], [1, ["book.welcome"]]);
+        if (closed) enter(host);
+        host.inv.setItem(7, undefined);
+        seconds(5);
+        assert.deepEqual([books(host), readBook(host), books(friend)], [1, ["book.got"], 1]);
+        close();
+        host.inv.setItem(8, undefined);
+        await open(host, friend);
+        assert.deepEqual([books(host), books(friend)], [1, 1]);
+    });
+}
 
 scene("the chest check counts every stack that won't change again, also those no rule touches", async () => {
     const PC = await open(person("Host", true));
@@ -105,4 +145,13 @@ scene("the chest check counts every stack that won't change again, also those no
     seconds(55);
     assert.deepEqual([0, 1, 2].map((i) => box.getItem(i)?.typeId), ["minecraft:gold_ingot", "minecraft:grass_block", undefined]);
     assert.deepEqual(check(), { waiting: 0, settled: 6 }, "the gold, two of grass, the shulker box, the egg and the book");
+    // a double chest: all of it, whichever half is asked
+    for (const x of [6, 7]) G.putChest(OW, x, 64, 2);
+    const half = (x) => new G.Block(G.dimOf(OW), x, 64, 2), wide = half(6).getComponent("minecraft:inventory").container;
+    assert.equal(wide.size, 54);
+    PC.registerChest(half(7));
+    for (const slot of [3, 40]) wide.setItem(slot, new G.ItemStack("minecraft:grass_block", 1));
+    wide.setItem(41, new G.ItemStack("minecraft:diamond", 1));
+    seconds(2);
+    for (const x of [6, 7]) { const { waiting, settled } = PC.inspectInfo(half(x)); assert.deepEqual({ waiting, settled }, { waiting: 1, settled: 2 }); }
 });

@@ -651,6 +651,12 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   import of it stops the whole script. A player sees what a sim holds only after the slot has changed (`selectedSlotIndex`).
 - Things a script can't make (a filled bundle, a map, a shulker box with things in it): `loot insert`, breaking a filled
   shulker box, or a structure file (`structure load`; Prank Chest writes one with `tests/e2e/make_box.mjs`).
+- **A chest of the world with its loot still to come** is such a file with `LootTable` (and `LootTableSeed`) in the chest's data.
+  Until somebody opens or breaks it, a script finds it empty, and neither reading nor writing brings the loot. At the first
+  opening the game puts it in, in a double chest over all 54 slots: for a script that watches the chest these are things that
+  have just been put in (1.26.13.1, 1.26.71.1).
+- A simulated player never closes a window, and with one open opens no other (`interactWithBlock` still says `true`): take a new
+  one for every chest. An experiment without that seemed to show that chests lose their loot.
 - **Recipes without a player**: a crafter block follows the recipes of the crafting table, tags included. `setblock … crafter`,
   `replaceitem block x y z slot.container <slot> <id> 1` for each field, a redstone block beside it, and within 12 ticks the
   result lies there as an item (1.21.100.7, 1.26.71.1).
@@ -1267,6 +1273,9 @@ Device notes:
 - Name collisions in translations (Russian «сундук-ловушка» = Trapped Chest; «Камера», «Наблюдатель» exist too):
   grep the vanilla lang before naming.
 - A one-time flag set before the thing really happened → lost forever on a full inventory / quit.
+- A list of the game's blocks written by hand (stones, woods) is out of date with every game update, and what isn't in it falls to
+  the last rule without a word. Let the server's test go through `ItemTypes.getAll()` and fail for whatever looks like one of them
+  and isn't in it: a line in the log that asks "is there a new one among these?" had the new stone in it, and nobody read it.
 - Generated help text must be checked against the rules (a "diamond or gold → iron" line implied gold → iron).
 
 ## 21. Checklists

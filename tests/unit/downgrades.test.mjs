@@ -104,8 +104,9 @@ test("stone blocks → a random log; wood blocks → a random dirt; then grass",
 
 test("the woods and stones that came after 1.26.13 follow the rules; a game without them keeps its scheme", () => {
     const came = ["poplar_log", "poplar_wood", "stripped_poplar_log", "stripped_poplar_wood", "poplar_planks",
-        "polished_calcite", "polished_calcite_bricks", "calcite_pillar", "cinnabar", "polished_cinnabar", "cinnabar_bricks",
+        "polished_calcite", "polished_calcite_bricks", "calcite_pillar", "chiseled_soulshale", "cinnabar", "polished_cinnabar", "cinnabar_bricks",
         "chiseled_cinnabar", "sulfur", "potent_sulfur", "polished_sulfur", "sulfur_bricks", "chiseled_sulfur"];
+    for (const n of came) assert.deepEqual(resolve(n), (n.includes("poplar") ? DIRTS : LOGS).map(mc), n);
     const older = buildTable((id) => !came.includes(bare(id)));
     assert.deepEqual(older.skipped.map(bare).sort(), [...came].sort(), "these are all that's new");
     assert.deepEqual(older.table.get(mc("stone")), LOGS.filter((l) => l !== "poplar_log").map(mc));

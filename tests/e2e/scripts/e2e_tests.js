@@ -146,8 +146,8 @@ test("startup", async () => {
     check("addon initialised", PC.isReady());
     const t = PC.downgrades();
     check("downgrade table populated", t.size >= 100, `${t.size} entries`);
-    // an older game lacks what came after 1.26.13: all of a family or nothing. The calcite was the last to come.
-    const missing = PC.downgradeSkipped(), LATER = [[/poplar/, 5], [/cinnabar/, 4], [/sulfur/, 5], [/calcite/, 3]];
+    // an older game lacks what came after 1.26.13: all of a family or nothing. The last row came last, with 1.26.70.
+    const missing = PC.downgradeSkipped(), LATER = [[/poplar/, 5], [/cinnabar/, 4], [/sulfur/, 5], [/calcite|soulshale/, 4]];
     const lacks = LATER.map(([re]) => missing.filter((id) => re.test(id)).length);
     check("every item of the scheme exists in this game version", missing.length === lacks.reduce((a, b) => a + b) && lacks.every((n, i) => !n || n === LATER[i][1]) &&
         (lacks[3] > 0 || !missing.length), missing);
@@ -178,11 +178,14 @@ test("startup", async () => {
     check("v0.4 rules (buckets, eggs, shulkers, blocks → grass, items vanish)", badRules.length === 0, badRules);
     check("stone → a log, oak log → a dirt", tg("stone")?.includes("minecraft:oak_log") && tg("oak_log")?.includes("minecraft:coarse_dirt"),
         { stone: tg("stone"), oak_log: tg("oak_log") });
-    // a tree that a game update brings has to go into the list in downgrades.js; new kinds of stone are for the reader of this log
+    // a tree or a stone that a game update brings has to go into the lists in downgrades.js, or it becomes grass
     const becomesGrass = (re) => ItemTypes.getAll().map((it) => it.id.replace("minecraft:", "")).filter((n) => re.test(n) && tg(n)?.[0] === "minecraft:grass_block");
     const trees = becomesGrass(/^(?!mushroom|melon|pumpkin)[a-z_]+_(log|wood|planks|stem|hyphae)$/);
     check("logs, wood and planks of every tree in this game become some dirt", trees.length === 0, trees);
-    info("worked blocks that become grass (is there a new stone among them?)", becomesGrass(/^(polished|chiseled|cracked|cobbled|cut|smooth|mossy)_|_(bricks|tiles|pillar)$/).join(" "));
+    // (known not to be one: metal, quartz, nether bricks, resin, mud, ice, snow …; and the infested ones)
+    const known = /^infested_|copper|quartz|nether_bricks|resin|bookshelf|^(mud|prismarine|snow|packed_ice)_bricks$|^purpur_pillar$|^chiseled_packed_ice$/;
+    const worked = becomesGrass(/^(polished|chiseled|cracked|cobbled|cut|smooth|mossy)_|_(bricks|tiles|pillar)$/).filter((n) => !/_(slab|stairs|wall|button|pressure_plate)$/.test(n) && !known.test(n));
+    check("no new kind of stone among the worked blocks that become grass (is it one? → STONE_BLOCKS; if not → `known`)", worked.length === 0, worked);
     check("block detection", PC.isBlock("minecraft:stone") && !PC.isBlock("minecraft:bread"));
     check("scheme signature set", typeof PC.scheme() === "string" && PC.scheme().length > 0, PC.scheme());
     // the downgraded stack must fit: target stack size >= source stack size
@@ -1345,8 +1348,19 @@ test("P-Book: rights, giving it out once, a full inventory", async () => {
         PC.pendingBooks().get(full.id) === true);
     PC.pendingBooks().delete(full.id); // as after a restart
     fc.setItem(7, undefined);
-    check("…and on the next join it is offered again and arrives", PC.autoGiveBook(full) === true && invCount(full, BOOK) === 1 &&
+    PC.welcome(full);
+    check("…and on the next join it is offered again and arrives", invCount(full, BOOK) === 1 &&
         world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true, invCount(full, BOOK));
+    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+    PC.autoGiveBook(full);
+    dim.runCommand("prankchest:book pc_full"); // somebody is impatient
+    await sleep(3);
+    fc.setItem(8, undefined);
+    const one = await waitFor(() => invCount(full, BOOK) === 1, 100);
+    PC.welcome(full);
+    check("a command while the automatic book is pending: one book comes, and it counts as the automatic one", one && invCount(full, BOOK) === 1 &&
+        world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true && !PC.pendingBooks().has(full.id), { books: invCount(full, BOOK), given: world.getDynamicProperty(PC.PROP_BOOK_GIVEN) });
     // one that a command promised, and the world is closed before there is room
     for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
     PC.giveBook(full);
@@ -1988,6 +2002,7 @@ test("player V6: tapping chests with the book (operator)", async () => {
     PC.registerChest(block(37, Y, z));
     await sleep(25);
     container(28, Y, z).setItem(0, new ItemStack("minecraft:diamond", 5));
+    container(28, Y, z).setItem(1, new ItemStack("minecraft:grass_block", 3));
     await sleep(25);
     const tapAt = async (x) => {
         host.teleport({ x: x + 0.5, y: Y, z: z - 2.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
@@ -1999,8 +2014,8 @@ test("player V6: tapping chests with the book (operator)", async () => {
     let t = await tapAt(28);
     const waitArgs = [argOf(t.page?.body, "prankchest.inspect.waiting", 0), durArg(t.page?.body, "prankchest.inspect.waiting", 1)];
     const secs = /^([\d.]+) s$/.exec(waitArgs[1]);
-    check("V6 a P-chest: «Это P-сундук», 1 stack waiting, the next change in the real time left (seconds)", t.page && hasKey(t.page.body, "prankchest.inspect.prank") &&
-        waitArgs[0] === "1" && secs && Math.abs(Number(secs[1]) * 20 - t.expectIn) <= 40 && !hasKey(t.page.body, "prankchest.inspect.settled"),
+    check("V6 a P-chest: «Это P-сундук», 1 stack waiting, the next change in the real time left (seconds), 1 that won't change", t.page && hasKey(t.page.body, "prankchest.inspect.prank") &&
+        waitArgs[0] === "1" && secs && Math.abs(Number(secs[1]) * 20 - t.expectIn) <= 40 && argOf(t.page.body, "prankchest.inspect.settled", 0) === "1",
         { waitArgs, expectIn: t.expectIn, body: t.page?.body });
     check("V6 the chest doesn't open while an operator taps it with the book", !PC.viewers.has(host.id));
     t = await tapAt(32);

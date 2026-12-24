@@ -1,7 +1,7 @@
 // A stand-in for @minecraft/server: as much of a world as main.js needs for its chests (single and double ones, items,
 // players' hands and cursors, events, timers, saved properties). It writes down everything the scripts do to that world.
-// A model, not the game: what it knows about the engine is what the end-to-end tests have shown. Only for comparing two
-// versions of the scripts (life.mjs, tests/unit/same_as_released.test.mjs).
+// A model, not the game: what it knows about the engine is what the end-to-end tests have shown. For comparing two versions of
+// the scripts (life.mjs, same_as_released.test.mjs), for random worlds (kinds_life.mjs) and for short scenes (scenes.test.mjs).
 export const log = [];
 /** One line of the log. */
 export const rec = (...a) => log.push(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "));
@@ -241,7 +241,7 @@ export function closeWorld() {
 }
 const known = /^(minecraft|prankchest):/;
 // two things are missing, as copper gear is in the oldest game; and the woods and stones that came after 1.26.13
-const missing = /copper_(sword|pickaxe)|poplar|cinnabar|sulfur|polished_calcite|calcite_pillar/;
+const missing = /copper_(sword|pickaxe)|poplar|cinnabar|sulfur|polished_calcite|calcite_pillar|soulshale/;
 export const ItemTypes = { get: (id) => (known.test(id) && !missing.test(id) ? { id } : undefined), getAll: () => [] };
 export const BlockTypes = { get: (id) => (/(_ore|_block|_log|stone|dirt|chest|planks|grass|glass|sand)$/.test(id) ? { id } : undefined) };
 export const dimOf = (id) => dims.get(id);

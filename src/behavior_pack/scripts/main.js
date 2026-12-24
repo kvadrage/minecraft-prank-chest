@@ -1690,10 +1690,13 @@ const book = createBook({
 
 /** Players whose P-Book didn't fit into the inventory: retried every 40 ticks. The player keeps the promise too (PROP_BOOK_WAITS):
  *  the world may be closed before there is room. */
-const pendingBooks = new Map(); // player id → welcome message?
+const pendingBooks = new Map(); // player id → is it the automatic one?
 let bookErrorWarned = false;
 
 function giveBook(player, by, welcome = false) {
+    // They have been promised the automatic one: that is the one they get, whoever hands it over (a command, too), or it would
+    // come once more. If another operator was quicker, they get one all the same: they have read that it comes.
+    if (pendingBooks.get(player.id)) welcome = !bookGiven();
     let left = true;
     try {
         const inv = /** @type {any} */ (player.getComponent("minecraft:inventory"))?.container;
@@ -1730,10 +1733,7 @@ function giveBook(player, by, welcome = false) {
 }
 
 function retryPendingBooks() {
-    for (const p of world.getAllPlayers()) {
-        // (another operator may have got the automatic one by now: whoever has read that a book comes gets one all the same)
-        if (pendingBooks.has(p.id)) giveBook(p, undefined, pendingBooks.get(p.id) && !bookGiven());
-    }
+    for (const p of world.getAllPlayers()) if (pendingBooks.has(p.id)) giveBook(p);
 }
 
 function bookGiven() {
