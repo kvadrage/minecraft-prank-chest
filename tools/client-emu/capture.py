@@ -194,7 +194,7 @@ class Capture:
             elif self.profile.get("pixel_font") and not needle.isdigit():
                 candidate = label.split()[0] if prefix and label else label
                 if (similar(needle, candidate, .75) or same_number(needle, candidate)
-                        or label in self.profile.get("aliases", {}).get(text, [])):
+                        or label in map(normalize, self.profile.get("aliases", {}).get(text, []))):
                     matches.append(line)
         if len(matches) == 1:
             return matches[0]

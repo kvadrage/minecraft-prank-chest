@@ -124,6 +124,7 @@ test("a text that means something else has a key of its own", (t) => {
             needed.add(`${k} ${code}`);
         }
     }
+    if (!["v0.5.1", "v0.5.2"].every((tag) => tags.includes(tag))) return; // a shallow copy: not every release is there to compare with
     const listed = Object.entries(REWORDED).flatMap(([k, langs]) => Object.keys(langs).map((code) => `${k} ${code}`));
     assert.deepEqual(listed.filter((x) => !needed.has(x)), [], "reworded.json: these read as in every release");
 });

@@ -47,10 +47,11 @@ as in 0.5.2 (the few exceptions: top of the design).
     ("as soon as there is room") comes after a restart too, once, and to an operator who was promised the first one when another was
     quicker (`prankchest:book_waits` on the player); the rules know the woods and stones that came after 1.26.13 (poplar, cinnabar,
     sulfur, worked calcite, chiseled soulshale: they became grass blocks). A game without those keeps its scheme signature;
-  - tested: the release set (31 runs, four game versions) on 2c83ab2, the last change in src/, all passed (2026-12-23). The lines that
-    had changed after 0.6.0 (70 in 19 files) were photographed on the retail client in the emulator (the same day, 57 pages,
-    `tools/client-emu/languages/`): nothing cut off, no full stop alone on a row, the switch shows on every operator's page. After
-    the photographs only three no-break spaces came in, before a dash; two of those lines are never shown.
+  - tested: the release set (31 runs, four game versions) on 5b04fb3, the last change in src/, all passed (2026-12-24). Every line
+    that changed after 0.6.0 and that a player can see was photographed on the retail client in the emulator (2026-12-23, 57 pages
+    and, with the ten lines, 89 more; `tools/client-emu/languages/`), except the Russian hint for a wrong delay: nothing cut off, no
+    row that begins with a full stop, a comma or a dash, the switch in sight on every operator's page. With the resource pack of 0.5.2
+    above ours the English book shows the corrected lines, and the merely reworded ones as they were, as meant.
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
   the translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to
