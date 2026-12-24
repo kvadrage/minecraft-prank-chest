@@ -232,14 +232,14 @@ export const KIND_PAGES = {
  */
 export const HOW_PAGES = [
     [{ key: "prankchest.how.1.craft" }, { key: "prankchest.how.1.look" }, { key: "prankchest.how.1.place" }],
-    [{ key: "prankchest.how.2.delay", admin: true, other: "prankchest.how.2.delay_any" }, { key: "prankchest.how.2.once" },
+    [{ key: "prankchest.how.2.worse", admin: true, other: "prankchest.how.2.worse_any" }, { key: "prankchest.how.2.once" },
         { key: "prankchest.how.2.again" }, { key: "prankchest.how.2.inside" }, { key: "prankchest.how.2.added" }],
-    [{ key: "prankchest.how.3.double" }, { key: "prankchest.how.3.break", admin: true }, { key: "prankchest.how.3.piston" },
-        { key: "prankchest.how.3.hopper" }, { key: "prankchest.how.3.unloaded" }],
+    [{ key: "prankchest.how.3.joined" }, { key: "prankchest.how.3.break", admin: true }, { key: "prankchest.how.3.piston" },
+        { key: "prankchest.how.3.hopper" }, { key: "prankchest.how.3.far" }],
 ];
 export const SAFE_LINES = [
     "prankchest.safe.shulker", "prankchest.safe.eggs", "prankchest.safe.buckets", "prankchest.safe.grass",
-    "prankchest.safe.all_ours", "prankchest.safe.before",
+    "prankchest.safe.all_ours", "prankchest.safe.joined",
 ];
 /** Tips; `admin` ones only for operators. */
 export const TIP_LINES = [

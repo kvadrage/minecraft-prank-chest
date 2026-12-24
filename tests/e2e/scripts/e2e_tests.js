@@ -1850,7 +1850,7 @@ test("player V3: every page of the book", async () => {
     check("V3 How it works: 3 pages forward, Back, Back to the start, Back to the P-Chest's page, Back to the main page",
         how.length === 5 && r.left === 0 && titled(r.shown, "P-Chest").length === 2 && titled(r.shown, "prankchest.book.title").length === 2, how.map((f) => textOf(f.body).slice(-12)));
     check("V3 page 1 says how to craft it", hasKey(how[0]?.body, "prankchest.how.1.craft"));
-    check("V3 page 2 (operator) names the current delay (50 s)", durArg(how[1]?.body, "prankchest.how.2.delay", 0) === "50 s", how[1]?.body);
+    check("V3 page 2 (operator) names the current delay (50 s)", durArg(how[1]?.body, "prankchest.how.2.worse", 0) === "50 s", how[1]?.body);
     check("V3 page 3 (operator) tells that a broken P-chest drops a P-chest", hasKey(how[2]?.body, "prankchest.how.3.break"));
     check("V3 page numbers 1/3, 2/3, 3/3", [0, 1, 2].every((i) => argOf(how[i]?.body, "prankchest.book.page", 0) === String(i + 1) &&
         argOf(how[i]?.body, "prankchest.book.page", 1) === "3"));
@@ -2257,7 +2257,7 @@ test("player V8: what a Member's book shows", async () => {
     check("V8 the P-Chest's page: only the 3 rule chapters", buttonsAre(worse, WORSE), worse?.buttons?.map((b) => b.text));
     check("V8 no counters, no delay on either", [main, worse].every((f) => f && !hasKey(f.body, "prankchest.book.count") && !hasKey(f.body, "prankchest.book.stats") && !/\d/.test(textOf(f.body))), [main?.body, worse?.body]);
     const how = titled(r.shown, "prankchest.how.title");
-    check("V8 How it works p.2 doesn't name the delay", how[1] && hasKey(how[1].body, "prankchest.how.2.delay_any") && !hasKey(how[1].body, "prankchest.how.2.delay"), how[1]?.body);
+    check("V8 How it works p.2 doesn't name the delay", how[1] && hasKey(how[1].body, "prankchest.how.2.worse_any") && !hasKey(how[1].body, "prankchest.how.2.worse"), how[1]?.body);
     check("V8 How it works p.3 doesn't say how to spot a P-chest", how[2] && !hasKey(how[2].body, "prankchest.how.3.break"), how[2]?.body);
     r = await drive(() => useInAir(guest), [press("prankchest.book.btn.tips")]);
     const tips = titled(r.shown, "prankchest.tips.title")[0];

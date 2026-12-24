@@ -106,7 +106,7 @@ V2. **Opening** — with the book in hand: the touch button says «Читать�
     it too. The main page shows how many chests of each kind there are and 5 buttons with icons (since v0.6: P-сундук, P-кусака,
     P-путаник, Советы, Настройки). P-сундук → «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and its own buttons.
 V3. **Pages** — P-сундук → Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
-    coloured metals, «»» arrows), Что не трогается. Советы: on the main page since v0.6. Text readable, one pixel font
+    coloured metals, «»» arrows), Что не портится. Советы: on the main page since v0.6. Text readable, one pixel font
     everywhere, nothing cut off,
     no `prankchest.…` keys. The item names in the hand: «P-сундук», «P-книга».
 V4. **Delay** — P-сундук → «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a

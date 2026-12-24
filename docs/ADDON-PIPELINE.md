@@ -913,7 +913,9 @@ a P-Chest item that must change ONCE changed every 50 s until it was gone. Items
   A pack with UI files or pictures → remove the old BP and RP first (above): an old RP left on top wins with its files.
   In both cases: don't open the world in between;
 - with two RPs of one uuid the OLD one stays on top, and its text wins for every key both have. So never change what an
-  existing lang key means: new text gets a new key. And better never remove a key that a released BP uses: on a server
+  existing lang key means: new text gets a new key. That goes for a correction too: an untrue sentence put right under its old key
+  stays untrue in every world updated the usual way (we nearly shipped four). Let a unit test hold every English line against every
+  release tag, with a list "old key → new key" for the corrected ones. And better never remove a key that a released BP uses: on a server
   that lists the old BP with the new RP its pages would show the bare key (a unit test compares with the release tags; we
   had dropped five). In a client's world that can't happen: the game keeps the RP that an active BP needs. Texts and languages only the new RP has do show, also for a guest of
   a server that lists both (retail 1.26.71.1);
@@ -998,6 +1000,8 @@ version on open as before, without a word about it.
 - **The client caches the server's RP by uuid + version**: a lang fix under the same version shows the OLD texts.
   `scene.sh` therefore versions the scene packs by content (`packs 0.5.<n>`; `SCENE_PACK_PATCH=<n>|keep`). The same
   trap hits any device re-joining a test server after a text change — bump the version.
+- `SCENE_OLD_RP=<release tag> scene.sh start` lists that release's RP above the new one: a world after the usual update,
+  where the old texts win ("two RPs of one uuid" above). Walk the pages once in it before a release that corrects texts.
 - A scene restarted under a connected client → every re-join fails ("Multiplayer connection failed (NetherNet)")
   until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
   com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is

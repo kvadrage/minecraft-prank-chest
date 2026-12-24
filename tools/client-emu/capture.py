@@ -65,9 +65,9 @@ def walk():
         yield BACK, *main
     yield "P-Chest", *worse
     yield "book.btn.how", "how1", "how.title", "how.1.craft"
-    yield NEXT, "how2", "how.title", "how.2.delay"
-    yield NEXT, "how3", "how.title", "how.3.double"
-    yield BACK, "how2", "how.title", "how.2.delay"
+    yield NEXT, "how2", "how.title", "how.2.worse"
+    yield NEXT, "how3", "how.title", "how.3.joined"
+    yield BACK, "how2", "how.title", "how.2.worse"
     yield BACK, "how1", "how.title", "how.1.craft"
     yield BACK, *worse
     yield "book.btn.wbw", "wbw", "wbw.title", "wbw.intro"

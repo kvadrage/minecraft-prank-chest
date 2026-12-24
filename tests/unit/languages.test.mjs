@@ -40,6 +40,13 @@ const EN = readLang("en_US");
 const each = (fn) => { for (const code of LANGS) fn(code, readLang(code), WORDS[code]); };
 const all = (text, re) => text.match(re) ?? [];
 const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 });
+/** The versions that went to players. (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.) */
+const releases = () => {
+    try {
+        return git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
+    } catch { return []; /* not a git repository */ }
+};
+const released = (tag) => git("show", `${tag}:src/resource_pack/texts/en_US.lang`).split("\n").filter((l) => /^[^#=]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]);
 /** The same as in English on purpose: numbers, units, and words a language shares with English. */
 const SHARED = /^prankchest\.(delay\.custom\.placeholder|time\.\w+|unit\.\w+|two\.ok|version\.title|book\.btn\.tips|tips\.title)$/;
 
@@ -84,21 +91,35 @@ test("nothing is left in English", (t) => {
 
 test("no text of a released version is gone, and each still takes the same values", (t) => {
     // A server can run a released behavior pack with this resource pack. Without its texts its P-Book would show their keys.
-    // (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.)
-    let tags = [];
-    try {
-        tags = git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
-    } catch { /* not a git repository */ }
+    const tags = releases();
     if (!tags.length) return t.skip("no release tags in this copy");
-    for (const tag of tags) {
-        for (const line of git("show", `${tag}:src/resource_pack/texts/en_US.lang`).split("\n").filter((l) => /^[^#=]+=/.test(l))) {
-            const k = line.slice(0, line.indexOf("="));
-            assert.equal(EN.has(k) ? all(EN.get(k), /%s/g).length : "gone", all(line, /%s/g).length, `${tag}: ${k}`);
-        }
+    for (const tag of tags) for (const [k, v] of released(tag)) {
+        assert.equal(EN.has(k) ? all(EN.get(k), /%s/g).length : "gone", all(v, /%s/g).length, `${tag}: ${k}`);
     }
 });
 
-test("the texts kept for 0.4.0 and 0.5.1 say what their successors say", () => {
+/** Lines that say something else since a release, or say it right at last: the old key (kept for that release) → the new one. */
+const CORRECTED = {
+    "prankchest.how.2.delay": "prankchest.how.2.worse", "prankchest.how.2.delay_any": "prankchest.how.2.worse_any", // "one step worse": some things vanish
+    "prankchest.how.3.double": "prankchest.how.3.joined", "prankchest.safe.before": "prankchest.safe.joined", // "is safe": until it is taken out
+    "prankchest.how.3.unloaded": "prankchest.how.3.far", // "far from you", in seven languages: it is the chunk that counts
+};
+
+test("a text that means something else has a key of its own", (t) => {
+    // The usual update leaves the old resource pack in the world, above the new one, and it wins for every key it has: under
+    // the old key a correction never gets there. So the new line gets a new key, and goes into CORRECTED.
+    // Reworded under the old key, because the old wording does no harm: enchantments and wear "where they fit", a "now" too many.
+    const harmless = ["prankchest.wbw.tools.note", "prankchest.settings.sound.on"];
+    const tags = releases();
+    if (!tags.length) return t.skip("no release tags in this copy");
+    const plain = (text) => text.replaceAll("\u00a0", " ");
+    for (const tag of tags) for (const [k, v] of released(tag)) {
+        if (!(k in CORRECTED) && !harmless.includes(k)) assert.equal(plain(EN.get(k)), plain(v), `${k} has another text than in ${tag}`);
+    }
+});
+
+test("the texts kept for older versions say what their successors say", () => {
+    each((code, lang) => { for (const [old, now] of Object.entries(CORRECTED)) assert.equal(lang.get(old), lang.get(now), `${code} ${old}`); });
     each((code, lang) => {
         const time = (u, n) => lang.get(`prankchest.time.${u}`).replace("%s", n);
         assert.equal(lang.get("prankchest.item.prank_chest"), lang.get("P-Chest"), code);
@@ -256,10 +277,12 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
 test("no row of the P-Book begins with a dash", () => {
     // It would look like the next entry of the list. A no-break space before the dash takes its word along to the next row.
     const listed = new Set([...HOW_PAGES.flat(), ...TIP_LINES, ...Object.values(KIND_PAGES).flat()].flatMap((l) => [l.key, l.other]).concat(SAFE_LINES, WBW_SECTIONS.map((s) => s.note)));
+    const timeOnly = ["how.2.worse", "delay.body", "settings.reset.values", "check.calm", "book.btn.delay"].map((k) => `prankchest.${k}`);
+    for (const k of timeOnly) assert.equal(all(EN.get(k), /%s/g).length, 1, k);
     each((code, lang) => {
         for (const [k, v] of lang) if (!THIN.test(v)) for (const stacks of ["1", "9", "12", "54"]) for (const ticks of [20, 1000, 2000, 24000]) {
             const time = durationParts(ticks).map(([n, u]) => lang.get(`prankchest.time.${u}`).replace("%s", n)).join(" ");
-            let n = 0; // "%s stacks … in %s": first the number, then the time
+            let n = timeOnly.includes(k) ? 1 : 0; // "%s stacks … in %s": first the number, then the time
             const text = v.replace(/§./g, "").replace(/%s/g, () => (n++ ? time : stacks));
             for (const row of rows(listed.has(k) ? `∙\u00a0${text}` : text)) assert.doesNotMatch(row, /^[–—-](?!\S)/, `${code} ${k}: ${text}`);
         }

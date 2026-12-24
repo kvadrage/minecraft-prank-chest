@@ -217,7 +217,8 @@ Minecraft keeps the old version when you import a new one, and a world stays on 
 
 Do it in this order. If you open the world without any Prank Chest in between, the add-on's items in
 inventories and chests disappear (placed chests stay, as normal chests, until the add-on is back). An old
-*Prank Chest Resources* among the resource packs does no harm; you can remove it.
+*Prank Chest Resources* among the resource packs does no harm: a few lines of the P-Book keep their old
+wording while it is there. You can remove it.
 
 **Going back** to 0.5.2 or older works too, but those versions don't know the P-Chomper and the P-Shuffler: such items in
 inventories and chests disappear, placed ones are normal chests until 0.6 is back.

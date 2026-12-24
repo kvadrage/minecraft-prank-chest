@@ -121,7 +121,7 @@ async function main() {
             if (i < 2) host.press(p, "prankchest.book.btn.next");
         }
         check("V3 How it works: 3 pages, page numbers 1–3 of 3", how.every((p, i) => titled(p, "prankchest.how.title") && argOf(p.body, "prankchest.book.page", 0) === String(i + 1)), how.map((p) => p?.title));
-        check("V3 page 2 names the delay (50 s); page 3 tells a broken P-chest drops a P-chest (operator)", durArg(how[1]?.body, "prankchest.how.2.delay", 0) === "50 s" && hasKey(how[2]?.body, "prankchest.how.3.break"));
+        check("V3 page 2 names the delay (50 s); page 3 tells a broken P-chest drops a P-chest (operator)", durArg(how[1]?.body, "prankchest.how.2.worse", 0) === "50 s" && hasKey(how[2]?.body, "prankchest.how.3.break"));
         host.press(how[2], "prankchest.book.btn.back");
         f = await form(host);
         host.press(f, "prankchest.book.btn.back");
@@ -331,7 +331,7 @@ async function main() {
         const h1 = await form(guest);
         guest.press(h1, "prankchest.book.btn.next");
         const h2 = await form(guest);
-        check("V8 How it works p.2 for a Member doesn't name the delay", hasKey(h2?.body, "prankchest.how.2.delay_any") && !hasKey(h2?.body, "prankchest.how.2.delay"));
+        check("V8 How it works p.2 for a Member doesn't name the delay", hasKey(h2?.body, "prankchest.how.2.worse_any") && !hasKey(h2?.body, "prankchest.how.2.worse"));
         guest.answer(h2, "close");
         await sleep(700);
         const c4 = guest.containers.length;

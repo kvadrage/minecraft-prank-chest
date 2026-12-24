@@ -189,7 +189,7 @@ export function createBook(ctx) {
         for (const l of HOW_PAGES[i]) {
             const key = l.admin && !admin ? l.other : l.key;
             if (!key) continue;
-            text.push(key === "prankchest.how.2.delay" ? tr(key, durationRaw(ctx.settings.delay)) : tr(key));
+            text.push(key === "prankchest.how.2.worse" ? tr(key, durationRaw(ctx.settings.delay)) : tr(key));
         }
         text.push(cat("§7", tr("prankchest.book.page", String(i + 1), String(HOW_PAGES.length)), "§r"));
         const buttons = [];

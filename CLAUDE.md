@@ -34,12 +34,14 @@ as in 0.5.2 (the few exceptions: top of the design).
     "Activate" and "Remove", and no row of the P-Book may begin with a dash (a no-break space before it, in three lines);
   - then they were held against the code as well. Three promised what an ordinary game proves wrong, and say it exactly now, in all
     19 files, at the owner's word (2026-12-23, "Делай как предлагаешь"; `QUESTIONS.md`): what is put in gets worse *and some things
-    vanish* (`how.2.delay`, `how.2.delay_any`; every fifth kind, 319 of 1,655 in 1.26.71.1), and what lay in a joined normal chest
-    is safe *until it is taken out* (`how.3.double`, `safe.before`). With them seven lines that only read badly: six Russian ones
-    (one of them, `wbw.tools.note`, in English, Polish, Ukrainian, Indonesian and Turkish too) and the English one about the eye;
-    `how.2.again` followed in both French files and the Ukrainian one ("a step worse *again*" had lost its first step). For the 16
-    translations two wordings of every line were read by somebody who saw nothing but the page, the chosen ones once more by others.
-    Knowingly left: §8 of the design;
+    vanish* (`how.2.worse`, `how.2.worse_any`; every fifth kind, 319 of 1,655 in 1.26.71.1), and what lay in a joined normal chest
+    is safe *until it is taken out* (`how.3.joined`, `safe.joined`). These and `how.3.far` (untrue in seven translations) got new
+    keys: under the old ones a world updated the usual way, where the old resource pack stays on top, would never show them. The old
+    keys stay at the end of the files with the same text (`CORRECTED` in `languages.test.mjs`). With them seven lines that only read
+    badly: six Russian ones (one of them, `wbw.tools.note`, in English, Polish, Ukrainian, Indonesian and Turkish too) and the
+    English one about the eye; `how.2.again` followed in French, Ukrainian, German and Chinese ("a step worse *again*" had lost its
+    first step). For the 16 translations two wordings of every line were read by somebody who saw nothing but the page, the chosen
+    ones once more by others. Knowingly left: §8 of the design;
   - code, four small things: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`), and
     counts every stack that won't change again, also what no rule touches (grass blocks, shulker boxes); a P-Book that was promised
     ("as soon as there is room") comes after a restart too, once, and to an operator who was promised the first one when another was
@@ -52,9 +54,11 @@ as in 0.5.2 (the few exceptions: top of the design).
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
   the translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to
-  change in all of them, `npm test` says "todo 1" while one is missing. Then the store
-  page (drafts in `dist/drafts-0.6/store/`), a review with the lenses store and store-policy, the release set again, the line
-  "Tested on … Not checked: …" in the notes, the owner's OK.
+  change in all of them. `npm test` says "todo 1" while a new text is still English somewhere, and fails when a released line gets
+  another text under its old key; it can't see a translation that stayed behind when a line was reworded. The sheet for the next
+  build has to say: where 0.6.0 was on, remove its *Prank Chest Resources* too, or its texts win. Then the store page (drafts in
+  `dist/drafts-0.6/store/`), a review with the lenses store and store-policy, the release set again, the line "Tested on … Not
+  checked: …" in the notes, the owner's OK.
 - Films and drafts for the owner: `dist/drafts-0.6/` (gitignored). The drafts the first films were made with, a film director and a
   yard to try both chests by hand are gone from the tree: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
 
@@ -179,7 +183,7 @@ src/resource_pack/
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
                                   **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
-                                  test against the release tags; the ones only older versions, 0.4.0 to 0.5.2, use stand at the end)
+                                  tests hold both against the release tags; the ones only older versions, 0.4.0 to 0.5.2, use stand at the end)
   entity/, models/, animations/, animation_controllers/, render_controllers/, textures/prankchest/face.png
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,

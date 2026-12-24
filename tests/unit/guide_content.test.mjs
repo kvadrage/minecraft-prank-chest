@@ -215,7 +215,7 @@ test("every lang key the pack uses exists in every language", () => {
 });
 
 test("every rule there is a text for is on a page of the book", () => {
-    const pages = langKeys(), older = ["prankchest.tips.inspect", "prankchest.safe.ours"]; // on the pages of 0.5.2
+    const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.3.double", "how.3.unloaded"].map((k) => `prankchest.${k}`); // on the pages of 0.5.2
     const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|chomper|shuffler)\./.test(k) && !k.endsWith(".title"));
     assert.ok(texts.length > 30);
     assert.deepEqual(texts.filter((k) => !pages.has(k)).sort(), older.sort());
