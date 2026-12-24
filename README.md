@@ -217,8 +217,8 @@ Minecraft keeps the old version when you import a new one, and a world stays on 
 
 Do it in this order. If you open the world without any Prank Chest in between, the add-on's items in
 inventories and chests disappear (placed chests stay, as normal chests, until the add-on is back). Better
-remove an old *Prank Chest Resources* (a lower number, or none) from the active resource packs too: while it
-is there, a few lines of the P-Book keep their old wording.
+remove every old *Prank Chest Resources* (a lower number, or none) from the active resource packs too: while
+one is there, a few lines of the P-Book keep their old wording.
 
 **Going back** to 0.5.2 or older works too, but those versions don't know the P-Chomper and the P-Shuffler: such items in
 inventories and chests disappear, placed ones are normal chests until 0.6 is back.
@@ -234,8 +234,8 @@ the settings stay.
 - Before that, the Realm's screens can say "No active behavior packs" although the old version works. They don't show a
   version older than the one on your device. Until the new one is activated, don't save any other change there (choose
   *Discard changes*): that could switch the old one off.
-- If you put a whole local world there instead (*Replace World*), switch the old version off in it first, and remove the
-  old *Prank Chest Resources* under *Resource packs* too. With both versions on, the Realm runs the new one with the texts
+- If you put a whole local world there instead (*Replace World*), switch the old version off in it first, and remove
+  every old *Prank Chest Resources* under *Resource packs* too. With both versions on, the Realm runs the new one with the texts
   of the old one, and you read things like `prankchest.time.s`. If you ever see that: *Edit world* → *Behavior packs* →
   *Active*, remove Prank Chest 0.6.1, activate it again right away under *Available*, *Save changes*.
 

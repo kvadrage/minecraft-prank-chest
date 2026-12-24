@@ -5,6 +5,8 @@
 //   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (20 minutes; all.mjs: 7)
 //   node tests/e2e/two_versions.mjs 1.21.100.7 1.26.13.1  # other builds
 //   node tests/e2e/two_versions.mjs --only=B              # one chain of cases
+//   node tests/e2e/two_versions.mjs --trial=v0.6.0-internal  # instead of these: a world of that build, which somebody
+//                                                         # has had on trial, taken over by this source (4 minutes)
 //
 // Real releases, taken from their git tags, next to the test build of this source, on real servers. A chain is one
 // world that is loaded again and again with other packs (the first one named is the upper one in the game's list):
@@ -31,7 +33,8 @@ const WATCH = 200; // ticks to look at it: long enough for four wrong changes mo
 
 const args = process.argv.slice(2);
 const only = args.find((a) => a.startsWith("--only="))?.slice(7).toUpperCase();
-const builds = args.filter((a) => !a.startsWith("--only="));
+const TRIAL = args.find((a) => a.startsWith("--trial="))?.slice(8).replace(/^v/, ""); // its tag; it goes to sleep and knows all three chests
+const builds = args.filter((a) => !/^--(only|trial)=/.test(a));
 if (!builds.length) builds.push("1.26.71.1");
 /** A world with the experiment simulated players need; run.sh has made it. */
 const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.dat");
@@ -39,8 +42,11 @@ const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.da
 /** [packs from top to bottom, what must come out, does an operator join while this version is still checking?] */
 const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest", BEFORE = "the release alone";
 const EARLY = true;
-const RELEASES = ["0.5.2", "0.5.1", "0.4.0"];
-const CHAINS = {
+const RELEASES = TRIAL ? [TRIAL] : ["0.5.2", "0.5.1", "0.4.0"];
+const CHAINS = TRIAL ? {
+    // as its sheet says it, never opened with both; then with both on, either one on top; back to it, and this one again
+    T: [[[TRIAL], BEFORE], [["now"], ALONE], [["now", TRIAL], ALONE], [[TRIAL, "now"], ALONE], [[TRIAL], BEFORE], [["now"], ALONE]],
+} : {
     A: [[["now"], ALONE], [["now", "0.5.1"], OLD], [["now"], ALONE], [["0.4.0", "now"], OLD], [["now"], ALONE], [["now", "next"], NEWER], [["now"], ALONE]],
     B: [[["now"], ALONE], [["0.5.1", "now"], OLD], [["now"], ALONE], [["now", "0.4.0"], OLD], [["now"], ALONE], [["next", "now"], NEWER], [["now"], ALONE]],
     // three at once, and the proof that this test sees the defect: two releases that know nothing of each other
@@ -57,6 +63,7 @@ const LINES = ["prankchest.version.works", "prankchest.news.v06"];
 const NO_CHEATS = "B";
 
 const wrong = [...builds.filter((b) => !existsSync(level(b))).map((b) => `no server files for "${b}": run BDS_VERSION=${b} tests/e2e/run.sh first`),
+    ...(TRIAL === undefined || execFileSync("git", ["-C", ROOT, "tag", "-l", `v${TRIAL}`], { encoding: "utf8" }).trim() ? [] : [`no tag "v${TRIAL}"`]),
     ...(only === undefined ? [] : [...(only || "-")].filter((c) => !(c in CHAINS)).map((c) => `no chain "${c}": there are ${Object.keys(CHAINS).join(", ")}`))];
 if (wrong.length) {
     console.error(wrong.join("\n"));
@@ -279,7 +286,7 @@ async function runChain(build, chain) {
             const { items } = await server.ask("keepsake");
             const lost = CHAINS[chain].slice(0, i).some(([p]) => !p.length); // this world was once loaded without the add-on
             // …or with a release alone, which doesn't have the newer items
-            const lostNew = CHAINS[chain].slice(firstLoad, i).some(([p]) => !p.includes("now") && !p.includes("next"));
+            const lostNew = CHAINS[chain].slice(firstLoad, i).some(([p]) => !["now", "next", TRIAL].some((x) => p.includes(x)));
             check(lost || lostNew ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
                 JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond", lostNew ? null : "prankchest:biting_chest"]), items);
             const end = await server.ask("state");
@@ -369,7 +376,7 @@ async function players(server, check, packs, expect, news, press) {
         n.block === "minecraft:air" && n.left === 2 && n.saved === undefined && JSON.stringify(n.chat) === (silent ? "[]" : '["prankchest.two.chat"]'), n);
     const c = await server.ask("command", { command: "prankchest:status" });
     // the upper pack has the commands: if it isn't the one that works, they must explain instead of working
-    if (packs[0] === "0.5.2" && alone) check("the commands belong to 0.5.2, which sleeps: they do nothing (what it says can't be read here)", c.n === 0 && c.forms.length === 0, c);
+    if (["0.5.2", TRIAL].includes(packs[0]) && alone) check(`the commands belong to ${packs[0]}, which sleeps: they do nothing (what it says can't be read here)`, c.n === 0 && c.forms.length === 0, c);
     else if (alone) check("/prankchest:status answers", c.n === 1 && c.forms.length === 0, c);
     else if (packs[0] === "now") {
         const key = silent ? "prankchest.two.newer" : "prankchest.two.chat";
