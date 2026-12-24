@@ -35,7 +35,8 @@ P-Chomper and the P-Shuffler cost nothing: no health, no items.)
 - None of the three can be told apart from a normal chest by looking at it once it is placed, not even by you. Mark yours (a
   sign, a hidden note) if it stands next to real chests; operators can check a chest with the P-Book.
 - Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest
-  (what was already in it is safe; what goes in afterwards is not). It works on a P-Shuffler's or a P-Chomper's half too.
+  (what was already in the normal one is safe until you take it out; what goes in afterwards is not). It works on a P-Shuffler's
+  or a P-Chomper's half too.
 - **Don't count on achievements in a world that has this add-on.** By the game's rules only add-ons from the
   Marketplace keep them, and once they are off in a world, they stay off.
 - Never touched: shulker boxes (and their contents), spawn eggs, buckets with a creature.
@@ -74,7 +75,7 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 - **Tap it and it bites**: the chest stays shut, the mouth opens and snaps, "Chomp!", a jolt, a push of a step or two (never
   off an edge, into lava or against a wall). No heart is lost and no armor wears. Tap it again and it opens.
 - **It bites everybody once.** After a bite all P-Chompers of the world leave that player alone for 5 to 20 minutes.
-- **The eye.** While nobody near it is looking, the lid opens a crack and a red eye peeps out. Turn around, and it is gone. Your
+- **The eye.** If nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around and it's gone. Your
   friends further away can see it behind your back.
 - **To open it safely**, sneak and tap it with an empty hand. Or give it a **bone**: it licks you, and for 20 minutes no
   P-Chomper touches you. You keep the bone.

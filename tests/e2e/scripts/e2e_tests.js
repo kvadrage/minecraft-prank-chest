@@ -2033,7 +2033,7 @@ test("player V6: tapping chests with the book (operator)", async () => {
     t = await tapAt(32);
     check("V6 a normal chest: «Обычный сундук»", t.page && hasKey(t.page.body, "prankchest.inspect.normal") && !hasKey(t.page.body, "prankchest.inspect.prank"), t.page?.body);
     t = await tapAt(36);
-    check("V6 the normal half of a double chest with a P-chest half: «портится весь сундук»", t.page && hasKey(t.page.body, "prankchest.inspect.double_one"), t.page?.body);
+    check("V6 the normal half of a double chest with a P-chest half: «вещи портятся в обеих»", t.page && hasKey(t.page.body, "prankchest.inspect.double_one"), t.page?.body);
     host.teleport({ x: 32.5, y: Y, z: z - 2.5 }, { dimension: dim, rotation: { x: 0, y: 0 } });
     const r = await drive(() => tapBlock(host, 32, Y, z), [press("prankchest.book.title")]);
     check("V6 from the check, the button opens the book", titled(r.shown, "prankchest.book.title").length === 1, r.shown.map((f) => f.title?.translate));

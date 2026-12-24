@@ -4,40 +4,26 @@
 walked through by the tester's list, as far as one player without sound can (`docs/v0.6-DESIGN.md` §10). Open, and only a person
 can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest,
 Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker
-has read the new texts yet. The owner has read the English and the Russian ones: they stay as they are (2026-12-23), except for
-two sentences of the P-Chomper's page that readers found open (whom does the bone spare? what counts as "something on top"?). At
-the owner's word they say it exactly from 0.6.1 on, in all 19 files: *you* won't be bitten, and a *block* on top. The trial build
-0.6.0 still has the old ones. Then all texts, the older ones too, were read by somebody who had nothing but the text, and held
-against the code. Faults in the translations are corrected. In the English and Russian ones these are proposed, for the owner to
-decide; the other 16 languages follow where the meaning changes.
+has read the new texts yet. The owner has read the English and the Russian ones and approved them (2026-12-23). They change only at
+the owner's word; so far twice, both times for 0.6.1 (the trial build 0.6.0 has the old lines):
 
-**Three places where the book promises something that isn't so** (in 0.5.2 too):
+- two sentences of the P-Chomper's page that readers found open: with a bone *you* won't be bitten, and a *block* on top keeps it
+  quiet;
+- ten lines, proposed after all texts, the older ones too, had been read by somebody who had nothing but the text and held against
+  the code ("do as you propose", 2026-12-23). In all languages where the meaning changes.
 
-| | Where | Now | Proposed | What really happens |
-|---|---|---|---|---|
-| A | How it works, 2 of 3 (operators read the delay, everybody else "a while") | What you put in gets one step worse after the delay (now 50 s).<br>Положенные вещи через задержку (сейчас 50 с) становятся на ступень хуже. | What you put in gets worse after the delay (now 50 s), and some things vanish.<br>Положил вещи — через задержку (сейчас 50 с) они становятся хуже, а некоторые исчезают. | bread, bows, elytra, totems are gone at once: every fifth kind of item |
-| B | How it works, 3 of 3 | Joined to a normal chest: what was already in the normal chest is safe.<br>Пристроен к обычному сундуку — то, что уже лежало в обычном, в безопасности. | Joined to a normal chest: what was already in that chest is safe until you take it out.<br>Пристроил P-сундук к обычному — то, что там уже лежало, не портится, пока не достанешь. | a pickaxe taken out, used and put back gets worse |
-| C | Never touched, the last line | Whatever was in a chest before it became part of a P-chest.<br>То, что лежало в сундуке до того, как он стал частью P-сундука. | Things already in a normal chest when a P-chest joins it, until you take them out.<br>То, что уже лежало в обычном сундуке, когда к нему пристроили P-сундук, — пока не достанешь. | the same |
+Three of the ten promised something that isn't so (in 0.5.2 too):
 
-Twelve readers in two rounds, who weren't told which wording is in the game, put the present one last in all three places; the
-proposed ones are what the second round (six readers without any notes on the project) put first. All fit into three rows on a phone.
+| Where | Up to 0.6.0 | Since 0.6.1 | What really happens |
+|---|---|---|---|
+| How it works, 2 of 3 (operators read the delay, everybody else "a while") | What you put in gets one step worse after the delay (now 50 s). | What you put in gets worse after the delay (now 50 s), and some things vanish. | bread, bows, elytra, totems are gone at once: every fifth kind of item |
+| How it works, 3 of 3 | Joined to a normal chest: what was already in the normal chest is safe. | Joined to a normal chest: what was already in that chest is safe until you take it out. | a pickaxe taken out, used and put back gets worse |
+| Never touched, the last line | Whatever was in a chest before it became part of a P-chest. | Things already in a normal chest when a P-chest joins it, until you take them out. | the same |
 
-**Seven that only sound awkward:**
-
-| | Where | Now | Proposed | Why |
-|---|---|---|---|---|
-| 1 | P-Shuffler, a hopper (above the hotbar, chest check) | Пока его касается воронка, ничего не делает. | Пока его касается воронка, **он** ничего не делает. | reads as if the hopper did nothing |
-| 2 | the button and the title of a page | Что не трогается | Что не **портится** | "doesn't start moving" |
-| 3 | Tools and weapons, the note | Чары и износ сохраняются, где подходят. | Чары и износ **по возможности** сохраняются. | wear can't "fit" |
-| 4 | a time that wasn't understood | Примеры: 90, 1,5, 1:30, 2м. | Примеры: 90; 1,5; 1:30; 2м. | reads as 90, 1 and 5 |
-| 5 | chest check, a double chest | …одна половина — P-сундук: портится весь сундук. | …одна половина — P-сундук: **вещи портятся в обеих**. | the chest itself isn't harmed |
-| 6 | two versions, step 4 | В чате появится, что работает версия 0.6.1. | **Чат сообщит**, что работает версия 0.6.1. | not correct Russian |
-| 7 | P-Chomper, the eye | While nobody near it looks, an eye peeps out. Turn around, and it is gone. | If nobody nearby is looking, an eye peeps out. Turn around and it's gone. | three readers out of three stumbled over it |
-
-Three readers of the Russian lines, who weren't told which wording is in the game, put the present one last in all six. In rows 1
-and 2 two of them liked another one best: «Рядом воронка, поэтому он ничего не делает.» (looser: only a hopper that touches the
-chest counts) and «Что он не портит» (as the title of a page it leaves open who «он» is). The English, Ukrainian, Polish and
-Indonesian lines of row 3 say "where they fit" too; every reader understood them, so they follow only if you accept that row.
+Seven only sounded awkward. In Russian: the P-Shuffler and its hopper («…, **он** ничего не делает»), the title «Что не **портится**»,
+enchantments and wear («**по возможности** сохраняются», "where possible" in English), the examples of a time («90; 1,5; 1:30; 2м»),
+a double chest in the chest check («вещи портятся в обеих»), the last step with two versions («Чат сообщит, что …»). In English: the
+P-Chomper's eye ("If nobody nearby is looking, an eye peeps out. Turn around and it's gone.").
 
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:
