@@ -54,11 +54,11 @@ as in 0.5.2 (the few exceptions: top of the design).
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
   the translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to
-  change in all of them. `npm test` says "todo 1" while a new text is still English somewhere, and fails when a released line gets
-  another text under its old key; it can't see a translation that stayed behind when a line was reworded. The sheet for the next
-  build has to say: where 0.6.0 was on, remove its *Prank Chest Resources* too, or its texts win. Then the store page (drafts in
-  `dist/drafts-0.6/store/`), a review with the lenses store and store-policy, the release set again, the line "Tested on … Not
-  checked: …" in the notes, the owner's OK.
+  change in all of them. `npm test` says "todo 1" while a new text is still English somewhere, and fails when a released line, in any
+  language, gets another text under its old key (a mere rewording: into `tests/unit/reworded.json` as well); it can't see a
+  translation that stayed behind when a line was reworded. The sheet for the next build has to say: where 0.6.0 was on, remove its
+  *Prank Chest Resources* too, or its texts win. Then the store page (drafts in `dist/drafts-0.6/store/`), a review with the lenses
+  store and store-policy, the release set again, the line "Tested on … Not checked: …" in the notes, the owner's OK.
 - Films and drafts for the owner: `dist/drafts-0.6/` (gitignored). The drafts the first films were made with, a film director and a
   yard to try both chests by hand are gone from the tree: `git archive 2747a75 drafts/v0.6 | tar x -C <somewhere>`.
 
@@ -188,7 +188,8 @@ src/resource_pack/
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
                                   tricks, habits, pictures, face, kinds_life, same_as_released, scenes (npm test); game_words.json = the retail
-                                  client's own words per language
+                                  client's own words per language; reworded.json = released lines worded better under their old key,
+                                  because the old wording does no harm (each new wording stands there in full)
 tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs); life.mjs, the
                                   random life of a world with P-Chests: for comparing two versions of the scripts; kinds_life.mjs, the
                                   same with all kinds: knows what stands where and asks the scripts whether they know it too
@@ -743,6 +744,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
   the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (61 pages in 0.6).
+  Those are finished texts, whatever packs the world has. After a correction of a released line also walk the book in
+  `SCENE_OLD_RP=<release tag> scene.sh start`: a world after the usual update, where the old resource pack's texts win.
 Still manual (`QUESTIONS.md`): sounds and their loudness, Vibrant Visuals, a mouse and a gamepad on a real client, the
 iPad/PS5/Windows layouts. (The crafting table was looked at on retail Android on 2026-12-23: both 0.6 recipes stand in it.)
 

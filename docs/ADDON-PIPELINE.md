@@ -914,11 +914,13 @@ a P-Chest item that must change ONCE changed every 50 s until it was gone. Items
   In both cases: don't open the world in between;
 - with two RPs of one uuid the OLD one stays on top, and its text wins for every key both have. So never change what an
   existing lang key means: new text gets a new key. That goes for a correction too: an untrue sentence put right under its old key
-  stays untrue in every world updated the usual way (we nearly shipped four). Let a unit test hold every English line against every
-  release tag, with a list "old key → new key" for the corrected ones. And better never remove a key that a released BP uses: on a server
-  that lists the old BP with the new RP its pages would show the bare key (a unit test compares with the release tags; we
-  had dropped five). In a client's world that can't happen: the game keeps the RP that an active BP needs. Texts and languages only the new RP has do show, also for a guest of
-  a server that lists both (retail 1.26.71.1);
+  stays untrue in every world updated the usual way (we nearly shipped five, one of them untrue in seven translations only). Let a
+  unit test hold every line in every language against every release tag, with a list "old key → new key" for the corrected ones and
+  the exact new wording of those that only read better (a bare list of exempt keys would let through whatever they say later). And
+  better never remove a key that a released BP uses: on a server that lists the old BP with the new RP its pages would show the
+  bare key (a unit test compares with the release tags; we had dropped five). In a client's world that can't happen: the game keeps
+  the RP that an active BP needs. Texts and languages only the new RP has do show, also for a guest of a server that lists both
+  (retail 1.26.71.1);
 - raise the versions of the MODULES too: of two packs whose script module has the same uuid and version BDS runs only
   one (1.26.71.1) — then nothing notices the other;
 - test it with the real releases (`two_versions.mjs`: about 20 minutes per build, 7 with its cases side by side), also the way the README describes, where

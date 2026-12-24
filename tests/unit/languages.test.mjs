@@ -14,6 +14,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const TEXTS = join(HERE, "../../src/resource_pack/texts");
 const LANGS = JSON.parse(readFileSync(join(TEXTS, "languages.json"), "utf8"));
 const WORDS = JSON.parse(readFileSync(join(HERE, "game_words.json"), "utf8"));
+/** Lines worded differently than in a release under the same key, because the old wording does no harm: the wording that was judged. */
+const REWORDED = JSON.parse(readFileSync(join(HERE, "reworded.json"), "utf8"));
 /** What the game's language list has (1.26.71.1). */
 const GAME = ["en_US", "en_GB", "de_DE", "es_ES", "es_MX", "fr_FR", "fr_CA", "it_IT", "ja_JP", "ko_KR", "pt_BR", "pt_PT", "ru_RU", "zh_CN", "zh_TW",
     "nl_NL", "bg_BG", "cs_CZ", "da_DK", "el_GR", "fi_FI", "hu_HU", "id_ID", "nb_NO", "pl_PL", "sk_SK", "sv_SE", "tr_TR", "uk_UA"];
@@ -46,7 +48,8 @@ const releases = () => {
         return git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
     } catch { return []; /* not a git repository */ }
 };
-const released = (tag) => git("show", `${tag}:src/resource_pack/texts/en_US.lang`).split("\n").filter((l) => /^[^#=]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]);
+const releasedLanguages = (tag) => git("ls-tree", "--name-only", "--full-tree", `${tag}:src/resource_pack/texts`).split("\n").filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5));
+const released = (tag, code = "en_US") => git("show", `${tag}:src/resource_pack/texts/${code}.lang`).split("\n").filter((l) => /^[^#=]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]);
 /** The same as in English on purpose: numbers, units, and words a language shares with English. */
 const SHARED = /^prankchest\.(delay\.custom\.placeholder|time\.\w+|unit\.\w+|two\.ok|version\.title|book\.btn\.tips|tips\.title)$/;
 
@@ -107,15 +110,22 @@ const CORRECTED = {
 
 test("a text that means something else has a key of its own", (t) => {
     // The usual update leaves the old resource pack in the world, above the new one, and it wins for every key it has: under
-    // the old key a correction never gets there. So the new line gets a new key, and goes into CORRECTED.
-    // Reworded under the old key, because the old wording does no harm: enchantments and wear "where they fit", a "now" too many.
-    const harmless = ["prankchest.wbw.tools.note", "prankchest.settings.sound.on"];
+    // the old key a correction never gets there, in no language. So the new line gets a new key, and goes into CORRECTED.
+    // Whoever only words a line better, and the old wording does no harm, writes the new one into reworded.json as well.
     const tags = releases();
     if (!tags.length) return t.skip("no release tags in this copy");
-    const plain = (text) => text.replaceAll("\u00a0", " ");
-    for (const tag of tags) for (const [k, v] of released(tag)) {
-        if (!(k in CORRECTED) && !harmless.includes(k)) assert.equal(plain(EN.get(k)), plain(v), `${k} has another text than in ${tag}`);
+    const plain = (text) => text.replaceAll("\u00a0", " "), needed = new Set();
+    for (const tag of tags) for (const code of releasedLanguages(tag)) {
+        const lang = readLang(code);
+        for (const [k, v] of released(tag, code)) {
+            const now = plain(lang.get(k) ?? "gone");
+            if (k in CORRECTED || now === plain(v)) continue;
+            assert.equal(now, plain(REWORDED[k]?.[code] ?? v), `${code} ${k} has another text than in ${tag}`);
+            needed.add(`${k} ${code}`);
+        }
     }
+    const listed = Object.entries(REWORDED).flatMap(([k, langs]) => Object.keys(langs).map((code) => `${k} ${code}`));
+    assert.deepEqual(listed.filter((x) => !needed.has(x)), [], "reworded.json: these read as in every release");
 });
 
 test("the texts kept for older versions say what their successors say", () => {
@@ -277,13 +287,17 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
 test("no row of the P-Book begins with a dash", () => {
     // It would look like the next entry of the list. A no-break space before the dash takes its word along to the next row.
     const listed = new Set([...HOW_PAGES.flat(), ...TIP_LINES, ...Object.values(KIND_PAGES).flat()].flatMap((l) => [l.key, l.other]).concat(SAFE_LINES, WBW_SECTIONS.map((s) => s.note)));
-    const timeOnly = ["how.2.worse", "delay.body", "settings.reset.values", "check.calm", "book.btn.delay"].map((k) => `prankchest.${k}`);
-    for (const k of timeOnly) assert.equal(all(EN.get(k), /%s/g).length, 1, k);
+    // Which value is a time; the others are numbers. The list is held against the pages' code.
+    const time = { "book.btn.delay": 0, "book.stats": 2, "how.2.worse": 0, "settings.reset.values": 0, "delay.body": 0, "inspect.waiting": 1, "check.calm": 0 };
+    const chat = (text) => text.startsWith("§7["); // "[P-Chest] …"
+    const code = readFileSync(join(HERE, "../../src/behavior_pack/scripts/book.js"), "utf8").split("\n").filter((l) => l.includes("durationRaw("));
+    const used = code.flatMap((l) => all(l, /(?<="prankchest\.)[\w.]+(?=")/g)).filter((k) => EN.get(`prankchest.${k}`).includes("%s") && !chat(EN.get(`prankchest.${k}`)));
+    assert.deepEqual([...new Set(used)].sort(), Object.keys(time).sort());
     each((code, lang) => {
-        for (const [k, v] of lang) if (!THIN.test(v)) for (const stacks of ["1", "9", "12", "54"]) for (const ticks of [20, 1000, 2000, 24000]) {
-            const time = durationParts(ticks).map(([n, u]) => lang.get(`prankchest.time.${u}`).replace("%s", n)).join(" ");
-            let n = timeOnly.includes(k) ? 1 : 0; // "%s stacks … in %s": first the number, then the time
-            const text = v.replace(/§./g, "").replace(/%s/g, () => (n++ ? time : stacks));
+        for (const [k, v] of lang) if (!THIN.test(v) && !chat(v)) for (const number of ["1", "9", "12", "54"]) for (const ticks of [20, 1000, 2000, 24000]) {
+            const lasts = durationParts(ticks).map(([n, u]) => lang.get(`prankchest.time.${u}`).replace("%s", n)).join(" ");
+            let n = 0;
+            const text = v.replace(/§./g, "").replace(/%s/g, () => (n++ === time[k.replace("prankchest.", "")] ? lasts : number));
             for (const row of rows(listed.has(k) ? `∙\u00a0${text}` : text)) assert.doesNotMatch(row, /^[–—-](?!\S)/, `${code} ${k}: ${text}`);
         }
     });

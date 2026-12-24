@@ -1,0 +1,49 @@
+{
+  "prankchest.book.btn.safe": {
+    "ru_RU": "Что не портится"
+  },
+  "prankchest.delay.error.format": {
+    "ru_RU": "§cНе понял. Примеры: 90; 1,5; 1:30; 2м."
+  },
+  "prankchest.how.2.again": {
+    "de_DE": "Raus und wieder rein (egal in welche P-Truhe): Nach der Wartezeit wird es wieder schlechter.",
+    "fr_CA": "Objets repris puis remis (dans ce P-coffre ou un autre) : ils se dégradent à nouveau après le délai.",
+    "fr_FR": "Objets repris puis remis (dans ce P-coffre ou un autre) : ils se dégradent à nouveau après le délai.",
+    "uk_UA": "Дістали й поклали назад (у цю чи іншу P-скриню) – після затримки вони знову стають гіршими.",
+    "zh_CN": "拿出来再放回去（放进别的 P-箱子也算），过了延迟时间又会降级。",
+    "zh_TW": "拿出來再放回去 (放進別的 P-儲物箱也算)，過了延遲時間又會降級。"
+  },
+  "prankchest.inspect.double_one": {
+    "ru_RU": "§aДвойной сундук, одна половина — P-сундук: вещи портятся в обеих.",
+    "zh_CN": "§a这个大箱子有一半是 P-箱子，东西放进哪边都会降级。",
+    "zh_TW": "§a這個大型儲物箱有一半是 P-儲物箱，東西放進哪一邊都會降級。"
+  },
+  "prankchest.safe.title": {
+    "ru_RU": "Что не портится"
+  },
+  "prankchest.settings.sound.on": {
+    "en_GB": "§7[P-Chest]§r Sound on: a P-chest makes the \"item broke\" sound when something in it gets worse — everyone nearby hears it.",
+    "en_US": "§7[P-Chest]§r Sound on: a P-chest makes the \"item broke\" sound when something in it gets worse — everyone nearby hears it."
+  },
+  "prankchest.two.step4": {
+    "ru_RU": "4. Вернись в мир. Чат сообщит, что работает версия %s."
+  },
+  "prankchest.wbw.armor": {
+    "en_GB": "Armour"
+  },
+  "prankchest.wbw.armor.note": {
+    "id_ID": "Begitu juga celana ketat dan sepatu bot; helm melewatkan tingkat rantai besi."
+  },
+  "prankchest.wbw.horse": {
+    "en_GB": "Horse armour"
+  },
+  "prankchest.wbw.tools.note": {
+    "en_GB": "Axes, shovels and hoes go like the pickaxe; spears like the sword (a golden spear » stick). Enchantments and wear are kept where possible.",
+    "en_US": "Axes, shovels and hoes go like the pickaxe; spears like the sword (a golden spear » stick). Enchantments and wear are kept where possible.",
+    "id_ID": "Kapak, sekop, dan cangkul berubah seperti beliung; tombak seperti pedang (tombak emas » tongkat). Sihir dan tingkat keausannya sebisa mungkin dipertahankan.",
+    "pl_PL": "Siekiery, łopaty i motyki zmieniają się tak jak kilof, a włócznie tak jak miecz (złota włócznia » patyk). Zaklęcia i zużycie zostają, o ile to możliwe.",
+    "ru_RU": "Топоры, лопаты и мотыги — как кирка; копья — как меч (золотое копьё » палка). Чары и износ по возможности сохраняются.",
+    "tr_TR": "Baltalar, kürekler ve çapalar kazma gibi, mızraklar kılıç gibi değişir (altın mızrak » sopa). Büyüler ve yıpranma mümkün olduğunca korunur.",
+    "uk_UA": "Сокири, лопати й мотики – як кайло; списи – як меч (золотий спис » палиця). Чари та зношеність за можливості зберігаються."
+  }
+}
