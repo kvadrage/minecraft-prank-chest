@@ -524,7 +524,9 @@ tester.
   merges, swaps, size changes, serialization round trips, version migration).
 - Rules tables: expected ladders, "never an upgrade", no cycles, every entry covered by the UI. Where a note covers entries ("axes go
   like the pickaxe"), let the test count only those, and ask for the thing the note points at: ours took the pickaxe itself for
-  covered, and from 0.5.1 to 0.6.1 no page said what becomes of one.
+  covered, and from 0.5.1 to 0.6.1 no page said what becomes of an ordinary one (only the golden one had a row). Then take every row
+  and every note out of the UI once, by script: the repaired test still missed ten of 39, because it took all armor for covered,
+  counted what a row merely names at its end, and never asked whether the notes themselves are there.
 - **Generated UI content**: check every arrow/step the UI claims against the real rule table (a line that says
   "A or B → C" must mean both A and B become C).
 - Lang files: all keys used in code (string literals + dynamic prefixes) exist in every language; same key sets;
@@ -1128,6 +1130,10 @@ Device notes:
   archives"; renaming doesn't help, Gmail looks inside the zip) — check for a bounce, send the public asset link instead
   (`https://github.com/<owner>/<repo>/releases/download/v<ver>/<Name>-v<ver>.mcaddon`). The tester's address is personal
   data: project memory only, never the repo or the skill. Every send needs the owner's OK.
+- A build for one tester that isn't published: a Google Drive file, uploaded as `application/x-mcaddon`, open to anyone who has
+  the link (ask the owner first), sent as `https://drive.usercontent.google.com/download?id=<id>`: it downloads at once, without
+  the Drive app. Shared with the tester's account only it failed: a browser without that account gets a sign-in page or a 401.
+  Try the link without cookies (`curl -L`, compare the sha256) before it goes out.
 - Take Russian UI names from Mojang's `ru_RU.lang` (the BDS cache's vanilla lang), never translate them yourself:
   behavior packs = «Наборы параметров» (not «Наборы параметров поведения»), «Доступные/Активные наборы параметров»,
   «Наборы ресурсов», «Настройки мира», «Активировать», «Режим игры по умолчанию» («Выживание», «Творческий»),
@@ -1239,7 +1245,8 @@ Device notes:
   file, byte for byte: every entry is dated by the last commit that touched `src/` and packed in a fixed order. Before that
   a second `npm run build` quietly put a file with another checksum in the place of the one that had been tested.
 - Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
-  still unverified).
+  still unverified). After a bump build once in a throwaway clone, also when no file is wanted yet: the guard knows every
+  form of the number, a search for `0.6.1` missed `[0, 6, 1]` in the README's lines for a server.
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
@@ -1300,6 +1307,12 @@ Device notes:
   one version too.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
 - Editing `run.sh` / `start.sh` while they run breaks the run.
+- **No `… | grep -q` in a script with `set -o pipefail`:** grep stops at the match, the writer before it gets a broken pipe, and the
+  whole pipe counts as "not found", although the line is there. It happens only when a lot follows the match: `run.sh` missed the
+  server's answer, played the tests six times and said "never acknowledged" (December 2026). Write `grep -q … <(command)`
+  (tried with the Mac's grep and GNU grep 3.11, bash 3.2 and 5).
+- A server that starts in ten seconds needs over a minute while other servers and an emulator are busy. Wait for five, but end at once
+  when the server has died.
 - A released version for a comparison: `git archive -o file.tar`, then `tar -xf file.tar`. Through a pipe (Node's
   `execFileSync("tar", …, { input })`) about one unpacking in a hundred fails with EPIPE on a busy computer, and the failed test
   looks like a fault of the add-on.

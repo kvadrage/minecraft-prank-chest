@@ -43,7 +43,7 @@ export function lines(...parts) {
 export const BULLET = "∙\u00a0";
 export const ARROW = "»";
 
-// ── Icons (vanilla texture paths; not an API — a missing one only loses the picture) ──
+// ── Icons (paths of the game's textures, two of our own; not an API — a missing one only loses the picture) ──
 export const ICON = {
     delay: "textures/items/clock_item",
     how: "textures/items/book_writable",

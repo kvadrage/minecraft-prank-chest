@@ -5,7 +5,7 @@
 //   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (20 minutes; all.mjs: 7)
 //   node tests/e2e/two_versions.mjs 1.21.100.7 1.26.13.1  # other builds
 //   node tests/e2e/two_versions.mjs --only=B              # one chain of cases
-//   node tests/e2e/two_versions.mjs --trial=v0.6.0-internal  # instead of these: a world of that build, which somebody
+//   node tests/e2e/two_versions.mjs --trial=v0.6.1-internal  # instead of these: a world of that build, which somebody
 //                                                         # has had on trial, taken over by this source (4 minutes)
 //
 // Real releases, taken from their git tags, next to the test build of this source, on real servers. A chain is one
@@ -157,25 +157,26 @@ class Server {
         this.proc.stdout.on("data", read);
         this.proc.stderr.on("data", read);
         this.exited = new Promise((r) => this.proc.on("exit", r));
-        if (packs.includes("now")) await this.line(/PRANK_E2E_LOADED/, 60);
-        await this.line(/Server started/, 60);
+        this.closed = new Promise((r) => this.proc.on("close", r)); // its last lines have been read too
+        const START = 300; // seconds: a few on a quiet computer, over a minute on a busy one
+        if (packs.includes("now")) await this.line(/PRANK_E2E_LOADED/, START);
+        await this.line(/Server started/, START);
     }
 
     line(re, seconds) {
         const have = this.log.find((l) => re.test(l));
         if (have) return Promise.resolve(have);
         return new Promise((resolve, reject) => {
-            const w = (l) => {
-                if (!re.test(l)) return;
+            const done = (settle, x) => {
                 clearTimeout(t);
                 this.waiting.delete(w);
-                resolve(l);
+                settle(x);
             };
-            const t = setTimeout(() => {
-                this.waiting.delete(w);
-                reject(new Error(`${this.name}: no ${re} in ${seconds} s; last lines:\n${this.log.slice(-8).join("\n")}`));
-            }, seconds * 1000);
+            const fail = (why) => done(reject, new Error(`${this.name}: no ${re} ${why}; last lines:\n${this.log.slice(-8).join("\n")}`));
+            const w = (l) => { if (re.test(l)) done(resolve, l); };
+            const t = setTimeout(() => fail(`in ${seconds} s`), seconds * 1000);
             this.waiting.add(w);
+            this.closed.then(() => fail("before the server ended"));
         });
     }
 

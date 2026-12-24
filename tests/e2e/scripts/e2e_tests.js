@@ -1528,6 +1528,12 @@ function durText(m) {
 const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);
 /** Number of lines of a body (lines() joins with {text:"\n"}). */
 const lineCount = (m) => (textOf(m).match(/\n/g)?.length ?? 0) + 1;
+/** The rows of a body, each as its texts and {lang keys} in order, without colours. */
+function rowsOf(m) {
+    const all = (x) => (typeof x === "string" ? x : !x ? "" : Array.isArray(x) ? x.map(all).join("")
+        : (x.translate ? `{${x.translate}}` : "") + all(x.text) + all(x.with) + all(x.rawtext));
+    return all(m).replace(/§./g, "").split("\n");
+}
 /** Every {text} part (to find raw item ids that should have been names). */
 function texts(m, acc = []) {
     if (!m || typeof m !== "object") return acc;
@@ -1867,7 +1873,10 @@ test("player V3: every page of the book", async () => {
     check("V3 every item is shown by its in-game name, never as a raw id", rawIds.length === 0, rawIds);
     check("V3 item names come from the game's lang keys (e.g. «Алмаз»)", hasKey(pages[0]?.body, new ItemStack("minecraft:diamond", 1).localizationKey), pages[0]?.body);
     check("V3 metals are coloured (netherite §j, diamond §s)", texts(pages[0]?.body).some((t) => t.includes("§j")) && texts(pages[0]?.body).some((t) => t.includes("§s")));
-    check("V3 tools: the diamond line ends with 'vanishes'", hasKey(pages[4]?.body, "prankchest.wbw.vanish"));
+    const itemKey = (item) => `{${new ItemStack(`minecraft:${item}`, 1).localizationKey}}`, toolRows = rowsOf(pages[4]?.body);
+    check("V3 tools: sword and pickaxe have a row of their own from diamond down to the stick, which vanishes",
+        ["diamond_sword", "diamond_pickaxe"].every((item) => toolRows.some((row) => row.replace("∙\u00a0", "").startsWith(itemKey(item)) &&
+            row.endsWith(`${itemKey("stick")} » {prankchest.wbw.vanish}`))), toolRows);
     r = await drive(() => useInAir(host), [press("P-Chest"), press("prankchest.book.btn.safe"), BACK, BACK, press("prankchest.book.btn.tips")]);
     const safe = titled(r.shown, "prankchest.safe.title")[0], tips = titled(r.shown, "prankchest.tips.title")[0];
     check("V3 Never touched: 6 lines", safe && lineCount(safe.body) === 6, safe && lineCount(safe.body));

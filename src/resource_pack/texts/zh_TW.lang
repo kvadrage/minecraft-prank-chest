@@ -157,7 +157,7 @@ prankchest.version.how=更新方式：
 prankchest.version.step1=1. 用 Minecraft 開啟新檔案。
 prankchest.version.step2=2. 世界設定 > 行為套件 > 可使用：啟用版本號碼最大的 Prank Chest 套件。如果跳出確認視窗，請選擇「仍要新增套件」。
 prankchest.version.step3=3. 在「啟動」分頁移除版本號碼較小的那個。如果跳出確認視窗，請選擇「單純繼續」。
-prankchest.version.step4=4. 重新開啟世界。你所有的儲物箱、計時和設定都會保留。
+prankchest.version.step4=4. 重新開啟世界。你的儲物箱、計時和設定都會保留。
 prankchest.version.works=§7[P-儲物箱]§r 這個世界裡運作的是版本 %s。
 prankchest.news.v06=§7[P-儲物箱]§r 又多了兩種儲物箱：P-愛咬鬼和 P-搗蛋鬼。P-書本裡有介紹。
 

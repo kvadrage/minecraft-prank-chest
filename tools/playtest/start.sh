@@ -18,7 +18,7 @@ other=$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E ':19132->' | grep -
 [[ -z "$other" ]] || { echo "Port 19132 is taken by container '$other' (another project's playtest?): stop it there first (tools/playtest/start.sh stop)." >&2; exit 1; }
 
 # wait_log <regex> <timeout-s> <since>: since = a docker timestamp (the container may be recreated, so line numbers don't work)
-wait_log() { for ((i = 0; i < $2; i += 2)); do docker logs --since "$3" "$C" 2>&1 | grep -qE "$1" && return 0; sleep 2; done; return 1; }
+wait_log() { for ((i = 0; i < $2; i += 2)); do grep -qE "$1" <(docker logs --since "$3" "$C" 2>&1) && return 0; sleep 2; done; return 1; }
 
 if [[ ! -f "$DATA/server.properties" ]]; then
   echo "== first start (downloads BDS $BDS_VERSION)"

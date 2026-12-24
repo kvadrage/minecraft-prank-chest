@@ -93,8 +93,9 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 - **Timed downgrade.** Whatever you put in is downgraded once, a configurable time later
   (default 1000 ticks = 50 s = one in-game hour). Left lying there it stays that way; take it
   out and put it back (into this or another P-Chest) and it is downgraded again after the
-  same time. Rearranging inside the chest doesn't count; adding items to a stack only
-  downgrades the added ones. Name, lore, compatible enchantments and wear are kept — a
+  same time. Rearranging inside the chest doesn't count. Added to a stack that has been downgraded
+  already, only the added items change; while a stack still waits, all of it does, each part at its
+  own time. Name, lore, compatible enchantments and wear are kept — a
   *Sharpness V* netherite sword can become a *Sharpness V* diamond (or golden) sword.
 - **Logical chains.** Every step is worse in both value and usefulness (so the chest can
   never be used to turn copper into gold), an item stays the same kind, and the bottom of
@@ -191,7 +192,7 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 - **Dedicated server (BDS):** unpack the `.mcaddon` (it is a zip archive). Copy `PrankChest_BP` to
   `development_behavior_packs/` (or `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
-  `manifest.json`, e.g. `[0, 6, 1]`) and `world_resource_packs.json`
+  `manifest.json`, e.g. `[0, 6, 2]`) and `world_resource_packs.json`
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
@@ -228,7 +229,7 @@ gets worse until it is gone.
 
 **On a Realm** switch it right there, and there is nothing to remove. First keep a copy: *Realm Hub* → *World* → *Saves* →
 *Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.2** → *Activate*, **Add the
-pack anyway**, go back, *Save changes*. The new version takes the place of the old one; your P-Chests, their timers and
+pack anyway**, go back, *Save changes*. The new version takes the place of the old one; your chests, their timers and
 the settings stay.
 
 - Before that, the Realm's screens can say "No active behavior packs" although the old version works. They don't show a
@@ -298,8 +299,8 @@ src/behavior_pack/        the add-on
   scripts/book.js         P-Book forms (server-ui)
   scripts/commands.js     /prankchest: commands
   scripts/versions.js     two versions in one world: which one works (pure JS)
-src/resource_pack/        texts (item names, the P-Book; 19 language files) and that picture; nothing of the
-                          game's own is replaced
+src/resource_pack/        texts (item names, the P-Book; 19 language files), that picture and two icons for the
+                          book; nothing of the game's own is replaced
 tests/unit/               Node unit tests (timer logic, scheme, languages …) → npm test
 tests/model/              a stand-in for the game: this source and the released one in the same random worlds
 tests/e2e/                Bedrock Dedicated Server + simulated players in Docker → npm run e2e

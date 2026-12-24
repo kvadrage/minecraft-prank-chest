@@ -8,11 +8,18 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
+import { ICON } from "../../src/behavior_pack/scripts/guide_content.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const BP = join(ROOT, "src/behavior_pack"), RP = join(ROOT, "src/resource_pack");
 const json = (...path) => JSON.parse(readFileSync(join(...path), "utf8"));
-const filesIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(dir.length + 1)).sort();
+const filesIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== ".DS_Store").map((f) => join(f.parentPath, f.name).slice(dir.length + 1)).sort();
+/** What a PNG of our own scripts holds, unpacked: the packed bytes differ from one zlib to the next. */
+function pixels(path) {
+    const b = readFileSync(path), data = [];
+    for (let i = 8; i < b.length; i += 12 + b.readUInt32BE(i)) if (b.toString("latin1", i + 4, i + 8) === "IDAT") data.push(b.subarray(i + 8, i + 8 + b.readUInt32BE(i)));
+    return inflateSync(Buffer.concat(data));
+}
 const scripts = () => filesIn(join(BP, "scripts")).map((f) => readFileSync(join(BP, "scripts", f), "utf8")).join("\n");
 
 const entity = json(BP, "entities/face.json")["minecraft:entity"];
@@ -47,16 +54,11 @@ test("model, textures and animations are what the scripts in tools/face write", 
     const dir = mkdtempSync(join(tmpdir(), "face-"));
     try {
         for (const script of ["make_face.py", "make_icons.py"]) execFileSync("python3", [join(ROOT, "tools/face", script), dir]);
-        const pixels = (path) => { // the packed bytes differ from one zlib to the next
-            const b = readFileSync(path), data = [];
-            for (let i = 8; i < b.length; i += 12 + b.readUInt32BE(i)) if (b.toString("latin1", i + 4, i + 8) === "IDAT") data.push(b.subarray(i + 8, i + 8 + b.readUInt32BE(i)));
-            return inflateSync(Buffer.concat(data)).toString("hex");
-        };
         const made = filesIn(dir);
         assert.equal(made.length, 5);
         assert.deepEqual(filesIn(RP).filter((f) => f.startsWith("textures/")), made.filter((f) => f.startsWith("textures/")));
         for (const f of made) {
-            if (f.endsWith(".png")) assert.equal(pixels(join(dir, f)), pixels(join(RP, f)), f);
+            if (f.endsWith(".png")) assert.ok(pixels(join(dir, f)).equals(pixels(join(RP, f))), f);
             else assert.equal(readFileSync(join(dir, f), "utf8"), readFileSync(join(RP, f), "utf8"), f);
         }
     } finally {
@@ -67,6 +69,17 @@ test("model, textures and animations are what the scripts in tools/face write", 
 test("the icons of our own that the P-Book names are in the resource pack", () => {
     const named = [...scripts().matchAll(/"(textures\/prankchest\/\w+)"/g)].map((m) => `${m[1]}.png`);
     assert.deepEqual(named.sort(), filesIn(RP).filter((f) => f.startsWith("textures/") && !f.endsWith("/face.png")));
+});
+
+test("the sound switch: on has the blue waves, off is crossed out in red", () => {
+    const has = (icon, colour) => { // 16x16, four bytes a pixel, one byte in front of every row
+        const data = pixels(join(RP, `${icon}.png`));
+        assert.equal(data.length, 16 * 65);
+        return data.some((_, i) => i % 65 % 4 === 1 && data.toString("hex", i, i + 4) === colour);
+    };
+    const WAVE = "5cc8ffff", STROKE = "ff4a3eff"; // make_icons.py
+    assert.deepEqual([has(ICON.soundOn, WAVE), has(ICON.soundOn, STROKE)], [true, false]);
+    assert.deepEqual([has(ICON.soundOff, WAVE), has(ICON.soundOff, STROKE)], [false, true]);
 });
 
 test("everything the picture is to do is drawn, and it gets from any act to any other", () => {

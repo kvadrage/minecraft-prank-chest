@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { buildTable, targetsFor, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
+import { buildTable, targetsFor, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
 import {
     chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines, BULLET, ARROW,
 } from "../../src/behavior_pack/scripts/guide_content.js";
@@ -91,13 +91,17 @@ test("roots missing from this game version are skipped", () => {
 });
 
 test("every explicit downgrade is shown in a chain or covered by a section note", () => {
-    const shown = shownIds(table, targets);
-    // The note says that axes, shovels and hoes go like the pickaxe and spears like the sword: these two have to be there.
+    // Shown is what a row goes on from. The last items of a row that stops at a choice ("diamond or golden sword") are only
+    // named there: what becomes of them needs a row of its own.
+    const chains = WBW_SECTIONS.flatMap((s) => s.roots).map((r) => chainOf(r, table, targets)).filter(Boolean);
+    const shown = new Set(chains.flatMap((c) => (c.end ? c.steps : c.steps.slice(0, -1)).flat()));
+    // A note covers only what it names. It sends the reader to other rows (axes, shovels and hoes go like the pickaxe, spears
+    // like the sword, leggings and boots like the chestplate): those have to be there.
     const byNote = (id) => {
         const n = id.replace("minecraft:", "");
-        return ["axe", "shovel", "hoe", "spear"].some((t) => n.endsWith(`_${t}`)) || n === "netherite_pickaxe" /* like the sword above it */ ||
-            ARMOR_TYPES.some((t) => n.endsWith(`_${t}`)) ||
-            STONE_BLOCKS.includes(n) || WOOD_BLOCKS.includes(n) || EMPTY_BUCKETS.includes(n);
+        return ["axe", "shovel", "hoe", "spear", "leggings", "boots"].some((t) => n.endsWith(`_${t}`)) ||
+            ["netherite_pickaxe", "netherite_helmet", "golden_helmet"].includes(n) /* like the sword and the chestplates above them */ ||
+            STONE_BLOCKS.includes(n) || WOOD_BLOCKS.includes(n) || (EMPTY_BUCKETS.includes(n) && n !== "bucket");
     };
     const missing = [...table.keys()].filter((id) => !shown.has(id) && !byNote(id));
     assert.deepEqual(missing, []);
@@ -218,7 +222,7 @@ test("every lang key the pack uses exists in every language", () => {
 
 test("every rule there is a text for is on a page of the book", () => {
     const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.2.added", "how.3.double", "how.3.unloaded"].map((k) => `prankchest.${k}`); // on the pages of 0.5.2
-    const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|chomper|shuffler)\./.test(k) && !k.endsWith(".title"));
+    const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|wbw|chomper|shuffler)\./.test(k) && !/\.(title|intro)$/.test(k));
     assert.ok(texts.length > 30);
     assert.deepEqual(texts.filter((k) => !pages.has(k)).sort(), older.sort());
 });

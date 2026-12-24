@@ -19,7 +19,7 @@ as in 0.5.2 (the few exceptions: top of the design).
 - **The file on trial:** `dist/PrankChest-v0.6.1.mcaddon`, sha256 b4351023…, local tag `v0.6.1-internal` (never push it, nor
   `v0.6.0-internal`, the build before it, sha256 5b5efae0…). What the trial brings goes into 0.6.2 as long as no file 0.6.2 has
   been handed out; from then on any change in src/ is 0.6.3: a game that has a 0.6.2 refuses another one.
-- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the last change in src/ (below).
+- **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the source of 0.6.1 (below).
   On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
   (`two_versions.mjs --trial=…`).
 - **The very file in the retail Android game** (26.71.1, 2026-12-24, some hours after it was handed over: another session had the
@@ -32,6 +32,15 @@ as in 0.5.2 (the few exceptions: top of the design).
   `sound_off`: the game's own pair looked the wrong way round); "Tools and weapons" has a row for the ordinary pickaxe (the unit
   test took it for covered by the note); "added to a stack *that has changed*" (`how.2.topped`, a new key: the old line was only half
   true; `how.2.added` stays at the end of the files); "your chests" in step 4 of the update; Russian: «ждёт», three dashes.
+  Tested the same day from the source, there is no file yet: the 208 unit tests; the 14 runs of `all.mjs` on four game versions, all
+  passed (two of them only when repeated: on a busy computer their servers hadn't started within a minute); a world of 0.6.1 taken
+  over by 0.6.2 on 1.26.71.1, with both on and back (82 checks); on the retail client the changed pages in all 19 languages (95 photographs), and in the real book
+  the switch by finger: picture, label and chat line change together. The 17 translations of the two reworded lines: readers who
+  had nothing but the page, then a judge with the book and the code: no fault. The photographs found one in Simplified Chinese,
+  a full stop alone on a row: `version.step4` is shorter in both Chinese files, `how.2.topped` in the Simplified one. A review by
+  four fresh pairs of eyes found nothing wrong in what the add-on does, but gaps around it, closed since: the version for server lists
+  in the README, the half-true sentence about stacks in three documents, and unit tests that missed seven rows and all four notes of
+  "What becomes what", swapped sound pictures, and a language still on the old line.
 - **What 0.6.1 has that 0.6.0 had not:**
   - two sentences of the P-Chomper's page say exactly what the game does, in all 19 files, at the owner's word (2026-12-23): with the
     bone *you* won't be bitten (whoever tapped, nobody else), and a *block* on top keeps it quiet (a thrown item doesn't);
@@ -60,7 +69,7 @@ as in 0.5.2 (the few exceptions: top of the design).
     ("as soon as there is room") comes after a restart too, once, and to an operator who was promised the first one when another was
     quicker (`prankchest:book_waits` on the player); the rules know the woods and stones that came after 1.26.13 (poplar, cinnabar,
     sulfur, worked calcite, chiseled soulshale: they became grass blocks). A game without those keeps its scheme signature;
-  - tested: the release set (31 runs, four game versions) on 5b04fb3, the last change in src/, all passed (2026-12-24). Every line
+  - tested: the release set (31 runs, four game versions) on 5b04fb3, the source of 0.6.1, all passed (2026-12-24). Every line
     that changed after 0.6.0 and that a player can see was photographed on the retail client in the emulator (2026-12-23, 57 pages
     and, with the ten lines, 89 more; `tools/client-emu/languages/`), except the Russian hint for a wrong delay: nothing cut off, no
     row that begins with a full stop, a comma or a dash, the switch in sight on every operator's page. With the resource pack of 0.5.2
@@ -146,7 +155,8 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; load + smoke test on 1.21.100.7.
   Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
   1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0).
-- Behavior pack + a resource pack: lang files and, since 0.6, the picture over the chests that bite and shuffle. **In the
+- Behavior pack + a resource pack: lang files, since 0.6 the picture over the chests that bite and shuffle, and since 0.6.2 the
+  two icons of the sound switch. **In the
   resource pack only new files under our own names: nothing at a path that the game uses, no `minecraft:icon`** (unit test
   `face.test.mjs`): the items must look exactly like a vanilla chest everywhere, incl. the inventory, and in 0.2 our textures
   replaced every chest in the world. The RP reuses the v0.2 RP uuid.
@@ -315,7 +325,8 @@ v0.2's single `prankchest:registry` JSON is migrated once on load and deleted.
 ### Timer / downgrade (`reconcile()` in prank_logic.js) — rule decided by the user 2026-11-28
 **Putting items in is the trigger**: put in + lain `delay` ticks → downgraded once; lying there → never again;
 taken out and put back (same or another prank chest) → downgraded again after the delay; rearranging inside the
-chest → not a new placement; items added to a stack → only those are downgraded later.
+chest → not a new placement; items added to a stack → a timer of their own (the part that is done
+already stays as it is, one that still waits goes at its own time).
 Per chest state: `slots` (slot → `{id, f?, parts:[{n, due, c?}]}` — the stack's items grouped by when they were
 put in; `due` absolute `system.currentTick` or `SETTLED` (-1); sum(parts.n) = stack amount), `transit`, `sz`,
 `seen`, `d`.
@@ -736,7 +747,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
   this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
-  is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=v0.6.0-internal`: only a world of
+  is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=<tag of the build on trial>` (now `v0.6.1-internal`): only a world of
   that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
 - **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs

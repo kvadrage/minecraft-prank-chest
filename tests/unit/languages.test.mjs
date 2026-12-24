@@ -120,7 +120,11 @@ test("a text that means something else has a key of its own", (t) => {
         const lang = readLang(code);
         for (const [k, v] of released(tag, code)) {
             const now = plain(lang.get(k) ?? "gone");
-            if (k in CORRECTED || now === plain(v)) continue;
+            if (k in CORRECTED) { // did the correction reach this language? ("far from you" was right already in twelve of them)
+                if (k !== "prankchest.how.3.unloaded") assert.notEqual(now, plain(v), `${code} ${k} still says what ${tag} said`);
+                continue;
+            }
+            if (now === plain(v)) continue;
             assert.equal(now, plain(REWORDED[k]?.[code] ?? v), `${code} ${k} has another text than in ${tag}`);
             needed.add(`${k} ${code}`);
         }
