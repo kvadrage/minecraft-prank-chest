@@ -40,9 +40,10 @@ as in 0.5.2 (the few exceptions: top of the design).
     ("as soon as there is room") comes after a restart too, once, and to an operator who was promised the first one when another was
     quicker (`prankchest:book_waits` on the player); the rules know the woods and stones that came after 1.26.13 (poplar, cinnabar,
     sulfur, worked calcite, chiseled soulshale: they became grass blocks). A game without those keeps its scheme signature;
-  - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed; since then only translations changed.
-    Every line that changed after 0.6.0 (70 in 19 files) was photographed on the retail client in the emulator (2026-12-23, 57 pages,
-    `tools/client-emu/languages/`): nothing cut off, no full stop alone on a row, the switch shows on every operator's page.
+  - tested: the release set (31 runs, four game versions) on 2c83ab2, the last change in src/, all passed (2026-12-23). The lines that
+    had changed after 0.6.0 (70 in 19 files) were photographed on the retail client in the emulator (the same day, 57 pages,
+    `tools/client-emu/languages/`): nothing cut off, no full stop alone on a row, the switch shows on every operator's page. After
+    the photographs only three no-break spaces came in, before a dash; two of those lines are never shown.
 - **Next:** what the owner finds on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.1. The English and Russian texts are
   approved (2026-12-23): they don't change without the owner (a few lines are proposed to them: `QUESTIONS.md`). 16 more languages
   follow them (translated, read by somebody who saw the translation before the English, the corrected lines once more by a third; no
