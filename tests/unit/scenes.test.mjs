@@ -156,6 +156,19 @@ scene("a P-Book for somebody who is no operator leaves the first operator's wher
     assert.deepEqual([books(anna), readBook(anna)], [1, ["book.got"]]);
 });
 
+scene("an operator hands P-Books out while the first operator's is due: a Member's is an ordinary one, another operator's is that one", async () => {
+    const host = person("Host", true), steve = person("Steve"), friend = person("Friend");
+    fill(host);
+    await open(host, steve, friend);
+    assert.deepEqual([books(host), readBook(host)], [0, ["book.full"]]);
+    friend.playerPermissionLevel = G.PlayerPermissionLevel.Operator; // after joining: none has come by itself
+    for (const [p, line, given] of [[steve, "book.got", undefined], [friend, "book.welcome", true]]) {
+        type(host, "book", [p]);
+        seconds(1);
+        assert.deepEqual([books(p), readBook(p), readBook(host), G.props.get("prankchest:book_given")], [1, [line], ["book.given_to"], given]);
+    }
+});
+
 // An operator gets one before the automatic one has come: it is that one, or they would get another the next time.
 const promised = async (host) => {
     fill(host);

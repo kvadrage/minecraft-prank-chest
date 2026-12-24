@@ -355,6 +355,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     well? only a block counts), a Korean "for a while none of them bites" (that promised peace to everybody), a Chinese "whichever
     side it is put, it gets worse" (the chest?). **A line that stands alone needs its subject:** in Russian and Ukrainian
     "while a hopper touches it, does nothing" reads as if the hopper did nothing, in Indonesian as an order to keep still;
+  - such a reader mustn't know the answer. An agent that starts inside the project gets its CLAUDE.md, and with it the notes on what
+    the lines are meant to say: take a kind of agent that doesn't load it (`Explore`) and hand it nothing but a file with the
+    lines. To choose between wordings, give every reader all of them in another order, and don't say which one is in the game;
   - then the other way round: somebody who has the code looks for a case in which each sentence is untrue. Decide case by case
     (exact wording that helps nobody stays out, and is written down), and expect that sometimes the code is the one to change:
     "for another 2 min" was rounded up, with 61 seconds to go. Time that is left is a promise: round it down. He needs the code itself:
