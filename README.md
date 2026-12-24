@@ -131,7 +131,7 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
   only become downgradable with the new version are left alone; things stored afterwards
   are pranked.
 - Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest,
-  but items that were already in the normal chest are left alone.
+  but items that were already in the normal chest are left alone until you take them out.
 
 ## The P-Book and the settings
 

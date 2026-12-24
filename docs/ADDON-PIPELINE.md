@@ -644,6 +644,11 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - **Lanes side by side see each other.** Eleven players in a row, eight blocks apart, and a friend who looks at one chest looks
   at its neighbours too: two more "keeps still" lanes were green thanks to that friend. Keep lanes further apart than the rule
   reaches, or put the one with a friend at the end.
+- **What the add-on does by itself runs into the test as well**: ours greets whoever joins 40 ticks later, and a test that had just
+  spawned two players was in the middle of its work then. Whether a new check noticed the fault it was written for hung on the
+  tick at which the test began: 38 times out of 40 the greeting had put right what the check looked at. Wait until it is over
+  (`sleep(45)`), and let every new check run once against the scripts from before the repair (`E2E_SOURCE=<copy>`): it has to
+  fail there.
 - **Break the rules on purpose, several in one build**: six rules broken in a copy, one run of the tests that belong to them
   (three minutes), and every new check has to fail once. A result thrown away (`await waitFor(…)` alone on a line) and a fixture
   that is exempt from its own check are the two things to look for when one doesn't.

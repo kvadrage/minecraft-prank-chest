@@ -185,7 +185,7 @@ test("startup", async () => {
     // (known not to be one: metal, quartz, nether bricks, resin, mud, ice, snow …; and the infested ones)
     const known = /^infested_|copper|quartz|nether_bricks|resin|bookshelf|^(mud|prismarine|snow|packed_ice)_bricks$|^purpur_pillar$|^chiseled_packed_ice$/;
     const worked = becomesGrass(/^(polished|chiseled|cracked|cobbled|cut|smooth|mossy)_|_(bricks|tiles|pillar)$/).filter((n) => !/_(slab|stairs|wall|button|pressure_plate)$/.test(n) && !known.test(n));
-    check("no new kind of stone among the worked blocks that become grass (is it one? → STONE_BLOCKS; if not → `known`)", worked.length === 0, worked);
+    check("no new kind of stone among the worked blocks that become grass (is it one? → STONE_BLOCKS, with its raw block; if not → `known`)", worked.length === 0, worked);
     check("block detection", PC.isBlock("minecraft:stone") && !PC.isBlock("minecraft:bread"));
     check("scheme signature set", typeof PC.scheme() === "string" && PC.scheme().length > 0, PC.scheme());
     // the downgraded stack must fit: target stack size >= source stack size
@@ -1333,7 +1333,10 @@ test("P-Book: rights, giving it out once, a full inventory", async () => {
     // full inventory: comes later
     const full = spawnSim("pc_full", 14, 12, 0);
     const fc = full.getComponent("minecraft:inventory").container;
-    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    const fill = () => { for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64)); };
+    const given = () => world.getDynamicProperty(PC.PROP_BOOK_GIVEN);
+    fill();
+    await sleep(45); // the add-on itself greets whoever has joined, 40 ticks later: not in the middle of this
     PC.giveBook(full);
     check("full inventory: no book yet, it is pending", invCount(full, BOOK) === 0 && PC.pendingBooks().has(full.id));
     fc.setItem(5, undefined);
@@ -1341,28 +1344,37 @@ test("P-Book: rights, giving it out once, a full inventory", async () => {
     check("full inventory: the book arrives once there is room", got && !PC.pendingBooks().has(full.id), invCount(full, BOOK));
     // the automatic book is "given" only once it really arrived
     full.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
-    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    fill();
     world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
     PC.autoGiveBook(full);
-    check("automatic book pending in a full inventory: not marked as given yet", world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === undefined &&
-        PC.pendingBooks().get(full.id) === true);
+    check("automatic book pending in a full inventory: not marked as given yet", given() === undefined && PC.pendingBooks().has(full.id));
     PC.pendingBooks().delete(full.id); // as after a restart
     fc.setItem(7, undefined);
     PC.welcome(full);
-    check("…and on the next join it is offered again and arrives", invCount(full, BOOK) === 1 &&
-        world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true, invCount(full, BOOK));
-    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    check("…and on the next join it is offered again and arrives", invCount(full, BOOK) === 1 && given() === true, invCount(full, BOOK));
+    // the console is quicker: one book, and it is the automatic one
+    fill();
     world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
     PC.autoGiveBook(full);
-    dim.runCommand("prankchest:book pc_full"); // somebody is impatient
+    const asked = dim.runCommand("prankchest:book pc_full")?.successCount;
     await sleep(3);
     fc.setItem(8, undefined);
     const one = await waitFor(() => invCount(full, BOOK) === 1, 100);
     PC.welcome(full);
-    check("a command while the automatic book is pending: one book comes, and it counts as the automatic one", one && invCount(full, BOOK) === 1 &&
-        world.getDynamicProperty(PC.PROP_BOOK_GIVEN) === true && !PC.pendingBooks().has(full.id), { books: invCount(full, BOOK), given: world.getDynamicProperty(PC.PROP_BOOK_GIVEN) });
+    check("a command while the automatic book is pending: one book comes, and it counts as the automatic one", asked === 1 && one && invCount(full, BOOK) === 1 &&
+        given() === true && !PC.pendingBooks().has(full.id), { asked, books: invCount(full, BOOK), given: given() });
+    // …for an operator. One for somebody else leaves the first operator's where it is
+    world.setDynamicProperty(PC.PROP_BOOK_GIVEN, undefined);
+    const had = [invCount(member, BOOK), invCount(op, BOOK)];
+    dim.runCommand("prankchest:book pc_member");
+    await sleep(3);
+    check("a book by command for a Member isn't the automatic one", invCount(member, BOOK) === had[0] + 1 && given() === undefined, { had, now: invCount(member, BOOK), given: given() });
+    dim.runCommand("prankchest:book pc_op");
+    await sleep(3);
+    check("…for an operator it is, as long as that one is due", invCount(op, BOOK) === had[1] + 1 && given() === true && PC.autoGiveBook(full) === false,
+        { had, now: invCount(op, BOOK), given: given() });
     // one that a command promised, and the world is closed before there is room
-    for (let i = 0; i < fc.size; i++) fc.setItem(i, new ItemStack("minecraft:dirt", 64));
+    fill();
     PC.giveBook(full);
     PC.pendingBooks().delete(full.id); // as after a restart
     PC.welcome(full);

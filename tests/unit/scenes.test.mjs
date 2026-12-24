@@ -14,15 +14,20 @@ const OW = "minecraft:overworld", BOOK = "prankchest:book";
 
 let loads = 0;
 const commands = new Map();
-/** The world is opened, and the add-on has made sure that it is alone in it. */
-async function open(...players) {
+/** The world is opened. */
+async function load(...players) {
     commands.clear();
     const { __internals } = await import(`${pathToFileURL(join(SCRIPTS, "main.js")).href}?scene=${++loads}`);
     G.system.beforeEvents.startup.fire({ customCommandRegistry: { registerEnum() {}, registerCommand: (c, run) => commands.set(c.name, run) } });
     G.world.afterEvents.worldLoad.fire({});
     for (const p of players) enter(p);
-    seconds(6);
     return __internals;
+}
+/** …and the add-on has made sure that it is alone in it. */
+async function open(...players) {
+    const internals = await load(...players);
+    seconds(6);
+    return internals;
 }
 function close() {
     for (const p of G.players.splice(0)) p.isValid = false;
@@ -40,6 +45,7 @@ function enter(p) {
     G.world.afterEvents.playerSpawn.fire({ player: p, initialSpawn: true });
 }
 const type = (p, name, ...args) => commands.get(`prankchest:${name}`)({ sourceType: G.CustomCommandSource.Entity, sourceEntity: p }, ...args);
+const console_ = (name, ...args) => commands.get(`prankchest:${name}`)({ sourceType: G.CustomCommandSource.Server }, ...args);
 const fill = (p) => { for (let i = 0; i < p.inv.size; i++) p.inv.setItem(i, new G.ItemStack("minecraft:cobblestone", 64)); };
 const books = (p) => Array.from({ length: p.inv.size }, (_, i) => p.inv.getItem(i)?.typeId).filter((id) => id === BOOK).length;
 /** What has been said to somebody since the last call, as text keys. */
@@ -130,6 +136,88 @@ for (const closed of [false, true]) {
         assert.deepEqual([books(host), books(friend)], [1, 1]);
     });
 }
+
+scene("a P-Book for somebody who is no operator leaves the first operator's where it is", async () => {
+    const steve = person("Steve"), anna = person("Anna"), host = person("Host", true);
+    fill(steve);
+    fill(anna);
+    await open(anna, steve);
+    console_("book", [anna, steve]);
+    seconds(5);
+    steve.inv.setItem(7, undefined);
+    seconds(5);
+    assert.deepEqual([books(steve), readBook(steve), G.props.get("prankchest:book_given")], [1, ["book.full", "book.got"], undefined]);
+    enter(host);
+    seconds(5);
+    assert.deepEqual([books(host), readBook(host), G.props.get("prankchest:book_given")], [1, ["book.welcome"], true]);
+    assert.deepEqual([books(anna), readBook(anna)], [0, ["book.full"]], "still waiting");
+    anna.inv.setItem(7, undefined);
+    seconds(5);
+    assert.deepEqual([books(anna), readBook(anna)], [1, ["book.got"]]);
+});
+
+// An operator gets one before the automatic one has come: it is that one, or they would get another the next time.
+const promised = async (host) => {
+    fill(host);
+    await open(host);
+    assert.deepEqual([books(host), readBook(host)], [0, ["book.full"]]);
+};
+const player = async (host, full) => {
+    host.playerPermissionLevel = G.PlayerPermissionLevel.Member;
+    if (full) fill(host);
+    await open(host);
+};
+for (const [when, play] of Object.entries({
+    "they ask, having become an operator after joining": async (host) => {
+        await player(host);
+        host.playerPermissionLevel = G.PlayerPermissionLevel.Operator;
+        type(host, "book");
+    },
+    "one they were promised as a player, before they became an operator": async (host) => {
+        await player(host, true);
+        console_("book", [host]);
+        seconds(5);
+        assert.deepEqual([books(host), readBook(host)], [0, ["book.full"]]);
+        host.playerPermissionLevel = G.PlayerPermissionLevel.Operator;
+        host.inv.setItem(7, undefined);
+    },
+    "they ask in the second in which they come back": async (host) => {
+        await promised(host);
+        close();
+        await open(person("Friend"));
+        host.inv.setItem(7, undefined);
+        enter(host);
+        seconds(1);
+        type(host, "book");
+    },
+    "they ask after a /reload": async (host) => {
+        await promised(host);
+        G.closeWorld(); // the scripts start anew, the players stay
+        await open();
+        host.inv.setItem(7, undefined);
+        type(host, "book");
+    },
+})) {
+    scene(`an operator who gets a P-Book before the automatic one has come gets one, not two: ${when}`, async () => {
+        const host = person("Host", true);
+        await play(host);
+        seconds(5);
+        assert.deepEqual([books(host), readBook(host), G.props.get("prankchest:book_given")], [1, ["book.welcome"], true]);
+        close();
+        host.inv.setItem(8, undefined);
+        await open(host);
+        assert.deepEqual([books(host), readBook(host)], [1, []], "none on the next evening");
+    });
+}
+
+scene("a P-Book asked for while this version still looks for others writes nothing into the world", async () => {
+    const host = person("Host", true);
+    await load(host);
+    seconds(0.5);
+    type(host, "book");
+    seconds(0.5);
+    assert.deepEqual([books(host), readBook(host), [...G.props.keys()].filter((k) => /book/.test(k))], [1, ["book.got"], []]);
+});
 
 scene("the chest check counts every stack that won't change again, also those no rule touches", async () => {
     const PC = await open(person("Host", true));

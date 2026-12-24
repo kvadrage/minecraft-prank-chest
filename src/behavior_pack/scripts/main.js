@@ -1690,13 +1690,16 @@ const book = createBook({
 
 /** Players whose P-Book didn't fit into the inventory: retried every 40 ticks. The player keeps the promise too (PROP_BOOK_WAITS):
  *  the world may be closed before there is room. */
-const pendingBooks = new Map(); // player id → is it the automatic one?
+const pendingBooks = new Set(); // player ids
 let bookErrorWarned = false;
 
-function giveBook(player, by, welcome = false) {
-    // They have been promised the automatic one: that is the one they get, whoever hands it over (a command, too), or it would
-    // come once more. If another operator was quicker, they get one all the same: they have read that it comes.
-    if (pendingBooks.get(player.id)) welcome = !bookGiven();
+/**
+ * As long as the automatic book is due (the first operator's, once per world), the next one that reaches an operator is that
+ * one, whoever hands it over: or it would come once more. Whoever was promised it when another operator was quicker gets one
+ * all the same: they have read that it comes.
+ */
+function giveBook(player, by) {
+    const automatic = !bookGiven() && guard.role() === "working" && isAdmin(player);
     let left = true;
     try {
         const inv = /** @type {any} */ (player.getComponent("minecraft:inventory"))?.container;
@@ -1714,7 +1717,7 @@ function giveBook(player, by, welcome = false) {
     try {
         if (left) {
             const first = !pendingBooks.has(player.id);
-            pendingBooks.set(player.id, welcome);
+            pendingBooks.add(player.id);
             if (first) {
                 player.setDynamicProperty(PROP_BOOK_WAITS, true);
                 player.sendMessage(tr("prankchest.book.full"));
@@ -1724,8 +1727,8 @@ function giveBook(player, by, welcome = false) {
             player.setDynamicProperty(PROP_BOOK_WAITS, undefined);
             stats.booksGiven++;
             // the automatic book counts as given only once it is really in the inventory
-            if (welcome) world.setDynamicProperty(PROP_BOOK_GIVEN, true);
-            player.sendMessage(tr(welcome ? "prankchest.book.welcome" : "prankchest.book.got"));
+            if (automatic) world.setDynamicProperty(PROP_BOOK_GIVEN, true);
+            player.sendMessage(tr(automatic ? "prankchest.book.welcome" : "prankchest.book.got"));
         }
         if (by && by.id !== player.id) by.sendMessage(tr(left ? "prankchest.book.pending_for" : "prankchest.book.given_to", player.name));
     } catch { /* player left */ }
@@ -1750,7 +1753,7 @@ function bookGiven() {
  */
 function autoGiveBook(player) {
     if (bookGiven() || !isAdmin(player)) return false;
-    giveBook(player, undefined, true);
+    giveBook(player);
     return true;
 }
 

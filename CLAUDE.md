@@ -13,7 +13,7 @@ critique by fresh eyes: one block, one habit; the bite costs no health; §12 = w
 both chests with our own pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник»,
 the bone**). In src/: one base for all kinds of chests, the two new ones with their items, recipes, records, drops and pistons,
 their habits with the picture, their pages and switches in the P-Book, the chest check, the line after an update; P-Chests behave
-as in 0.5.2.
+as in 0.5.2 (the few exceptions: top of the design).
 - **The file on trial:** `dist/PrankChest-v0.6.0.mcaddon`, sha256 5b5efae0…, local tag `v0.6.0-internal` (never push it). **Any
   change in src/ from here on is 0.6.1**: the build refuses it under 0.6.0, and a game that has a 0.6.0 refuses another one.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on 3e6e7c5 (31 runs, four game
@@ -37,7 +37,7 @@ as in 0.5.2.
     chest is safe only until it is taken out (`how.3.double`, `safe.before`). Knowingly left: §8 of the design;
   - code, four small things: the chest check rounds the time for which P-Chompers leave somebody alone down, not up (`roughly()`), and
     counts every stack that won't change again, also what no rule touches (grass blocks, shulker boxes); a P-Book that was promised
-    ("as soon as there is room") comes after a restart too, and to an operator who was promised the first one when another was
+    ("as soon as there is room") comes after a restart too, once, and to an operator who was promised the first one when another was
     quicker (`prankchest:book_waits` on the player); the rules know the woods and stones that came after 1.26.13 (poplar, cinnabar,
     sulfur, worked calcite, chiseled soulshale: they became grass blocks). A game without those keeps its scheme signature;
   - tested: the release set (31 runs, four game versions) on the src/ of da18226, all passed; since then only translations changed.
@@ -427,11 +427,13 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   delay/settings buttons, counters, the chest check; everyone holding the book reads the rules. Rights are re-checked
   before every write (book.js).
 - `prankchest:book`: given automatically once per world to the first operator who joins (`afterEvents.playerSpawn`
-  initialSpawn + 40 ticks, later while this copy still checks for other versions, never from a sleeping one; world property `prankchest:book_given` is set only once the automatic book is really in the
-  inventory), else by `/prankchest:book [player]`; keepOnDeath; full inventory → `pendingBooks`, retried every 40 ticks
-  (the giver is told it's pending). The promise is kept on the player as well (`prankchest:book_waits`, until the book is in the
-  inventory): `welcome()` takes it up again after a restart. Whoever was promised the automatic book gets one even if another
-  operator was quicker; a command meanwhile doesn't make two of it.
+  initialSpawn + 40 ticks, later while this copy still checks for other versions, never from a sleeping one), else by
+  `/prankchest:book [player]`. **As long as the automatic one is due, the next book that reaches an operator is that one**, whoever
+  hands it over (`automatic` in `giveBook()`; world property `prankchest:book_given`, set only once the book is really in the
+  inventory, and only by a working copy): nobody gets a second one for having asked by command first. keepOnDeath; full inventory
+  → `pendingBooks`, retried every 40 ticks (the giver is told it's pending). The promise is kept on the player as well
+  (`prankchest:book_waits`, until the book is in the inventory): `welcome()` takes it up again after a restart. Whoever was
+  promised the automatic book gets one even if another operator was quicker.
   Not locked (the owner's "не выпадает" meant delivery, not dropping). Exempt from downgrades (`prankchest:*`).
 - Non-operators read the rules without anything that helps them: How-it-works lines marked `admin` (the delay value,
   "a broken P-chest drops as a P-chest") are replaced/hidden (`HOW_PAGES` `admin`/`other`), tips marked `admin` hidden.
