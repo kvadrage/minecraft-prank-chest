@@ -118,10 +118,12 @@ test("a text that means something else has a key of its own", (t) => {
     const plain = (text) => text.replaceAll("\u00a0", " "), needed = new Set();
     for (const tag of tags) for (const code of releasedLanguages(tag)) {
         const lang = readLang(code);
-        for (const [k, v] of released(tag, code)) {
+        const then = new Map(released(tag, code));
+        for (const [k, v] of then) {
             const now = plain(lang.get(k) ?? "gone");
-            if (k in CORRECTED) { // did the correction reach this language? ("far from you" was right already in twelve of them)
-                if (k !== "prankchest.how.3.unloaded") assert.notEqual(now, plain(v), `${code} ${k} still says what ${tag} said`);
+            if (k in CORRECTED) { // did the correction reach this language? Asked of the releases before it, those without the new key
+                // ("far from you" was right already in twelve languages)
+                if (!then.has(CORRECTED[k]) && k !== "prankchest.how.3.unloaded") assert.notEqual(now, plain(v), `${code} ${k} still says what ${tag} said`);
                 continue;
             }
             if (now === plain(v)) continue;

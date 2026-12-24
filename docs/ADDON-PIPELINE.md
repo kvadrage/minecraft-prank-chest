@@ -1246,7 +1246,9 @@ Device notes:
   a second `npm run build` quietly put a file with another checksum in the place of the one that had been tested.
 - Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
   still unverified). After a bump build once in a throwaway clone, also when no file is wanted yet: the guard knows every
-  form of the number, a search for `0.6.1` missed `[0, 6, 1]` in the README's lines for a server.
+  form of the number, a search for `0.6.1` missed `[0, 6, 1]` in the README's lines for a server. Then tag that clone as
+  released (`git tag v0.6.2-beta`) and run the unit tests in it: those that compare with the releases now meet this version among them.
+  A check of ours, "differs from what every release said", was right until that day and would have failed on it.
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
