@@ -5,8 +5,8 @@
 //   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (20 minutes; all.mjs: 7)
 //   node tests/e2e/two_versions.mjs 1.21.100.7 1.26.13.1  # other builds
 //   node tests/e2e/two_versions.mjs --only=B              # one chain of cases
-//   node tests/e2e/two_versions.mjs --trial=v0.6.1-internal  # instead of these: a world of that build, which somebody
-//                                                         # has had on trial, taken over by this source (4 minutes)
+//   node tests/e2e/two_versions.mjs --trial=v0.6.1-beta  # instead of these: a world of that build, which somebody
+//                                                     # has had on trial, taken over by this source (4 minutes)
 //
 // Real releases, taken from their git tags, next to the test build of this source, on real servers. A chain is one
 // world that is loaded again and again with other packs (the first one named is the upper one in the game's list):

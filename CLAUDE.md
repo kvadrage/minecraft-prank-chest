@@ -7,18 +7,20 @@ configurable delay (default 1000 ticks = 50 seconds), once per item placement. T
 more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler moves its things about when nobody looks.
 
 ## Current version
-**v0.6.2** — in src/ since 2026-12-24, not built, not handed out: six small things in the P-Book (below). **With the owner for a
-trial is 0.6.1**, since 2026-12-24 in place of 0.6.0, the trial build of the day before; nothing of 0.6 is published
-(started 2026-12-22 at the owner's word, branch
-`feat/v0.6-new-chests`): a chest that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a
-critique by fresh eyes: one block, one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided:
-both chests with our own pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник»,
-the bone**). In src/: one base for all kinds of chests, the two new ones with their items, recipes, records, drops and pistons,
-their habits with the picture, their pages and switches in the P-Book, the chest check, the line after an update; P-Chests behave
-as in 0.5.2 (the few exceptions: top of the design).
-- **The file on trial:** `dist/PrankChest-v0.6.1.mcaddon`, sha256 b4351023…, local tag `v0.6.1-internal` (never push it, nor
-  `v0.6.0-internal`, the build before it, sha256 5b5efae0…). What the trial brings goes into 0.6.2 as long as no file 0.6.2 has
-  been handed out; from then on any change in src/ is 0.6.3: a game that has a 0.6.2 refuses another one.
+**v0.6.2** — in src/ since 2026-12-24, not built, not handed out: six small things in the P-Book (below). It waits for what
+people find in **0.6.1, the public beta**: GitHub pre-release `v0.6.1-beta` since 2026-12-24 at the owner's word. "Latest" is
+still v0.5.2, CurseForge and MCPEDL have 0.5.2. 0.6, started 2026-12-22 (branch `feat/v0.6-new-chests`, not pushed), is a
+chest that bites and a chest that shuffles. Design `docs/v0.6-DESIGN.md` (**second edition after a critique by fresh eyes:
+one block, one habit; the bite costs no health; §12 = what fell out and why; §13 = what the owner decided: both chests with
+our own pictures, bites everybody once and now and then later, P-Chomper «P-кусака» / P-Shuffler «P-путаник», the bone**). In
+src/: one base for all kinds of chests, the two new ones with their items, recipes, records, drops and pistons, their habits
+with the picture, their pages and switches in the P-Book, the chest check, the line after an update; P-Chests behave as in
+0.5.2 (the few exceptions: top of the design).
+- **The file of the beta:** `dist/PrankChest-v0.6.1.mcaddon`, sha256 b4351023…, with the owner since 2026-12-24 in place of
+  0.6.0, the trial build of the day before (sha256 5b5efae0…). The tag `v0.6.1-beta` is on ae28702: the source of that file
+  and nothing but documents on top (sheet, notes, where the README sends people), so a build from there gives the very file.
+  The tags `v0.6.1-internal` and `v0.6.0-internal` stay on this computer. What the beta brings goes into 0.6.2 as long as no
+  file 0.6.2 has been handed out; from then on any change in src/ is 0.6.3: a game that has a 0.6.2 refuses another one.
 - **Done before:** reviews by fresh eyes, everything they found fixed; the release set of tests on the source of 0.6.1 (below).
   On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
   (`two_versions.mjs --trial=…`).
@@ -74,8 +76,9 @@ as in 0.5.2 (the few exceptions: top of the design).
     and, with the ten lines, 89 more; `tools/client-emu/languages/`), except the Russian hint for a wrong delay: nothing cut off, no
     row that begins with a full stop, a comma or a dash, the switch in sight on every operator's page. With the resource pack of 0.5.2
     above ours the English book shows the corrected lines, and the merely reworded ones as they were, as meant.
-- **Next:** what the owner and the beta tester find with 0.6.1 on iPad and PS5 (`docs/v0.6-BETA-TEST-ru.md`); it goes into 0.6.2. The English and Russian texts are
-  approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
+- **Next:** what the owner, the beta tester and whoever takes the beta from GitHub find with 0.6.1 (`docs/v0.6-BETA-TEST-ru.md`,
+  Issues); it goes into 0.6.2, which is built only then (the owner, 2026-12-24). Its notes then also say what changed since the
+  beta. The English and Russian texts are approved (2026-12-23): they don't change without the owner. 16 more languages follow them (translated, read by somebody who saw
   the translation before the English, the corrected lines once more by a third; no native speaker): a text that changes has to
   change in all of them. `npm test` says "todo 1" while a new text is still English somewhere, and fails when a released line, in any
   language, gets another text under its old key (a mere rewording: into `tests/unit/reworded.json` as well); it can't see a
@@ -747,7 +750,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
   this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
-  is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=<tag of the build on trial>` (now `v0.6.1-internal`): only a world of
+  is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=<tag of the build on trial>` (now `v0.6.1-beta`): only a world of
   that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
 - **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs

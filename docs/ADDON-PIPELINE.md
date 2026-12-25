@@ -1134,6 +1134,9 @@ Device notes:
   the link (ask the owner first), sent as `https://drive.usercontent.google.com/download?id=<id>`: it downloads at once, without
   the Drive app. Shared with the tester's account only it failed: a browser without that account gets a sign-in page or a 401.
   Try the link without cookies (`curl -L`, compare the sha256) before it goes out.
+- A mail sent through the Gmail connector gets every link wrapped, a plain address too: Google's page «Уведомление о
+  переадресации» comes first, also days later, and one more tap leads on. Say so in the first step. Make a draft, read it back,
+  follow its links down to the file (checksum), then send it.
 - Take Russian UI names from Mojang's `ru_RU.lang` (the BDS cache's vanilla lang), never translate them yourself:
   behavior packs = «Наборы параметров» (not «Наборы параметров поведения»), «Доступные/Активные наборы параметров»,
   «Наборы ресурсов», «Настройки мира», «Активировать», «Режим игры по умолчанию» («Выживание», «Творческий»),
@@ -1249,6 +1252,13 @@ Device notes:
   form of the number, a search for `0.6.1` missed `[0, 6, 1]` in the README's lines for a server. Then tag that clone as
   released (`git tag v0.6.2-beta`) and run the unit tests in it: those that compare with the releases now meet this version among them.
   A check of ours, "differs from what every release said", was right until that day and would have failed on it.
+- **A trial build that goes public later**, when `src/` already is the next version (0.6.1, 2026-12-24): put a commit with documents
+  only on top of the source of that build, see that a build from there gives the very file, tag it `vX.Y.Z-beta`, push nothing but the
+  tag, merge the commit into the branch. From then on the texts of the trial are a release for the unit tests as well: what has
+  only been reworded since goes into `reworded.json` in the same step. Read what the tag makes public first, every commit since
+  the last one that was pushed: names, addresses, files deleted long ago. The README at that tag names the beta's own page: "latest
+  release" and the store still have the version before (ours sent people there until a reviewer followed it). On the branch it stays
+  as the release will need it.
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
