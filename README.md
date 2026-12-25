@@ -14,7 +14,8 @@ A Minecraft Bedrock Edition add-on: three chests that look and work exactly like
 
 **Download:** [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) ·
 [MCPEDL](https://mcpedl.com/prank-chest/) ·
-[GitHub](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
+[GitHub](https://github.com/kvadrage/minecraft-prank-chest/releases/latest). The P-Chomper and the P-Shuffler are only in the
+[0.6.1 beta](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.6.1-beta) so far.
 
 ![The same chest before and 50 seconds later](store/curseforge/images/gallery-01-before-after.png)
 
@@ -165,10 +166,11 @@ Any planks. Tripwire hook = it's a trap. In the middle: **redstone dust** for th
 
 ## Install
 
-Download `PrankChest-v0.6.1.mcaddon` from the
-[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) or from
-[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) (a new version shows up there once they have
-checked it). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
+**0.6.1 is in beta:** download `PrankChest-v0.6.1.mcaddon` from the
+[v0.6.1-beta pre-release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.6.1-beta). The latest
+finished version is on [GitHub](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) and
+[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest). Both need Bedrock **1.21.100** or newer, no
+experiments and no cheats. (For 1.21.50–1.21.9x there is
 [v0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0), without the P-Book.)
 Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 
