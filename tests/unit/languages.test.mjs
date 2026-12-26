@@ -45,7 +45,7 @@ const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8"
 /** The versions that went to players. (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.) */
 const releases = () => {
     try {
-        return git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
+        return git("tag", "--merged", "HEAD", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
     } catch { return []; /* not a git repository */ }
 };
 const releasedLanguages = (tag) => git("ls-tree", "--name-only", "--full-tree", `${tag}:src/resource_pack/texts`).split("\n").filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5));
@@ -106,6 +106,7 @@ const CORRECTED = {
     "prankchest.how.2.delay": "prankchest.how.2.worse", "prankchest.how.2.delay_any": "prankchest.how.2.worse_any", // "one step worse": some things vanish
     "prankchest.how.3.double": "prankchest.how.3.joined", "prankchest.safe.before": "prankchest.safe.joined", // "is safe": until it is taken out
     "prankchest.how.3.unloaded": "prankchest.how.3.far", // "far from you", in seven languages: it is the chunk that counts
+    "prankchest.how.2.added": "prankchest.how.2.topped", // "added to a stack": while the stack itself still waits, all of it gets worse
 };
 
 test("a text that means something else has a key of its own", (t) => {
@@ -117,14 +118,20 @@ test("a text that means something else has a key of its own", (t) => {
     const plain = (text) => text.replaceAll("\u00a0", " "), needed = new Set();
     for (const tag of tags) for (const code of releasedLanguages(tag)) {
         const lang = readLang(code);
-        for (const [k, v] of released(tag, code)) {
+        const then = new Map(released(tag, code));
+        for (const [k, v] of then) {
             const now = plain(lang.get(k) ?? "gone");
-            if (k in CORRECTED || now === plain(v)) continue;
+            if (k in CORRECTED) { // did the correction reach this language? Asked of the releases before it, those without the new key
+                // ("far from you" was right already in twelve languages)
+                if (!then.has(CORRECTED[k]) && k !== "prankchest.how.3.unloaded") assert.notEqual(now, plain(v), `${code} ${k} still says what ${tag} said`);
+                continue;
+            }
+            if (now === plain(v)) continue;
             assert.equal(now, plain(REWORDED[k]?.[code] ?? v), `${code} ${k} has another text than in ${tag}`);
             needed.add(`${k} ${code}`);
         }
     }
-    if (!["v0.5.1", "v0.5.2"].every((tag) => tags.includes(tag))) return; // a shallow copy: not every release is there to compare with
+    if (!["v0.5.1", "v0.5.2", "v0.6.1-beta"].every((tag) => tags.includes(tag))) return; // a shallow copy: not every release is there to compare with
     const listed = Object.entries(REWORDED).flatMap(([k, langs]) => Object.keys(langs).map((code) => `${k} ${code}`));
     assert.deepEqual(listed.filter((x) => !needed.has(x)), [], "reworded.json: these read as in every release");
 });
@@ -256,6 +263,19 @@ function rows(text) {
     }
     return [...out, row];
 }
+
+test("the first page gives the Creative search term in two rows or fewer", () => {
+    each((code, lang) => {
+        for (const key of ["find", "pick"]) {
+            const hint = lang.get("prankchest.book." + key);
+            assert.ok(hint.includes("P-"), code);
+            assert.ok(rows(hint).length <= 2, code + " " + JSON.stringify(rows(hint)));
+        }
+        const buttons = ["worse", "bite", "shuffle"].map((kind) => lang.get("prankchest.book.take." + kind));
+        assert.equal(new Set(buttons).size, 3, code);
+        for (const button of buttons) assert.ok(button.includes("P-") && rows(button).length === 1, code + " " + button);
+    });
+});
 
 test("the pages of the new chests leave their switch in sight on a phone", () => {
     // 16 rows and a half are in sight; the switch comes after the text, and nobody looks for what they can't see

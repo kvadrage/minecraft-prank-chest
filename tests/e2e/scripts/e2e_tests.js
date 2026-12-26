@@ -1528,6 +1528,12 @@ function durText(m) {
 const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);
 /** Number of lines of a body (lines() joins with {text:"\n"}). */
 const lineCount = (m) => (textOf(m).match(/\n/g)?.length ?? 0) + 1;
+/** The rows of a body, each as its texts and {lang keys} in order, without colours. */
+function rowsOf(m) {
+    const all = (x) => (typeof x === "string" ? x : !x ? "" : Array.isArray(x) ? x.map(all).join("")
+        : (x.translate ? `{${x.translate}}` : "") + all(x.text) + all(x.with) + all(x.rawtext));
+    return all(m).replace(/§./g, "").split("\n");
+}
 /** Every {text} part (to find raw item ids that should have been names). */
 function texts(m, acc = []) {
     if (!m || typeof m !== "object") return acc;
@@ -1817,7 +1823,7 @@ test("player V2: opening the book (use, tap the ground, chat still open)", async
     check("V2 operator's main page: 5 buttons — the three chests, tips, settings", buttonsAre(main, MAIN_OP), main?.buttons?.map((b) => b.text));
     check("V2 every button has an icon", main?.buttons?.every((b) => typeof b.icon === "string" && b.icon.startsWith("textures/")), main?.buttons?.map((b) => b.icon));
     const s = PC.summary(), count = (f) => [0, 1, 2].map((i) => argOf(f?.body, "prankchest.book.count", i));
-    check("V2 how many chests of each kind there are — the real numbers", hasKey(main?.body, "prankchest.book.three") && json(count(main)) === json([s.chests, s.bite, s.shuffle].map(String)) &&
+    check("V2 how many chests of each kind there are — the real numbers", hasKey(main?.body, "prankchest.book.find") && textOf(main?.title).includes(VERSION) && json(count(main)) === json([s.chests, s.bite, s.shuffle].map(String)) &&
         s.chests === PC.registry.size && s.chests >= 1, { shown: count(main), summary: s });
     for (const [i, kind] of ["bite", "shuffle", "shuffle"].entries()) NEW.put(kind, x + 4 + 2 * i, z);
     r = await drive(() => useInAir(host), [press("P-Chest")]);
@@ -1838,6 +1844,50 @@ test("player V2: opening the book (use, tap the ground, chat still open)", async
     check("V2 the real form classes accept every page", formErrors.length === 0, formErrors);
     cmd(`setblock ${x} ${Y} ${z} air`);
 });
+
+test("player V14: take one chest from the book only in Creative", async () => {
+    if (!check("players with books", await ensurePlayers())) return;
+    const p = spawnSim("pc_take", 17, SP.z - 2, 0, GameMode.Creative);
+    const c = p.getComponent("minecraft:inventory").container, options = [
+        ["P-Chest", "worse", "prankchest:prank_chest", "prankchest.how.1.craft"],
+        ["P-Chomper", "bite", "prankchest:biting_chest", "prankchest.chomper.craft"],
+        ["P-Shuffler", "shuffle", "prankchest:shuffle_chest", "prankchest.shuffler.craft"],
+    ];
+    try {
+        PC.giveBook(p);
+        const slot = BOOK_SLOT(p), settings = json(PC.settings);
+        for (const [name, kind, id] of options) {
+            const btn = "prankchest.book.take." + kind;
+            const r = await drive(() => PC.book.openMain(p), [press(name), press(btn)]);
+            check("V14 " + name + " in Creative: first action gives one, keeps the book and closes", r.left === 0 &&
+                r.shown.length === 2 && hasKey(r.shown[0].body, "prankchest.book.pick") &&
+                hasKey(r.shown[1].buttons[0].text, btn) && invCount(p, id) === 1 && slot >= 0 && BOOK_SLOT(p) === slot, r.shown[1]);
+        }
+        // Change game mode after the page has been sent and before the answer is processed.
+        const late = await drive(() => PC.book.openKind(p, "bite"), [(page) => {
+            p.setGameMode(GameMode.Survival);
+            return press("prankchest.book.take.bite")(page);
+        }]);
+        check("V14 old Creative form refused in Survival", !late.left && invCount(p, options[1][2]) === 1, late);
+        for (const [name, kind, , recipe] of options) {
+            const r = await drive(() => PC.book.openMain(p), [press(name)]);
+            check("V14 " + name + " in Survival: recipe, no item button", r.left === 0 && hasKey(r.shown[1]?.body, recipe) &&
+                !buttonKeys(r.shown[1], ["prankchest.book.take." + kind])[0], r.shown[1]);
+        }
+        p.setGameMode(GameMode.Creative);
+        for (let i = 0; i < c.size; i++) if (i !== slot) c.setItem(i, new ItemStack("minecraft:stone", 64));
+        const said = chats.length;
+        await drive(() => PC.book.openKind(p, "shuffle"), [press("prankchest.book.take.shuffle")]);
+        check("V14 no space: no replacement, no extra item, correct message", invCount(p, "minecraft:stone") === 64 * (c.size - 1) &&
+            !invCount(p, options[2][2]) && BOOK_SLOT(p) === slot && chatWith(said, p.name, "prankchest.book.no_space").length === 1, chats.slice(said));
+        c.setItem(slot === 1 ? 2 : 1, new ItemStack(options[2][2], 63));
+        await drive(() => PC.book.openKind(p, "shuffle"), [press("prankchest.book.take.shuffle")]);
+        check("V14 an existing stack has room for one more", invCount(p, options[2][2]) === 64 && BOOK_SLOT(p) === slot);
+        check("V14 no changes to settings or pending book deliveries", json(PC.settings) === settings && !PC.pendingBooks().has(p.id));
+    } finally {
+        dropSim("pc_take");
+    }
+}, { nocheats: true });
 
 test("player V3: every page of the book", async () => {
     if (!check("players with books", await ensurePlayers())) return;
@@ -1867,7 +1917,10 @@ test("player V3: every page of the book", async () => {
     check("V3 every item is shown by its in-game name, never as a raw id", rawIds.length === 0, rawIds);
     check("V3 item names come from the game's lang keys (e.g. «Алмаз»)", hasKey(pages[0]?.body, new ItemStack("minecraft:diamond", 1).localizationKey), pages[0]?.body);
     check("V3 metals are coloured (netherite §j, diamond §s)", texts(pages[0]?.body).some((t) => t.includes("§j")) && texts(pages[0]?.body).some((t) => t.includes("§s")));
-    check("V3 tools: the diamond line ends with 'vanishes'", hasKey(pages[4]?.body, "prankchest.wbw.vanish"));
+    const itemKey = (item) => `{${new ItemStack(`minecraft:${item}`, 1).localizationKey}}`, toolRows = rowsOf(pages[4]?.body);
+    check("V3 tools: sword and pickaxe have a row of their own from diamond down to the stick, which vanishes",
+        ["diamond_sword", "diamond_pickaxe"].every((item) => toolRows.some((row) => row.replace("∙\u00a0", "").startsWith(itemKey(item)) &&
+            row.endsWith(`${itemKey("stick")} » {prankchest.wbw.vanish}`))), toolRows);
     r = await drive(() => useInAir(host), [press("P-Chest"), press("prankchest.book.btn.safe"), BACK, BACK, press("prankchest.book.btn.tips")]);
     const safe = titled(r.shown, "prankchest.safe.title")[0], tips = titled(r.shown, "prankchest.tips.title")[0];
     check("V3 Never touched: 6 lines", safe && lineCount(safe.body) === 6, safe && lineCount(safe.body));
@@ -1945,7 +1998,7 @@ test("player V5: the downgrade sound (off by default) and Reset", async () => {
     let r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("prankchest.settings.btn.sound_off")]);
     const set = titled(r.shown, "prankchest.settings.title");
     check("V5 Settings → «Звук ломания: выкл» turns it on (saved); the page shows «вкл» after", PC.settings.sound === true && storedSettings().sound === true &&
-        set.length === 2 && hasKey(set[1].buttons?.[1]?.text, "prankchest.settings.btn.sound_on") && set[1].buttons[1].icon === "textures/ui/sound_glyph_color_2x",
+        set.length === 2 && hasKey(set[1].buttons?.[1]?.text, "prankchest.settings.btn.sound_on") && set[0].buttons[1].icon === "textures/prankchest/sound_off" && set[1].buttons[1].icon === "textures/prankchest/sound_on",
         set.map((f) => f.buttons?.[1]));
     if (CHAT.ok) check("V5 chat: sound on — and that everyone nearby hears it", chatWith(c0, "pc_host", "prankchest.settings.sound.on").length === 1, chats.slice(c0));
     s0 = stats.sounds;
@@ -2651,6 +2704,7 @@ async function botHook(req) {
             const slot = BOOK_SLOT(p);
             return {
                 isAdmin: PC.isAdmin(p), perm: p.playerPermissionLevel, cmd: p.commandPermissionLevel,
+                count: req.countItem ? invCount(p, req.countItem) : undefined,
                 books: invCount(p, PC.BOOK_ITEM), bookSlot: slot, keepOnDeath: slot >= 0 ? c.getItem(slot).keepOnDeath : undefined,
                 selected: p.selectedSlotIndex, loc: { x: p.location.x, y: p.location.y, z: p.location.z }, pending: PC.pendingBooks().has(p.id),
                 hotbar: [...Array(9).keys()].map((i) => (c.getItem(i) ? `${c.getItem(i).typeId}*${c.getItem(i).amount}` : null)),

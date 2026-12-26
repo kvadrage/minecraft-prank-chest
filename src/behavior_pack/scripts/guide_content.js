@@ -43,7 +43,7 @@ export function lines(...parts) {
 export const BULLET = "∙\u00a0";
 export const ARROW = "»";
 
-// ── Icons (vanilla texture paths; not an API — a missing one only loses the picture) ──
+// ── Icons (paths of the game's textures, two of our own; not an API — a missing one only loses the picture) ──
 export const ICON = {
     delay: "textures/items/clock_item",
     how: "textures/items/book_writable",
@@ -55,8 +55,8 @@ export const ICON = {
     next: "textures/ui/arrow_right",
     check: "textures/ui/check",
     custom: "textures/items/book_written",
-    soundOn: "textures/ui/sound_glyph_color_2x",
-    soundOff: "textures/ui/sound_glyph_2x",
+    soundOn: "textures/prankchest/sound_on", // ours (tools/face/make_icons.py): the game has no pair that reads as on and off
+    soundOff: "textures/prankchest/sound_off",
     reset: "textures/ui/refresh_light",
     version: "textures/items/name_tag",
     // the chests: what lies in the middle of their recipe
@@ -90,7 +90,7 @@ export const WBW_SECTIONS = [
     { id: "ores", icon: "textures/blocks/diamond_ore", roots: ["ancient_debris", "deepslate_diamond_ore", "nether_gold_ore", "emerald_ore", "deepslate_emerald_ore"] },
     { id: "blocks", icon: "textures/blocks/gold_block", roots: ["raw_gold", "raw_gold_block", "netherite_block", "diamond_block", "emerald_block"] },
     { id: "food", icon: "textures/items/apple_golden", roots: ["enchanted_golden_apple", "golden_carrot", "glistering_melon_slice"] },
-    { id: "tools", icon: "textures/items/diamond_pickaxe", roots: ["netherite_sword", "diamond_sword", "golden_pickaxe", "golden_sword"], note: "prankchest.wbw.tools.note" },
+    { id: "tools", icon: "textures/items/diamond_pickaxe", roots: ["netherite_sword", "diamond_sword", "diamond_pickaxe", "golden_pickaxe", "golden_sword"], note: "prankchest.wbw.tools.note" },
     { id: "armor", icon: "textures/items/diamond_chestplate", roots: ["netherite_chestplate", "diamond_chestplate", "diamond_helmet", "chainmail_helmet", "golden_chestplate"], note: "prankchest.wbw.armor.note" },
     { id: "horse", icon: "textures/items/diamond_horse_armor", roots: ["netherite_horse_armor", "diamond_horse_armor", "netherite_nautilus_armor"] },
     { id: "stone", icon: "textures/blocks/stone", roots: ["stone", "oak_log", "dirt", "bucket"], note: "prankchest.wbw.stone.note" },
@@ -233,7 +233,7 @@ export const KIND_PAGES = {
 export const HOW_PAGES = [
     [{ key: "prankchest.how.1.craft" }, { key: "prankchest.how.1.look" }, { key: "prankchest.how.1.place" }],
     [{ key: "prankchest.how.2.worse", admin: true, other: "prankchest.how.2.worse_any" }, { key: "prankchest.how.2.once" },
-        { key: "prankchest.how.2.again" }, { key: "prankchest.how.2.inside" }, { key: "prankchest.how.2.added" }],
+        { key: "prankchest.how.2.again" }, { key: "prankchest.how.2.inside" }, { key: "prankchest.how.2.topped" }],
     [{ key: "prankchest.how.3.joined" }, { key: "prankchest.how.3.break", admin: true }, { key: "prankchest.how.3.piston" },
         { key: "prankchest.how.3.hopper" }, { key: "prankchest.how.3.far" }],
 ];

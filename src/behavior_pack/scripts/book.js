@@ -8,7 +8,7 @@
 // Rights: operators see the delay/settings buttons, the counters and the chest check; everyone
 // holding the book can read the rules. Rights are checked again before every change.
 
-import { system } from "@minecraft/server";
+import { system, GameMode, PlayerPermissionLevel, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { tr, cat, lines, ICON, BULLET, KIND_PAGES, WBW_SECTIONS, sectionLines, HOW_PAGES, SAFE_LINES, TIP_LINES, UPDATE_STEPS, TWO_VERSIONS_STEPS } from "./guide_content.js";
 import { OPTIONS, defaults, durationRaw, gameTimeName, parseDelay, TICKS_PER_SECOND } from "./settings.js";
@@ -18,6 +18,7 @@ import { KINDS } from "./kinds.js";
  * @typedef {{
  *   version: string,
  *   asleep: () => boolean,
+ *   working: () => boolean,
  *   settings: { delay: number, sound: boolean, bite: boolean, shuffle: boolean, debug: boolean },
  *   saveSettings: () => void,
  *   switched: (id: string, on: boolean) => void,
@@ -32,7 +33,7 @@ import { KINDS } from "./kinds.js";
  * switched: somebody has just switched this option on or off (and it is saved)
  *
  * @typedef {{
- *   prank: boolean, double: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
+ *   prank: boolean, double: boolean, unknownPair?: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
  *   here?: import("./kinds.js").Kind, there?: import("./kinds.js").Kind,
  *   quietHere?: string, quietThere?: string, calm?: number }} ChestInfo
  * What the chest check shows. prank … nextIn: the P-Chest in it, if there is one (both: both halves are). here: the kind of the
@@ -114,11 +115,42 @@ export function createBook(ctx) {
 
     const back = (go) => ({ label: tr("prankchest.book.btn.back"), icon: ICON.back, go });
 
+    // The book is another way to pick a Creative item. World settings
+    // still belong to operators. Do not guess what a custom role allows.
+    function canTake(player) {
+        if (!ctx.working() || !player.isValid || player.getGameMode() !== GameMode.Creative) return false;
+        const level = player.playerPermissionLevel;
+        return level === PlayerPermissionLevel.Member || level === PlayerPermissionLevel.Operator;
+    }
+
+    /** @param {import("./kinds.js").Kind} kind */
+    function take(player, kind) {
+        return {
+            label: tr(`prankchest.book.take.${kind}`), icon: ICON[kind],
+            go() {
+                // A form can stay open across a mode change. Each accepted
+                // response adds at most one item. Never replace a slot or drop it.
+                try {
+                    if (!canTake(player)) return;
+                    const inventory = player.getComponent("minecraft:inventory")?.container;
+                    if (!inventory) return;
+                    if (inventory.addItem(new ItemStack(KINDS[kind].item, 1))) {
+                        player.sendMessage(tr("prankchest.book.no_space"));
+                        return;
+                    }
+                    player.onScreenDisplay.setActionBar(cat(tr(KINDS[kind].name), " +1"));
+                } catch (e) {
+                    ctx.log(`Creative chest request: ${e}`);
+                }
+            },
+        };
+    }
+
     // ── Main page ──────────────────────────────────────────────────────────────
     async function openMain(player) {
         const admin = ctx.isAdmin(player);
         /** @type {any[]} */
-        const body = [tr("prankchest.book.three")];
+        const body = [tr(canTake(player) ? "prankchest.book.pick" : "prankchest.book.find")];
         if (admin) {
             const s = ctx.summary();
             body.push(cat("\n§7", tr("prankchest.book.count", String(s.chests), String(s.bite), String(s.shuffle)), "§r"));
@@ -130,7 +162,7 @@ export function createBook(ctx) {
             { label: tr("prankchest.book.btn.tips"), icon: ICON.tips, go: () => openTips(player) },
         ];
         if (admin) buttons.push({ label: tr("prankchest.book.btn.settings"), icon: ICON.settings, go: () => openSettings(player, () => openMain(player)) });
-        await menu(player, "main", tr("prankchest.book.title"), lines(...body), buttons);
+        await menu(player, "main", cat(tr("prankchest.book.title"), " ", ctx.version), lines(...body), buttons);
     }
 
     // ── The chests ─────────────────────────────────────────────────────────────
@@ -144,6 +176,8 @@ export function createBook(ctx) {
             body.push(cat("\n§7", tr("prankchest.book.stats", String(s.chests), String(s.waiting), durationRaw(ctx.settings.delay)), "§r"));
         }
         const buttons = [];
+        if (canTake(player)) buttons.push(take(player, "worse"));
+        else body.push(tr("prankchest.how.1.craft"));
         if (admin) buttons.push({ label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: ICON.delay, go: () => openDelay(player, () => openWorse(player)) });
         buttons.push(
             { label: tr("prankchest.book.btn.how"), icon: ICON.how, go: () => openHow(player, 0) },
@@ -156,10 +190,14 @@ export function createBook(ctx) {
 
     /** The P-Chomper and the P-Shuffler: one page. @param {"bite" | "shuffle"} kind */
     async function openKind(player, kind) {
-        const admin = ctx.isAdmin(player), on = ctx.settings[kind];
-        const ls = KIND_PAGES[kind].filter((l) => (admin || !l.admin) && (on || !l.on)).map((l) => cat(BULLET, tr(l.key)));
+        const admin = ctx.isAdmin(player), on = ctx.settings[kind], creative = canTake(player);
+        // In Creative the item button takes the recipe's place so it is visible on phones.
+        const ls = KIND_PAGES[kind].filter((l) => (admin || !l.admin) && (on || !l.on) && !(creative && l.key.endsWith(".craft")))
+            .map((l) => cat(BULLET, tr(l.key)));
         if (!on) ls.unshift(cat("§7", tr("prankchest.quiet.off"))); // what follows isn't true now
-        const buttons = admin ? [toggle(player, kind, () => openKind(player, kind))] : [];
+        const buttons = [];
+        if (creative) buttons.push(take(player, kind));
+        if (admin) buttons.push(toggle(player, kind, () => openKind(player, kind)));
         await menu(player, kind, tr(KINDS[kind].name), lines(...ls), [...buttons, back(() => openMain(player))]);
     }
 
@@ -344,8 +382,8 @@ export function createBook(ctx) {
     /** @param {any} player @param {ChestInfo} info */
     async function openInspect(player, info) {
         if (!ctx.isAdmin(player)) return;
-        const ls = whichChest(info);
-        if (info.prank) {
+        const ls = info.unknownPair ? [tr("prankchest.inspect.unloaded")] : whichChest(info);
+        if (!info.unknownPair && info.prank) {
             if (!info.loaded) ls.push(tr("prankchest.inspect.unloaded"));
             else if (!info.waiting) ls.push(tr("prankchest.inspect.none_waiting"));
             else if (info.nextIn !== undefined && info.nextIn > 0) ls.push(tr("prankchest.inspect.waiting", String(info.waiting), durationRaw(info.nextIn)));

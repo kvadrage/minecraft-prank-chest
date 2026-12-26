@@ -46,8 +46,8 @@ if [[ -n "${E2E_RUN:-}" ]]; then
   [[ "$E2E_RUN" =~ ^[a-z0-9.-]+$ ]] || { echo "E2E_RUN: small letters, digits, dots and dashes only" >&2; exit 2; }
   C="prankchest-bds-$E2E_RUN"
   BUILD=".build/run-$E2E_RUN"
-  if docker ps --format '{{.Names}}' | grep -qx "$C"; then echo "a run named $E2E_RUN is going on" >&2; exit 2; fi
-  if docker inspect prankchest-bds --format '{{.State.Running}} {{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null | grep -q "^true.*/$DATA "; then
+  if grep -qx "$C" <(docker ps --format '{{.Names}}'); then echo "a run named $E2E_RUN is going on" >&2; exit 2; fi
+  if grep -q "^true.*/$DATA " <(docker inspect prankchest-bds --format '{{.State.Running}} {{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null); then
     echo "prankchest-bds is using $DATA right now, it can't be copied" >&2; exit 2
   fi
   grep -qs gametest "$DATA/worlds/prank-e2e/level.dat" || { echo "no server files for $BDS_VERSION yet: run it once without E2E_RUN" >&2; exit 2; }
@@ -71,11 +71,13 @@ trap finish EXIT
 
 log_lines() { docker logs "$C" 2>&1 | wc -l | tr -d ' '; }
 since() { docker logs "$C" 2>&1 | tail -n +"$1"; }
+# Not "since … | grep -q": grep stops at the match, the pipe breaks, and with pipefail that counts as "not found" as soon as a
+# lot of log follows the match.
 wait_for() { # <start-line> <regex> <timeout-seconds>
   local start=$1 re=$2 t=$3
   for ((i = 0; i < t; i += 2)); do
-    since "$start" | grep -qE "$re" && return 0
-    docker ps --format '{{.Names}}' | grep -qx "$C" || { echo "container stopped" >&2; return 1; }
+    grep -qE "$re" <(since "$start") && return 0
+    grep -qx "$C" <(docker ps --format '{{.Names}}') || { echo "container stopped" >&2; return 1; }
     sleep 2
   done
   echo "timeout waiting for: $re" >&2

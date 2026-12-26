@@ -1,5 +1,5 @@
 // What everything here asks the world: which block is that, what lies in this chest, where is its other half.
-import { world, ItemStack } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import { makeKey } from "./keys.js";
 
 export const CHEST = "minecraft:chest";
@@ -74,62 +74,57 @@ function sameContents(a, b) {
     return true;
 }
 
-const PROBE_ITEM = "minecraft:barrier";
+// Same-facing 54-slot blocks in a straight row must pair from each end.
+// Inventory equality cannot prove ownership. In particular, two full doubles may
+// be identical even when their downgrade timers are completely different.
+const MAX_ROW_STEPS = 32;
 
 /**
- * Do `a` and `b` (both 54 slots) belong to the same double chest? Put a marker in an
- * empty slot of `a`, look for it in `b`, take it out again — all in the same tick, so
- * nobody can see it. Two different double chests may well have identical (e.g. empty)
- * contents, so comparing contents is only the fallback for a completely full chest.
+ * Read-only, including during before-events. A block means a proven partner,
+ * undefined a single chest, null a double whose partner is not known yet.
  */
-export function sharesContainer(a, b) {
-    if (a.size !== b.size) return false;
-    let free = -1;
-    for (let s = 0; s < a.size; s++) {
-        if (!a.getItem(s)) {
-            free = s;
-            break;
+export function otherHalf(block, container = getContainer(block)) {
+    if (!container || container.size <= 27) return undefined;
+    const facing = block.permutation.getState("minecraft:cardinal_direction");
+    const ways = lateralNeighbours(block);
+    if (ways.length !== 2) return null;
+    const { x, y, z } = block.location, dim = block.dimension.id;
+
+    // Unknown terrain never counts as the end of a row.
+    function at(side, distance) {
+        const [dx, dz] = ways[side];
+        const b = getBlockAt(dim, x + dx * distance, y, z + dz * distance);
+        if (!b) return null;
+        if (b.typeId !== CHEST || b.permutation.getState("minecraft:cardinal_direction") !== facing) return undefined;
+        const box = getContainer(b);
+        if (!box) return null;
+        return box.size === container.size ? b : undefined;
+    }
+
+    const next = [at(0, 1), at(1, 1)];
+    if (next[0] === undefined) return next[1] ?? null;
+    if (next[1] === undefined) return next[0] ?? null;
+    const visible = next.map(Boolean);
+    for (let n = 2; n <= MAX_ROW_STEPS && (visible[0] || visible[1]); n++) {
+        for (let side = 0; side < 2; side++) {
+            if (!visible[side]) continue;
+            const b = at(side, n);
+            if (b === null) visible[side] = false;
+            // n-1 further blocks towards this end. An odd count includes our mate.
+            else if (b === undefined) return next[n % 2 ? 1 - side : side] ?? null;
         }
     }
-    if (free < 0) return sameContents(a, b);
-    try {
-        a.setItem(free, new ItemStack(PROBE_ITEM, 1));
-        return b.getItem(free)?.typeId === PROBE_ITEM;
-    } catch {
-        return false;
-    } finally {
-        try {
-            a.setItem(free, undefined);
-        } catch { /* ignore */ }
-    }
+    // A very long row or two unloaded edges. Different contents can rule out
+    // one side, but never assume an unseen neighbour has different contents.
+    if (!next[0] || !next[1]) return null;
+    const boxes = next.map(getContainer);
+    if (!boxes[0] || !boxes[1]) return null;
+    const possible = boxes.map((b) => sameContents(container, b));
+    return possible[0] === possible[1] ? null : next[possible[0] ? 0 : 1];
 }
 
-/** The chests beside this one that can be its other half: they face the same way, and both have 54 slots. */
-function matesOf(block, container) {
-    if (!container || container.size <= 27) return [];
-    const l = block.location, facing = block.permutation.getState("minecraft:cardinal_direction");
-    return lateralNeighbours(block).flatMap(([dx, dz]) => {
-        const b = getBlockAt(block.dimension.id, l.x + dx, l.y, l.z + dz);
-        return b?.typeId === CHEST && b.permutation.getState("minecraft:cardinal_direction") === facing && getContainer(b)?.size === container.size ? [b] : [];
-    });
-}
-
-/**
- * The other half of a double chest, undefined for a single one. When two double chests stand side by side it has to write into
- * the chest to find out (sharesContainer), so not in before-events: there it is halves().
- */
-export function otherHalf(block) {
-    const container = getContainer(block);
-    const mates = matesOf(block, container);
-    return mates.length > 1 ? mates.find((b) => sharesContainer(container, getContainer(b))) : mates[0];
-}
-
-/**
- * The blocks of a chest, one or two, without writing anything. Of two double chests side by side that hold exactly the same
- * things the nearer half of the second one is in it too.
- */
+/** Only include a second block when it is known to be part of this chest. */
 export function halves(block) {
-    const container = getContainer(block);
-    const mates = matesOf(block, container);
-    return [block, ...(mates.length > 1 ? mates.filter((b) => sameContents(container, getContainer(b))) : mates)];
+    const other = otherHalf(block);
+    return other ? [block, other] : [block];
 }

@@ -25,6 +25,22 @@ export const middleOf = ({ x, y, z }) => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }
  *   closed: is told once when somebody has closed the chest they had opened
  */
 export function createEyes({ viewers, hasLeft, closed }) {
+    // Newer games also report a real close. A quick turn before OPEN_AFTER
+    // is otherwise absorbed by the first sample. Leave the other paths intact
+    // for older games, missing events, player death and lost connections.
+    try {
+        const after = /** @type {any} */ (world.afterEvents);
+        after.blockContainerClosed?.subscribe((event) => {
+            try {
+                const v = viewers.get(event.closeSource?.entity?.id), b = event.block;
+                if (!v || v.closed || !b || b.dimension.id !== v.dimId) return;
+                if (b.typeId !== CHEST) return;
+                const key = makeKey(v.dimId, v.x, v.y, v.z);
+                if (halves(b).some((half) => blockKey(half) === key)) v.over = true;
+            } catch { /* the player left or the block went away */ }
+        });
+    } catch { /* unavailable on older engines */ }
+
     let readAt = -1;
     /** @type {Person[]} */
     let people = [];
