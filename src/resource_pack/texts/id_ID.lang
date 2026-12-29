@@ -6,6 +6,12 @@ entity.prankchest:face.name=Peti
 
 prankchest.book.title=P-Buku
 prankchest.book.three=Tiga peti yang tampak seperti peti biasa. Masing-masing punya kebiasaan buruk.
+prankchest.book.find=Cari P- di mode Kreatif. Letakkan seperti peti biasa.
+prankchest.book.pick=Pilih peti dan ketuk Ambil. Atau cari P- di mode Kreatif.
+prankchest.book.take.worse=Ambil P-Peti
+prankchest.book.take.bite=Ambil P-Tukang Gigit
+prankchest.book.take.shuffle=Ambil P-Tukang Acak
+prankchest.book.no_space=Inventaris penuh. Kosongkan satu slot dan coba lagi.
 prankchest.book.count=P-peti: %s, P-tukang gigit: %s, P-tukang acak: %s
 prankchest.book.intro=Peti yang tampak dan bekerja seperti peti lain, tapi diam-diam membuat item yang kamu masukkan jadi lebih buruk.
 prankchest.book.stats=P-peti: %s, tumpukan menunggu: %s, jeda: %s

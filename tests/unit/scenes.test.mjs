@@ -256,3 +256,103 @@ scene("the chest check counts every stack that won't change again, also those no
     seconds(2);
     for (const x of [6, 7]) { const { waiting, settled } = PC.inspectInfo(half(x)); assert.deepEqual({ waiting, settled }, { waiting: 1, settled: 2 }); }
 });
+
+scene("same-facing doubles pair by row ends in both axes, including reverse placement", async () => {
+    const { otherHalf, halves } = await import(pathToFileURL(join(SCRIPTS, "blocks.js")).href);
+    for (const facing of ["north", "south", "east", "west"]) {
+        G.blocks.clear();
+        const coords = (n) => ["east", "west"].includes(facing) ? [4, 64, n] : [n, 64, 4];
+        const cell = (n) => new G.Block(G.dimOf(OW), ...coords(n));
+        for (const n of [1, 0, 2, 3, 5, 4, 7, 6]) G.putChest(OW, ...coords(n), facing);
+        for (let n = 0; n < 8; n++) {
+            const b = cell(n);
+            assert.equal(otherHalf(b)?.key, cell(n ^ 1).key, facing + " " + n);
+            assert.deepEqual(halves(b).map((h) => h.key), [b.key, cell(n ^ 1).key]);
+        }
+    }
+});
+
+scene("unloaded ends of an identical row pause destructive changes until a partner is known", async () => {
+    const PC = await open();
+    const cell = (x) => new G.Block(G.dimOf(OW), x, 64, 4);
+    const box = (x) => cell(x).getComponent("minecraft:inventory").container;
+    for (let x = 14; x <= 33; x++) G.putChest(OW, x, 64, 4);
+    PC.registerChest(cell(21));
+    PC.settings.delay = 20;
+    for (let x = 14; x <= 33; x += 2) box(x).setItem(0, new G.ItemStack("minecraft:diamond", 1));
+    try {
+        G.unloaded.add(OW + "|0|0");
+        G.unloaded.add(OW + "|2|0");
+        assert.equal(PC.inspectInfo(cell(21)).unknownPair, true);
+        seconds(5);
+        assert.equal(box(21).getItem(0).typeId, "minecraft:diamond");
+        G.unloaded.delete(OW + "|0|0");
+        assert.equal(PC.inspectInfo(cell(21)).unknownPair, false);
+        seconds(5);
+        assert.equal(box(20).getItem(0).typeId, "minecraft:gold_ingot");
+        assert.equal(box(22).getItem(0).typeId, "minecraft:diamond");
+    } finally { G.unloaded.clear(); }
+});
+
+scene("the book checks Creative and build permissions again at the answer", async () => {
+    const p = person("Reader"), PC = await open(p);
+    const { useFormClasses } = await import(pathToFileURL(join(SCRIPTS, "book.js")).href);
+    let first, beforeAnswer;
+    class Page {
+        title() { first = undefined; return this; }
+        body() { return this; }
+        button(label) { first ??= label.translate; return this; }
+        async show() {
+            beforeAnswer?.();
+            return first === "prankchest.book.take.bite" ? { canceled: false, selection: 0 } : { canceled: true };
+        }
+    }
+    useFormClasses({ ActionFormData: Page });
+    try {
+        for (const mode of ["Survival", "Adventure", "Spectator", "Creative"]) {
+            p.mode = G.GameMode[mode];
+            for (const role of ["Visitor", "Custom", "Member", "Operator"]) {
+                p.playerPermissionLevel = G.PlayerPermissionLevel[role];
+                const granted = mode === "Creative" && ["Member", "Operator"].includes(role);
+                await PC.book.openKind(p, "bite");
+                assert.equal(first === "prankchest.book.take.bite", granted, mode + " " + role);
+                assert.equal(p.inv.getItem(0)?.typeId, granted ? "prankchest:biting_chest" : undefined);
+                p.inv.setItem(0, undefined);
+            }
+        }
+        beforeAnswer = () => { p.playerPermissionLevel = G.PlayerPermissionLevel.Visitor; };
+        await PC.book.openKind(p, "bite");
+        assert.equal(first, "prankchest.book.take.bite");
+        assert.equal(p.inv.getItem(0), undefined);
+    } finally { useFormClasses(undefined); }
+});
+
+scene("a quick take through the other half is remembered and only the right viewer closes", async () => {
+    let closed;
+    G.world.afterEvents.blockContainerClosed = { subscribe(fn) { closed = fn; }, clear() {} };
+    try {
+        const first = person("First"), second = person("Second"), PC = await open(first, second);
+        const cell = (x) => new G.Block(G.dimOf(OW), x, 64, 10);
+        for (const x of [8, 9, 10, 11]) G.putChest(OW, x, 64, 10);
+        PC.place(cell(9), "shuffle");
+        const box = cell(8).getComponent("minecraft:inventory").container;
+        for (let n = 0; n < 6; n++) box.setItem(27 + n, new G.ItemStack("minecraft:diamond", n + 1));
+        for (const player of [first, second]) {
+            G.world.beforeEvents.playerInteractWithBlock.fire({ player, block: cell(8), isFirstEvent: true });
+            player.view = { x: 0, y: 0, z: -1 };
+        }
+        box.setItem(27, undefined); // before the next system.run
+        const closeAt = (entity, x) => closed({ closeSource: { entity }, block: cell(x) });
+        closeAt(first, 10);
+        assert.ok(!PC.viewers.get(first.id).over, "a neighbour is a different chest");
+        closeAt(first, 9);
+        assert.ok(PC.viewers.get(first.id).over, "the closing event can name the other half");
+        G.step();
+        closeAt(second, 8);
+        const before = PC.stats.shuffles;
+        seconds(4);
+        assert.equal(PC.stats.shuffles - before, 1);
+        assert.equal(PC.eyes.open(cell(9)), false);
+        assert.ok(Array.from({ length: 27 }, (_, i) => box.getItem(i)).every((it) => !it));
+    } finally { delete G.world.afterEvents.blockContainerClosed; }
+});

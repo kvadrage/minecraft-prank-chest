@@ -364,6 +364,39 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         await waitFor(() => PC.registry.size === 0, 60, 5);
     });
 
+    test("same items, separate timers in two adjacent full double chests", async () => {
+        // Normal + prank | prank + normal, right across the chunk boundary.
+        // The two middle blocks are registered, each for a different inventory.
+        const z = Z + 12, prev = PC.settings.delay;
+        const gold = "minecraft:gold_ingot", iron = "minecraft:iron_ingot";
+        const box = (x) => container(x, Y, z);
+        const fill = (x, id) => { for (let i = 0; i < 54; i++) box(x).setItem(i, new ItemStack(id, 1)); };
+        const all = (x, id) => box(x)?.size === 54 && Array.from({ length: 54 }, (_, i) => box(x).getItem(i))
+            .every((item) => item?.typeId === id && item.amount === 1);
+        try {
+            PC.settings.delay = 40;
+            put("worse", 16, z);
+            put("normal", 17, z);
+            await sleep(2);
+            fill(16, "minecraft:diamond");
+            await sleep(90);
+            check("right side already settled", all(16, gold) && PC.inspectInfo(block(16, Y, z)).settled === 54);
+            put("normal", 14, z);
+            put("worse", 15, z);
+            await sleep(2);
+            fill(14, gold);
+            check("an identical full neighbour is never the partner", [14,15,16,17].every((x) =>
+                otherHalf(block(x, Y, z))?.location.x === (x ^ 1) && halves(block(x, Y, z)).length === 2 &&
+                !PC.inspectInfo(block(x, Y, z)).both));
+            await sleep(115);
+            check("only fresh gold changes, all 54 protected stacks stay gold", all(14, iron) && all(16, gold));
+        } finally {
+            PC.settings.delay = prev;
+            cmd(`fill 14 ${Y} ${z} 17 ${Y} ${z} air`);
+            await waitFor(() => !PC.registry.has(key(15, Y, z)) && !PC.registry.has(key(16, Y, z)), 80, 5);
+        }
+    }, { smoke: true });
+
     test("new chests: every pair of kinds as a double chest", async () => {
         const kinds = [...ALL, "normal"];
         const pairs = kinds.flatMap((a) => kinds.map((b) => [a, b]));

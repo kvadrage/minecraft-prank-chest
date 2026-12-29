@@ -30,18 +30,18 @@ const looks = (items) => items.map((it) => (it ? `${it.typeId}*${it.amount}` : "
 /** @param {Pick<Parameters<typeof import("./bite.js").createBite>[0], "tricks" | "settings" | "eyes" | "faces" | "stats" | "debug">} ctx */
 export function createShuffle({ tricks, settings, eyes, faces, stats, debug }) {
     /**
-     * Somebody opens a chest. What belongs to it can't always be found out in a before-event (otherHalf), so that comes a tick
-     * later: before anybody has had a chance to touch what is in it.
+     * Read the original slots at the tap. By the next tick a quick client
+     * can already have taken something. Finding the pair is read-only.
      * @param {import("./eyes.js").Viewer} viewer
      */
     function tapped(ev, viewer) {
         const { player, block } = ev, l = block.location, dimId = block.dimension.id;
         if (![[0, 0], ...BESIDE].some(([dx, dz]) => tricks.all.get(makeKey(dimId, l.x + dx, l.y, l.z + dz))?.kind === "shuffle")) return;
-        // most likely the layout with as many columns as fit, see pictures.js
+        const other = otherHalf(block);
+        if (other === null) return;
         const touch = player.clientSystemInfo?.platformType === PlatformType.Mobile;
-        system.run(() => {
-            for (const half of [block, otherHalf(block)]) if (half) opened(half, touch, viewer);
-        });
+        opened(block, touch, viewer);
+        if (other) opened(other, touch, viewer);
     }
 
     /** @param {import("./eyes.js").Viewer} viewer */
@@ -67,7 +67,7 @@ export function createShuffle({ tricks, settings, eyes, faces, stats, debug }) {
         if (chewing && around.some((p) => p.angle < RULES.seen)) faces.stop(t.key); // a chest like any other
         const a = mood.armed, block = getBlockAt(t.dimId, t.x, t.y, t.z);
         if (!a || block?.typeId !== CHEST) return false;
-        if (around.some((p) => p.angle < RULES.unseen) || eyes.open(block)) {
+        if (around.some((p) => p.angle < RULES.unseen) || otherHalf(block) === null || eyes.open(block)) {
             a.since = undefined;
             return false;
         }

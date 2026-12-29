@@ -6,6 +6,12 @@ entity.prankchest:face.name=Chest
 
 prankchest.book.title=P-Book
 prankchest.book.three=Three chests that look like any other. Each one has a bad habit.
+prankchest.book.find=Search for P- in Creative. Place it like a chest.
+prankchest.book.pick=Pick a chest and tap Take. Or search for P- in Creative.
+prankchest.book.take.worse=Take P-Chest
+prankchest.book.take.bite=Take P-Chomper
+prankchest.book.take.shuffle=Take P-Shuffler
+prankchest.book.no_space=Inventory full. Make room and try again.
 prankchest.book.count=P-chests: %s, P-chompers: %s, P-shufflers: %s
 prankchest.book.intro=A chest that looks and works like any other chest — but quietly makes what you put in it worse.
 prankchest.book.stats=P-chests: %s, stacks waiting: %s, delay: %s

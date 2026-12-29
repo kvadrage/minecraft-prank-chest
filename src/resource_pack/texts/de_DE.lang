@@ -6,6 +6,12 @@ entity.prankchest:face.name=Truhe
 
 prankchest.book.title=P-Buch
 prankchest.book.three=Drei Truhen, die normal aussehen. Aber jede hat eine schlechte Angewohnheit.
+prankchest.book.find=Suche im Kreativmodus nach P-. Wie eine Truhe platzieren.
+prankchest.book.pick=Wähle eine Truhe und tippe auf Nehmen. Oder suche nach P-.
+prankchest.book.take.worse=P-Truhe nehmen
+prankchest.book.take.bite=P-Beißer nehmen
+prankchest.book.take.shuffle=P-Chaot nehmen
+prankchest.book.no_space=Inventar voll. Schaffe Platz und versuche es erneut.
 prankchest.book.count=P-Truhen: %s, P-Beißer: %s, P-Chaoten: %s
 prankchest.book.intro=Eine Truhe, die aussieht und funktioniert wie jede andere – aber heimlich schlechter macht, was du reinlegst.
 prankchest.book.stats=P-Truhen: %s, wartende Stapel: %s, Wartezeit: %s

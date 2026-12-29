@@ -6,6 +6,12 @@ entity.prankchest:face.name=Скриня
 
 prankchest.book.title=P-книга
 prankchest.book.three=Три скрині, на вигляд звичайнісінькі. Та в кожної своя погана звичка.
+prankchest.book.find=У творчому режимі шукай P- латиницею. Став як скриню.
+prankchest.book.pick=Вибери скриню й натисни «Взяти». Або шукай P- латиницею.
+prankchest.book.take.worse=Взяти P-скриню
+prankchest.book.take.bite=Взяти P-кусайка
+prankchest.book.take.shuffle=Взяти P-плутайка
+prankchest.book.no_space=Інвентар повний. Звільни місце й спробуй ще раз.
 prankchest.book.count=P-скринь: %s, P-кусайків: %s, P-плутайків: %s
 prankchest.book.intro=На вигляд скриня як скриня, та й працює так само – але тихцем псує те, що ви в неї кладете.
 prankchest.book.stats=P-скринь: %s, стосів чекає: %s, затримка: %s

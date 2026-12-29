@@ -6,6 +6,12 @@ entity.prankchest:face.name=Cofre
 
 prankchest.book.title=P-Libro
 prankchest.book.three=Tres cofres que se ven como cualquier otro, pero cada uno tiene una mala maña.
+prankchest.book.find=Busca P- en Creativo. Colócalo como un cofre.
+prankchest.book.pick=Elige un cofre y pulsa Tomar. O busca P- en Creativo.
+prankchest.book.take.worse=Tomar P-Cofre
+prankchest.book.take.bite=Tomar P-Mordelón
+prankchest.book.take.shuffle=Tomar P-Revoltoso
+prankchest.book.no_space=Inventario lleno. Haz espacio e inténtalo de nuevo.
 prankchest.book.count=P-cofres: %s, P-mordelones: %s, P-revoltosos: %s
 prankchest.book.intro=Un cofre que se ve y funciona como cualquier otro, pero que a escondidas empeora lo que metes en él.
 prankchest.book.stats=P-cofres: %s, pilas en espera: %s, tiempo de espera: %s

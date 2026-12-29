@@ -6,6 +6,12 @@ entity.prankchest:face.name=Sandık
 
 prankchest.book.title=P-Kitap
 prankchest.book.three=Sıradan görünen üç sandık. Her birinin kötü bir huyu var.
+prankchest.book.find=Yaratıcı modda P- ara. Normal bir sandık gibi yerleştir.
+prankchest.book.pick=Bir sandık seç ve Al düğmesine dokun. Ya da P- ara.
+prankchest.book.take.worse=P-Sandık al
+prankchest.book.take.bite=P-Isırgan al
+prankchest.book.take.shuffle=P-Dağınık al
+prankchest.book.no_space=Envanter dolu. Yer açıp tekrar dene.
 prankchest.book.count=P-sandık: %s, P-ısırgan: %s, P-dağınık: %s
 prankchest.book.intro=Görünüşü de işleyişi de bildiğiniz sandık ama içine koyduklarınızı çaktırmadan kötüleştirir.
 prankchest.book.stats=P-sandık: %s, bekleyen yığın: %s, gecikme: %s

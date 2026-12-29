@@ -6,6 +6,12 @@ entity.prankchest:face.name=Baule
 
 prankchest.book.title=P-Libro
 prankchest.book.three=Sembrano tre bauli qualsiasi. Ma ognuno ha un brutto vizio.
+prankchest.book.find=Cerca P- in Creativa. Posizionalo come un baule.
+prankchest.book.pick=Scegli un baule e tocca Prendi. Oppure cerca P- in Creativa.
+prankchest.book.take.worse=Prendi P-Baule
+prankchest.book.take.bite=Prendi P-Mordicchione
+prankchest.book.take.shuffle=Prendi P-Pasticcione
+prankchest.book.no_space=Inventario pieno. Fai spazio e riprova.
 prankchest.book.count=P-bauli: %s, P-mordicchioni: %s, P-pasticcioni: %s
 prankchest.book.intro=Un baule che sembra normale e funziona come tutti gli altri, ma che zitto zitto peggiora quello che ci metti.
 prankchest.book.stats=P-bauli: %s, pile in attesa: %s, tempo d'attesa: %s

@@ -6,6 +6,12 @@ entity.prankchest:face.name=Skrzynia
 
 prankchest.book.title=P-książka
 prankchest.book.three=Trzy skrzynie, które wyglądają całkiem zwyczajnie. Każda ma swój brzydki nawyk.
+prankchest.book.find=W trybie kreatywnym wyszukaj P-. Postaw jak zwykłą skrzynię.
+prankchest.book.pick=Wybierz skrzynię i naciśnij Weź. Możesz też wyszukać P-.
+prankchest.book.take.worse=Weź P-skrzynię
+prankchest.book.take.bite=Weź P-kłapacza
+prankchest.book.take.shuffle=Weź P-bałaganiarza
+prankchest.book.no_space=Ekwipunek jest pełny. Zrób miejsce i spróbuj ponownie.
 prankchest.book.count=P-skrzynie: %s, P-kłapacze: %s, P-bałaganiarze: %s
 prankchest.book.intro=Skrzynia, która wygląda i działa jak każda inna, ale po cichu zamienia to, co do niej włożysz, w coś gorszego.
 prankchest.book.stats=P-skrzynie: %s, czekające stosy: %s, opóźnienie: %s

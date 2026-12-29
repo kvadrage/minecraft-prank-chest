@@ -6,6 +6,12 @@ entity.prankchest:face.name=チェスト
 
 prankchest.book.title=P-本
 prankchest.book.three=どれも見た目は普通のチェスト。でも、3 種類それぞれに困ったクセがあります。
+prankchest.book.find=クリエイティブで半角の P- を検索。普通のチェストと同じように置けます。
+prankchest.book.pick=チェストを選び「入手」をタップ。半角の P- でも検索できます。
+prankchest.book.take.worse=P-チェスト を入手
+prankchest.book.take.bite=P-かみつき魔 を入手
+prankchest.book.take.shuffle=P-ちらかし魔 を入手
+prankchest.book.no_space=持ち物がいっぱいです。空きを作ってからもう一度お試しください。
 prankchest.book.count=P-チェスト: %s、P-かみつき魔: %s、P-ちらかし魔: %s
 prankchest.book.intro=P-チェストは、見た目も使い方も普通のチェストと同じ。でも、入れたものをこっそり劣化させます。
 prankchest.book.stats=P-チェスト: %s、劣化待ち: %s スロット、劣化までの時間: %s

@@ -12,9 +12,12 @@ A Minecraft Bedrock Edition add-on: three chests that look and work exactly like
 - **P-Shuffler** rearranges its things as soon as nobody looks. It takes nothing and adds nothing. On a PC or a console it
   sometimes leaves you a smile.
 
-**Download:** [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) ·
-[MCPEDL](https://mcpedl.com/prank-chest/) ·
-[GitHub](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
+**[Download 0.6.2 beta for all three chests](https://github.com/kvadrage/minecraft-prank-chest/releases/download/v0.6.2-beta/PrankChest-v0.6.2.mcaddon)** · [Release notes](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.6.2-beta) · [Инструкция для планшета](docs/v0.6-BETA-TEST-ru.md)
+
+Open **P-Book 0.6.2** in Creative, pick a chest and tap **Take**. Select it on the hotbar and tap the ground.
+
+The [stable 0.5.2 release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.2) has the original P-Chest only.
+[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) · [MCPEDL](https://mcpedl.com/prank-chest/)
 
 ![The same chest before and 50 seconds later](store/curseforge/images/gallery-01-before-after.png)
 
@@ -140,8 +143,8 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 - **The P-Book** is an in-game guide with the vanilla written-book look. The
   world's host (the first operator to join) gets one automatically; operators can give more with
   `/prankchest:book [player]` (no recipe, not in the creative inventory). Use it, or tap any
-  block with it, to read about each of the three chests: what it does, how to stay safe from it, how to craft it, and for the
-  P-Chest *What becomes what* (generated from the rules of your game version, item names in your language).
+  block with it, to learn what each chest does and how to stay safe. In Survival you can see its recipe. For the
+  P-Chest, open *What becomes what* for a list of items in your language based on the rules of your game version.
   **Only operators** also see the settings, the counters and the **chest check**: tap a chest
   with the book to see which chest it is, why it keeps still if it does, and for a P-Chest how many stacks are waiting and when
   the next change comes. For anyone else that is a tap like any other.
@@ -166,10 +169,8 @@ Any planks. Tripwire hook = it's a trap. In the middle: **redstone dust** for th
 
 ## Install
 
-Download `PrankChest-v0.6.2.mcaddon` from the
-[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) or from
-[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) (a new version shows up there once they have
-checked it). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
+Download [`PrankChest-v0.6.2.mcaddon`](https://github.com/kvadrage/minecraft-prank-chest/releases/download/v0.6.2-beta/PrankChest-v0.6.2.mcaddon) from the
+[0.6.2 beta](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.6.2-beta). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
 [v0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0), without the P-Book.)
 Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 
@@ -196,13 +197,14 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
-- **Get the chests:** craft them (above) or take them from the creative inventory: type **P-** into the search, and all
-  three come up (their names are translated, so "P-Chest" finds it only in an English game). They look exactly like a normal
-  chest; the look-alike right next to the normal one is the vanilla Trapped Chest.
+- **Get the chests in Creative** by opening the P-Book as a Member or operator. Choose **P-Chomper** →
+  **Take P-Chomper** or **P-Shuffler** → **Take P-Shuffler**. Select the item on your hotbar and tap the ground.
+  Keep one block between them to try each on its own. You can also search for **P-** in the Creative inventory.
+  In Survival, each chapter shows the crafting recipe.
 
 ### Update from an older version
 
-Minecraft keeps the old version when you import a new one, and a world stays on the version it has. So:
+Minecraft keeps the old version when you import a new one. Make a backup and try the update on a copy first.
 
 1. Open the new `.mcaddon` with Minecraft, as above.
 2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.2** (look for the number;
@@ -210,8 +212,8 @@ Minecraft keeps the old version when you import a new one, and a world stays on 
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your chests, their timers and the settings stay.
-4. Open the world. The first operator reads in the chat which version is running. The P-Book says it too: *Settings* →
-   *Version*.
+4. Check that the only active Prank Chest resource pack is **Prank Chest Resources 0.6.2**.
+   Open the copy and check for **P-Book 0.6.2** in the book title.
 5. When all your worlds have the new version, you can delete the old one from the device: the game's own *Settings* →
    *Storage* → *Behavior packs* → *Manage*. This list shows the number of every version. Tick the old **Prank Chest**,
    *Delete*, then the same under *Resource packs*.
@@ -313,7 +315,7 @@ store/curseforge/         store page texts, images and the upload checklist
 `npm install` once for the type definitions, then `npm run typecheck`.
 Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
 [docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md), [docs/v0.5.2-DESIGN.md](docs/v0.5.2-DESIGN.md),
-[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.2-RN.md](docs/v0.6.2-RN.md),
+[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.2-RN.md](docs/v0.6.2-RN.md), [docs/v0.6.1-RN.md](docs/v0.6.1-RN.md),
 [docs/v0.5.2-RN.md](docs/v0.5.2-RN.md), [docs/v0.5.1-RN.md](docs/v0.5.1-RN.md),
 [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 

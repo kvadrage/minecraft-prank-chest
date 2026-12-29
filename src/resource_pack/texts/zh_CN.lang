@@ -6,6 +6,12 @@ entity.prankchest:face.name=箱子
 
 prankchest.book.title=P-书
 prankchest.book.three=三种箱子，看起来都和普通箱子没两样，却各有各的坏毛病。
+prankchest.book.find=在创造模式中搜索半角 P-，像放普通箱子一样放置。
+prankchest.book.pick=选择箱子，点击“领取”。也可以搜索半角 P-。
+prankchest.book.take.worse=领取P-箱子
+prankchest.book.take.bite=领取P-咬人精
+prankchest.book.take.shuffle=领取P-捣乱精
+prankchest.book.no_space=物品栏已满。腾出空间后再试。
 prankchest.book.count=P-箱子：%s 个，P-咬人精：%s 个，P-捣乱精：%s 个
 prankchest.book.intro=P-箱子看起来、用起来都和普通箱子一样，却会悄悄让放进去的东西变差。
 prankchest.book.stats=P-箱子：%s 个，等待降级：%s 格，降级延迟：%s

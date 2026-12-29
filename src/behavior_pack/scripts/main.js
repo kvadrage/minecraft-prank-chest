@@ -29,7 +29,7 @@ import { createBook } from "./book.js";
 import { registerCommands } from "./commands.js";
 import { KINDS, kindOfItem } from "./kinds.js";
 import { makeKey, parseKey, phaseOf } from "./keys.js";
-import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, getDim, lateralNeighbourUnloaded, lateralNeighbours, otherHalf, sharesContainer } from "./blocks.js";
+import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, getDim, lateralNeighbourUnloaded, otherHalf } from "./blocks.js";
 import { createTricks, POLL_TICKS } from "./tricks.js";
 import { whyQuiet } from "./quiet.js";
 import { createEyes } from "./eyes.js";
@@ -412,16 +412,19 @@ function registerChest(block) {
     const now = system.currentTick;
     const container = getContainer(block);
     registry.set(key, st);
+    let uncertain = false;
     if (container && container.size > 27) {
         st.half = 1;
-        const partner = findPrankPartner(st, block, container);
+        const partner = findPrankPartner(block, container);
+        uncertain = partner === null;
         if (partner) adoptState(st, partner); // joined a prank chest: continue its state
         else baseline(st, snapshot(container), now, { isDowngradable, fingerprint }, 27); // joined a normal chest: leave its items alone
     } else {
         st.half = 0;
         st.sz = container?.size ?? 27;
     }
-    st.seen = now;
+    // When the row becomes visible again, the existing half owns the timers.
+    st.seen = uncertain ? -1 : now;
     saveState(st);
     debug(`Registered ${key} (half ${st.half})`);
     return st;
@@ -720,7 +723,7 @@ function usedUpLastPrankItem(player) {
 // While a player who opened a prank chest (or the other half of it) stays next to it, or any
 // player is within reach of it, the chest is checked every tick — so "take it out and put it
 // back" can't hide between two polls — and only those players' cursors count for mouse drags
-// inside the chest UI. (There is no "container opened/closed" event: opening fires
+// inside the chest UI. (The optional close event is handled in eyes.js. Opening fires
 // beforeEvents.playerInteractWithBlock for real clients, not for GameTest simulated players,
 // and a player can only have one chest open, so the last one they opened wins.)
 /** @type {Map<string, import("./eyes.js").Viewer>} */
@@ -1380,16 +1383,10 @@ function downgradeEffects(block) {
 // double chest is pranked if either half is a prank chest. If both halves are prank
 // chests, the one with the smaller key runs the timers, starting from whichever state is
 // newer, and mirrors the result to the other half.
-function findPrankPartner(st, block, container) {
-    for (const [dx, dz] of lateralNeighbours(block)) {
-        const other = registry.get(makeKey(st.dimId, st.x + dx, st.y, st.z + dz));
-        if (!other || other === st) continue;
-        const ob = getBlockAt(other.dimId, other.x, other.y, other.z);
-        if (!ob || ob.typeId !== CHEST) continue;
-        const oc = getContainer(ob);
-        if (oc && sharesContainer(container, oc)) return other;
-    }
-    return undefined;
+function findPrankPartner(block, container) {
+    const other = otherHalf(block, container);
+    if (other === null) return null;
+    return other ? registry.get(blockKey(other)) : undefined;
 }
 
 function adoptState(st, from) {
@@ -1419,25 +1416,14 @@ function processChest(st, now, ctx = { regular: true }) {
     // would shift our slots and later re-prank protected items. Wait until the neighbours are loaded.
     if (st.sz && container.size < st.sz && lateralNeighbourUnloaded(st)) return;
 
-    // The barrier probe writes into the container, so it runs on regular polls only; the
-    // extra ticks while someone has the chest open reuse the last answer (re-checked cheaply).
-    const sizeChanged = !!st.sz && st.sz !== container.size;
-    let partner;
-    if (container.size > 27) {
-        if (ctx.regular || sizeChanged || st.partnerKey === undefined) {
-            partner = findPrankPartner(st, block, container);
-            st.partnerKey = partner ? partner.key : null;
-        } else if (st.partnerKey) {
-            partner = registry.get(st.partnerKey);
-            const pb = partner && getBlockAt(partner.dimId, partner.x, partner.y, partner.z);
-            if (!pb || pb.typeId !== CHEST || getContainer(pb)?.size !== container.size) {
-                partner = findPrankPartner(st, block, container);
-                st.partnerKey = partner ? partner.key : null;
-            }
-        }
-    } else {
-        st.partnerKey = null;
+    // Recheck even on watched ticks. Adjacent doubles can change partners
+    // without changing size. If neither edge is visible, leave the items alone.
+    const partner = container.size > 27 ? findPrankPartner(block, container) : undefined;
+    if (partner === null) {
+        st.partnerKey = undefined;
+        return;
     }
+    st.partnerKey = partner?.key ?? null;
 
     if (partner) {
         if (partner.key < st.key) return; // the partner runs this double chest
@@ -1449,6 +1435,7 @@ function processChest(st, now, ctx = { regular: true }) {
     // our items moved from 27–53 down to 0–26.
     // (A recorded size of 27 always comes from a single chest, which is the first half
     // once something pairs with it, so growing never shifts.)
+    const sizeChanged = !!st.sz && st.sz !== container.size;
     let sizeShift;
     if (st.sz && st.sz !== container.size) {
         if (container.size > st.sz) {
@@ -1674,6 +1661,7 @@ function nameOf(id) {
 
 const book = createBook({
     settings, saveSettings, isAdmin, summary, nameOf,
+    working: () => guard.role() === "working",
     switched: (id, on) => {
         if (id === "bite" && on) eyes.endPeace();
     },
@@ -1834,14 +1822,13 @@ function inspectInfo(block, player) {
     const self = registry.get(key);
     const container = getContainer(block);
     const double = !!container && container.size > 27;
-    const l = block.location;
-    const probe = self ?? { key, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z };
-    const partner = double ? findPrankPartner(/** @type {any} */ (probe), block, container) : undefined;
+    const other = double ? otherHalf(block, container) : undefined;
+    const partner = other ? registry.get(blockKey(other)) : undefined;
     const runner = self && partner ? (partner.key < self.key ? partner : self) : (self ?? partner);
-    const other = double ? otherHalf(block) : undefined, here = kindAt(key), there = other ? kindAt(blockKey(other)) : undefined;
+    const here = kindAt(key), there = other ? kindAt(blockKey(other)) : undefined;
     /** @type {import("./book.js").ChestInfo} */
     const info = {
-        prank: !!runner, double, both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
+        prank: !!runner, double, unknownPair: other === null, both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
         here, there, quietHere: here && whyQuiet(here, block, settings), quietThere: there && whyQuiet(there, other, settings),
         calm: player ? eyes.calm(player) : 0,
     };

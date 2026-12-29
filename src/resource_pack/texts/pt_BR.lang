@@ -6,6 +6,12 @@ entity.prankchest:face.name=Baú
 
 prankchest.book.title=P-Livro
 prankchest.book.three=Três baús com cara de baú normal, cada um com uma mania feia.
+prankchest.book.find=Procure P- no Criativo. Coloque como um baú comum.
+prankchest.book.pick=Escolha um baú e toque em Pegar. Ou procure P- no Criativo.
+prankchest.book.take.worse=Pegar P-Baú
+prankchest.book.take.bite=Pegar P-Nhac
+prankchest.book.take.shuffle=Pegar P-Bagunceiro
+prankchest.book.no_space=Inventário cheio. Libere espaço e tente de novo.
 prankchest.book.count=P-baús: %s, P-nhacs: %s, P-bagunceiros: %s
 prankchest.book.intro=Um baú com cara e jeito de baú normal, mas que piora às escondidas o que você guarda nele.
 prankchest.book.stats=P-baús: %s, pilhas em espera: %s, tempo de espera: %s

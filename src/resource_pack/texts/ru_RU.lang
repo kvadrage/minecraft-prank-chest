@@ -6,6 +6,12 @@ entity.prankchest:face.name=Сундук
 
 prankchest.book.title=P-книга
 prankchest.book.three=Три сундука, с виду обычных. И у каждого своя вредная привычка.
+prankchest.book.find=В творческом инвентаре ищи P- латиницей. Ставь как сундук.
+prankchest.book.pick=Выбери сундук и нажми «Взять». Или ищи P- латиницей.
+prankchest.book.take.worse=Взять P-сундук
+prankchest.book.take.bite=Взять P-кусаку
+prankchest.book.take.shuffle=Взять P-путаника
+prankchest.book.no_space=Инвентарь полон. Освободи место и попробуй ещё раз.
 prankchest.book.count=P-сундуков: %s, P-кусак: %s, P-путаников: %s
 prankchest.book.intro=Сундук, который выглядит и работает как обычный, — но тихо портит то, что в него кладут.
 prankchest.book.stats=P-сундуков: %s, стопок ждёт порчи: %s, задержка: %s

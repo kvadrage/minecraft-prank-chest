@@ -6,6 +6,12 @@ entity.prankchest:face.name=儲物箱
 
 prankchest.book.title=P-書本
 prankchest.book.three=這三種儲物箱看起來都跟一般儲物箱一樣，卻各有各的壞習慣。
+prankchest.book.find=在創造模式中搜尋半形 P-，像放普通儲物箱一樣放置。
+prankchest.book.pick=選擇儲物箱，點選「領取」。也可以搜尋半形 P-。
+prankchest.book.take.worse=領取P-儲物箱
+prankchest.book.take.bite=領取P-愛咬鬼
+prankchest.book.take.shuffle=領取P-搗蛋鬼
+prankchest.book.no_space=物品欄已滿。請騰出空間後再試。
 prankchest.book.count=P-儲物箱：%s 個，P-愛咬鬼：%s 個，P-搗蛋鬼：%s 個
 prankchest.book.intro=P-儲物箱的外觀和用法都跟一般儲物箱一樣，卻會偷偷讓你放進去的東西變差。
 prankchest.book.stats=P-儲物箱：%s 個，等待降級：%s 格，降級延遲：%s

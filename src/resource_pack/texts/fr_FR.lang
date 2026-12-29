@@ -6,6 +6,12 @@ entity.prankchest:face.name=Coffre
 
 prankchest.book.title=P-Livre
 prankchest.book.three=Trois coffres qui ressemblent à tous les autres. Mais chacun a sa vilaine manie.
+prankchest.book.find=Cherche P- en mode Créatif. Pose-le comme un coffre.
+prankchest.book.pick=Choisis un coffre et appuie sur Prendre. Ou cherche P-.
+prankchest.book.take.worse=Prendre P-Coffre
+prankchest.book.take.bite=Prendre P-Mordeur
+prankchest.book.take.shuffle=Prendre P-Chambouleur
+prankchest.book.no_space=Inventaire plein. Fais de la place et réessaie.
 prankchest.book.count=P-coffres : %s, P-mordeurs : %s, P-chambouleurs : %s
 prankchest.book.intro=Un coffre qui ressemble à tous les autres et marche comme eux, mais qui dégrade en douce ce que vous y mettez.
 prankchest.book.stats=P-coffres : %s, piles en attente : %s, délai : %s

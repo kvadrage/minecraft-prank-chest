@@ -45,7 +45,7 @@ const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8"
 /** The versions that went to players. (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.) */
 const releases = () => {
     try {
-        return git("tag", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
+        return git("tag", "--merged", "HEAD", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
     } catch { return []; /* not a git repository */ }
 };
 const releasedLanguages = (tag) => git("ls-tree", "--name-only", "--full-tree", `${tag}:src/resource_pack/texts`).split("\n").filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5));
@@ -263,6 +263,19 @@ function rows(text) {
     }
     return [...out, row];
 }
+
+test("the first page gives the Creative search term in two rows or fewer", () => {
+    each((code, lang) => {
+        for (const key of ["find", "pick"]) {
+            const hint = lang.get("prankchest.book." + key);
+            assert.ok(hint.includes("P-"), code);
+            assert.ok(rows(hint).length <= 2, code + " " + JSON.stringify(rows(hint)));
+        }
+        const buttons = ["worse", "bite", "shuffle"].map((kind) => lang.get("prankchest.book.take." + kind));
+        assert.equal(new Set(buttons).size, 3, code);
+        for (const button of buttons) assert.ok(button.includes("P-") && rows(button).length === 1, code + " " + button);
+    });
+});
 
 test("the pages of the new chests leave their switch in sight on a phone", () => {
     // 16 rows and a half are in sight; the switch comes after the text, and nobody looks for what they can't see

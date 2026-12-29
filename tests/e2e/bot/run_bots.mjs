@@ -90,7 +90,7 @@ async function main() {
         const stats = await hook("stats");
         const pictures = (p) => p.buttons.filter((b) => !hasKey(b.text, "prankchest.book.btn.back")).every((b) => b.iconType === "path" && /^textures\//.test(b.icon ?? ""));
         check("V2 the main page as the client gets it: 5 buttons in order, each with a vanilla texture path", buttonsAre(f, [...MAIN, "prankchest.book.btn.settings"]) && pictures(f), f?.buttons);
-        check("V2 …and how many chests there are", hasKey(f?.body, "prankchest.book.three") && Number(argOf(f?.body, "prankchest.book.count", 0)) >= 1, f?.body);
+        check("V2 …and how many chests there are", hasKey(f?.body, "prankchest.book.find") && /\d+\.\d+\.\d+/.test(textOf(f?.title)) && Number(argOf(f?.body, "prankchest.book.count", 0)) >= 1, f?.body);
         host.press(f, "P-Chest");
         f = await form(host);
         check("V2 the P-Chest's page: delay, the three rule chapters, back", titled(f, "P-Chest") && buttonsAre(f, ["prankchest.book.btn.delay", ...WORSE]) && pictures(f), f?.buttons);
@@ -395,6 +395,30 @@ async function main() {
         check("V10 the console's receipt: \"Gave P-Chest * 1 to …\"", /^Gave P-Chest \* 1 to /.test(pr.console ?? ""), pr);
         check("V10 the receipt the client gets names it \"P-Chest\", no raw lang key", pr.client.includes("P-Chest") && !pr.client.some((x) => /prankchest\./.test(x)), pr);
         for (const id of [PCHEST, "minecraft:chest"]) consoleCmd(`clear ${guest.name} ${id}`);
+
+        T("bot V14: the Creative button from a Member and an operator");
+        for (const bot of [guest, host]) {
+            await hook("mode", { name: bot.name, mode: "Creative" });
+            await hook("give", { name: bot.name, clear: true, item: BOOK, select: 0 });
+            await sleep(450);
+            for (const [kind, title, item] of [["bite", "P-Chomper", "prankchest:biting_chest"],
+                ["shuffle", "P-Shuffler", "prankchest:shuffle_chest"], ["worse", "P-Chest", PCHEST]]) {
+                await hook("open", { name: bot.name, page: "main" });
+                const main = await form(bot);
+                bot.press(main, title);
+                const page = await form(bot), key = "prankchest.book.take." + kind;
+                const first = hasKey(page?.buttons?.[0]?.text, key);
+                if (first) bot.press(page, key);
+                else if (page) bot.answer(page, "close");
+                await sleep(450);
+                const state = await hook("player", { name: bot.name, countItem: item });
+                check(`V14 ${bot.name} takes one ${title} with the first action`, first &&
+                    hasKey(main?.body, "prankchest.book.pick") && state.count === 1 && state.books === 1 &&
+                    state.hotbar[0] === BOOK + "*1" && (bot === host || !hasKey(page?.buttons?.[1]?.text, "prankchest.settings.btn.on")),
+                    { first, count: state.count, hotbar: state.hotbar });
+            }
+            await hook("mode", { name: bot.name, mode: "Survival" });
+        }
     } catch (e) {
         check("no exception", false, `${e}\n${e?.stack ?? ""}`);
     } finally {
