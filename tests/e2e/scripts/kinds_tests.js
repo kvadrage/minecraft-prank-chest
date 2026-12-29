@@ -8,6 +8,7 @@ import { __internals as PC, stats } from "./main.js";
 import { KINDS } from "./kinds.js";
 import { whyQuiet } from "./quiet.js";
 import { halves, otherHalf } from "./blocks.js";
+import { phaseOf } from "./keys.js";
 
 const CHEST = "minecraft:chest";
 const ITEM = { worse: KINDS.worse.item, bite: KINDS.bite.item, shuffle: KINDS.shuffle.item, normal: CHEST };
@@ -395,6 +396,105 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
             cmd(`fill 14 ${Y} ${z} 17 ${Y} ${z} air`);
             await waitFor(() => !PC.registry.has(key(15, Y, z)) && !PC.registry.has(key(16, Y, z)), 80, 5);
         }
+    }, { smoke: true });
+
+    test("a chest turned where it stands: its other half waits, the chests beside it lose nothing", async () => {
+        // A command or another add-on can do that, and the game leaves the two halves together. 14|15 and 16|17 are double
+        // chests, with a P-Chest on each side of the border; 14 looks to the west for a while.
+        const z = Z + 12, prev = PC.settings.delay, slot = (x, i) => container(x, Y, z).getItem(i)?.typeId.replace("minecraft:", "");
+        const turn = (x, to) => block(x, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": to }));
+        try {
+            PC.settings.delay = 40;
+            for (const x of [14, 17]) put("normal", x, z);
+            container(17, Y, z).setItem(3, new ItemStack("minecraft:iron_ingot", 5));
+            for (const x of [15, 16]) put("worse", x, z);
+            await sleep(25);
+            turn(14, "west");
+            check("the two are still one chest", facing(14, Y, z) === "west" && [14, 15, 16, 17].every((x) => container(x, Y, z)?.size === 54));
+            container(15, Y, z).setItem(0, new ItemStack("minecraft:diamond", 1));
+            container(16, Y, z).setItem(30, new ItemStack("minecraft:diamond", 1));
+            check("the other half isn't guessed: 15 has none that anybody could name", otherHalf(block(15, Y, z)) === null && halves(block(15, Y, z)).length === 1 &&
+                otherHalf(block(16, Y, z))?.location.x === 17 && otherHalf(block(17, Y, z))?.location.x === 16);
+            await sleep(100);
+            check("what lies in the turned one stays as it is, beside it everything goes on, and what was safe stays safe",
+                json([slot(15, 0), slot(16, 30), slot(16, 3)]) === json(["diamond", "gold_ingot", "iron_ingot"]), [slot(15, 0), slot(16, 30), slot(16, 3)]);
+            turn(14, "north");
+            await sleep(100);
+            check("turned back, it goes on, one step and no more", json([slot(15, 0), slot(16, 30), slot(16, 3)]) === json(["gold_ingot", "gold_ingot", "iron_ingot"]), [slot(15, 0), slot(16, 30), slot(16, 3)]);
+        } finally {
+            PC.settings.delay = prev;
+            cmd(`fill 14 ${Y} ${z} 17 ${Y} ${z} air`);
+            await waitFor(() => !PC.registry.has(key(15, Y, z)) && !PC.registry.has(key(16, Y, z)), 80, 5);
+            clearItemsNear(15, Y, z, 5);
+        }
+    }, { smoke: true });
+
+    test("whoever comes back from far away finds every double chest as they left it", async () => {
+        // When a chunk with somebody in it, an animal, an armor stand, comes back from the disk, every double chest in it mostly reads
+        // as two single ones for a tick. Until 0.6.2 a P-Chest that had its turn (once in 20 ticks) in just that tick took its other
+        // half for gone: what had got worse did so again, and what was safe in a normal chest wasn't any more. So here is one for each
+        // of the 20 turns, of each sort: both halves in one chunk, or the border of the chunks between them. Three places far from
+        // everything else, or the chunks would stay in memory; in each of them the chunks come back in another order.
+        const X = 3008, prev = PC.settings.delay, delay = 40, there = ({ x, z }) => !!block(x, Y, z) && !!block(x + 15, Y, z + 15);
+        const load = ({ name, x, z }) => cmd(`tickingarea add ${x} -64 ${z} ${x + 15} -40 ${z + 15} ${name}`), leave = ({ name }) => cmd(`tickingarea remove ${name}`);
+        const box = ({ x, y, z }) => container(x, y, z), lies = (c, s) => box(c)?.getItem(s)?.typeId.replace("minecraft:", "");
+        const state = (d) => (d.kind === "shuffle" ? PC.tricks.all.get(key(d.second.x, d.second.y, d.second.z))?.half : `${lies(d.first, 5)} ${lies(d.first, 30)}`);
+        const right = (d) => state(d) === (d.kind === "shuffle" ? 1 : "iron_ingot gold_ingot");
+        async function journeys(how, z0, n) {
+            const west = { name: `pc_far_${n}w`, x: X, z: z0 }, east = { name: `pc_far_${n}e`, x: X + 16, z: z0 }, both = [west, east], order = how === "the second one first" ? [east, west] : both;
+            const levels = Array.from({ length: 8 }, (_, i) => Y + 2 * i), rows = Array.from({ length: 8 }, (_, i) => z0 + 2 * i), taken = new Set();
+            /** A double chest whose second half has its turn then, for each turn. */
+            const forEachTurn = (sort, kind, xs, side) => Array.from({ length: 20 }, (_, turn) => {
+                const pair = levels.flatMap((y, l) => rows.flatMap((z) => xs.map((x) => [{ x: x + side, y, z: z + (l % 2) }, { x, y, z: z + (l % 2) }])))
+                    .find((p) => phaseOf(p[1], 20) === turn && !p.some((c) => taken.has(json(c))));
+                pair?.forEach((c) => taken.add(json(c)));
+                return { sort, kind, turn, first: pair?.[0], second: pair?.[1] };
+            });
+            const all = [...forEachTurn("a P-Chest beside a normal one", "worse", [X + 1, X + 4, X + 7], -1), ...forEachTurn("the same over the border", "worse", [X + 16], -1),
+                ...forEachTurn("the same the other way round", "worse", [X + 15], 1), ...forEachTurn("a P-Shuffler", "shuffle", [X + 10, X + 13], -1)];
+            const clear = () => levels.forEach((y) => cmd(`fill ${X} ${y} ${z0} ${X + 31} ${y + 1} ${z0 + 15} air`));
+            try {
+                both.forEach(load);
+                if (!check(`${how}: the chunks are loaded, and there is a chest for each turn`, await waitFor(() => both.every(there), 600, 5) && all.every((d) => d.second))) return;
+                clear();
+                for (const d of all) {
+                    for (const c of [d.first, d.second]) block(c.x, c.y, c.z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+                    if (d.kind === "worse") box(d.first).setItem(5, new ItemStack("minecraft:iron_ingot", 1)); // safe for good
+                    PC.place(block(d.second.x, d.second.y, d.second.z), d.kind);
+                    if (d.kind === "worse") box(d.first).setItem(30, new ItemStack("minecraft:diamond", 1)); // gets worse, once
+                }
+                for (const { x, z } of both) world.getDimension("overworld").spawnEntity("minecraft:armor_stand", { x: x + 8, y: Y + 18, z: z + 8 });
+                await waitFor(() => all.every(right), 200, 5);
+                if (!check(`${how}: 80 double chests, and what was put in has got worse`, all.every(right), all.filter((d) => !right(d)).map((d) => `${d.sort}: ${state(d)}`).slice(0, 5))) return;
+                const wrong = [];
+                let seen = 0, times = 0, away = true;
+                while (times < 6 && !seen && !wrong.length) { // mostly the first time
+                    times++;
+                    both.forEach(leave);
+                    away = !!(await waitFor(() => !both.some(there), 600, 5)) && away;
+                    await sleep(100);
+                    const sizes = [], film = system.runInterval(() => { const s = box(all[0].first)?.size; if (s !== undefined && sizes.length < 5) sizes.push(s); }, 1);
+                    for (const a of order) {
+                        load(a);
+                        if (how.endsWith("first")) { await waitFor(() => there(a), 600, 5); await sleep(30); }
+                    }
+                    away = !!(await waitFor(() => both.every(there), 600, 5)) && away;
+                    await sleep(delay + 60);
+                    system.clearRun(film);
+                    if (sizes[0] === 27 && sizes[1] === 54) seen++;
+                    wrong.push(...all.filter((d) => !right(d)));
+                }
+                check(`${how}: nothing has its turn twice, what was safe still is, and a P-Shuffler knows its own slots`, away && !wrong.length, wrong.map((d) => [d.sort, d.turn, state(d)]).slice(0, 12));
+                check(`${how}: once they really read as single ones for a tick`, seen > 0, { times });
+                clear();
+                await waitFor(() => !all.some((d) => PC.kindAt(key(d.second.x, d.second.y, d.second.z))), 100, 5);
+                cmd(`kill @e[type=armor_stand,x=${X},y=${Y},z=${z0},dx=31,dy=30,dz=15]`);
+            } finally { both.forEach(leave); }
+        }
+        PC.settings.delay = delay;
+        try {
+            await Promise.all(["both chunks at once", "the first one first", "the second one first"].map((how, i) => journeys(how, 3008 + 256 * i, i)));
+        } finally { PC.settings.delay = prev; }
     }, { smoke: true });
 
     test("new chests: every pair of kinds as a double chest", async () => {

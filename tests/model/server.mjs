@@ -42,15 +42,23 @@ class Container {
     constructor(halves, name) { this.halves = halves; this.name = name; }
     get size() { return 27 * this.halves.length; }
     get emptySlotsCount() { let n = 0; for (let i = 0; i < this.size; i++) if (!this.raw(i)) n++; return n; }
+    firstItem() { for (let i = 0; i < this.size; i++) if (this.raw(i)) return i; return undefined; }
     raw(i) { return this.halves[Math.floor(i / 27)].slots[i % 27]; }
     getItem(i) { return this.raw(i)?.clone(); }
     setItem(i, it) {
         if (this.name && it?.typeId !== "minecraft:barrier" && this.raw(i)?.typeId !== "minecraft:barrier") rec("setItem", this.name, i, show(it));
         this.halves[Math.floor(i / 27)].slots[i % 27] = it?.clone();
     }
+    /** Onto stacks of the same first, then into the first empty slot. @returns what there was no room for */
     addItem(it) {
-        for (let i = 0; i < this.size; i++) if (!this.raw(i)) { this.setItem(i, it); return undefined; }
-        return it;
+        const left = it.clone();
+        for (let i = 0; i < this.size && left.amount; i++) {
+            const there = this.getItem(i), n = there?.isStackableWith(left) ? Math.min(left.amount, there.maxAmount - there.amount) : 0;
+            if (n) { there.amount += n; left.amount -= n; this.setItem(i, there); }
+        }
+        if (!left.amount) return undefined;
+        for (let i = 0; i < this.size; i++) if (!this.raw(i)) { this.setItem(i, left); return undefined; }
+        return left;
     }
     swapItems(i, j, other) {
         const a = this.halves[Math.floor(i / 27)].slots, b = other.halves[Math.floor(j / 27)].slots;
@@ -65,6 +73,20 @@ export const blocks = new Map(); // "dim|x|y|z" → { type, facing, order, half,
 const bk = (d, x, y, z) => `${d}|${x}|${y}|${z}`;
 /** Chunks that aren't there: "dim|cx|cz". */
 export const unloaded = new Set();
+/** The same, and not kept in memory either; and since when the scripts see those that have come back. */
+const onDisk = new Set(), backSince = new Map();
+/** "dim|x|y|z" → its chunk */
+export const chunkOf = (key) => { const [d, x, , z] = key.split("|"); return `${d}|${x >> 4}|${z >> 4}`; };
+/** Everybody is far away. (A chunk that goes while others close to it stay comes back from memory: for that `unloaded` is enough.) */
+export function goAway(chunks) { for (const c of chunks) { unloaded.add(c); onDisk.add(c); } }
+/** Somebody comes back: the scripts see these chunks from the next tick on. */
+export function comeBack(chunks) { for (const c of chunks) { unloaded.delete(c); if (onDisk.delete(c)) backSince.set(c, system.currentTick + 1); } }
+/**
+ * The game puts a double chest together when the chunk of its first half has come from the disk, and with any entity in that chunk the
+ * scripts mostly see it a tick before. Here always. Until then each half reads as a single one (seen tick by tick on 1.21.100.7,
+ * 1.26.13.1, 1.26.66.1 and 1.26.71.1).
+ */
+const stillApart = (first) => (onDisk.size > 0 || backSince.size > 0) && (onDisk.has(chunkOf(first)) || backSince.get(chunkOf(first)) >= system.currentTick);
 
 export class Block {
     constructor(dimension, x, y, z) { this.dimension = dimension; this.location = { x, y, z }; }
@@ -78,8 +100,8 @@ export class Block {
         if (id !== "minecraft:inventory" || d?.type !== "minecraft:chest") return undefined;
         const mate = d.mate ? blocks.get(d.mate) : undefined;
         if (!mate) return { container: new Container([d.half], this.key) };
-        const [a, b] = d.order < mate.order ? [d, mate] : [mate, d];
-        return { container: new Container([a.half, b.half], d.order < mate.order ? this.key : d.mate) };
+        const [a, b, first] = d.order < mate.order ? [d, mate, this.key] : [mate, d, d.mate];
+        return { container: stillApart(first) ? new Container([d.half], this.key) : new Container([a.half, b.half], first) };
     }
 }
 export function putChest(dimId, x, y, z, facing = "north") {
@@ -213,7 +235,7 @@ export const world = {
     getPlayers: () => players.filter((p) => p.isValid),
     gameRules: { doTileDrops: true },
     beforeEvents: signals(["playerInteractWithBlock", "playerBreakBlock", "explosion"]),
-    afterEvents: signals(["playerPlaceBlock", "entitySpawn", "playerBreakBlock", "blockExplode", "pistonActivate", "playerSpawn", "itemUse", "worldLoad"]),
+    afterEvents: signals(["playerPlaceBlock", "entitySpawn", "playerBreakBlock", "blockExplode", "pistonActivate", "playerSpawn", "itemUse", "worldLoad", "blockContainerClosed"]), // the last one only in newer games
 };
 let timers = [];
 export const system = {
@@ -228,6 +250,7 @@ export const system = {
 const intervals = [];
 export function step() {
     system.currentTick++;
+    for (const [c, t] of backSince) if (t < system.currentTick) backSince.delete(c);
     const due = timers.filter((t) => t.at <= system.currentTick);
     timers = timers.filter((t) => t.at > system.currentTick);
     for (const t of due) t.fn();

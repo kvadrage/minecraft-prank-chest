@@ -19,6 +19,10 @@ const ITEM = { worse: "prankchest:prank_chest", bite: "prankchest:biting_chest",
 const KIND = Object.fromEntries(Object.entries(ITEM).map(([k, i]) => [i, k]));
 const FACES = { Up: [0, 1, 0], Down: [0, -1, 0], North: [0, 0, -1], South: [0, 0, 1], East: [1, 0, 0], West: [-1, 0, 0] };
 
+/** Newer games say when somebody has closed a chest, older ones don't: every other world is an older one. */
+const SAYS = Number(seedArg) % 2 === 1;
+if (!SAYS) delete world.afterEvents.blockContainerClosed;
+
 /** What really stands there: "dim|x|y|z" → kind. Chests that aren't in it are normal ones. */
 const truth = new Map();
 /** Records of a later version, which nobody but a player or an explosion may touch: "dim|x|y|z" → text. */
@@ -44,7 +48,9 @@ const at = (d, [x, y, z]) => new Block(M.dimOf(d), x, y, z);
 const chests = (d) => [...blocks].filter(([k, b]) => b.type === CHEST && k.startsWith(d + "|")).map(([k]) => k.split("|").slice(1).map(Number));
 const cell = () => [int(6), 64 + int(2), int(6)];
 /** What a normal chest or air at this place means for the records: nothing of ours, nothing of a later version either. */
-const clear = (k) => { truth.delete(k); later.delete(k); };
+const clear = (k) => { truth.delete(k); later.delete(k); apart.delete(k); };
+/** Chests whose other half has gone without an event. */
+const apart = new Set();
 
 const items = () => [...entities].filter((e) => e.stack);
 const clearItems = () => { for (const e of items()) entities.delete(e); };
@@ -155,8 +161,21 @@ const turn = (p, x, y, z) => { // everybody looks somewhere
     else if (had.perhaps > system.currentTick) had.perhaps = Infinity; // back again before anybody has noticed
 };
 const lookAt = (p, c) => { const h = p.getHeadLocation(); turn(p, c[0] + 0.5 - h.x, c[1] + 0.5 - h.y, c[2] + 0.5 - h.z); };
+/** The window goes, and the game may say so, naming either half. */
+function shuts(p, k) {
+    const named = [k, mateOf(k)].filter((x) => blocks.get(x)?.type === CHEST), had = lastOpen.get(p.id);
+    open.delete(p.id);
+    if (!SAYS || !named.length) return;
+    const [d, ...c] = pick(named).split("|");
+    world.afterEvents.blockContainerClosed.fire({ closeSource: { entity: p }, block: at(d, c.map(Number)) });
+    if (had) [had.sure, had.perhaps] = [0, system.currentTick];
+}
 /** Every tick in this file goes through here. */
 function pictures() {
+    for (const [p, k] of open) {
+        const [d, ...c] = k.split("|");
+        if (blocks.get(k)?.type === CHEST && !main.__internals.eyes.open(at(d, c.map(Number)))) wrong("somebody has it open, and the scripts think it is closed", { is: { p, k, viewer: { ...main.__internals.viewers.get(p), player: 0 }, now: system.currentTick }, should: "open" });
+    }
     const all = faces();
     if (all.length > 8 + players.length) wrong("too many pictures", { is: all.length, should: 8 });
     for (const [p, k] of open) {
@@ -170,7 +189,13 @@ for (const [i, d] of [OW, OW, NE].entries()) players.push(new Player(`p${i}`, d,
 
 const actions = [
     [function place(p) {
-        const d = p.dimension.id, c = cell(), k = key(d, c);
+        const d = p.dimension.id;
+        // sometimes right beside a double chest and looking the same way: a row in which each has two neighbours
+        const ends = chests(d).flatMap((c) => {
+            const m = mateOf(key(d, c))?.split("|").slice(1).map(Number), beyond = m && c.map((v, i) => 2 * v - m[i]);
+            return beyond && !blocks.has(key(d, beyond)) ? [[beyond, blocks.get(key(d, c)).facing]] : [];
+        });
+        const [c, facing] = ends.length && maybe(0.3) ? pick(ends) : [cell(), pick(["north", "north", "south", "east", "west"])], k = key(d, c);
         if (blocks.has(k)) return;
         const id = pick([ITEM.worse, ITEM.bite, ITEM.bite, ITEM.shuffle, ITEM.shuffle, CHEST]);
         p.mode = maybe(0.2) ? "Creative" : "Survival";
@@ -194,12 +219,13 @@ const actions = [
             q.isSneaking = blocks.has(key(d, clicked));
             world.beforeEvents.playerInteractWithBlock.fire({ player: q, block: at(d, clicked), blockFace: face, itemStack: new ItemStack(pick(Object.values(ITEM)), 1), isFirstEvent: true, cancel: false });
         }
-        M.putChest(d, ...c, pick(["north", "north", "south", "east", "west"]));
+        M.putChest(d, ...c, facing);
         if (p.mode !== "Creative") p.inv.setItem(p.selectedSlotIndex, n > 1 ? new ItemStack(id, n - 1) : undefined);
         clear(k);
         if (KIND[id]) truth.set(k, KIND[id]);
         world.afterEvents.playerPlaceBlock.fire({ player: p, block: at(d, c), dimension: p.dimension });
         remember(k, mateOf(k));
+        apart.delete(mateOf(k));
         same(`placed with ${id}`, main.__internals.kindAt(k), KIND[id]);
         count(`placed ${KIND[id] ?? "normal"}`);
         if (KIND[id] && !marker) count(p.mode === "Creative" || n > 1 ? "by held" : "by last");
@@ -296,6 +322,7 @@ const actions = [
         if (!list.length) return;
         const c = pick(list), k = key(d, c), p = pick(players.filter((x) => x.dimension.id === d));
         if (later.has(k)) return; // such a record stays for ever, also where nothing stands any more
+        if (mateOf(k)) apart.add(mateOf(k));
         M.removeBlock(d, ...c);
         truth.delete(k);
         count("gone without an event");
@@ -341,7 +368,7 @@ const actions = [
         const lid = [k, mateOf(k)].some((x) => x && blocks.has(key(d, x.split("|").slice(1).map((v, i) => Number(v) + (i === 1 ? 1 : 0)))));
         // whoever taps has nothing open any more
         const working = I.guard.role() === "working", here = (x) => x === k || x === mateOf(k), taken = [...lastOpen].some(([who, x]) => who !== p.id && here(x.chest) && now < x.sure);
-        const first = justOpened(p), again2 = !!first && here(first.chest), sneaks = p.isSneaking || !!first?.sneaks;
+        const first = justOpened(p), again2 = !!first && here(first.chest) && now < first.perhaps, sneaks = p.isSneaking || !!first?.sneaks;
         const visitor = p.playerPermissionLevel === M.PlayerPermissionLevel.Visitor;
         const opens = !visitor && !(p.isSneaking && id); // for a visitor the game opens nothing, nor for whoever sneaks with something in the hand: they disturb nobody
         const bites = I.stats.bites, licks = I.stats.licks, busy = faces().some((e) => /bite|lick/.test(e.properties["prankchest:act"])), noted = p.getDynamicProperty("prankchest:you");
@@ -365,9 +392,7 @@ const actions = [
         if (bitten && !busy && kind !== "bite") wrong(`a ${kind ?? "normal"} chest stays shut`, { is: k, should: "open" });
         if (bitten && !busy && (lid || taken)) wrong("bitten with something on the lid, or while somebody has it open", { is: { lid, taken }, should: "open" });
         if (bitten && !busy && id !== "minecraft:bone" && now < (peace.get(p.id) ?? 0)) wrong("bitten again so soon", { is: now, should: peace.get(p.id) });
-        // between two double chests that hold the same nobody can tell without writing which half belongs to which
-        const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, z]) => mateOf(key(d, [c[0] + x, c[1], c[2] + z]))).length;
-        const quiet = held || again2 || !I.settings.bite || (mateOf(k) && beside > 1) || kind !== "bite" || p.isSneaking || visitor || lid || taken || !working;
+        const quiet = held || again2 || !I.settings.bite || kind !== "bite" || p.isSneaking || visitor || lid || taken || !working;
         if (!quiet && !busy && !peace.has(p.id) && !bitten) wrong("the first tap of all doesn't bite", { is: { k, chest: { ...blocks.get(k), half: 0 }, p: { ...p, half: 0, dimension: 0 }, viewers: [...I.viewers].map(([id, v]) => [id, { ...v, player: 0 }]), id, why: I.whyQuiet("bite", at(d, c)), taken: I.eyes.open(at(d, c)), calm: I.eyes.calm(p) }, should: "bite" });
         const friends = `${p.id} ${k}`; // a bone always works, but not at once again
         if (!quiet && !busy && id === "minecraft:bone" && !(now - licked.get(friends) <= 200) && !bitten) wrong("a bone, and it doesn't lick", { is: { k, mate: mateOf(k), p: p.id, sameSpot, last: licked.get(friends), now, why: I.whyQuiet("bite", at(d, c)), viewers: [...I.viewers].map(([id, v]) => [id, { ...v, player: 0 }]), lastOpen: [...lastOpen] }, should: "lick" });
@@ -417,6 +442,23 @@ const actions = [
         if (!opens) { count(visitor ? "a visitor" : "sneaking, with something in the hand"); return; }
         if (working) open.set(p.id, k); // before that no picture is looked after
         steps(1 + int(25));
+        if (SAYS && working && !sneaks && maybe(0.15)) { // closed and tapped again, and both reach the server in the same tick
+            steps(12); // else it is the same press
+            closes(p);
+            const second = { ...press, block: at(d, c), isFirstEvent: true, cancel: false };
+            world.beforeEvents.playerInteractWithBlock.fire(second);
+            shuts(p, k); // events of this kind come at the end of the tick
+            if (second.cancel) { // friends for a day no longer, or somebody else had it open the first time
+                lastOpen.delete(p.id);
+                peace.set(p.id, 0);
+                steps(20);
+                return;
+            }
+            open.set(p.id, k);
+            lastOpen.set(p.id, { chest: k, at: system.currentTick, sneaks: false, sure: system.currentTick + 20, perhaps: Infinity });
+            count("closed and opened again in one tick");
+            steps(2);
+        }
         if (!only && maybe(0.3)) { // meanwhile somebody else opens the one beside it
             const q = players.find((x) => x !== p && x.dimension.id === d), near = chests(d).filter((x) => x[1] === c[1] && Math.abs(x[0] - c[0]) + Math.abs(x[2] - c[2]) === 1 && key(d, x) !== mateOf(k));
             if (q && near.length) { tap(q, near); count("two at chests side by side"); }
@@ -430,7 +472,7 @@ const actions = [
             steps(int(12));
             untouched("with the window open");
         }
-        open.delete(p.id);
+        shuts(p, k);
         if (maybe(0.8)) turn(p, rnd() - 0.5, (rnd() - 0.5) / 2, rnd() - 0.5);
         count(sneaks ? "opened sneaking" : "opened");
     }, 7],
@@ -444,6 +486,17 @@ const actions = [
     }, 0.6],
     [function switchedOff() { if (main.__internals.guard.role() === "working") flip(pick(["bite", "shuffle"]), false); }, 0.7],
     [function chunkGone() { M.unloaded.add(`${OW}|0|0`); steps(int(45)); M.unloaded.clear(); }, 0.5],
+    [function farAway() {
+        nobodyHasAnythingOpen();
+        const chunks = [...new Set([...blocks.keys()].map(M.chunkOf))], stood = players.map((p) => p.location);
+        for (const p of players) p.location = { x: 5000, y: 64, z: 5000 };
+        M.goAway(chunks);
+        steps(1 + int(60));
+        players.forEach((p, i) => { p.location = stood[i]; });
+        while (chunks.length) { M.comeBack(chunks.splice(int(chunks.length), 1)); steps(maybe(0.5) ? 0 : int(40)); }
+        steps(2); // nobody can place anything there in the very tick in which it comes
+        count("back from far away");
+    }, 0.8],
     [function rule() { world.gameRules.doTileDrops = maybe(0.85); }, 0.4],
     [function wait() { steps(1 + int(30)); }, 5],
     [function restart() { return () => {}; }, 0.3],
@@ -476,7 +529,14 @@ function compare() {
     const sorted = (m) => [...m].sort(([a], [b]) => (a < b ? -1 : 1));
     same("the chests the scripts know", sorted(known), sorted(truth));
     same("saved as P-Chests", [...props.keys()].filter((k) => k.startsWith("prankchest:chest|")).map((k) => k.slice(17)).sort(), [...truth].filter(([, k]) => k === "worse").map(([k]) => k).sort());
-    const half = (k) => { const b = blocks.get(k), mate = b.mate && blocks.get(b.mate); return mate && mate.order < b.order ? { h: 1 } : {}; };
+    const saved = (k) => JSON.parse(props.get(`prankchest:trick|${k}`) ?? "{}");
+    const half = (k) => {
+        const b = blocks.get(k), mate = b.mate && blocks.get(b.mate), [d, x, y, z] = k.split("|");
+        // its other half has gone, and nobody has said so. If a single chest that looks the same way stands beside it, the game may
+        // have taken a double one apart, to pair it again later: then a second half remembers that it was one
+        if (!mate && apart.has(k) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => { const o = blocks.get(key(d, [+x + dx, y, +z + dz])); return o?.type === CHEST && !o.mate && o.facing === b.facing; })) return saved(k).h ? { h: 1 } : {};
+        return mate && mate.order < b.order ? { h: 1 } : {};
+    };
     const messed = (k) => (blocks.get(k).half.swapped ? { m: 1 } : {});
     const should = [...[...truth].filter(([, k]) => k !== "worse").map(([k, kind]) => [k, JSON.stringify({ v: 1, k: kind, ...(kind === "shuffle" ? { ...half(k), ...messed(k) } : {}) })]), ...later];
     same("saved as the others", [...props].filter(([k]) => k.startsWith("prankchest:trick|")).map(([k, v]) => [k.slice(17), v]).sort(), should.sort());

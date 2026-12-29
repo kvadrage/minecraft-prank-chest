@@ -110,6 +110,9 @@ function piston() {
     if (maybe(0.3)) { const side = c.map((x, j) => x + [1, 0, 0][j]); if (blocks.get(`${d}|${side.join("|")}`)?.type === CHEST) cells.push(side); }
     const p = c.map((x, j) => x - v[j] * (out ? 1 : 2));
     const w = out ? v : v.map((x) => -x);
+    // a normal chest pushed away from beside a P-Chest, or from where one lands: 0.6.3 has a look at once, the versions before at the next turn
+    const isP = (k, pushed) => main.__internals.registry.has(`${d}|${k.join("|")}`) && cells.some((r) => r.join() === k.join()) === pushed;
+    if (cells.some((k) => !isP(k, true) && [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [k[0] + dx, k[1], k[2] + dz]).some((q) => isP(q, false) || isP(q.map((x, j) => x - w[j]), true)))) return;
     const free = cells.every((k) => { const t = k.map((x, j) => x + w[j]); return !blocks.has(`${d}|${t.join("|")}`) || cells.some((q) => q.join() === t.join()); });
     if (!free) return;
     const states = { facing_direction: f };
@@ -125,17 +128,31 @@ function piston() {
     if (!order) M.moveChests(d, cells, w);
     if (!old) M.setBlock(d, ...p, "minecraft:air");
 }
+/**
+ * Gone without an event, a double chest as a whole: when only one half goes and nobody has seen it, 0.6.3 waits a second before it
+ * believes that, and the versions before didn't (scenes.test.mjs).
+ */
+function vanish(d, c) {
+    const mate = blocks.get(`${d}|${c.join("|")}`).mate;
+    M.removeBlock(d, ...c);
+    if (mate) M.removeBlock(d, ...mate.split("|").slice(1).map(Number));
+}
 function silently() {
     const d = pick([OW, NE]), c = cell(), list = chests(d);
-    if (list.length && maybe(0.6)) M.removeBlock(d, ...pick(list));
-    else if (!blocks.has(`${d}|${c.join("|")}`)) M.putChest(d, ...c, pick(["north", "south", "east", "west"]));
+    if (list.length && maybe(0.6)) vanish(d, pick(list));
+    else if (!blocks.has(`${d}|${c.join("|")}`)) {
+        const { mate } = M.putChest(d, ...c, pick(["north", "south", "east", "west"]));
+        // beside a P-Chest: since 0.6.3 what lies there before it knows that they are one is safe, and how soon it knows is chance;
+        // or in the place of a double one that has just vanished: see vanish
+        if ([mate, `${d}|${c.join("|")}`].some((k) => main.__internals.registry.has(k))) M.removeBlock(d, ...c);
+    }
 }
 /** A normal chest is placed right where a P-chest has just gone without an event. */
 function replace(p) {
     const d = p.dimension.id, list = chests(d).filter((c) => main.__internals.registry.has(`${d}|${c.join("|")}`));
     if (!list.length) return;
     const c = pick(list);
-    M.removeBlock(d, ...c);
+    vanish(d, c);
     p.selectedSlotIndex = 0; p.inv.setItem(0, new ItemStack(CHEST, 3));
     steps(int(3));
     if (blocks.has(`${d}|${c.join("|")}`)) return;
@@ -156,15 +173,24 @@ function items(p) {
     }
     if (maybe(0.2)) p.cursor = maybe(0.5) ? new ItemStack(pick(ITEMS), 1) : undefined;
 }
+/** Nobody is near any more, for a moment. All chests go at once, a tick after the last of them was broken or placed. */
+function goneForAMoment() {
+    steps(1);
+    M.unloaded.clear();
+    if (maybe(0.4)) for (const k of blocks.keys()) if (k.startsWith(OW)) M.unloaded.add(M.chunkOf(k));
+    steps(int(25));
+    M.unloaded.clear();
+}
 const actions = [[place, 9], [breakChest, 4], [explode, 1.2], [piston, 3], [silently, 1.5], [replace, 1], [items, 6], [() => steps(1 + int(30)), 8],
     [() => { world.gameRules.doTileDrops = maybe(0.85); }, 0.4], [() => { const p = pick(players); p.location = { x: int(20), y: 64, z: int(20) }; }, 1],
-    [() => { M.unloaded.clear(); if (maybe(0.4)) M.unloaded.add(`${OW}|0|0`); steps(int(25)); M.unloaded.clear(); }, 0.4],
+    [goneForAMoment, 0.4],
     [() => world && system.sendScriptEvent("prankchest:delay", String(pick([5, 40, 100, 400]))), 0.4], [() => system.sendScriptEvent("prankchest:sound", pick(["on", "off"])), 0.2]];
 const total = actions.reduce((s, [, w]) => s + w, 0);
 await load();
 if (maybe(0.7)) steps(70); // else it is still checking when things begin to happen
 for (let i = 0; i < Number(nArg); i++) {
-    if (maybe(0.01)) { M.closeWorld(); await load(); count("restart"); if (maybe(0.5)) steps(70); }
+    // first everything is looked at once more: a half that goes just before the world is closed is one that nobody has seen going (see vanish)
+    if (maybe(0.01)) { steps(main.__internals.guard.role() === "working" ? 25 : 90); M.closeWorld(); await load(); count("restart"); if (maybe(0.5)) steps(70); }
     let r = rnd() * total, a;
     for (const [fn, w] of actions) if ((r -= w) < 0) { a = fn; break; }
     rec("--", String(i), a.name || "step");

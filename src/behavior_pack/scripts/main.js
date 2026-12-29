@@ -29,7 +29,7 @@ import { createBook } from "./book.js";
 import { registerCommands } from "./commands.js";
 import { KINDS, kindOfItem } from "./kinds.js";
 import { makeKey, parseKey, phaseOf } from "./keys.js";
-import { BESIDE, CHEST, blockKey, getBlockAt, getContainer, getDim, lateralNeighbourUnloaded, otherHalf } from "./blocks.js";
+import { BESIDE, CHEST, besideSingle, blockKey, getBlockAt, getContainer, getDim, lateralNeighbourUnloaded, otherHalf } from "./blocks.js";
 import { createTricks, POLL_TICKS } from "./tricks.js";
 import { whyQuiet } from "./quiet.js";
 import { createEyes } from "./eyes.js";
@@ -253,9 +253,11 @@ function confirmVersion(player) {
  *   key: string, dimId: string, x: number, y: number, z: number,
  *   phase: number, dirty: boolean, half?: 0 | 1,
  *   partnerKey?: string | null, cursorPrev?: Map<string, Map<string, number>>,
- *   noRoomUntil?: number, saveWarned?: boolean, lastSig?: string, goneSince?: number }} ChestState
+ *   noRoomUntil?: number, saveWarned?: boolean, lastSig?: string, goneSince?: number, singleSince?: number,
+ *   joined?: boolean }} ChestState
  * half: which half of a double chest this block is — Bedrock gives the chest placed
  * first slots 0–26 and the one placed second 27–53 (0 = first/single, 1 = second).
+ * joined: somebody has placed a chest beside it since we last looked at it.
  */
 
 /** The P-Chests. @type {Map<string, ChestState>} */
@@ -423,12 +425,15 @@ function registerChest(block) {
         st.half = 0;
         st.sz = container?.size ?? 27;
     }
-    // When the row becomes visible again, the existing half owns the timers.
+    // not known yet which one it has joined: once it is, a P-Chest that was there first knows better (processChest)
     st.seen = uncertain ? -1 : now;
     saveState(st);
     debug(`Registered ${key} (half ${st.half})`);
     return st;
 }
+
+/** singleSince of a chest whose other half we have seen going: nothing to wait for (otherHalfGone). */
+const LONG_SINGLE = -Infinity;
 
 /** A chest next to these cells disappeared: let our chests beside it notice right away. */
 function touchNeighbours(dimId, x, y, z) {
@@ -436,9 +441,15 @@ function touchNeighbours(dimId, x, y, z) {
         const key = makeKey(dimId, x + dx, y, z + dz);
         const nb = registry.get(key), trick = tricks.all.get(key);
         if (!nb && !trick) continue;
+        const seen = () => { // a single chest now: if it had an other half, that was the one that went
+            const block = getBlockAt(dimId, x + dx, y, z + dz);
+            if (block && getContainer(block)?.size === 27) for (const t of [nb, trick]) if (t) t.singleSince = LONG_SINGLE;
+        };
+        seen();
         system.runTimeout(() => {
             try {
                 const now = system.currentTick;
+                seen();
                 if (nb && registry.get(key) === nb) processChest(nb, now, { regular: true, watchers: watchedChests(now).get(key) });
                 if (trick && tricks.all.get(key) === trick) checkTrick(trick, now);
             } catch (e) {
@@ -489,8 +500,13 @@ function place(block, kind) {
     debug(`Placed ${kind} at ${key}${second ? " (second half)" : ""}`);
 }
 
-/** Some chest has just been placed at `block`. One that shuffles and is its other half now was there first, whatever it was before. */
+/** Some chest has just been placed at `block`. One of ours that is its other half now was there first, whatever it was before. */
 function joined(block) {
+    const l = block.location;
+    for (const [dx, dz] of BESIDE) {
+        const nb = registry.get(makeKey(block.dimension.id, l.x + dx, l.y, l.z + dz));
+        if (nb) nb.joined = true;
+    }
     const other = tricks.all.size ? otherHalf(block) : undefined;
     if (!other) return;
     const key = blockKey(other), t = tricks.all.get(key);
@@ -521,25 +537,27 @@ function move(keys, v) {
         const nst = newChestState(makeKey(st.dimId, st.x + v[0], st.y + v[1], st.z + v[2]), cloneState(st));
         if (!nst) continue;
         nst.half = st.half;
+        nst.singleSince = LONG_SINGLE; // whatever has been pushed is a single chest from now on
         tricks.remove(nst.key);
         registry.set(nst.key, nst);
         saveState(nst);
         stats.pistonMoves++;
     }
     stats.pistonMoves += moved.length;
-    for (const st of states) touchNeighbours(st.dimId, st.x, st.y, st.z);
-    for (const t of moved) touchNeighbours(t.dimId, t.x - v[0], t.y - v[1], t.z - v[2]);
     debug(`Piston moved ${states.length + moved.length} chest(s) by ${v.join(",")}`);
 }
 
 /**
  * The block of one of our chests; undefined = nothing to do with it now. One that is gone without an event (/setblock,
  * /fill, …) is forgotten.
- * @param {{ key: string, dimId: string, x: number, y: number, z: number, goneSince?: number }} st
+ * @param {{ key: string, dimId: string, x: number, y: number, z: number, goneSince?: number, singleSince?: number }} st
  */
 function chestBlock(st, now) {
     const block = getBlockAt(st.dimId, st.x, st.y, st.z);
-    if (!block) return undefined; // chunk not loaded — try again later
+    if (!block) { // chunk not loaded — try again later
+        if (st.singleSince !== LONG_SINGLE) st.singleSince = undefined;
+        return undefined;
+    }
     const type = block.typeId;
     // being pushed by a piston: the arm or a moving block takes its place before
     // afterEvents.pistonActivate (which moves the entry) is dispatched
@@ -554,12 +572,25 @@ function chestBlock(st, now) {
     return undefined;
 }
 
+/**
+ * It was half of a double chest and reads as a single one: is the other half really gone? When a chunk with an animal, an armor
+ * stand or a dropped item in it comes back from the disk, every double chest in it mostly reads as two single ones for a tick; and
+ * a second half over the border of the chunk does as long as the other chunk isn't loaded (measured on 1.21.100.7 to 1.26.71.1).
+ * Taking that for "gone" would move what we know by 27 slots, and what has had its turn would get worse again. So: only if we have
+ * seen the chest beside it go, or if it is still like that a second later.
+ * @param {{ dimId: string, x: number, y: number, z: number, singleSince?: number }} t
+ */
+function otherHalfGone(t, now) {
+    t.singleSince = lateralNeighbourUnloaded(t) ? undefined : t.singleSince ?? now;
+    return t.singleSince !== undefined && now - t.singleSince >= CONFIG.pollIntervalTicks;
+}
+
 /** Once a second for every chest that bites or shuffles: is it still there, is it still half of a double chest? */
 function checkTrick(t, now) {
     if (guard.role() !== "working" || !t.kind) return; // a record we can't read is none of our business
     const block = chestBlock(t, now);
-    // while a chunk beside it isn't loaded a half can read as single (see processChest)
-    if (block && t.half && getContainer(block)?.size === 27 && !lateralNeighbourUnloaded(t)) tricks.first(t);
+    // The other half may still stand there, a single chest now: the game can pair them again as they were (see processChest).
+    if (block && t.half && getContainer(block)?.size === 27 && otherHalfGone(t, now) && (t.singleSince === LONG_SINGLE || !besideSingle(block))) tricks.first(t);
     if (block && (t.mood?.armed || eyes.near(t, CONFIG.awakeRange))) awake.add(t);
     else awake.delete(t);
 }
@@ -574,8 +605,8 @@ function sayPlaced(player, block, kind) {
 
 // ── Small helpers ──────────────────────────────────────────────────────────────
 function snapshot(container) {
-    const items = new Array(container.size);
-    for (let s = 0; s < container.size; s++) items[s] = container.getItem(s);
+    const size = container.size, items = new Array(size);
+    for (let s = 0; s < size; s++) items[s] = container.getItem(s);
     return items;
 }
 
@@ -1133,20 +1164,8 @@ world.afterEvents.blockExplode.subscribe((ev) => {
 const PISTON_DIRS = { 2: [0, 0, 1], 3: [0, 0, -1], 4: [1, 0, 0], 5: [-1, 0, 0] };
 const ALL_DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
-world.afterEvents.pistonActivate.subscribe((ev) => {
-    if (!ready || !anyChests()) return;
-    let locs;
-    try {
-        locs = ev.piston.getAttachedBlocksLocations();
-    } catch {
-        return;
-    }
-    if (!locs?.length) return;
-    const dimId = ev.dimension.id;
-    // also those of a later version, which have no kind here
-    const moved = locs.map((l) => makeKey(dimId, l.x, l.y, l.z)).filter((k) => registry.has(k) || tricks.all.has(k));
-    if (!moved.length) return;
-
+/** By how much this piston has just moved what sticks to it. */
+function pushOf(ev, locs) {
     const p = ev.block.location;
     let dir;
     try {
@@ -1158,11 +1177,31 @@ world.afterEvents.pistonActivate.subscribe((ev) => {
         const k = ev.isExpanding ? 1 : 2;
         dir = ALL_DIRS.find((d) => set.has(`${p.x + d[0] * k},${p.y + d[1] * k},${p.z + d[2] * k}`));
     }
-    if (!dir) {
-        debug(`Piston at ${p.x} ${p.y} ${p.z}: could not work out the push direction`);
+    return dir && !ev.isExpanding ? dir.map((c) => -c) : dir;
+}
+
+world.afterEvents.pistonActivate.subscribe((ev) => {
+    if (!ready || !anyChests()) return;
+    let locs;
+    try {
+        locs = ev.piston.getAttachedBlocksLocations();
+    } catch {
         return;
     }
-    move(moved, ev.isExpanding ? dir : dir.map((c) => -c));
+    if (!locs?.length) return;
+    const dimId = ev.dimension.id;
+    // also those of a later version, which have no kind here
+    const ours = locs.map((l) => makeKey(dimId, l.x, l.y, l.z)).filter((k) => registry.has(k) || tricks.all.has(k));
+    if (ours.length) {
+        const push = pushOf(ev, locs);
+        if (!push) {
+            debug(`Piston at ${blockKey(ev.block)}: could not work out the push direction`);
+            return;
+        }
+        move(ours, push);
+    }
+    // also a normal chest may have been the other half of one of ours that stays where it is
+    for (const l of locs) touchNeighbours(dimId, l.x, l.y, l.z);
 });
 
 // ── Downgrade ──────────────────────────────────────────────────────────────────
@@ -1383,10 +1422,11 @@ function downgradeEffects(block) {
 // double chest is pranked if either half is a prank chest. If both halves are prank
 // chests, the one with the smaller key runs the timers, starting from whichever state is
 // newer, and mirrors the result to the other half.
+/** @returns {ChestState | undefined | null} the P-Chest that is the other half; undefined = there is none; null = see otherHalf() */
 function findPrankPartner(block, container) {
+    if (!besideOurs(block, (key) => registry.has(key))) return undefined; // whichever of them the other half is
     const other = otherHalf(block, container);
-    if (other === null) return null;
-    return other ? registry.get(blockKey(other)) : undefined;
+    return other ? registry.get(blockKey(other)) : other;
 }
 
 function adoptState(st, from) {
@@ -1410,16 +1450,17 @@ function processChest(st, now, ctx = { regular: true }) {
     const block = chestBlock(st, now);
     const container = block && getContainer(block);
     if (!container) return;
-    // Smaller than recorded (54 → 27) while a lateral neighbour's chunk isn't loaded: we can't see whether the other
-    // half is still there. Right after a world load the game reports a double chest's half as single until the other
-    // half's chunk loads (BDS 1.26.70.3, chunk-border persistence test); taking that for "the other half is gone"
-    // would shift our slots and later re-prank protected items. Wait until the neighbours are loaded.
-    if (st.sz && container.size < st.sz && lateralNeighbourUnloaded(st)) return;
+    const size = container.size;
+    if (!st.sz || size >= st.sz) st.singleSince = undefined;
+    else if (!otherHalfGone(st, now)) return;
 
-    // Recheck even on watched ticks. Adjacent doubles can change partners
-    // without changing size. If neither edge is visible, leave the items alone.
-    const partner = container.size > 27 ? findPrankPartner(block, container) : undefined;
-    if (partner === null) {
+    // Looking for the other half can mean going through a whole row of chests, so the extra ticks while somebody has it open
+    // take the last answer (null: it has none), as long as that P-Chest is still there.
+    const sizeChanged = !!st.sz && st.sz !== size;
+    let partner = st.partnerKey ? registry.get(st.partnerKey) : undefined;
+    if (size <= 27) partner = undefined;
+    else if (ctx.regular || sizeChanged || (!partner && st.partnerKey !== null)) partner = findPrankPartner(block, container);
+    if (partner === null) { // not known now: leave everything as it is
         st.partnerKey = undefined;
         return;
     }
@@ -1433,18 +1474,19 @@ function processChest(st, now, ctx = { regular: true }) {
     // Size change: 27 → 54 means a neighbour joined us, so we are the first half (our
     // slots stay 0–26). 54 → 27 means the other half is gone; if we were the second half
     // our items moved from 27–53 down to 0–26.
-    // (A recorded size of 27 always comes from a single chest, which is the first half
-    // once something pairs with it, so growing never shifts.)
-    const sizeChanged = !!st.sz && st.sz !== container.size;
     let sizeShift;
-    if (st.sz && st.sz !== container.size) {
-        if (container.size > st.sz) {
-            sizeShift = 0;
-        } else {
-            if (st.half !== undefined) sizeShift = st.half === 1 ? container.size - st.sz : 0;
-            st.half = 0; // single again
-        }
-        st.dirty = true;
+    if (sizeChanged) st.dirty = true;
+    else st.joined = false;
+    if (st.sz && size > st.sz) {
+        // Has somebody just placed the other half, or this one (the second half then)? If not, a command has put it there, or the
+        // game: now and then it takes a double chest over the border of a chunk apart and pairs it again later (mojira
+        // MCPE-176891). Then what lies where shows which half is ours (remapForSize), and what we don't know wasn't put into a
+        // P-Chest: reconcile() leaves it alone, as after a change of the rules.
+        if (st.joined || st.half === 1) sizeShift = 0;
+        else st.d = undefined;
+    } else if (st.sz && size < st.sz) {
+        if (st.half !== undefined) sizeShift = st.half === 1 ? size - st.sz : 0;
+        st.half = 0; // single again
     }
     const items = snapshot(container);
     const hold = cursorHolds(ctx.watchers);
@@ -1816,6 +1858,15 @@ function bookOnBlock(ev) {
     });
 }
 
+/**
+ * Does one of our chests stand beside it? The other half is one of the four, also of a chest that a command has turned.
+ * @param {(key: string) => unknown} [ours]
+ */
+function besideOurs(block, ours = kindAt) {
+    const { x, y, z } = block.location;
+    return BESIDE.some(([dx, dz]) => !!ours(makeKey(block.dimension.id, x + dx, y, z + dz)));
+}
+
 /** What the chest check shows this player for the chest at `block`. @returns {import("./book.js").ChestInfo} */
 function inspectInfo(block, player) {
     const key = blockKey(block);
@@ -1828,7 +1879,7 @@ function inspectInfo(block, player) {
     const here = kindAt(key), there = other ? kindAt(blockKey(other)) : undefined;
     /** @type {import("./book.js").ChestInfo} */
     const info = {
-        prank: !!runner, double, unknownPair: other === null, both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
+        prank: !!runner, double, unsure: other === null && besideOurs(block), both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
         here, there, quietHere: here && whyQuiet(here, block, settings), quietThere: there && whyQuiet(there, other, settings),
         calm: player ? eyes.calm(player) : 0,
     };

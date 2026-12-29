@@ -64,66 +64,63 @@ export function lateralNeighbours(block) {
     return BESIDE;
 }
 
-function sameContents(a, b) {
-    if (a.size !== b.size) return false;
-    for (let s = 0; s < a.size; s++) {
-        const x = a.getItem(s), y = b.getItem(s);
-        if (!x !== !y) return false;
-        if (x && (x.typeId !== y.typeId || x.amount !== y.amount)) return false;
-    }
-    return true;
+/** Does a single chest stand beside this one that looks the same way? */
+export function besideSingle(block) {
+    const { x, y, z } = block.location, facing = block.permutation.getState("minecraft:cardinal_direction");
+    return lateralNeighbours(block).some(([dx, dz]) => {
+        const b = getBlockAt(block.dimension.id, x + dx, y, z + dz);
+        return b?.typeId === CHEST && b.permutation.getState("minecraft:cardinal_direction") === facing && getContainer(b)?.size === 27;
+    });
 }
 
-// Same-facing 54-slot blocks in a straight row must pair from each end.
-// Inventory equality cannot prove ownership. In particular, two full doubles may
-// be identical even when their downgrade timers are completely different.
+/** What there is to read quickly about the slots behind a block. Both halves of a double chest have them, so they have this in common. */
+function brief(container) {
+    const slot = container.firstItem(), item = slot === undefined ? undefined : container.getItem(slot);
+    return `${container.size} ${container.emptySlotsCount} ${slot} ${item?.typeId} ${item?.amount}`;
+}
+
 const MAX_ROW_STEPS = 32;
 
 /**
- * Read-only, including during before-events. A block means a proven partner,
- * undefined a single chest, null a double whose partner is not known yet.
+ * The other half of a double chest. The game doesn't say which block it is, so this looks at the row it stands in, and changes
+ * nothing (0.6.1 and before put a marker into a free slot; a full chest has none, and in a before-event nothing may change).
+ * The other half stands beside it, looks the same way, has 54 slots too, and the same things in them. Mostly only one neighbour is
+ * like that. Where more chests in a row are, they stand in pairs, counted from the end of that row. An odd number of them can't be
+ * pairs: a command has turned or cloned one.
+ * @returns a block; undefined = a single chest; null = a double one, and there is no telling now which block is the other half
+ *   (none fits, an odd row, or one that goes on where nothing is loaded, or for more than 32 blocks, both ways)
  */
 export function otherHalf(block, container = getContainer(block)) {
     if (!container || container.size <= 27) return undefined;
-    const facing = block.permutation.getState("minecraft:cardinal_direction");
-    const ways = lateralNeighbours(block);
+    const facing = block.permutation.getState("minecraft:cardinal_direction"), ways = lateralNeighbours(block);
     if (ways.length !== 2) return null;
-    const { x, y, z } = block.location, dim = block.dimension.id;
+    const { x, y, z } = block.location, dimId = block.dimension.id, mine = brief(container);
 
-    // Unknown terrain never counts as the end of a row.
-    function at(side, distance) {
-        const [dx, dz] = ways[side];
-        const b = getBlockAt(dim, x + dx * distance, y, z + dz * distance);
+    /** One like this, so many steps away; undefined = the row ends here, null = not loaded: it may go on. @param {number[]} way */
+    function at([dx, dz], steps) {
+        const b = getBlockAt(dimId, x + dx * steps, y, z + dz * steps);
         if (!b) return null;
         if (b.typeId !== CHEST || b.permutation.getState("minecraft:cardinal_direction") !== facing) return undefined;
         const box = getContainer(b);
-        if (!box) return null;
-        return box.size === container.size ? b : undefined;
+        return !box ? null : brief(box) === mine ? b : undefined;
+    }
+    /** How many like this follow on that side; undefined = the end of the row isn't in sight. */
+    function follow(way) {
+        for (let n = 1; n <= MAX_ROW_STEPS; n++) {
+            const b = at(way, n);
+            if (!b) return b === null ? undefined : n - 1;
+        }
+        return undefined;
     }
 
-    const next = [at(0, 1), at(1, 1)];
-    if (next[0] === undefined) return next[1] ?? null;
-    if (next[1] === undefined) return next[0] ?? null;
-    const visible = next.map(Boolean);
-    for (let n = 2; n <= MAX_ROW_STEPS && (visible[0] || visible[1]); n++) {
-        for (let side = 0; side < 2; side++) {
-            if (!visible[side]) continue;
-            const b = at(side, n);
-            if (b === null) visible[side] = false;
-            // n-1 further blocks towards this end. An odd count includes our mate.
-            else if (b === undefined) return next[n % 2 ? 1 - side : side] ?? null;
-        }
-    }
-    // A very long row or two unloaded edges. Different contents can rule out
-    // one side, but never assume an unseen neighbour has different contents.
-    if (!next[0] || !next[1]) return null;
-    const boxes = next.map(getContainer);
-    if (!boxes[0] || !boxes[1]) return null;
-    const possible = boxes.map((b) => sameContents(container, b));
-    return possible[0] === possible[1] ? null : next[possible[0] ? 0 : 1];
+    const [left, right] = ways.map(follow);
+    if (left === undefined && right === undefined) return null;
+    if (left !== undefined && right !== undefined && (left + right) % 2 === 0) return null;
+    const isLeft = left !== undefined ? left % 2 === 1 : right % 2 === 0; // an odd number on one side: one of them is ours
+    return at(ways[isLeft ? 0 : 1], 1) ?? null;
 }
 
-/** Only include a second block when it is known to be part of this chest. */
+/** Every block of this chest, as far as they are known. */
 export function halves(block) {
     const other = otherHalf(block);
     return other ? [block, other] : [block];

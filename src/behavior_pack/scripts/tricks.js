@@ -27,7 +27,7 @@ const KNOWN = ["bite", "shuffle"];
  * @typedef {{
  *   key: string, dimId: string, x: number, y: number, z: number, phase: number,
  *   kind: TrickKind | undefined, half: 0 | 1, mess?: boolean, raw?: string, more?: Record<string, any>,
- *   dirty: boolean, goneSince?: number, mood?: any }} Trick
+ *   dirty: boolean, goneSince?: number, singleSince?: number, mood?: any }} Trick
  */
 
 /** @returns {Pick<Trick, "kind" | "half" | "mess" | "raw" | "more">} */

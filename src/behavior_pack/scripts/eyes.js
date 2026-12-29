@@ -2,19 +2,21 @@
 // Also what the world remembers about each of them (habits.js, readYou).
 import { world, system, GameMode, PlayerPermissionLevel } from "@minecraft/server";
 import { OPENS_SNEAKING, RULES, angleTo, readYou, writeYou } from "./habits.js";
-import { CHEST, blockKey, halves } from "./blocks.js";
+import { CHEST, blockKey, halves, otherHalf } from "./blocks.js";
 import { makeKey } from "./keys.js";
 
 const PROP_YOU = "prankchest:you"; // a property of the player
 
-// With a chest window open nobody can turn the head or walk. There is no event for closing it that works in every game version
-// and also after a death or a lost connection, so: whoever turns or walks has closed it. The view is compared with the one
+// With a chest window open nobody can turn the head or walk. There is no event for closing it in every game version, nor after a
+// death or a lost connection, so: whoever turns or walks has closed it. The view is compared with the one
 // they had a second after the tap, not with the way to the chest: on a phone a finger opens a chest at the edge of the screen.
 const OPEN_AFTER = 20;
 const TURNED = 0.9995; // the cosine of not quite two degrees
 const WALKED = 0.3; //    blocks
+/** So long after a window has closed they may read something: before that, many have the next one open, and it would be behind that. */
+const READS_AFTER = 20;
 
-/** Somebody who has opened a chest (main.js), and what is added here. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, closed?: boolean, mess?: boolean }} Viewer */
+/** Somebody who has opened a chest (main.js), and what is added here. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, overAt?: number, closed?: boolean, mess?: boolean }} Viewer */
 /** @typedef {{ x: number, y: number, z: number }} Place */
 /** @typedef {{ player: any, dimId: string, at: Place, head: Place, view: Place, invisible: boolean }} Person */
 
@@ -25,21 +27,20 @@ export const middleOf = ({ x, y, z }) => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }
  *   closed: is told once when somebody has closed the chest they had opened
  */
 export function createEyes({ viewers, hasLeft, closed }) {
-    // Newer games also report a real close. A quick turn before OPEN_AFTER
-    // is otherwise absorbed by the first sample. Leave the other paths intact
-    // for older games, missing events, player death and lost connections.
+    // Newer games say so themselves (1.26.71.1 does, 1.21.100 doesn't yet). It is only quicker: somebody who closes the chest and
+    // turns away within the first second would be taken for somebody who hasn't moved.
     try {
-        const after = /** @type {any} */ (world.afterEvents);
-        after.blockContainerClosed?.subscribe((event) => {
+        /** @type {any} */ (world.afterEvents).blockContainerClosed?.subscribe(({ block, closeSource }) => {
             try {
-                const v = viewers.get(event.closeSource?.entity?.id), b = event.block;
-                if (!v || v.closed || !b || b.dimension.id !== v.dimId) return;
-                if (b.typeId !== CHEST) return;
+                const v = viewers.get(closeSource?.entity?.id);
+                if (!v || v.closed || v.since === system.currentTick) return; // opened again in the very same tick: that was the time before
                 const key = makeKey(v.dimId, v.x, v.y, v.z);
-                if (halves(b).some((half) => blockKey(half) === key)) v.over = true;
-            } catch { /* the player left or the block went away */ }
+                if (block?.typeId !== CHEST || !halves(block).some((b) => blockKey(b) === key)) return;
+                v.over = true;
+                v.overAt = system.currentTick;
+            } catch { /* they have left, or the chest has gone */ }
         });
-    } catch { /* unavailable on older engines */ }
+    } catch { /* an older game */ }
 
     let readAt = -1;
     /** @type {Person[]} */
@@ -78,6 +79,16 @@ export function createEyes({ viewers, hasLeft, closed }) {
         });
     }
 
+    /**
+     * Does one of these people (see around) look at this chest, or less than `limit` degrees past it? The two halves of a double
+     * chest are one thing to look at, and the picture is as wide as both.
+     */
+    function watched(people, block, limit) {
+        if (people.some((p) => p.angle < limit)) return true;
+        const other = people.length ? otherHalf(block) : undefined, m = other && middleOf(other.location);
+        return !!m && people.some((p) => angleTo(p.head, p.view, m) < limit);
+    }
+
     /** Could they see this chest if they turned round, or does something stand in between? @param {Person} p */
     function sees(p, cell) {
         const m = middleOf(cell), way = { x: m.x - p.head.x, y: m.y - p.head.y, z: m.z - p.head.z }, far = Math.hypot(way.x, way.y, way.z) || 1;
@@ -113,6 +124,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
     return {
         near,
         around,
+        watched,
         sees,
 
         /**
@@ -125,7 +137,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
         /** Every second tick. */
         tick(now) {
             for (const [id, v] of viewers) {
-                if (!v.closed && (v.over || hasClosed(v, now))) {
+                if (!v.closed && ((v.over && !(now - v.overAt < READS_AFTER)) || hasClosed(v, now))) {
                     v.closed = true;
                     closed(v);
                 }
@@ -145,9 +157,13 @@ export function createEyes({ viewers, hasLeft, closed }) {
 
         /** Has anybody this chest open, no matter which half they tapped? */
         open(block) {
-            if (!viewers.size) return false;
-            const keys = halves(block).map(blockKey);
-            for (const v of viewers.values()) if (!v.closed && !v.over && keys.includes(makeKey(v.dimId, v.x, v.y, v.z))) return true;
+            const { x, y, z } = block.location;
+            for (const v of viewers.values()) {
+                const steps = Math.abs(v.x - x) + Math.abs(v.z - z);
+                if (v.closed || v.over || v.dimId !== block.dimension.id || v.y !== y || steps > 1) continue;
+                // the one beside it: is that its other half? Asked last, it can take a while in a long row
+                if (!steps || halves(block).some((b) => b.location.x === v.x && b.location.z === v.z)) return true;
+            }
             return false;
         },
 

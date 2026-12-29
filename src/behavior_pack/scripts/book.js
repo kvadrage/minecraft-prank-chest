@@ -33,7 +33,7 @@ import { KINDS } from "./kinds.js";
  * switched: somebody has just switched this option on or off (and it is saved)
  *
  * @typedef {{
- *   prank: boolean, double: boolean, unknownPair?: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
+ *   prank: boolean, double: boolean, unsure?: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
  *   here?: import("./kinds.js").Kind, there?: import("./kinds.js").Kind,
  *   quietHere?: string, quietThere?: string, calm?: number }} ChestInfo
  * What the chest check shows. prank … nextIn: the P-Chest in it, if there is one (both: both halves are). here: the kind of the
@@ -382,8 +382,8 @@ export function createBook(ctx) {
     /** @param {any} player @param {ChestInfo} info */
     async function openInspect(player, info) {
         if (!ctx.isAdmin(player)) return;
-        const ls = info.unknownPair ? [tr("prankchest.inspect.unloaded")] : whichChest(info);
-        if (!info.unknownPair && info.prank) {
+        const ls = info.unsure ? [tr("prankchest.inspect.unloaded")] : whichChest(info);
+        if (!info.unsure && info.prank) {
             if (!info.loaded) ls.push(tr("prankchest.inspect.unloaded"));
             else if (!info.waiting) ls.push(tr("prankchest.inspect.none_waiting"));
             else if (info.nextIn !== undefined && info.nextIn > 0) ls.push(tr("prankchest.inspect.waiting", String(info.waiting), durationRaw(info.nextIn)));

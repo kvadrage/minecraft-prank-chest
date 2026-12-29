@@ -7,7 +7,11 @@
 //   since 0.6 several P-Chests in one explosion all find their drop: here each explosion hits one
 //   since 0.6 it is counted how often chests bite and shuffle: never here
 //   since 0.6.1 the rules know the woods and stones that came after 1.26.13: the stand-in is a game without them
-import { makeKey, parseKey } from "../../src/behavior_pack/scripts/keys.js";
+//   since 0.6.2 a double chest of two P-Chests waits while one of them isn't loaded: here all chests go at once
+//   since 0.6.3 a P-Chest that nobody has told so takes a second before it believes that its other half is gone (main.js
+//     otherHalfGone): here no half goes alone without an event, and nobody comes back from far away
+//   since 0.6.3 what lies in a chest that is suddenly the other half of a P-Chest, though nobody has placed it there, is safe: here
+//     no chest appears beside one
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -33,58 +37,6 @@ async function life(folder, seed) {
     return { happened, names: names.length, lines: lines.filter((l) => !l.startsWith("actionBar")) };
 }
 
-// 0.5.2 sometimes let the second half run once before the partner cache caught up.
-// It saved the same settled state again with a newer "seen" tick (t). Since 0.6.2
-// the pair is resolved even on watched ticks. Only the OLD trace may contain an
-// extra refresh, and both matching snapshots must already have been persisted.
-function oldMirrorRefresh(lines, i) {
-    const prefix = "prop prankchest:chest|";
-    if (!lines[i].startsWith(prefix)) return false;
-    const split = lines[i].indexOf(" ", prefix.length), raw = lines[i].slice(split + 1);
-    const key = lines[i].slice(prefix.length, split), cell = parseKey(key);
-    if (!cell || !raw.startsWith("{")) return false;
-    const data = JSON.parse(raw);
-    if (data.v !== 3 || data.z !== 54 || data.h !== 1 || data.x.length ||
-        data.s.some(([, , parts]) => parts.some(([, due]) => due !== -1))) return false;
-    function last(k) {
-        const p = prefix + k + " ";
-        for (let n = i - 1; n >= 0; n--) if (lines[n].startsWith(p)) return lines[n].slice(p.length);
-    }
-    const saved = last(key);
-    if (!saved?.startsWith("{")) return false;
-    const before = JSON.parse(saved);
-    if (!(before.t < data.t) || JSON.stringify({ ...before, t: data.t }) !== raw) return false;
-    const other = JSON.stringify({ ...before, h: 0 });
-    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) =>
-        last(makeKey(cell.dimId, cell.x + dx, cell.y, cell.z + dz)) === other);
-}
-
-function compareTraces(released, current, seed) {
-    let j = 0;
-    for (let i = 0; i < released.length; i++) {
-        if (released[i] === current[j]) { j++; continue; }
-        if (oldMirrorRefresh(released, i)) continue;
-        assert.fail(`world ${seed}, line ${i}:\n${released.slice(Math.max(0, i - 6), i).join("\n")}\n${RELEASED}: ${released[i]}\nnow:    ${current[j]}`);
-    }
-    assert.equal(j, current.length, `world ${seed}, extra line: ${current[j]}`);
-    return released.length - current.length;
-}
-
-test("only the release may repeat a settled mirror that both halves already saved", () => {
-    const row = (x, h, t, due = -1) => `prop prankchest:chest|minecraft:overworld|${x}|64|0 ` +
-        JSON.stringify({ v: 3, s: [[3, "minecraft:iron_ingot", [[1, due]]]], x: [], z: 54, d: "same", t, h });
-    const pair = [row(1, 0, 10), row(2, 1, 10)], again = row(2, 1, 13);
-    assert.equal(compareTraces([...pair, again, "end"], [...pair, "end"], 0), 1);
-    assert.throws(() => compareTraces(pair, [...pair, again], 0), assert.AssertionError);
-    assert.throws(() => compareTraces(pair, pair.slice(0, 1), 0), assert.AssertionError);
-    assert.throws(() => compareTraces([pair[1], again], [pair[1]], 0), assert.AssertionError);
-    for (const changed of [row(2, 1, 13, 30), row(2, 1, 9), row(2, 0, 13), again.replace("iron", "gold"), "setItem"]) {
-        assert.throws(() => compareTraces([...pair, changed], pair, 0), assert.AssertionError);
-    }
-    const pending = [row(1, 0, 10, 30), row(2, 1, 10, 30)];
-    assert.throws(() => compareTraces([...pending, row(2, 1, 13, 30)], pending, 0), assert.AssertionError);
-});
-
 test(`P-Chests do the same as in ${RELEASED}, in ${WORLDS} random worlds`, async (t) => {
     if (!nodeModule.registerHooks) return t.skip("tests/model/hooks.mjs needs Node 22.15 or newer");
     const old = mkdtempSync(join(tmpdir(), "prankchest-released-"));
@@ -105,8 +57,8 @@ test(`P-Chests do the same as in ${RELEASED}, in ${WORLDS} random worlds`, async
             while (seed < WORLDS) {
                 const s = ++seed;
                 const [a, b] = await Promise.all([life(join(old, "scripts"), s), life(NOW, s)]);
-                const skipped = compareTraces(a.lines, b.lines, s);
-                if (skipped) t.diagnostic(`world ${s}: ${skipped} repeated settled mirror write(s) in ${RELEASED}`);
+                const i = a.lines.findIndex((l, n) => l !== b.lines[n]);
+                assert.ok(i < 0 && a.lines.length === b.lines.length, `world ${s}, line ${i}:\n${a.lines.slice(Math.max(0, i - 6), i).join("\n")}\n${RELEASED}: ${a.lines[i]}\nnow:    ${b.lines[i]}`);
                 assert.ok(a.names === 0 && b.names > 0, `world ${s}: the name of a P-Chest just placed, ${a.names} and ${b.names} times`);
                 for (const [k, n] of Object.entries(a.happened)) happened[k] = (happened[k] ?? 0) + n;
             }

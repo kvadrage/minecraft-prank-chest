@@ -153,7 +153,7 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         const { shy } = moodOf(t), near = eyes.around(t, RULES.near).filter((p) => !p.invisible); // those further away see the eye behind their back
         const what = shy.step(now, near.map((p) => p.angle), () => {
             const block = getBlockAt(t.dimId, t.x, t.y, t.z);
-            if (block?.typeId !== CHEST || whyQuiet("bite", block, settings) || eyes.open(block)) return false;
+            if (block?.typeId !== CHEST || whyQuiet("bite", block, settings) || eyes.open(block) || eyes.watched(near, block, shy.out ? RULES.seen : RULES.unseen)) return false;
             return shy.out || (!faces.at(t.key) && near.some((p) => eyes.sees(p, t)));
         });
         if (!what) return;
