@@ -74,8 +74,8 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; smoke,
   bots and two_versions on 1.21.100.7 (no simulated players there).
   Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
-  1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0; 2026-12-29, the file 0.6.3, with worlds of 0.5.2,
-  0.6.1 and 0.6.2).
+  1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0; 2026-12-29, the first build of 0.6.3, with worlds of
+  0.5.2, 0.6.1 and 0.6.2; the file itself got a shorter walk, `docs/v0.6-DESIGN.md` §10).
 - Behavior pack + a resource pack: lang files, since 0.6 the picture over the chests that bite and shuffle, and since 0.6.2 the
   two icons of the sound switch. **In the
   resource pack only new files under our own names: nothing at a path that the game uses, no `minecraft:icon`** (unit test

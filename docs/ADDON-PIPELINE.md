@@ -1046,7 +1046,7 @@ version on open as before, without a word about it.
   menu too** (software rendering): how a pack looks with them can only be seen on a real device.
 - Scroll a settings page along its empty right edge (x 2368 of 2400): a swipe that begins on a slider moves the slider.
 - In the list of worlds a tap on a world's card starts it at once; the pencil beside it opens its settings. Android's Back key
-  (`input keyevent 4`) leaves those settings where a tap on the arrow at the top doesn't always. The list of servers begins
+  (`input keyevent 4`) leaves those settings where a tap on the arrow at the top doesn't always. The list itself begins
   with other people's worlds in the same network ("LAN world"): look for your own by name, never tap the first.
 - The recipe list of a crafting table is sorted anew after every craft (what can be made comes first): look again before the
   next tap instead of repeating the old place.

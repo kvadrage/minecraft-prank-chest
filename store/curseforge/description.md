@@ -90,7 +90,7 @@ Your friends need the same version of Minecraft, and when the game asks about th
 
 Take Prank Chest out of the world's behavior packs and Prank Chest Resources out of its resource packs. Placed chests become normal chests and keep what's in them; P-Books and prank chests you haven't placed disappear. What was ruined stays ruined.
 
-If you might switch it on again one day, break your P-Chests first, or write down where they are. With the add-on back on, the old ones are prank chests again, and whatever you've put in them in the meantime gets worse.
+If you might switch it on again one day, break your P-Chests first, or write down where they are. With the add-on back on, the old ones are prank chests again, and whatever you've put in them in the meantime gets worse. The P-Book doesn't come back on its own: type `/prankchest:book`.
 
 ## Languages
 

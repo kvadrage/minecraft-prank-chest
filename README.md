@@ -234,8 +234,9 @@ first (the pencil → *General*, at the very bottom: *Duplicate world*, not the 
    *Delete*, then the same under *Resource packs*.
 
 Do it in this order. If you open the world in between, while no Prank Chest is active, prank chests you haven't placed and P-Books
-disappear from inventories and chests (placed chests stay, as normal chests, until the add-on is back). While an old *Prank Chest
-Resources* (a lower number, or none) is still active, a few lines of the P-Book keep their old wording.
+disappear from inventories and chests (placed chests stay, as normal chests, until the add-on is back; `/prankchest:book` gives you
+a new book). While an old *Prank Chest Resources* (a lower number, or none) is still active, a few lines of the P-Book keep their old
+wording.
 
 **Going back** to 0.5.2 or older works too, but those versions don't know the P-Chomper and the P-Shuffler: such items in
 inventories and chests disappear, placed ones are normal chests until 0.6 is back.
@@ -264,7 +265,7 @@ From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chest
 Placed chests become normal chests and items keep whatever they had turned into; prank chests you haven't placed and P-Books disappear
 from inventories and chests, because the game no longer knows them. If you might switch it on again one day, break your P-Chests
 first, or write down where they are: with the add-on back on, the placed ones are what they were, and whatever you've put into a
-P-Chest in the meantime gets worse.
+P-Chest in the meantime gets worse. The P-Book doesn't come back on its own: type `/prankchest:book`.
 
 ### Try it from a phone or tablet
 

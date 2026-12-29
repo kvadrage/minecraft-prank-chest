@@ -57,7 +57,7 @@ How it came about: on the tablet the new chests couldn't be found. 0.5.2 has non
 On top of the six small things below: the version in the title of the P-Book, a hint on its first page, buttons that hand out the three
 chests in Creative, the recipes of the new chests in Survival, all of it in 19 language files; two full double chests with the same
 things side by side are told apart (before, what was inside could get worse once more); a P-Shuffler notices a quick hand and, where the
-game says so, a chest that is closed (`blockContainerClosed`); `tools/playtest/start.sh` checks which version the play server runs. Its
+game says so, a chest that is closed (`blockContainerClosed`); `tools/playtest/start.sh` shows which version the play server runs. Its
 own results: 214 unit tests, the 14 runs of `all.mjs` (2,269 checks), a world of 0.6.1 taken over (82), two times 400 random worlds. Not
 done by it: the release set, the retail game, an iPad.
 
