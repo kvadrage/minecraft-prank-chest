@@ -1,13 +1,30 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.6** (with the owner for a trial: 0.6.0 since 2026-12-23, in its place 0.6.1 since 2026-12-24, the same evening a public
-beta on GitHub, `v0.6.1-beta`): each built file was imported into the retail Android game (emulator) and walked through by
-the tester's list, as far as one player without sound can, 0.6.1 also as the update of a world that had 0.6.0
-(`docs/v0.6-DESIGN.md` §10). Open, and only a person can tell: the sounds and how loud they are, how the bite feels, an iPad,
-a PS5 with its gamepad, two people at one chest, Vibrant Visuals. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native
-speaker has read the new texts yet. The owner has read the English and the Russian ones and approved them (2026-12-23). They
-change only at the owner's word; so far three times, twice for 0.6.1 (the first trial build, 0.6.0, has the old lines) and
-once for 0.6.2 (the table below):
+**v0.6** (trials: 0.6.0 since 2026-12-23; public betas on GitHub: 0.6.1 since 2026-12-24, 0.6.2 since 2026-12-26; **0.6.3** is meant for
+everybody): built files are imported into the retail Android game (emulator) and walked through by the tester's list, as far as one
+player without sound can (`docs/v0.6-DESIGN.md` §10). Open, and only a person can tell: the sounds and how loud they are, how the bite
+feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals, and whether a child finds the new chests in the P-Book
+without help. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet.
+
+**English and Russian lines of 0.6.3 that the owner has to approve before the release.** Two are new; three read better since five
+readers who had nothing but the page were asked what they understand (2026-12-28). Nothing else changes in these two languages:
+
+| Where | Before | In 0.6.3 |
+|---|---|---|
+| P-Book in Survival, first page: new | | Tap one to see what it does and how to craft it. / Нажми на любой и узнай, что он умеет и как его скрафтить. |
+| P-Book in Creative, page of a new chest, a button: new | | Recipe / Рецепт |
+| P-Book in Creative, first page, Russian: it didn't say where to search | Выбери сундук и нажми «Взять». Или ищи P- латиницей. | Выбери сундук и нажми «Взять». Или ищи в инвентаре P- латиницей. |
+| The P-Shuffler's page, English | … while nobody looks, everything changes places. | … while nobody is looking, everything changes places. |
+| The same page, English | Look closely: your things form a pattern, on a PC or a console sometimes a smile. | Look closely: your things form a pattern, and on PC or console sometimes a smile. |
+
+In 14 other languages 63 lines changed for the same reasons: where to search for "P-", buttons named as the buttons read, a missing
+subject, the words of the game's own switches. What the readers found in the English and Russian originals and was left (it would have to
+change in all 19 languages, or is a matter of taste): the counters on the first page don't say what they count (operators only); the
+recipes say "at the top" and not "in the middle of the top row"; "Never touched" could be "What stays safe".
+
+The owner has read the other English and Russian ones and approved them (2026-12-23; what 0.6.2 added was agreed with Codex on
+2026-12-26). They change only at the owner's word; so far three times, twice for 0.6.1 (the first trial build, 0.6.0, has the old lines)
+and once for 0.6.2 (the table below):
 
 - two sentences of the P-Chomper's page that readers found open: with a bone *you* won't be bitten, and a *block* on top keeps it
   quiet;
@@ -96,7 +113,7 @@ container in the same order, and the half placed **first** owns slots 0–26;
 Import the new `.mcaddon`, open a world where you are the host, cheats **off**. (If the world had an older version:
 activate the new pack, then remove the old one; the import alone replaces nothing.)
 
-**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11": simulated players + recorded forms,
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11"…"player V14": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`, after `all.mjs` in `.build/run-full-<version>/`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
@@ -151,6 +168,10 @@ V11. **The version (v0.5.2)** — Настройки → «Версия …»: t
     мире работает версия …» (beside 0.5.2 that line came when the new version ran for the first time, and doesn't come again).
 V12, V13. (scripted players, v0.6) The pages of the P-кусака and the P-путаник with their switches; the chest check of every
     kind and pair.
+V14. **A chest out of the book (v0.6.2, in the hand since v0.6.3)** — in Creative: the title of the book says the version, the first page
+    «Выбери сундук и нажми «Взять»…»; the page of each chest begins with «Взять …», the chest is in the hand at once, the next
+    tap on the ground puts it down; with a full inventory a line in the chat instead. In Survival there is no such button, the recipe of
+    the two new chests stands on their page. Somebody new in a world that is Creative by itself sees the button too (bots).
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

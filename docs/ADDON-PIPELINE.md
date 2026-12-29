@@ -169,9 +169,17 @@ Install the exact typings as devDependencies (`--save-exact`) and typecheck plai
 Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - Block inventory: `block.getComponent("minecraft:inventory").container` (chest 27 / double 54 slots).
 - Both halves of a double chest expose the same 54-slot container; the half placed first owns slots 0–26.
-- A half keeps reporting 54 slots while the other half's chunk unloads during play (1.26.66.1, 1.26.70.3). But
-  right after a world load BDS 1.26.70.3 can report the loaded half as a single 27-slot chest until the other half's
-  chunk loads (2 of 4 runs, load-order dependent; never seen on 1.26.66.1) → the general rule in §20.
+- A half keeps reporting 54 slots while the other half's chunk unloads during play (1.26.66.1, 1.26.70.3).
+- **For one tick after a chunk has come back from the disk its double chests can read as two single ones** (measured 2026-12-28 on
+  1.21.100.7, 1.26.13.1, 1.26.66.1, 1.26.71.1; 100 ticks away are enough): if an entity is in the chunk (an animal, an armor stand,
+  a dropped item), scripts mostly see it a tick before the game puts the doubles together: 27 slots each, everybody's own things in
+  0–26, also with both halves in one chunk. A **second** half over the border of a chunk reads like that for as long as the other
+  chunk isn't loaded, and one tick longer; the first half reads 54 all the while → the general rule in §20.
+- **Which chest is the other half** no API tells. Chests beside each other that look the same way can only be pairs, so count from the
+  end of the row: 1.25 million answers compared with a marker put into one half and looked for through the other, on four servers, 0
+  wrong, whatever players, explosions, pistons and loading chunks do (first idea: Codex). Compare a few things first that both halves
+  must have in common (slots, free slots, first item): then mostly one neighbour is left, and a chest turned by `setPermutation` (keeps contents *and* pair) or left over by `/clone` (54 slots, no mate) isn't taken for one. No
+  telling (odd row, an end that isn't loaded) → wait, never guess.
 - `system.currentTick` persists across server restarts.
 - The engine pairs a new chest synchronously (54 slots already in `playerPlaceBlock`).
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x; a pushed block is `minecraft:moving_block` meanwhile.
@@ -211,8 +219,11 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   update); with anything else nothing opens: a block, a torch or a water bucket is placed in front of it, a pickaxe, a sword,
   food or a bone does nothing. Never promise "sneak, and it opens".
 - Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
-- `blockContainerOpened/Closed` exist from 1.26.30 on, also for a pack that declares 2.1.0; the closing event doesn't come
-  in time after a death or a disconnect.
+- `blockContainerOpened/Closed` exist from 1.26.30 on, also for a pack that declares 2.1.0, without experiments (1.26.66.1,
+  1.26.71.1; not on 1.26.13.1 and 1.21.100.7: subscribe only if it is there, keep the way without it, test both). The closing event
+  doesn't come in time after a death or a disconnect.
+- `getGameMode()` of somebody without a mode of their own ("fallback" in the protocol) says what the world is (1.21.100.7, 1.26.13.1,
+  1.26.66.1), although the typings only promise it "if specified".
 
 **Hurting, looking, moving items** (same builds):
 - `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the picture tilts and flashes, the hearts
@@ -801,7 +812,15 @@ What a bot sees and does (verified):
   mobile, 2 console. The same player again after leaving: the same name (we also kept `SelfSignedId` and `ClientRandomId`),
   and not before the server has logged "Player disconnected".
 - BDS ignores a tap on a chest while that player has another window open: close it first (`container_close`), and close
-  everything at the end of a scene, or the next scene fails for a reason of its own.
+  everything at the end of a scene, or the next scene fails for a reason of its own. Go by the packets (`container_open`,
+  `container_close`), not by a fixed wait: on a busy computer the window came after it, was never closed, and nothing opened any more.
+- **Empty the cursor before closing a window.** What a bot leaves there stays there on the server, and every later *take* is refused
+  (three versions). The game itself puts it into the inventory; for one stack out, *place* it straight from the container into the
+  inventory.
+- A script that sets `player.selectedSlotIndex` arrives as `mob_equipment` for the bot's own runtime id, not as `player_hotbar`.
+- **Creative by itself or by command** are two different things: `gamemode=` in server.properties counts only for a world still to be
+  made; an old one has `GameType` in `level.dat` (`enable_beta_apis.py --creative`). `start_game` tells both: `player_gamemode`
+  ("fallback" = none of their own) and `world_gamemode`.
 - **What a bot can't do**: it has no physics. A push arrives as `set_entity_motion` and the server's own idea of where it stands,
   but it neither falls nor lands. It sees and hears everything in view distance: filter pictures, sounds and particles by where
   they are. Peaceful worlds heal it between two checks (`difficulty easy` + `gamerule naturalregeneration false`).
@@ -1308,12 +1327,14 @@ Device notes:
   and examples from a repo and refuses to overwrite a playbook copy that is newer than the one it would copy.
 
 ## 20. Gotchas (the long list)
-- **A double chest's half can read as single right after a world load** (BDS 1.26.70.3) until the other half's
-  chunk loads — during play it keeps reporting 54. Never act on 54 → 27 while a lateral neighbour is in an
-  unloaded chunk (`dimension.getBlock` → undefined); wait until it is loaded. **The general rule** for anything that
-  spans or links blocks (double chests, multi-block machines, block-to-block links such as a camera and its monitor):
-  never act on a size or shape change, or a "gone" reading, while a neighbour's chunk is unloaded; reproduce that load
-  order deterministically in E2E.
+- **A double chest's half can read as single right after its chunk was loaded**, for a tick even with everything beside it there
+  (§3). Prank Chest believed one look for five versions: whoever came back from far away found things made worse a second time,
+  one return in twenty. No test had it, since no test went far away with an animal in the chunk. **The general rule** for anything
+  that spans or links blocks (double chests, multi-block machines, block-to-block links such as a camera and its monitor): never act
+  on a size or shape change, or a "gone" reading, while a neighbour's chunk is unloaded (`dimension.getBlock` → undefined), nor on
+  the first look after that: only if it stays like that for a second, unless an event has told you (broken, blown up, pushed). In E2E
+  let players leave, wait until the chunks are gone (`getBlock` undefined), come back, with an armor stand in every chunk and one
+  thing for each of the 20 ticks a slow poll can fall on.
 - Same-version re-import is ignored by the game → always bump (a build that only the rehearsal device has can be deleted
   there instead, §15); a LAN server mounting `src/` live hands every device
   one version too.
