@@ -178,14 +178,17 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - **Which chest is the other half** no API tells. Chests beside each other that look the same way can only be pairs, so count from the
   end of the row: 1.25 million answers compared with a marker put into one half and looked for through the other, on four servers, 0
   wrong, whatever players, explosions, pistons and loading chunks do (first idea: Codex). Compare a few things first that both halves
-  must have in common (slots, free slots, first item): then mostly one neighbour is left, and a chest turned by `setPermutation` (keeps contents *and* pair) or left over by `/clone` (54 slots, no mate) isn't taken for one. No
-  telling (odd row, an end that isn't loaded) → wait, never guess.
+  must have in common (slots, free slots, first item): then mostly one neighbour is left, a chest left over by `/clone` (54 slots, no
+  mate) is never taken for one, and one turned by `setPermutation` (keeps contents *and* pair) hardly ever (190 of 155,677 answers, while
+  both hold the same things). No telling (odd row, an end that isn't loaded) → wait, never guess.
 - `system.currentTick` persists across server restarts.
 - The engine pairs a new chest synchronously (54 slots already in `playerPlaceBlock`).
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x; a pushed block is `minecraft:moving_block` meanwhile.
 - **A chest that a piston has pushed never pairs** (1.21.100.7 to 1.26.71.1, also after closing the world): half of a double
   chest pushed away, or both halves pushed along, are two single ones, each with its own things in slots 0–26. A chest placed
-  beside a pushed one pairs with it, as the second half. `pistonActivate` names the attached blocks far one first: with several
+  beside a pushed one pairs with it, as the second half. `pistonActivate` doesn't say what has moved, only from which cells: by then
+  they are empty or hold the arm, so a machine that pushes sand beside a double chest looks like one that takes its other half away.
+  It names the attached blocks far one first: with several
   records to move, take all of them up before putting any down.
 - `beforeEvents.explosion.getImpactedBlocks()` works. **An explosion drops everything that was in the chests first, each at its
   chest, and then all chests it destroyed as ONE stack in the cell of the first**, in the same tick (1.21.100.7, 1.26.13.1,
@@ -234,6 +237,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   South side `faceLocation` is 0 instead of 1. Liquids, bubble columns and plants have no shape for it: with
   `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Over water that means "no floor", over a
   lift (soul sand under water) it means a floor of soul sand. Ask the cell itself too (`getBlock`).
+- **`Container.addItem` goes from the first slot on:** the first empty slot takes all that is left, a stack of the same what it has room
+  for (1.21.100.7, 1.26.71.1). It doesn't look for stacks of the same first, as one would think, and our model of the server did until a
+  reviewer doubted it. Whoever hands something to a player and wants it in the hand looks where it went, and has an answer for a full
+  hotbar: most players who build have one.
 - `Container.swapItems` loses nothing (enchanted, named, full shulker boxes and bundles); **`moveItem` onto an occupied slot
   destroys that item**. Reading the `container` of a *bundle* that a player has seen crashes BDS 1.26.13.1 and 1.26.66.1.
 
@@ -814,6 +821,10 @@ What a bot sees and does (verified):
 - BDS ignores a tap on a chest while that player has another window open: close it first (`container_close`), and close
   everything at the end of a scene, or the next scene fails for a reason of its own. Go by the packets (`container_open`,
   `container_close`), not by a fixed wait: on a busy computer the window came after it, was never closed, and nothing opened any more.
+- **Wait in the server's time, not in your own.** On a busy computer its second lasts two, and a scene of ours that slept 600 ms before
+  the next tap failed on two versions although the add-on was right. A hook that answers after so many *ticks* (`rest()` in `run_kinds.mjs`) also says how
+  much slower the server was; limits for "gone after a second" are multiplied by it. The same with answers: give up on a click in a
+  window after five seconds, not after 0.4 (the stack was out, the bot said it wasn't).
 - **Empty the cursor before closing a window.** What a bot leaves there stays there on the server, and every later *take* is refused
   (three versions). The game itself puts it into the inventory; for one stack out, *place* it straight from the container into the
   inventory.
@@ -1057,6 +1068,18 @@ version on open as before, without a word about it.
   until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
   com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
   lost. More quirks: `tools/client-emu/SCENE.md`.
+- **Guard the taps of a script that walks through menus** (2026-12-29, a loaded Mac; two wrong taps in one night, nothing bought, nothing
+  joined). A list that still glides puts another button under the finger: "Settings" became "Choose a Realm Server". A question that
+  has closed by itself leaves the title screen under it, and there the tap for its "Cancel" is *Marketplace*. So: (1) before a tap in a list
+  read the screen twice until both readings agree (`still()`); (2) read every screen for the words of the shop and of the Realms list
+  and stop there, whatever the script was about to do; (3) a word proves a screen only at its place ("Marketplace" is a button of the
+  title screen *and* the heading of the shop); (4) never let a second script start after one that stopped (`&&`).
+- **On a busy computer a tap gets lost, and a swipe can count as a tap** (scrolling a page of the P-Book switched the P-Shuffler off).
+  After every switch, choice or tap that matters read the screen again and look whether it did what it should; read the state of
+  the switches at the end of a walk too.
+- **An iPad's proportions without an iPad:** stop the game, `adb shell wm size 1640x2360`, `wm density 264`, start it again;
+  afterwards `wm size reset`, `wm density reset`. Forms of server-ui keep their rows and buttons (Pocket layout), only bigger; the HUD
+  and the player's inventory move, so coordinates have to be read anew. It shows how things are laid out, not how a real iPad feels.
 - **Fonts in forms**: one glyph outside the pixel font (• → ✔ ✓ ▪ ► Ù Ò Ì ș ț …) switches the whole body or button to a
   thin non-pixel font. Use `∙` (+ U+00A0) for bullets, `»` for arrows; the full list of what stays pixel is in §5.
 - **Filming**: `adb shell wm size 540x1200` (a quarter of the pixels, the game renders much more smoothly), `wm size reset`

@@ -4,7 +4,7 @@
 A Minecraft Bedrock Edition addon. A chest that looks and works exactly like a vanilla chest
 (because it IS a vanilla `minecraft:chest`) but quietly downgrades items stored in it after a
 configurable delay (default 1000 ticks = 50 seconds), once per item placement. That is the P-Chest; since 0.6 there are two
-more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler moves its things about when nobody looks.
+more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler moves its things about when nobody is looking.
 
 ## Current version
 The working notes of every version (what went in, how it was tested, who decided what): **`docs/HISTORY.md`**. What players read:
@@ -131,7 +131,7 @@ src/resource_pack/
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
   textures/prankchest/sound_{on,off}.png ← the two icons of the sound switch, made by tools/face/make_icons.py
 tests/unit/                     ← node:test unit tests: prank_logic, downgrades, settings, guide_content, versions, languages, kinds,
-                                  tricks, habits, pictures, face, kinds_life, same_as_released, scenes, rows (npm test); game_words.json = the retail
+                                  tricks, habits, pictures, face, kinds_life, once, same_as_released, scenes, rows (npm test); game_words.json = the retail
                                   client's own words per language; reworded.json = released lines worded better under their old key,
                                   because the old wording does no harm (each new wording stands there in full)
 tests/model/                    ← a stand-in for the game's script modules (server.mjs, server-ui.mjs, hooks.mjs); life.mjs, the
@@ -239,7 +239,7 @@ The script marks the chest:
 ### Registry
 One world dynamic property per prank chest: id `prankchest:chest|<dimId>|x|y|z`
 (dimId is `minecraft:overworld` etc.), value v3
-`{"v":3,"s":[[slot,id,[[n,due,c?],…],f?],…],"x":[[id,[[n,due,c?],…],exp,f|null,slot?],…],"z":size,"d":scheme,"t":seen,"h":half}`
+`{"v":3,"s":[[slot,id,[[n,due,c?],…],f?],…],"x":[[id,[[n,due,c?],…],exp,f|null,slot?],…],"z":size,"d":scheme,"t":seen,"h":half,"c":1}`
 (`t` must stay last — `stripSeen`; slots serialized sorted). v1/v2 rows `[slot,id,n,due,f?]` (≤ v0.3.2) are still
 read as one part; their limbo `l` is dropped.
 Survives reloads. Settings in `prankchest:settings` (v2: only what differs from the defaults, see P-Book and settings).
@@ -274,14 +274,15 @@ put in; `due` absolute `system.currentTick` or `SETTLED` (-1); sum(parts.n) = st
   slots nearest to the source (not transit source slots) — all or nothing; no room → waits (with a full chest
   partial attempts back off for 200 ticks).
 - `due - now > delay` is clamped (delay lowered with the admin command); scheme signature `d` → protection (below)
-- container size change 27↔54: slots shift by `sizeShift` (main.js: growing → 0; shrinking → −27 if this chest
-  was the second half, else 0; unknown → inferred from contents)
+- container size change 27↔54: what is known moves by `sizeShift` slots (main.js: −27 if this chest was the second half and is a single
+  one now, else 0); if nobody can say which half it was, it begins anew ("Double chests" below)
 **Polling** (`tick()` in main.js): every chest once per 20 ticks by `phase` (hash of x/y/z mod 20); **every tick**
 while it is *watched*: a player opened it or its other half (`beforeEvents.playerInteractWithBlock` on a chest —
 fires for real clients; for GameTest simulated players only with something in the hand), stays within 12 blocks, ≤ 10 min — or any player is
 within 6 blocks (`watchedChests()`). Only watchers' cursors count (`cursorInfo()`, per chest `cursorPrev`). On
 watched non-regular ticks the double-chest partner is taken from the `partnerKey` cache (`null` = it has none; the row is looked at
-only on regular polls, size changes, or when that P-Chest has gone). `touchNeighbours()` passes the current watchers too (else a drag in progress
+only on regular polls, size changes and when that P-Chest has gone; where there was no telling, `unsure`, the extra ticks wait for the
+next regular poll). `touchNeighbours()` passes the current watchers too (else a drag in progress
 would be lost). Limits: an out-and-back processed by the server within one tick can't be seen; an *unwatched*
 chest with a hopper in and a hopper out can net out within a 20-tick poll (inserted items may inherit state).
 A state over 32000 UTF-8 bytes is `compact()`ed; if still too big it is not saved (warned once, no retry storm).
@@ -294,22 +295,40 @@ slots 0–26** (verified for all directions). The whole double chest is pranked 
 (pre-existing items of a joined normal chest are protected by the baseline). If both halves are prank chests,
 the smaller key runs the timers, first adopting the partner's state if the partner's `seen` is newer, then
 mirrors the result to the partner (only when it differs). When any chest is broken/exploded/pushed away, also a normal one, our
-chests beside it are processed 1 tick later (`touchNeighbours()`), so a quick break-and-rebuild can't hide the 54→27 change.
+chests beside it are processed 1 tick later (`touchNeighbours()`), so a quick break-and-rebuild can't hide the 54→27 change. The rule
+behind all of this: a thing gets worse once for each time somebody put it into one of our chests, never if it lay there before; in
+doubt rather once too little than twice.
 - **Which block is the other half?** The game doesn't say. `otherHalf()` (blocks.js, since 0.6.2, rewritten in 0.6.3) looks at the
   row: neighbours that look the same way, have 54 slots and the same few things to read quickly about them (`brief()`: free slots,
   first item). Usually only one fits. Where more stand in a row they are pairs, counted from the end of that row. `null` = can't be
   told now: an odd row (a command has turned or cloned a chest), or it goes on where nothing is loaded, or for more than 32 blocks,
-  both ways. Then a double chest with one of ours waits; nothing is guessed. It never writes. (To 0.6.1: a barrier put into a free
+  both ways. Then nothing is guessed: a P-Chest with another P-Chest beside it waits and a P-Shuffler doesn't shuffle (the chest check:
+  `unsure`); a P-Chest with only normal chests beside it goes on, for which of them its other half is makes no difference
+  (`besideOurs()`). It never writes. (To 0.6.1: a barrier put into a free
   slot; a full chest has none, and in a before-event nothing may be written.) Checked against such a marker on real servers:
   `docs/v0.6-DESIGN.md` §10. Asking costs a walk along the row, so `besideOurs()` is asked first.
 - **Is the other half gone?** (`otherHalfGone()`, 0.6.3) A P-Chest that was half of a double and reads 27 slots believes it at once
   only if somebody has seen a chest beside it go (`singleSince = LONG_SINGLE`: broken, blown up, pushed), else after a second of
-  reading like that with everything beside it loaded. See "one tick after a chunk has come back" in Verified facts: until 0.6.2 such a
+  reading like that with everything beside it loaded. `pistonActivate` doesn't say what was moved: it counts only if nothing is left
+  beside ours that could be the other half (`touchNeighbours(…, chest)`), and what went from behind or in front of ours never does;
+  the mark goes as soon as it reads 54 again. See "one tick after a chunk has come back" in Verified facts: until 0.6.2 such a
   tick moved everything we knew by 27 slots, so things that had had their turn, or were promised to be safe, got worse again.
-- **Has it become a double one, and nobody has placed a chest there?** (`joined` is set by a place event) Then a command did it, or
-  the game: it now and then takes a double chest over a chunk border apart and pairs it again later (mojira MCPE-176891). What lies
-  where shows which half is ours, and what we don't know there is left alone. A P-Shuffler remembers that it was a second half as
-  long as a single chest that looks the same way stands beside it.
+- **Which half is ours?** `half`: 1 = placed second; 0 = the first or a single one; `undefined` = nobody can say (saved
+  without `h`, which older versions read the same way). 0.6.2 and before wrote 0 too easily (their second halves after the odd tick
+  above), so since 0.6.3 the record of the first half of a double chest carries `"c":1` beside it, and `loadRegistry()` reads a 0 without
+  it as `undefined`. Older versions don't mind the `c` and leave it out when they save, which is right: then it is doubtful again.
+  - It becomes a double one: if somebody has just placed the one half or the other (`joined()` marks the one P-Chest that really is the
+    new chest's other half; `registerChest()` itself), ours keeps slots 0–26 and what is new there gets its timers. If not, a command
+    did it, or the game: it now and then takes a double chest over a chunk border apart and pairs it again later (mojira MCPE-176891).
+    Then nobody can say which half is ours: `half` = undefined, and it **begins anew** (no slots, no transit, no `d`): whatever lies
+    there now stays as it is, whatever comes later gets worse.
+  - It becomes a single one: a second half moves by −27, the first one stays; if nobody can say, it begins anew.
+  - The price: after such a rare event things that were put in less than the delay ago are spared. Guessing from what lies where
+    (up to 0.6.2, and 0.6.3 until the day before its release) made things worse twice as soon as both halves held the same;
+    `once.test.mjs` found that within a few random worlds. Don't bring it back.
+  - Known: in the first three seconds after a world is opened (the scripts still look for another version) a half that is broken and
+    built again isn't noticed.
+  - A P-Shuffler remembers that it was a second half as long as a single chest that looks the same way stands beside it.
 
 ### Break / explosion — vanilla break, swap the drop
 Breaking is NOT cancelled (tool durability, contents, creative behaviour all vanilla).
@@ -398,8 +417,8 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   `openKind` = one page for each new chest (`KIND_PAGES` in guide_content.js); an operator also has the switch there. The names on
   buttons, titles and switches are the items' own lang keys (`KINDS[kind].name`). The title of the main page ends with the version.
 - **Taking a chest out of the book** (0.6.2): in Creative, for everybody but visitors (`canTake`, asked again at the press; not
-  while this copy sleeps), the first button of a chest's page puts one into the first free slot and into the hand if that is one of
-  the hotbar. There the recipe has a page of its own (`openRecipe`), elsewhere it is a line of the page. The main page says what to do:
+  while this copy sleeps), the first button of a chest's page adds one to the inventory (`addItem` goes from the first slot on: the first
+  that is free or holds some with room left) and selects it. If the hotbar is full, it changes places with the book in the hand. There the recipe has a page of its own (`openRecipe`), elsewhere it is a line of the page. The main page says what to do:
   `book.pick` with the buttons, `book.craft` in Survival, `book.find` for whoever builds and has no button.
 - Rights: `isAdmin(p)` = `playerPermissionLevel === Operator` or `commandPermissionLevel >= GameDirectors`. Operators see
   delay/settings buttons, counters, the chest check; everyone holding the book reads the rules. Rights are re-checked
@@ -563,7 +582,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 126/126 on BDS 1.26.13.1 and 1.26.66.1, on 1.21.100.7 47/47;
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 148/148 on BDS 1.26.13.1, 150/150 on 1.26.66.1, on 1.21.100.7 57/57;
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
   shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the
@@ -637,6 +656,10 @@ counts a player's items without removing them.
   chest the first 36 slots), Classic has 9. Chat and action bar lines can't be seen while a container window is open; they
   are there right after it closes.
   `player.clientSystemInfo.platformType` follows the login field PlatformType: 0 Desktop, 1 Mobile, 2 Console (bots).
+- **`Container.addItem` goes from the first slot on** (1.21.100.7, 1.26.71.1; 2026-12-29): the first empty slot takes all that is left, a
+  stack of the same takes what it has room for. It does NOT look for existing stacks first: with room in the hotbar a new item lands
+  there although 40 of its kind lie further down. The model (`tests/model/server.mjs`) does the same.
+- `pistonActivate` names the cells of the blocks that move, not what stood there: in the event a cell is empty already or holds the arm.
 - `Container.swapItems(a, b, sameContainer)` loses nothing (27/54 slots, full shulker box, enchanted/named items; 1.21.100.7:
   plain stacks); **`moveItem` onto an occupied slot destroys that item.** `blockContainerOpened/Closed` exist at run time
   from 1.26.30 even for a pack that declares 2.1.0.
@@ -673,8 +696,14 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   chest is closed (`blockContainerClosed`), in the others it doesn't, as before 1.26.6x. It knows who may be bitten, licked, told a
   hint, and which chest may shuffle; three taps in ten come from the same spot without a turn of the head, as on a phone (tests
   that turn the player round between two taps had missed what goes wrong without it). It also reads what the scripts write into
-  the log: an error there ends the world. More worlds: `WORLDS=400`, for both tests (`all.mjs release` does so). What it found
+  the log: an error there ends the world. More worlds: `WORLDS=400`, for all three (`all.mjs release` does so). What it found
   that no other test had: with the last P-Shuffler broken nobody noticed any more who closes what, and a hint was lost.
+  `once.test.mjs`: 60 random worlds, six chests in a row over the border of a chunk, and everything that can part and pair them:
+  players, commands, the game itself, chunks that go and come back, restarts. The test keeps its own books on every single thing and
+  knows one rule: worse once for each time somebody put it in, never otherwise (sparing is allowed only after what nobody can
+  tell apart). 0.5.2 and 0.6.2 break it in 191 of 200 worlds. Whoever touches `processChest`, `joined`, `touchNeighbours`,
+  `registerChest` or `otherHalfGone`: run all three with `WORLDS=400` (some faults showed only after world 40). Not more than about
+  500 worlds of `once` in one process: every load of the scripts stays in memory, and it gets slower and slower.
   `languages.test.mjs` counts the rows of the two new pages in every language as the game breaks them: 16 at most, else nothing
   of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
@@ -701,7 +730,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
 - **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
-  release`** (31 runs, about 40 min) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and
+  release`** (31 runs, 40 min to an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and
   1.21.100.7, and 400 random worlds. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
@@ -733,7 +762,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
-  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (61 pages in 0.6).
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (67 pages in 0.6.3).
   Those are finished texts, whatever packs the world has. After a correction of a released line also walk the book in
   `SCENE_OLD_RP=<release tag> scene.sh start`: a world after the usual update, where the old resource pack's texts win.
 Still manual (`QUESTIONS.md`): sounds and their loudness, Vibrant Visuals, a mouse and a gamepad on a real client, the

@@ -1,10 +1,11 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
 **v0.6** (trials: 0.6.0 since 2026-12-23; public betas on GitHub: 0.6.1 since 2026-12-24, 0.6.2 since 2026-12-26; **0.6.3** is meant for
-everybody): built files are imported into the retail Android game (emulator) and walked through by the tester's list, as far as one
-player without sound can (`docs/v0.6-DESIGN.md` §10). Open, and only a person can tell: the sounds and how loud they are, how the bite
-feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals, and whether a child finds the new chests in the P-Book
-without help. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet.
+everybody). The files 0.6.0 and 0.6.1 were imported into the retail Android game (emulator) and walked through by the tester's list, as
+far as one player without sound can (`docs/v0.6-DESIGN.md` §10); the file 0.6.2 wasn't. The file 0.6.3 was on 2026-12-29: every page in
+English and Russian, all three chests, a new world and the update of worlds played with 0.5.2, 0.6.1 and 0.6.2. Open, and only a person
+can tell: the sounds and how loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant
+Visuals, and whether a child finds the new chests in the P-Book without help. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet.
 
 **English and Russian lines of 0.6.3 that the owner has to approve before the release.** Two are new; three read better since five
 readers who had nothing but the page were asked what they understand (2026-12-28). Nothing else changes in these two languages:
@@ -17,7 +18,7 @@ readers who had nothing but the page were asked what they understand (2026-12-28
 | The P-Shuffler's page, English | … while nobody looks, everything changes places. | … while nobody is looking, everything changes places. |
 | The same page, English | Look closely: your things form a pattern, on a PC or a console sometimes a smile. | Look closely: your things form a pattern, and on PC or console sometimes a smile. |
 
-In 14 other languages 63 lines changed for the same reasons: where to search for "P-", buttons named as the buttons read, a missing
+In 15 other languages 69 lines changed for the same reasons: where to search for "P-", buttons named as the buttons read, a missing
 subject, the words of the game's own switches. What the readers found in the English and Russian originals and was left (it would have to
 change in all 19 languages, or is a matter of taste): the counters on the first page don't say what they count (operators only); the
 recipes say "at the top" and not "in the middle of the top row"; "Never touched" could be "What stays safe".

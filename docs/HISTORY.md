@@ -14,11 +14,28 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
   did things that had been safe in a joined normal chest. Every version before 0.6.3 does it. Now `otherHalfGone()` in `main.js`
   believes it only after a second, unless somebody has told it (broken, blown up, pushed).
 - **Codex's search for the other half by its place in the row** (`blocks.js`) is right and stays; it was rewritten: it reads less (a
-  storage hall of 1,020 double chests cost 1,321 calls into the game in a tick in 0.5.2, 4,632 in 0.6.2, 1,156 now), also knows a row
-  that goes on for more than 32 blocks both ways (0.6.2 waited there for good, and the chest check said "isn't loaded yet"), and compares
-  what lies in the chests, so that a chest turned or cloned by a command misleads it far less.
+  storage hall of 1,020 double chests in rows of 60, one half of each a P-Chest: 6,018 calls into the game in a tick in 0.5.2, 24,553 in
+  0.6.2, 3,009 now; both halves P-Chests: 9,722, 43,389 and 7,171), also knows a row
+  that goes on for more than 32 blocks both ways (0.6.2 waited there for good while the double chest beside it held the very same things,
+  and the chest check said "isn't loaded yet"; now only two P-Chests side by side do), and compares what lies in the chests, so that a
+  chest turned or cloned by a command misleads it far less.
+- **The rewrite was reviewed in its turn** (ten readers again, 32 findings, 29 of them right): a piston at work beside a double chest told it
+  that its other half had gone; the chest check of a P-Shuffler didn't say that it can't tell its other half; its hint could come behind
+  the next window; with a full hotbar the chest from the book lay somewhere in the inventory. All put right.
+- **Random worlds that keep their own books** (`tests/unit/once.test.mjs`) then showed what no reader had seen: when the game or a command
+  pairs or parts two chests, the scripts took what lies where for a sign of which half is theirs, and with the same things in both halves
+  that went wrong. Now they begin anew when nobody can say (`docs/v0.6-DESIGN.md` §5). 0.5.2 and 0.6.2 break the rule "worse once for each
+  time somebody put it in" in 191 of 200 such worlds (rare things happen in them all the time), mostly for the reason above; 0.6.3 in none of
+  4,000. The last word had the comparison with 0.5.2 in 400 worlds instead of the 40 of `npm test`: something put in in the very second in which
+  the other half goes was spared, for the scripts doubted their own record. So a record of 0.6.3 says that it is certain (`"c":1`); those of
+  older versions don't, and are doubted. Eighteen faults put into copies of the scripts on purpose, one at a time: each is noticed by at
+  least one test of `npm test`.
 - **The P-Book**: a chest taken out of it is in the hand at once; in Creative the recipe of the two new chests has a page of its own; whoever
-  isn't a visitor may take one; a few lines in seven languages. Two new lines in every language (`book.craft`, `book.btn.craft`).
+  isn't a visitor may take one. Two new lines in every language (`book.craft`, `book.btn.craft`).
+- **The words**: five readers who had nothing but the pages, eighteen languages between them, then a judge with the book, the code and
+  the game's own words: 69 lines in 15 languages put right, three in English and Russian (`QUESTIONS.md`: they wait for the owner).
+- **The bots** (`tests/e2e/bot/`) play in a world that is Creative by itself, and wait in the server's time instead of their own: on a busy
+  computer a server's second lasts two, and scenes failed that were right.
 - **The comparison with 0.5.2** (`same_as_released.test.mjs`) is strict again. Codex had let it overlook one difference, a time that was
   written once more than before; that was harmless (nine lines in 900 worlds), and with the rewritten search it isn't needed.
 - How it was tested: `docs/v0.6-DESIGN.md` §10.
@@ -54,7 +71,7 @@ with the picture, their pages and switches in the P-Book, the chest check, the l
   On a server a world of 0.6.0 is taken over by 0.6.1 without a loss, also with both on, either one on top, and back
   (`two_versions.mjs --trial=…`).
 - **The very file in the retail Android game** (26.71.1, 2026-12-24, some hours after it was handed over: another session had the
-  emulator): import, a new world, points 1 to 11 of the sheet, the P-Book in English and Russian, the new woods and stones in a
+  emulator): import, a new world, points 1 to 11 of the sheet of that time, the P-Book in English and Russian, the new woods and stones in a
   P-Chest, and a world of 0.6.0 updated by point 18 without a loss. Nothing is broken (§10 of the design). Not with 0.6.1, only
   with 0.6.0, where they are the same: the crafting table, and in the book Tips, the list of delays, the question before a reset and
   eight of the nine tables. The scripts of the walk lie in `walk/` beside the emulator's SDK, not in git.

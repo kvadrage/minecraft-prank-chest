@@ -144,7 +144,7 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
   P-Chest *What becomes what* (generated from the rules of your game version, item names in your language). The title says
   which version of the add-on is running.
 - **In Creative the book hands them out**: open a chest's page and tap **Take P-Chomper**, for example. It's in your hand, ready to be
-  placed. Everybody but visitors can do that.
+  placed (if your hotbar is full, it changes places with the book). Everybody but visitors can do that.
 - **Only operators** also see the settings, the counters and the **chest check**: tap a chest
   with the book to see which chest it is, why it keeps still if it does, and for a P-Chest how many stacks are waiting and when
   the next change comes. For anyone else that is a tap like any other.
