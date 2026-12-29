@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Build the Prank Chest store images from the retail-game frames captured on 2026-12-12 (tools/client-emu scene).
+"""Build the Prank Chest store images from frames of the retail game (Android, in the emulator).
 
 Run: PYTHONPATH=<client-emu local>/pylibs python3 store/curseforge/src/make_store_images.py [picture ...]
-     (cover, spot, pages, avatar, banner; none = all). OUT=<dir> writes somewhere else.
-The raw frames live in the gitignored client-emu task folder (captures/store-raw-2026-12-12).
+     (the names in ALL below; none = all). OUT=<dir> writes somewhere else.
+The raw frames live in the gitignored client-emu task folder: captures/store-raw-2026-12-12 (0.5.1 on 1.26.70.3, what hasn't
+changed since) and captures/store-raw-2026-12-29 (0.6.3 on 1.26.71.1, a film scene: film/photos.py there). For the bite the picture's
+animation was held still where the mouth is widest open; nothing else is staged that the game doesn't do by itself.
 
-The avatar is the pack icon. Every other picture is a crop of a real in-game frame (Minecraft 1.26.70.3, Android); text
-overlays use the hand-made pixel font in compose.py. Output: store/curseforge/images/ in the repo.
+The avatar is the pack icon. Every other picture is a crop of a real in-game frame; text overlays use the hand-made pixel font in
+compose.py. Output: store/curseforge/images/ in the repo.
 """
 import os
 import sys
@@ -18,9 +20,9 @@ from compose import pixel_text, text_size  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 PACK_ICON = ROOT / 'src/behavior_pack/pack_icon.png'
-RAW = ROOT / 'docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12'
-SHOTS = RAW
-WALK = RAW
+CAPTURES = Path(os.environ.get('CAPTURES') or ROOT / 'docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures')
+RAW = CAPTURES / 'store-raw-2026-12-12'
+NEW = CAPTURES / 'store-raw-2026-12-29'
 OUT = Path(os.environ.get('OUT') or Path(__file__).resolve().parents[1] / 'images')
 OUT.mkdir(parents=True, exist_ok=True)
 YELLOW, WHITE = (255, 214, 64, 255), (255, 255, 255, 255)
@@ -53,11 +55,11 @@ def label_band(img, text, y, s, col):
 
 # 1. cover: before → 50 seconds later (the chest grid of the same P-Chest)
 def cover():
-    bg = crop169(load(SHOTS / 'spot6.png'), top=80).filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.38))
+    bg = crop169(load(RAW / 'spot6.png'), top=80).filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.38))
     img = bg.convert('RGBA')
     grid = (1376, 152, 2226, 584)          # the first three rows of the chest (6 columns)
-    b = load(SHOTS / 'before1.png').crop(grid)
-    a = load(SHOTS / 'after1.png').crop(grid)
+    b = load(RAW / 'before1.png').crop(grid)
+    a = load(RAW / 'after1.png').crop(grid)
     pw = 860
     ph = int(b.height * pw / b.width)
     y = 400
@@ -75,28 +77,72 @@ def cover():
     save(img, 'gallery-01-before-after.png')
 
 
-# 2. which one is the prank chest?
-def spot():
-    img = crop169(load(SHOTS / 'spot6.png'), top=80).convert('RGBA')
-    label_band(img, 'WHICH ONE IS THE PRANK CHEST?', 46, 9, WHITE)
-    save(img, 'gallery-04-which-one.png')
+# 2. the two new chests (0.6.3), and all of them in a row
+def chomper():
+    """Somebody beside a chest that bites"""
+    img = crop169(load(NEW / 'bite_steve4.png'), cx=1190, top=84).convert('RGBA')
+    label_band(img, 'IT LOOKED LIKE A NORMAL CHEST.', 52, 9, WHITE)
+    save(img, 'gallery-02-chomper.png')
 
 
-# 3. P-Book pages, the chest check, the recipe, the creative inventory (plain crops of real frames)
+def eye():
+    img = crop169(load(NEW / 'eye_steve2.png'), cx=1010, top=84).convert('RGBA')
+    label_band(img, "IT ONLY LOOKS WHEN YOU DON'T.", 52, 9, WHITE)
+    save(img, 'gallery-03-eye.png')
+
+
+def row():
+    """A P-Chest, a P-Chomper, a P-Shuffler and a normal one"""
+    img = crop169(load(NEW / 'row_wide.png'), top=84).convert('RGBA')
+    label_band(img, 'THREE OF THESE HAVE A BAD HABIT.', 905, 9, WHITE)
+    save(img, 'gallery-11-four-chests.png')
+
+
+def panels(bg, panels_, title, labels, y, pw, gap, arrow=True, name='', below=''):
+    """Two or three cut-outs side by side on a dark, blurred frame"""
+    img = crop169(load(bg), top=84).filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.38)).convert('RGBA')
+    x = (1920 - len(panels_) * pw - (len(panels_) - 1) * gap) // 2
+    for k, (panel, (text, col)) in enumerate(zip(panels_, labels)):
+        ph = int(panel.height * pw / panel.width)
+        frame = Image.new('RGB', (pw + 12, ph + 12), (20, 20, 20))
+        frame.paste(panel.resize((pw, ph), Image.LANCZOS), (6, 6))
+        img.paste(frame, (x - 6, y - 6))
+        s = 7
+        while text_size(text, s)[0] > pw:
+            s -= 1
+        w, h = text_size(text, s)
+        pixel_text(img, text, x + (pw - w) // 2, y - 40 - h, s, col, off=max(2, s // 2))
+        if arrow and k:
+            pixel_text(img, '>', x - gap // 2 - 14, y + ph // 2 - 28, 8, YELLOW, off=4)
+        x += pw + gap
+    label_band(img, title, 96, 8, WHITE)
+    if below:
+        label_band(img, below, 896, 6, WHITE)
+    save(img, name)
+
+
+def shuffler():
+    """The chest window before and after, as on a PC or a console: nine slots in a row, and the ten stacks make a face.
+    (On a phone a row has six slots, and the things land in every second one: shuffle_touch_*.png.)"""
+    grid = (780, 172, 1620, 510)           # the chest's own three rows with their heading
+    panels(NEW / 'row_wide.png', [load(NEW / f'shuffle_pc_{w}.png').crop(grid) for w in ('before', 'after')],
+           'SORT YOUR THINGS. CLOSE IT. TURN AWAY.', (('BEFORE', WHITE), ('AFTER', YELLOW)), 420, 860, 80, name='gallery-12-shuffler.png', below='NOTHING IS LOST. IT JUST MOVES.')
+
+
+# 3. P-Book pages, the chest check, the recipes, the creative inventory (crops of real frames)
 def pages():
-    save(crop169(load(WALK / 'main.png')), 'gallery-05-pbook.png')
-    save(crop169(load(WALK / 'wbw.ingots.png')), 'gallery-06-what-becomes-what.png')
-    save(crop169(load(WALK / 'delay.png')), 'gallery-07-delay.png')
-    save(crop169(load(SHOTS / 'check2.png')), 'gallery-08-chest-check.png')
-    fr = load(SHOTS / 'ct4.png')
-    bg = fr.resize((1920, 1080), Image.LANCZOS).filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.4)).convert('RGBA')
-    panel = fr.crop((1322, 15, 2222, 885))   # the crafting panel, right of the item tooltip
-    ph = 860
-    pw = int(panel.width * ph / panel.height)
-    bg.paste(panel.resize((pw, ph), Image.LANCZOS), ((1920 - pw) // 2, 180))
-    label_band(bg, 'CRAFT IT LIKE A CHEST, PLUS A LITTLE SURPRISE', 60, 6, WHITE)
-    save(bg, 'gallery-09-recipe.png')
-    save(crop169(load(SHOTS / 'inv5.png'), cx=960), 'gallery-10-creative.png')
+    save(crop169(load(NEW / 'page_main.png')), 'gallery-05-pbook.png')
+    save(crop169(load(NEW / 'page_bite.png')), 'gallery-13-take.png')
+    save(crop169(load(RAW / 'wbw.ingots.png')), 'gallery-06-what-becomes-what.png')
+    save(crop169(load(RAW / 'delay.png')), 'gallery-07-delay.png')
+    save(crop169(load(NEW / 'check_bite.png')), 'gallery-08-chest-check.png')
+    save(crop169(load(NEW / 'search_second.png'), cx=1000), 'gallery-10-creative.png')
+
+
+def recipes():
+    crop = (1371, 34, 2061, 880)           # the crafting panel of the game itself, right of the list
+    panels(NEW / 'row_wide.png', [load(NEW / f'recipe_{k}.png').crop(crop) for k in ('worse', 'bite', 'shuffle')],
+           'PLANKS, A TRIPWIRE HOOK AND...', (('REDSTONE DUST', YELLOW), ('A BONE', YELLOW), ('A STICK', YELLOW)), 330, 520, 60, arrow=False, name='gallery-09-recipe.png')
 
 
 # 4. avatar: the pack's own picture (the owner's choice, 2026-12-21), so the page and the game's pack list show the same.
@@ -105,22 +151,22 @@ def avatar():
     save(load(PACK_ICON).crop((56, 49, 456, 449)), 'avatar-400x400.png')
 
 
-# 5. MCPEDL banner 720x340: the two chests + the title
+# 5. MCPEDL banner 720x340: three chests, one of them open wide, and the title
 def banner():
-    src = load(SHOTS / 'spot2.png')
-    img = src.crop((280, 150, 2120, 1020)).resize((720, 340), Image.LANCZOS).convert('RGBA')
+    src = load(NEW / 'banner_three.png')
+    img = src.crop((280, 210, 2120, 1079)).resize((720, 340), Image.LANCZOS).convert('RGBA')
     shade = Image.new('RGBA', img.size, (0, 0, 0, 0))
     for yy in range(180, 340):
         a = int(190 * (yy - 180) / 160)
         for xx in range(720):
             shade.putpixel((xx, yy), (0, 0, 0, a))
     img = Image.alpha_composite(img, shade)
-    label_band(img, 'PRANK CHEST', 214, 7, WHITE)
-    label_band(img, 'ONE OF THESE IS NOT YOUR FRIEND', 284, 3, YELLOW)
+    label_band(img, 'PRANK CHEST', 232, 7, WHITE)
+    label_band(img, 'ONE OF THEM BITES', 298, 3, YELLOW)
     save(img, 'mcpedl-banner-720x340.png')
 
 
 if __name__ == '__main__':
-    ALL = {f.__name__: f for f in (cover, spot, pages, avatar, banner)}
+    ALL = {f.__name__: f for f in (cover, chomper, eye, row, shuffler, pages, recipes, avatar, banner)}
     for name in sys.argv[1:] or ALL:
         ALL[name]()

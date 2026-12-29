@@ -1,7 +1,8 @@
 # Загрузка Prank Chest на CurseForge (и MCPEDL) — пошагово
 
 Страница уже опубликована (проект 1871047, https://www.curseforge.com/minecraft-bedrock/addons/prank-chest, она же
-https://mcpedl.com/prank-chest/). Для новой версии нужен только **раздел 7**, остальное — как страница создавалась.
+https://mcpedl.com/prank-chest/). Для новой версии нужен **раздел 7**, для 0.6.3 ещё **раздел 8** (новые описание, картинки и
+короткая строка), остальное — как страница создавалась.
 
 Всё нужное лежит в этой папке (`store/curseforge/`):
 
@@ -9,7 +10,7 @@ https://mcpedl.com/prank-chest/). Для новой версии нужен то
 |---|---|
 | `summary.txt` | поле **Summary** |
 | `description.md` | поле **Description** (режим **Markdown**) |
-| `changelog-v0.5.2.md` | поле **Changelog** при загрузке файла (у 0.5.1 был `changelog-v0.5.1.md`) |
+| `changelog-v0.6.3.md` | поле **Changelog** при загрузке файла (у прошлых версий — `changelog-v0.5.1.md`, `changelog-v0.5.2.md`) |
 | `images/avatar-400x400.png` | **Avatar / Logo** |
 | `images/gallery-*.png` | вкладка **Images** (подписи — в разделе 3) |
 | `images/mcpedl-banner-720x340.png` | вкладка **Images**, название картинки строго `MCPEDL` |
@@ -24,10 +25,11 @@ https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.1 (тот ж
 ## 0. Картинки уже готовы
 
 Аватар с 0.5.2 — та же картинка, что иконка пака в игре: нарисованный сундук с красным глазом (решение владельца,
-2026-12-21). Галерея и баннер сняты 2026-12-12 в настоящей игре (Android 1.26.70.3, эмулятор, `tools/client-emu`) и собраны
-скриптом `src/make_store_images.py`. Исходные кадры лежат в
-`docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/store-raw-2026-12-12/` и в git не входят.
-В галерее только кадры настоящей игры, поэтому пометка по правилу «AI Misleading Content Disclosure» не нужна.
+2026-12-21). Галерея и баннер сняты в настоящей игре (Android в эмуляторе) и собраны скриптом `src/make_store_images.py`:
+«до и после», «что во что» и задержка — 2026-12-12 (игра 1.26.70.3, с тех пор там не изменилось ни слова), всё остальное —
+2026-12-29 (игра 1.26.71.1, Prank Chest 0.6.3). Исходные кадры лежат в
+`docs/agents/tasks/2026-11-30-client-emulation/artifacts/local/captures/`, папки `store-raw-2026-12-12` и `store-raw-2026-12-29`,
+и в git не входят. В галерее только кадры настоящей игры, поэтому пометка по правилу «AI Misleading Content Disclosure» не нужна.
 
 ## 1. Создать проект
 
@@ -68,20 +70,24 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 ## 3. Картинки
 
-Вкладка **Images**, в таком порядке. Первые 20 уходят на MCPEDL. В колонке справа — название картинки, его вписывать
-при загрузке:
+Вкладка **Images**. Первые 20 уходят на MCPEDL. В колонке справа — название картинки, его вписывать при загрузке. Так галерея
+выглядит с версии 0.6.3 (что из этого новое — раздел 8.1):
 
 | # | Файл | Title |
 |---|---|---|
 | 1 | `gallery-01-before-after.png` (обложка) | Before and 50 seconds later. The bread didn't make it. |
-| 2 | `gallery-04-which-one.png` | Everyone knows one is a P-Chest. Which one? That's the game. |
-| 3 | `gallery-05-pbook.png` | The P-Book: the rules for everyone, settings for operators |
-| 4 | `gallery-06-what-becomes-what.png` | What becomes what, right in the book. No wiki needed. |
-| 5 | `gallery-07-delay.png` | Operators pick the delay: a preset, or anything up to 24 h |
-| 6 | `gallery-08-chest-check.png` | Operators tap a chest with the book: "This is a P-chest." |
-| 7 | `gallery-09-recipe.png` | Recipe: planks, a tripwire hook, redstone. It's a trap. |
-| 8 | `gallery-10-creative.png` | P-Chest hides among the normal chests in creative |
-| 9 | `mcpedl-banner-720x340.png` | **MCPEDL** (ровно так, иначе синхронизация не подхватит баннер) |
+| 2 | `gallery-02-chomper.png` | P-Chomper bites whoever taps it. Tap again, and it opens. |
+| 3 | `gallery-03-eye.png` | It peeps out when nobody is looking. Turn around, and it's gone. |
+| 4 | `gallery-12-shuffler.png` | P-Shuffler: the same ten stacks before and after |
+| 5 | `gallery-11-four-chests.png` | A P-Chest, a P-Chomper, a P-Shuffler and a normal one. Which is which? |
+| 6 | `gallery-05-pbook.png` | The P-Book has a page for each chest |
+| 7 | `gallery-13-take.png` | In Creative the book hands you the chest: tap Take |
+| 8 | `gallery-09-recipe.png` | One recipe, three middles: redstone dust, a bone or a stick |
+| 9 | `gallery-06-what-becomes-what.png` | What becomes what, right in the book. No wiki needed. |
+| 10 | `gallery-07-delay.png` | Operators pick the delay: a preset, or anything up to 24 h |
+| 11 | `gallery-08-chest-check.png` | Operators tap a chest with the book and read which one it is |
+| 12 | `gallery-10-creative.png` | Type P- in the creative search, and all three come up |
+| 13 | `mcpedl-banner-720x340.png` | **MCPEDL** (ровно так, иначе синхронизация не подхватит баннер) |
 
 ## 4. MCPEDL
 
@@ -131,3 +137,30 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 4. Старый файл не удалять: по нему видно, что было раньше, а в мирах он работает дальше.
 5. Импорт новой версии **не заменяет** старую: в описании, в релизе и в P-книге один и тот же порядок: включить новую,
    потом удалить старую.
+
+## 8. Версия 0.6.3: два новых сундука
+
+Публиковать только после слова владельца и только тогда, когда релиз `v0.6.3` уже стоит на GitHub. Порядок такой, чтобы страница ни
+минуты не врала: сначала файл, потом картинки, потом описание (в нём адрес новой картинки) и короткая строка.
+
+1. **Files → Upload File**: `PrankChest-v0.6.3.mcaddon`, **скачанный из релиза на GitHub** (сверить sha256), Display Name
+   `Prank Chest 0.6.3`, Release Type **Release**, Supported Versions — всё от **1.21.100** до самой новой, Changelog —
+   `changelog-v0.6.3.md`.
+2. **Images**: загрузить новые картинки из раздела 8.1. Старые пока не трогать: на две из них ссылается нынешнее описание.
+3. **Description** (режим Markdown) заменить целиком на `description.md`. В нём пять картинок. Адрес первой прежний, у четырёх в
+   адресе стоит `@@`: вместо этих строк вписать адреса только что загруженных. Ни одного `@@` на странице остаться не должно.
+   Настоящие адреса записать и в `description.md` в репозитории.
+4. **Summary** — из `summary.txt`.
+5. **Images** ещё раз: удалить старые (список в 8.1). Описание на них больше не ссылается.
+6. Проверить страницу без входа в аккаунт: описание, картинки, файл 0.6.3 первым, скачивается, sha256 тот же. Через несколько минут то
+   же на mcpedl.com; описание там обновляется позже файла.
+
+### 8.1. Что меняется в галерее
+
+| | Файлы (названия — в разделе 3) |
+|---|---|
+| Остаются как есть | `gallery-01-before-after.png`, `gallery-06-what-becomes-what.png`, `gallery-07-delay.png` |
+| Новые | `gallery-02-chomper.png`, `gallery-03-eye.png`, `gallery-12-shuffler.png`, `gallery-11-four-chests.png`, `gallery-13-take.png` |
+| Новый снимок вместо старого с тем же именем | `gallery-05-pbook.png`, `gallery-08-chest-check.png`, `gallery-09-recipe.png`, `gallery-10-creative.png` |
+| Баннер | `mcpedl-banner-720x340.png`: сначала удалить старый, потом загрузить новый. Две картинки с названием `MCPEDL` сразу не держать |
+| Удалить после замены описания | старые 05, 08, 09, 10 и `gallery-04-which-one.png` («Which one is the prank chest?»: теперь их три, вместо неё четыре сундука в ряд) |
