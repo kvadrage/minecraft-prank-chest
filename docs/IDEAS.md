@@ -1,20 +1,34 @@
-# Future Ideas
+# Ideas
 
-## Prank Chest Variations
+What became of the first list, and what may come. No dates, no promises. Whoever has an idea for a chest with a bad habit:
+[Issues](https://github.com/kvadrage/minecraft-prank-chest/issues).
 
-- **Upgrade Chest** — opposite of Prank Chest, upgrades items (rare recipe, maybe with Nether Star)
-- **Random Chest** — 50/50 chance to upgrade or downgrade
-- **Void Chest** — items slowly disappear one by one
-- **Swap Chest** — items randomly shuffle between slots
+## Done
 
-## Social Features
+- **Swap Chest** (things change places): the **P-Shuffler**, 0.6.
+- **Mimic**: the **P-Chomper**, 0.6. A real chest with a mouth over it, not a monster: what lies in a monster can be killed, removed or
+  lost.
+- **Prank counter**: `/prankchest:status` counts bites, shuffles and downgrades for operators. No public scoreboard: two friends can farm
+  it, and it rewards whoever pranks the most.
+- **Prank immunity**: safety shouldn't have to be crafted. Sneaking with an empty hand is always safe, and a bone makes friends.
 
-- **Troll notification** — optional chat message: "[Player] just got pranked!" when someone opens a chest with downgraded items
-- **Prank counter** — scoreboard tracking total pranks per player
-- **Prank immunity** — crafted talisman that protects your items
+## Open
 
-## Advanced Mechanics
+- **A chest that runs away** when you reach for it, a few hops at most, and then is out of breath and opens. It needs a newer game
+  than 1.21.100.
+- **A lucky chest**, where luck acts on what you put in. Never a better material: that would be a source of endless diamonds.
+- **Chests that spit** water, lava, diamonds or emeralds: a show of a few seconds that changes no block and gives nothing away.
+- **Tell whoever placed the chest** that somebody fell for it. Today the best moment passes unseen.
+- **Give it back**: the P-Book returns what a P-Chest has changed.
+- **A gentler P-Chest**: things get worse, nothing vanishes.
+- **A delay of its own** for a single P-Chest.
 
-- **Chain reaction** — if a Prank Chest is placed next to a regular chest, items might "migrate"
-- **Cumulative downgrade** — leaving items longer causes multiple downgrades
-- **Configurable chains** — let server admins define custom downgrade mappings
+## Not planned, and why
+
+- **Upgrade Chest, Random Chest**: a chest that improves things is a source of endless diamonds.
+- **Void Chest** (things vanish one by one): only adds loss to what the P-Chest does, and no new joke.
+- **Chain reaction** (things wander into the chest next door): it would touch chests that nobody has made a trick chest.
+- **Cumulative downgrade** (the longer it lies, the worse it gets): against the rule of the series, worse once for each time somebody
+  put it in.
+- **Configurable chains**: needs an editor and many new checks. Perhaps one day.
+- **Real lava, real water, explosions**: they destroy what people have built.
