@@ -498,10 +498,11 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 
 ### Admin commands (cheats/operator)
 `/prankchest:…` above (no cheats needed). `/scriptevent prankchest:delay <ticks>`, `prankchest:sound on|off`,
-`/scriptevent prankchest:status`, `/scriptevent prankchest:debug on|off`
-(debug logs every placement event: tick, cells, held item, marker), `/scriptevent prankchest:scan [radius]` (chests
+`/scriptevent prankchest:status`, `/scriptevent prankchest:scan [radius]` (chests
 around the player, ours marked `PRANK`, `BITING` or `SHUFFLING`; from the server console it scans around every player). A player who isn't an
 operator is ignored here too (another pack's `player.runCommand` gets past the game's own check; E2E V7).
+The verbose log (every placement: tick, cells, held item, marker) has no switch since 0.6.3: CurseForge wants no debug commands in
+a release file. Tests set `PC.settings.debug`; `/scriptevent prankchest:debug off` ends a log that 0.6.2 or older had switched on.
 Play-server console: `BDS_CONTAINER=prankchest-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0`
 counts a player's items without removing them.
 

@@ -282,7 +282,6 @@ Need cheats / operator (also from the server console):
 | `/scriptevent prankchest:delay <ticks>` | Set the downgrade delay (20 ticks = 1 s). Saved in the world. |
 | `/scriptevent prankchest:status` | The same counters as above |
 | `/scriptevent prankchest:sound on` / `off` | The downgrade sound (item break) |
-| `/scriptevent prankchest:debug on` / `off` | Verbose messages in the content log (incl. every placement) |
 | `/scriptevent prankchest:scan [radius]` | Lists the chests around you (default radius 8) and marks ours, as above |
 
 ## Development

@@ -1570,7 +1570,7 @@ function tick() {
 // ── Admin commands: /scriptevent prankchest:<cmd> [args] ───────────────────────
 //   prankchest:delay <ticks>   set downgrade delay (default 1000)
 //   prankchest:status          show counts
-//   prankchest:debug on|off    verbose content-log output
+//   prankchest:debug off       ends the verbose log that 0.6.2 and older could switch on
 //   prankchest:scan [radius]   list the chests around the player (prank or not) and the held item
 function reply(ev, msg) {
     const src = ev.sourceEntity;
@@ -1605,10 +1605,10 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         saveSettings();
         reply(ev, `delay set to ${settings.delay} ticks (${durationText(settings.delay)})`);
     } else if (cmd === "debug") {
-        if (isProbe(ev.message)) return; // meant for copies before 0.5.2
-        settings.debug = arg === "on" || arg === "true" || arg === "1";
+        if (arg !== "off" || !settings.debug || isProbe(ev.message)) return; // a probe is meant for copies before 0.5.2
+        settings.debug = false;
         saveSettings();
-        reply(ev, `debug ${settings.debug ? "on" : "off"}`);
+        reply(ev, "debug off");
     } else if (cmd === "sound") {
         const a = arg.toLowerCase();
         if (!["on", "off", "true", "false", "1", "0"].includes(a)) {

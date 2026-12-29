@@ -86,6 +86,17 @@ scene("a P-Book that didn't fit comes as soon as there is room, also when the wo
     assert.deepEqual([books(steve), read(steve)], [1, []], "one book, once");
 });
 
+scene("nobody can switch the verbose log on; one that an older version left on can be ended", async () => {
+    const host = person("Host", true), SETTINGS = "prankchest:settings";
+    G.props.set(SETTINGS, '{"v":2,"delay":600,"debug":true}');
+    const PC = await open(host), said = () => G.log.splice(0).filter((l) => l.startsWith(`chat ${host.id} `)).length;
+    const tell = (message) => { G.system.afterEvents.scriptEventReceive.fire({ id: "prankchest:debug", message, sourceType: "Entity", sourceEntity: host }); return [PC.settings.debug, said()]; };
+    said();
+    assert.deepEqual([tell("on"), tell("off\u00a0"), tell("off"), tell("on"), tell("off")], [[true, 0], [true, 0], [false, 1], [false, 0], [false, 0]], "a probe is no command");
+    seconds(1);
+    assert.equal(G.props.get(SETTINGS), '{"v":2,"delay":600}');
+});
+
 // The first operator gets a P-Book without asking, once in a world. What if it doesn't fit?
 for (const closed of ["the same evening", "the world closed, still no room", "the world closed, room before they come back"]) {
     for (const asks of closed.endsWith("back") ? [""] : ["", ", and they ask for one meanwhile", ", and they ask for one just before it comes"]) {
