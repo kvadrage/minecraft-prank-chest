@@ -58,6 +58,12 @@ export function angleTo(head, view, target) {
     return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
+/**
+ * How many blocks a ray enters on its way from one place to the other. That is what getBlockFromRay counts with `maxDistance`
+ * (measured on four versions of the server): it is no distance, a slanting ray enters up to twice as many blocks as it is long.
+ */
+export const blocksEntered = (from, to) => Math.abs(Math.floor(to.x) - Math.floor(from.x)) + Math.abs(Math.floor(to.y) - Math.floor(from.y)) + Math.abs(Math.floor(to.z) - Math.floor(from.z));
+
 /** Whoever lives in the biting chest is shy: looks out while nobody looks, hides at once when somebody does. */
 export class Shy {
     constructor(now, random = Math.random) {

@@ -1,7 +1,7 @@
 // The rules of the chests that bite and shuffle: angles, the shy eye, room for a push, what is remembered about a player.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OPENS_SNEAKING, RULES, Shy, TRICKY, angleTo, between, readYou, room, writeYou } from "../../src/behavior_pack/scripts/habits.js";
+import { OPENS_SNEAKING, RULES, Shy, TRICKY, angleTo, between, blocksEntered, readYou, room, writeYou } from "../../src/behavior_pack/scripts/habits.js";
 
 const half = () => 0.5, yes = () => true;
 /** Steps every second tick until it does something. */
@@ -29,6 +29,16 @@ test("angles: straight ahead 0, to the side 90, behind 180", () => {
     for (const [target, angle] of [[{ x: 0, y: 1.62, z: 5 }, 0], [{ x: 5, y: 1.62, z: 0 }, 90], [{ x: 0, y: 1.62, z: -5 }, 180]]) {
         assert.ok(Math.abs(angleTo(head, view, target) - angle) < 1e-6);
     }
+});
+
+test("how many blocks a ray enters: every side it crosses counts", () => {
+    const from = { x: 0.5, y: 1.62, z: 0.5 };
+    for (const [to, n, what] of [
+        [{ x: 0.9, y: 1.1, z: 0.1 }, 0, "it stays in its block"],
+        [{ x: 0.5, y: 1.62, z: 4.5 }, 4, "straight ahead"],
+        [{ x: 4.5, y: 0.5, z: 4.5 }, 9, "slanting and one block down: 5.8 blocks long"],
+        [{ x: -3.5, y: 1.62, z: -0.5 }, 5, "across the zero lines"],
+    ]) assert.equal(blocksEntered(from, to), n, what);
 });
 
 test("between: from the first to the last, in whole ticks", () => {

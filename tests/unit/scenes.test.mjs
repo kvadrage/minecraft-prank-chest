@@ -1401,6 +1401,24 @@ scene("whoever looks at either half of a double chest looks at the chest", async
     assert.notEqual(picture(), "peek");
 });
 
+scene("the eye looks out for whoever is near, at every angle to the chest", async () => {
+    const p = person("Close by"), PC = await open(p), cell = new G.Block(G.dimOf(OW), 40, 64, 40);
+    G.putChest(OW, 40, 64, 40);
+    PC.place(cell, "bite");
+    const places = [], sees = () => PC.eyes.sees({ player: p, head: p.getHeadLocation() }, { x: 40, y: 64, z: 40 });
+    for (let a = 0; a < 360; a += 10) for (const far of [1.4, 2.6, 4, 5.3, 6.6]) places.push([40.5 + far * Math.cos((a * Math.PI) / 180), 40.5 + far * Math.sin((a * Math.PI) / 180)]);
+    const blind = places.filter(([x, z]) => { p.location = { x, y: 64, z }; return !sees(); });
+    assert.deepEqual(blind, [], "they could see it if they turned round");
+    G.blocks.set(`${OW}|42|64|42`, "minecraft:stone");
+    G.blocks.set(`${OW}|42|65|42`, "minecraft:stone");
+    p.location = { x: 44.5, y: 64, z: 44.5 };
+    assert.equal(sees(), false, "a pillar stands in between");
+    p.location = { x: 36.5, y: 64, z: 36.5 };
+    p.view = { x: 0, y: 0, z: -1 };
+    for (let n = 0; n < 2400 && picture() !== "peek"; n++) G.step();
+    assert.equal(picture(), "peek", "behind the back of somebody at an angle to it");
+});
+
 scene("whoever opens the chest once more reads the hint after that, not behind the window", async () => {
     const p = person("Curious"), PC = await open(p), cell = row(8, 9, 10), box = boxOf(cell(9)), hint = () => read(p).filter((k) => k.startsWith("hint"));
     PC.place(cell(9), "shuffle");

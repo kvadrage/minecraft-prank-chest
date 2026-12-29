@@ -649,7 +649,9 @@ counts a player's items without removing them.
 - **Hurt without harm**: `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the client tilts and
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
   use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.
-- **`Dimension.getBlockFromRay` has three traps** (1.26.66.1): `maxDistance` counts whole blocks (something 1.5 away needs 2),
+- **`Dimension.getBlockFromRay` has three traps**: `maxDistance` is no distance but the number of blocks the ray may ENTER (one per
+  side it crosses, up to ~1.95 times the length at an angle; all four server versions, 2026-12-29): use `blocksEntered(from, to) + 1`
+  (habits.js). Until 0.6.3 we passed the rounded length, and the eye never looked out for whoever stood at an angle to the chest;
   and on a block's far side (East, Up, South) `faceLocation` is 0 instead of 1. And liquids, bubble columns and plants have no shape
   for it: with `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Ask the cell itself too.
 - **The touch layout "Pocket" shows a chest with as many columns as fit** (6 at 2400×1080, six rows in sight: of a double

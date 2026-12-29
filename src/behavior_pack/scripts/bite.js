@@ -1,7 +1,7 @@
 // The chest that bites. While nobody looks an eye looks out of it. Whoever taps it gets a snap of the jaws, a jolt and a push; the
 // next tap opens it. It costs nothing: no health, no armour, no items (docs/v0.6-DESIGN.md §2).
 import { system, EntityDamageCause } from "@minecraft/server";
-import { RULES, Shy, TRICKY, between, room } from "./habits.js";
+import { RULES, Shy, TRICKY, between, blocksEntered, room } from "./habits.js";
 import { CHEST, blockKey, getBlockAt, halves } from "./blocks.js";
 import { whyQuiet } from "./quiet.js";
 import { tr } from "./guide_content.js";
@@ -12,11 +12,12 @@ const FAR_SIDE = { East: "x", Up: "y", South: "z" };
 /**
  * The first block with a shape in this direction and how far it is, undefined if there is none within `max` blocks. Water, lava
  * and plants have none: over them there is no floor. (Should a later game report liquids, TRICKY knows them.)
- * Two traps (measured on 1.26.66.1): maxDistance counts whole blocks, so something 1.5 away needs 2; and the far side of a
- * block, which is at 1, is reported as 0.
+ * Two traps: maxDistance is no distance, see blocksEntered(); and the far side of a block, which is at 1, is reported as 0
+ * (measured on 1.26.66.1).
  */
 function ray(dim, from, dir, max) {
-    const hit = dim.getBlockFromRay(from, dir, { maxDistance: Math.ceil(max) + 1, includePassableBlocks: false, includeLiquidBlocks: true });
+    const end = { x: from.x + dir.x * max, y: from.y + dir.y * max, z: from.z + dir.z * max };
+    const hit = dim.getBlockFromRay(from, dir, { maxDistance: blocksEntered(from, end) + 1, includePassableBlocks: false, includeLiquidBlocks: true });
     if (!hit) return undefined;
     const on = { ...hit.faceLocation }, side = FAR_SIDE[hit.face], b = hit.block.location;
     if (side && on[side] === 0) on[side] = 1;

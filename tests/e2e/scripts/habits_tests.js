@@ -6,7 +6,7 @@
 import { world, system, Player, ItemStack, ItemLockMode, BlockPermutation, Direction, GameMode, EquipmentSlot, EnchantmentType } from "@minecraft/server";
 import { __internals as PC, stats } from "./main.js";
 import { KINDS } from "./kinds.js";
-import { RULES } from "./habits.js";
+import { RULES, blocksEntered } from "./habits.js";
 import { picture, rearrange } from "./pictures.js";
 import { FACE } from "./face.js";
 import { clock } from "./clock.js";
@@ -687,11 +687,45 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             far[blocks] = await watch(x, 60);
         }
         check("it looks out for somebody six and a half blocks away, not for somebody a block further", far[7.5] === "-" && /^(- )?peek$/.test(far[6.5]), far);
+        await waitFor(() => !trick(x, z).mood.shy.out && act(x, z) === undefined, 200, 2);
+        at(p, x + 4, z - 4, 180);
+        await sleep(30);
+        curious(x);
+        const slanting = await watch(x, 60);
+        check("and for somebody who stands at an angle to it", /^(- )?peek$/.test(slanting), slanting);
         chat.on(false);
         lanes.forEach((_, i) => dropSim(`pc_eye_${i}`));
         dropSim("pc_eye_friend");
         await clean();
     });
+
+    test("the eye: whoever is near could see it, from every side", async () => {
+        await clean();
+        const x = 20, z = Z + 14, places = [];
+        put("bite", x, z);
+        await sleep(3);
+        for (let a = 0; a < 360; a += 7) {
+            const [dx, dz] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+            for (const far of [1.3, 2.4, 3.7, 5, 6.6]) for (const up of [0, 1, 2.5]) places.push({ x: x + 0.5 + far * dx, y: Y + 1.62 + up, z: z + 0.5 + far * dz });
+        }
+        const sees = (head) => PC.eyes.sees({ player: { dimension: dim() }, head }, { x, y: Y, z });
+        const blind = places.filter((head) => !sees(head));
+        check(`in the open, from all ${places.length} places`, !blind.length, { blind: blind.length, some: blind.slice(0, 4) });
+        // Why it once was blind from two places out of five: the game's maxDistance is the number of blocks the ray may enter.
+        const wrong = [], m = { x: x + 0.5, y: Y + 0.5, z: z + 0.5 };
+        for (const head of places.filter((_, i) => i % 4 === 0)) {
+            const way = { x: m.x - head.x, y: m.y - head.y, z: m.z - head.z }, far = Math.hypot(way.x, way.y, way.z), dir = { x: way.x / far, y: way.y / far, z: way.z / far };
+            let least = 1, hit;
+            while (least < 40 && !(hit = dim().getBlockFromRay(head, dir, { maxDistance: least, includePassableBlocks: false }))) least++;
+            if (hit?.block.typeId !== CHEST || least !== blocksEntered(head, m)) wrong.push({ head, far, least, entered: blocksEntered(head, m), hit: hit?.block.typeId });
+        }
+        check("the game counts the blocks a ray enters", !wrong.length, { wrong: wrong.length, some: wrong.slice(0, 4) });
+        for (const [a, b, c, d] of [[-1, -1, 1, -1], [-1, 1, 1, 1], [-1, 0, -1, 0], [1, 0, 1, 0]]) cmd(`fill ${x + a} ${Y} ${z + b} ${x + c} ${Y + 1} ${z + d} glass`);
+        block(x, Y + 1, z).setType("minecraft:glass");
+        const through = places.filter(sees);
+        check("not through what stands around it", !through.length, { through: through.length, some: through.slice(0, 4) });
+        await clean();
+    }, { smoke: true });
 
     // ── the picture ─────────────────────────────────────────────────────────────
     test("the picture: over the right block, in every direction, and gone in time", async () => {

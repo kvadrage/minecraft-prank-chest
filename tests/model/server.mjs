@@ -159,10 +159,15 @@ class Dimension {
         world.afterEvents.entitySpawn.fire({ entity: e });
         return e;
     }
-    /** Steps of a tenth of a block; the only thing asked here is which block comes first. */
+    /** Which block comes first; nothing else is asked here. Like the game: maxDistance is the number of blocks the ray may enter, no distance. */
     getBlockFromRay(from, dir, { maxDistance }) {
-        for (let d = 0; d <= maxDistance; d += 0.1) {
-            const at = { x: Math.floor(from.x + dir.x * d), y: Math.floor(from.y + dir.y * d), z: Math.floor(from.z + dir.z * d) }, block = this.getBlock(at);
+        let at = { x: Math.floor(from.x), y: Math.floor(from.y), z: Math.floor(from.z) };
+        for (let d = 0, entered = 0; d < 64; d += 0.01) {
+            const to = { x: Math.floor(from.x + dir.x * d), y: Math.floor(from.y + dir.y * d), z: Math.floor(from.z + dir.z * d) };
+            entered += Math.abs(to.x - at.x) + Math.abs(to.y - at.y) + Math.abs(to.z - at.z);
+            if (entered > maxDistance) return undefined;
+            at = to;
+            const block = this.getBlock(at);
             if (block && !block.isAir) return { block, face: "Up", faceLocation: { x: 0.5, y: 1, z: 0.5 } };
         }
         return undefined;

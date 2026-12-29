@@ -1,7 +1,7 @@
 // Who is there, where do they look, and who has which chest open: what the chests that bite and shuffle know about people.
 // Also what the world remembers about each of them (habits.js, readYou).
 import { world, system, GameMode, PlayerPermissionLevel } from "@minecraft/server";
-import { OPENS_SNEAKING, RULES, angleTo, readYou, writeYou } from "./habits.js";
+import { OPENS_SNEAKING, RULES, angleTo, blocksEntered, readYou, writeYou } from "./habits.js";
 import { CHEST, blockKey, halves, otherHalf } from "./blocks.js";
 import { makeKey } from "./keys.js";
 
@@ -94,7 +94,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
         const m = middleOf(cell), way = { x: m.x - p.head.x, y: m.y - p.head.y, z: m.z - p.head.z }, far = Math.hypot(way.x, way.y, way.z) || 1;
         try {
             const hit = p.player.dimension.getBlockFromRay(p.head, { x: way.x / far, y: way.y / far, z: way.z / far },
-                { maxDistance: Math.ceil(far) + 1, includePassableBlocks: false, includeLiquidBlocks: false });
+                { maxDistance: blocksEntered(p.head, m) + 1, includePassableBlocks: false, includeLiquidBlocks: false });
             const l = hit?.block.location;
             return !!l && hit.block.typeId === CHEST && l.y === cell.y && Math.abs(l.x - cell.x) + Math.abs(l.z - cell.z) <= 1; // or its other half
         } catch {

@@ -233,8 +233,12 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   never move. `contact`, `none`, `entityAttack` wear every piece of armour, `magic` and `override` don't. With half a heart
   left it kills; golden hearts lose half of one. No push comes with it; `applyKnockback` 0.9/0.3 moves a standing player 1.5
   to 1.7 blocks (and may do nothing in some worlds, MCPE-182886).
-- `Dimension.getBlockFromRay`: `maxDistance` counts whole blocks (something 1.5 away needs 2), and on a block's East, Up and
-  South side `faceLocation` is 0 instead of 1. Liquids, bubble columns and plants have no shape for it: with
+- `Dimension.getBlockFromRay`: **`maxDistance` is no distance, it is the number of blocks the ray may enter**, one for every side it
+  crosses (231 of 231 random rays on 1.26.71.1; the same on 1.21.100.7, 1.26.13.1, 1.26.66.1). Straight ahead that is the distance,
+  at an angle up to nearly twice as much. So give it |Δx| + |Δy| + |Δz| of the two cells plus one, not the rounded-up length: with
+  that our eye never looked out for 40 % of the places around it, and nobody missed it for three versions, because every test stood
+  straight in front. **Test looks and rays from all around** (a grid of places, `tests/e2e/scripts/habits_tests.js` "from every
+  side"), and let the model count as the game does. On a block's East, Up and South side `faceLocation` is 0 instead of 1. Liquids, bubble columns and plants have no shape for it: with
   `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Over water that means "no floor", over a
   lift (soul sand under water) it means a floor of soul sand. Ask the cell itself too (`getBlock`).
 - **`Container.addItem` goes from the first slot on:** the first empty slot takes all that is left, a stack of the same what it has room
