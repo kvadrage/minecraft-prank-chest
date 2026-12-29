@@ -5,29 +5,28 @@
 A Minecraft Bedrock Edition add-on: three chests that look and work exactly like a normal chest, because each of them
 **is** a normal chest. Until you turn your back.
 
-- **P-Chest** quietly makes what you store in it worse. Put diamonds in, come back a minute later, find gold. Put the gold
-  back, and it turns into iron. 😈
-- **P-Chomper** bites. A mouth full of teeth, a snap, and you stand a step or two further back. No harm done: tap it again and
-  it opens.
-- **P-Shuffler** rearranges its things as soon as nobody is looking. It takes nothing and adds nothing. On a PC or a console it
+- **P-Chest** quietly ruins what you put in: 50 seconds later it's worse, or gone for good. Put diamonds in, find gold. Put the
+  gold back, and it turns into iron. 😈
+- **P-Chomper** bites whoever taps it. A mouth full of teeth, a snap, and you're standing a step or two further back. It doesn't
+  hurt, and you lose nothing. Tap it again and it opens.
+- **P-Shuffler** can't stand a tidy chest. Turn away, and everything in it has moved. Nothing goes missing. On PC and console it
   sometimes leaves you a smile.
 
 **Download:** [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) ·
 [MCPEDL](https://mcpedl.com/prank-chest/) ·
 [GitHub](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
 
-![The same chest before and 50 seconds later](store/curseforge/images/gallery-01-before-after.png)
+![A P-Chomper with its mouth wide open](store/curseforge/images/gallery-02-chomper.png)
 
 > **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 > Free add-on. Contact: kvadrage@gmail.com · [Issues](https://github.com/kvadrage/minecraft-prank-chest/issues)
 
 ## ⚠️ Read this first
 
-The **P-Chest destroys things on purpose**. Use it in worlds where everyone is in on the joke, or keep a backup. (The
+The **P-Chest destroys things on purpose**. Use it in worlds where everyone is in on the joke, and keep a backup. (The
 P-Chomper and the P-Shuffler cost nothing: no health, no items.)
 
-- Whatever is put into a P-Chest changes after about a minute. **Most items simply
-  vanish** — elytra, totems, tridents, enchanted and written books, maps, music discs,
+- Whatever is put into a P-Chest changes after 50 seconds. **Most items simply vanish** — elytra, totems, tridents, enchanted and written books, maps, music discs,
   potions, food, bundles *with everything inside them*. Most blocks become grass blocks
   (a dragon egg or a beacon too). Nothing comes back.
 - Hoppers or farms that unload into a P-Chest get everything they deliver downgraded —
@@ -55,8 +54,8 @@ the creative search finds all three in every language:
 | 한국어: **P-상자** | 简体中文: **P-箱子** | 繁體中文: **P-儲物箱** |
 
 Spanish, Portuguese and French come in two versions each (Spain and Latin America, Brazil and Portugal, France and
-Canada). In every other language the game shows the English texts. No native speaker has checked the 12 new languages
-yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecraft-prank-chest/issues).
+Canada). In every other language the game shows the English texts. Most of the translations haven't been checked by a native
+speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecraft-prank-chest/issues).
 
 ## What all three have in common
 
@@ -72,6 +71,8 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 
 ## P-Chomper
 
+![While nobody looks, a red eye peeps out of the chest](store/curseforge/images/gallery-03-eye.png)
+
 - **Tap it and it bites**: the chest stays shut, the mouth opens and snaps, "Chomp!", a jolt, a push of a step or two (never
   off an edge, into lava or against a wall). No heart is lost and no armor wears. Tap it again and it opens.
 - **It bites everybody once.** After a bite all P-Chompers of the world leave that player alone for 5 to 20 minutes.
@@ -83,12 +84,17 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 
 ## P-Shuffler
 
+![The same ten stacks before and after a P-Shuffler had a moment to itself](store/curseforge/images/gallery-12-shuffler.png)
+
 - **Put something in or take something out, close it and turn away.** As soon as nobody within 16 blocks looks at it, everything
-  in it changes places. Open it again and look closely: the things form a pattern, and on PC or console sometimes a face.
+  in it changes places. You'll hear it rattle behind your back, and then it burps. Open it again and look closely: the things form a
+  pattern, and on PC or console sometimes a face.
 - **It never takes, adds or changes anything.** Names, enchantments, filled bundles, books and maps come through untouched.
 - **To keep things in place**, sneak and open it with an empty hand. With a hopper beside, above or below it, it does nothing.
 
 ## P-Chest
+
+![The same chest before and 50 seconds later](store/curseforge/images/gallery-01-before-after.png)
 
 - **Timed downgrade.** Whatever you put in is downgraded once, a configurable time later
   (default 1000 ticks = 50 s = one in-game hour). Left lying there it stays that way; take it
@@ -159,13 +165,10 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 
 ## Crafting
 
-```
-[ Plank ] [ Tripwire Hook ] [ Plank ]
-[ Plank ] [      ...      ] [ Plank ]
-[ Plank ] [    Plank      ] [ Plank ]
-```
-Any planks. Tripwire hook = it's a trap. In the middle: **redstone dust** for the P-Chest, a **bone** for the P-Chomper, a
-**stick** for the P-Shuffler.
+![One recipe, three chests: redstone dust, a bone or a stick in the middle](store/curseforge/images/gallery-09-recipe.png)
+
+Any planks all around, a tripwire hook in the middle of the top row (it's a trap). In the center: **redstone dust** for the
+P-Chest, a **bone** for the P-Chomper, a **stick** for the P-Shuffler.
 
 ## Install
 
@@ -208,7 +211,7 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 ### Update from an older version
 
 Minecraft keeps the old version when you import a new one, and a world stays on the version it has. Best make a copy of the world
-first (the pencil → *Copy World*), and then:
+first (the pencil → *General*, at the very bottom: *Duplicate world*, not the red *Delete world* beside it), and then:
 
 1. Open the new `.mcaddon` with Minecraft, as above.
 2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.3** (look for the number;
@@ -223,8 +226,8 @@ first (the pencil → *Copy World*), and then:
    *Storage* → *Behavior packs* → *Manage*. This list shows the number of every version. Tick the old **Prank Chest**,
    *Delete*, then the same under *Resource packs*.
 
-Do it in this order. If you open the world without any Prank Chest in between, the add-on's items in
-inventories and chests disappear (placed chests stay, as normal chests, until the add-on is back). While an old *Prank Chest
+Do it in this order. If you open the world with no Prank Chest active in between, prank chests you haven't placed and P-Books
+disappear from inventories and chests (placed chests stay, as normal chests, until the add-on is back). While an old *Prank Chest
 Resources* (a lower number, or none) is still active, a few lines of the P-Book keep their old wording.
 
 **Going back** to 0.5.2 or older works too, but those versions don't know the P-Chomper and the P-Shuffler: such items in
@@ -251,7 +254,7 @@ version in both lists.
 From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chests).
 
 **Uninstall:** remove *Prank Chest* from the world's behavior packs and *Prank Chest Resources* from its resource packs.
-Placed chests become normal chests and items keep whatever they had turned into; the add-on's own items and P-Books disappear
+Placed chests become normal chests and items keep whatever they had turned into; prank chests you haven't placed and P-Books disappear
 from inventories and chests, because the game no longer knows them. If you switch the add-on on again later, the placed ones are
 what they were, and whatever you stored in a P-Chest meanwhile gets worse, so empty them first.
 
@@ -327,7 +330,6 @@ Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). D
 Apache License 2.0 — see [LICENSE](LICENSE).
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
-Minecraft is a trademark of Mojang Synergies AB.
 
 Contact: kvadrage@gmail.com — bugs and ideas welcome in
 [Issues](https://github.com/kvadrage/minecraft-prank-chest/issues).

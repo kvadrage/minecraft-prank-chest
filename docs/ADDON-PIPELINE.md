@@ -236,7 +236,7 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - `Dimension.getBlockFromRay`: **`maxDistance` is no distance, it is the number of blocks the ray may enter**, one for every side it
   crosses (231 of 231 random rays on 1.26.71.1; the same on 1.21.100.7, 1.26.13.1, 1.26.66.1). Straight ahead that is the distance,
   at an angle up to nearly twice as much. So give it |Δx| + |Δy| + |Δz| of the two cells plus one, not the rounded-up length: with
-  that our eye never looked out for 40 % of the places around it, and nobody missed it for three versions, because every test stood
+  that our eye never looked out for more than half of the places around it, and nobody missed it for three versions, because every test stood
   straight in front. **Test looks and rays from all around** (a grid of places, `tests/e2e/scripts/habits_tests.js` "from every
   side"), and let the model count as the game does. On a block's East, Up and South side `faceLocation` is 0 instead of 1. Liquids, bubble columns and plants have no shape for it: with
   `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Over water that means "no floor", over a
@@ -507,8 +507,10 @@ system.beforeEvents.startup.subscribe((ev) => {
   «Unknown command» (retail 1.26.70.3, a local world): tell players and testers that this answer means a typo.
 - Keep `/scriptevent ns:*` admin commands too — the server console and tests use them (they need cheats in a world).
 - **Ship diagnostics from day one:** `ns:status` (counters: objects, timers, actions since load, items given),
-  `ns:scan [radius]` (nearby objects, the add-on's marked; from the console around every player), `ns:debug on|off`
-  (log every event on the fragile path: tick, cells, held item, marker). On the LAN server
+  `ns:scan [radius]` (nearby objects, the add-on's marked; from the console around every player), and a verbose log of every
+  event on the fragile path (tick, cells, held item, marker) that **only the tests can switch on**: CurseForge's
+  [Code and File Safety Policy](https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy)
+  wants no debug commands in a release file (we had one up to 0.6.2). On the LAN server
   `BDS_CONTAINER=<ns>-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0` counts a player's items without
   removing them. Run them first when someone reports a failure (§1).
 
@@ -1251,7 +1253,7 @@ Device notes:
   consistency (manifests, BP→RP dependency, `VERSION`, `package.json`, README links, release-note claims vs code, no
   links to renamed docs, `unzip -l` of the dist = the src packs); the tester checklist (every quoted UI string found
   word for word in the RP lang or the vanilla lang, every step doable as written); the store page vs the code and the
-  store's policies; release hygiene (debug off, no test switches, permission levels, no API above the declared
+  store's policies; release hygiene (no debug command, no test switches, permission levels, no API above the declared
   version). After a fix commit: platform correctness, test validity (would each new test fail on the parent commit?),
   docs accuracy.
 - **Let strangers read the pictures of a finished walk.** Write down every claim you want to make about it ("no heart lost", "nothing
@@ -1261,6 +1263,12 @@ Device notes:
   game fell, but they saw what nobody who knew the book had seen in three versions: two icons that look the wrong way round, a
   table without the most ordinary tool, a sentence that is only half true. And they show which pictures are missing: film a tap
   (a window alone doesn't say what was tapped), photograph the settings before an update as well as after it.
+- **Let readers who have never heard of the add-on read its store page**, the short line, the changelog and the pictures, also at the size
+  of a thumbnail, before the owner sees them (the same kind of agent; one reads as a player of thirteen, one as a parent, one as somebody
+  who has seen hundreds of such pages): what do you think it does, where did you stop, what would you still have to know? Prank Chest
+  0.6.3: all three stumbled over the same gap (the page named a switch for two chests and was silent about the third, the one that destroys
+  things), and the cover picture, sixteen items before and after, was "two grey boxes with coloured dots" when small; now it has eight. The
+  page got shorter by a seventh. Then hold every new sentence against the code once more: a nicer wording of ours said something untrue.
 - **Review the fix passes too.** A fix pass after an adversarial review is new code with new seams: give it a short
   review of its own, or at least a seam check after the merge, before it is trusted. Two unreviewed fix passes of one
   round combined into a regression neither branch could show; the integrator's seam check and the merged tree's
@@ -1307,6 +1315,9 @@ Device notes:
   as the release will need it.
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
+- **Rehearse the release itself**: a script with the steps `check | push | merge | publish | verify`, run from end to end on a clone whose
+  `origin` is a bare copy of the repository, with a stand-in for `gh` first in `PATH` that only writes down what it is asked to do. Ours
+  would have stopped in the middle of the real thing ("main has moved": it had, by the script's own merge).
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
   2026-12-21), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the

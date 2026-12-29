@@ -44,7 +44,7 @@ for kind, m in (("BP", bp), ("RP", rp)):
 # The README's install guide: the file's name, the pack's name in the game's lists, the number for a server's lists.
 title = re.escape(bp["header"]["name"].removesuffix(" " + s))
 readme = open("README.md", encoding="utf-8").read() if os.path.exists("README.md") else ""
-for m in re.finditer(r"-v(\d+\.\d+\.\d+)\.mcaddon|%s (\d+\.\d+\.\d+)|\[(\d+, \d+, \d+)\]" % title, readme):
+for m in re.finditer(r"-v(\d+\.\d+\.\d+)\.mcaddon|(?:%s(?: Resources)?|P-Book) (\d+\.\d+\.\d+)|\[(\d+, \d+, \d+)\]" % title, readme):
     if (m[1] or m[2] or m[3].replace(", ", ".")) != s: bad.append(f'README.md line {readme.count(chr(10), 0, m.start()) + 1}: {m[0]}')
 if bad:
     sys.exit("error: version mismatch (BP header is %s):\n  " % s + "\n  ".join(bad))

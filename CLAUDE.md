@@ -71,9 +71,11 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   2.x vs 1.x: no `beforeEvents.itemUseOn`, `worldInitialize` → `afterEvents.worldLoad`, `isValid` is a property,
   `GameMode.Creative`, the module runs in *early execution* (world reads throw until the world is loaded).
 - Target: Bedrock 1.21.100+ (`min_engine_version` 1.21.100, item `format_version` 1.21.50).
-  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; load + smoke test on 1.21.100.7.
+  Played on 1.26.13 (Windows package 1.26.1301.0). E2E-verified on BDS 1.26.13.1, 1.26.66.1, 1.26.70.3 and 1.26.71.1; smoke,
+  bots and two_versions on 1.21.100.7 (no simulated players there).
   Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
-  1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0).
+  1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0; 2026-12-29, the file 0.6.3, with worlds of 0.5.2,
+  0.6.1 and 0.6.2).
 - Behavior pack + a resource pack: lang files, since 0.6 the picture over the chests that bite and shuffle, and since 0.6.2 the
   two icons of the sound switch. **In the
   resource pack only new files under our own names: nothing at a path that the game uses, no `minecraft:icon`** (unit test
@@ -146,7 +148,7 @@ tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon wi
                                   The same src/ gives the same file, byte for byte (since 2026-12-24): a file somebody has can be told by its sha256
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
                                   summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
-                                  frames (2026-12-12) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
+                                  frames (2026-12-29, one of 2026-12-12: CHECKLIST-ru.md section 0) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
                                   400×400 = cut out of pack_icon.png; texts checked for facts and the CurseForge Anti-Griefing rule
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
                                   another container holds port 19132 — e.g. another add-on's play server)
@@ -651,7 +653,7 @@ counts a player's items without removing them.
   flashes, the hearts never move (retail and bots). `contact`, `none`, `entityAttack` wear every worn piece of armour by one
   use a hit, `magic` and `override` none. With golden hearts half of one is lost; with half a heart left it kills.
 - **`Dimension.getBlockFromRay` has three traps**: `maxDistance` is no distance but the number of blocks the ray may ENTER (one per
-  side it crosses, up to ~1.95 times the length at an angle; all four server versions, 2026-12-29): use `blocksEntered(from, to) + 1`
+  side it crosses, at an angle about twice the length; all four server versions, 2026-12-29): use `blocksEntered(from, to) + 1`
   (habits.js). Until 0.6.3 we passed the rounded length, and the eye never looked out for whoever stood at an angle to the chest;
   and on a block's far side (East, Up, South) `faceLocation` is 0 instead of 1. And liquids, bubble columns and plants have no shape
   for it: with `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Ask the cell itself too.

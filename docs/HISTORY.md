@@ -38,13 +38,20 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
   computer a server's second lasts two, and scenes failed that were right.
 - **The comparison with 0.5.2** (`same_as_released.test.mjs`) is strict again. Codex had let it overlook one difference, a time that was
   written once more than before; that was harmless (nine lines in 900 worlds), and with the rewritten search it isn't needed.
+- **The P-Chomper's eye** never came out for somebody who stood at certain angles to the chest (473 of 780 places all around it), in 0.6.0
+  and in both betas: `getBlockFromRay` counts the blocks a ray enters, not its length, and the scripts had given it the length. Found on
+  the film set for the store pictures, not by a test: every test had stood straight in front. Now both looks count blocks
+  (`blocksEntered()`), and a test stands at all 780 places.
+- **No command switches the verbose log on any more**: CurseForge wants no debugging commands in a published file. One that an older
+  version left on can still be switched off.
+- **The store page was written anew** after three readers who had never heard of the add-on (a player, a parent, a regular of such
+  pages) had read it; the pictures were taken once more in the retail game.
 - How it was tested: `docs/v0.6-DESIGN.md` §10.
 
 ## v0.6.2-beta (2026-12-26, by Codex)
-Published on GitHub as a pre-release at the owner's word (tag `v0.6.2-beta` on 2dac7a8; sha256 of the file 50f82fd9…), while Claude was
-out of quota. How it came about: on the tablet the new chests couldn't be found. 0.5.2 has none, and the LAN server for playing
-(`prankchest-play`) ran 0.5.1. Codex audited the project, agreed the changes with the owner, made and tested them on branches of its own
-(`codex/tablet-audit`, `codex/tablet-062` with its reports, `codex/release-062` = the public one; the first two stay on this computer).
+Published on GitHub as a pre-release at the owner's word (tag `v0.6.2-beta` on 2dac7a8; sha256 of the file 50f82fd9…).
+How it came about: on the tablet the new chests couldn't be found. 0.5.2 has none, and the LAN server for playing
+(`prankchest-play`) ran 0.5.1. Codex audited the project, agreed the changes with the owner, made and tested them on branches of its own.
 On top of the six small things below: the version in the title of the P-Book, a hint on its first page, buttons that hand out the three
 chests in Creative, the recipes of the new chests in Survival, all of it in 19 language files; two full double chests with the same
 things side by side are told apart (before, what was inside could get worse once more); a P-Shuffler notices a quick hand and, where the
