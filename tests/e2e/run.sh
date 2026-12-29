@@ -93,14 +93,11 @@ if [[ ! -f "$WORLD/level.dat" ]]; then
   wait_for 1 "Server started" 900
   docker compose stop >/dev/null
 fi
-if ! python3 -I - "$WORLD/level.dat" <<'EOF'
-import sys
-data = open(sys.argv[1], 'rb').read()
-sys.exit(0 if b'gametest' in data else 1)
-EOF
-then
+# The bots meet a world that is Creative by itself, as many a player's is; those who play Survival there are told to.
+MODE=--survival; if [[ $BOTS == 1 ]]; then MODE=--creative; fi
+if ! python3 -I enable_beta_apis.py "$WORLD/level.dat" $MODE --check; then
   docker compose stop >/dev/null 2>&1 || true
-  python3 -I enable_beta_apis.py "$WORLD/level.dat"
+  python3 -I enable_beta_apis.py "$WORLD/level.dat" $MODE
 fi
 if [[ $BOTS == 1 && -f "$DATA/server.properties" ]]; then
   # the bots speak RakNet (jsp-raknet); BDS >= 1.26.5x defaults to NetherNet but still offers RakNet

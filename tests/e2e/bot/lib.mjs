@@ -198,6 +198,8 @@ export class Bot {
             });
             c.on("correct_player_move_prediction", (p) => { if (p.prediction_type === "player") this.pos = { ...p.position }; });
             c.on("player_hotbar", (p) => { if (p.select_slot) this.selected = p.selected_slot; });
+            // what a script does with selectedSlotIndex arrives like this (all builds from 1.21.100.7 on)
+            c.on("mob_equipment", (p) => { if (String(p.window_id) === "inventory" && BigInt(p.runtime_entity_id) === BigInt(this.runtimeId)) this.selected = p.selected_slot; });
             c.on("update_block", (p) => { if (p.layer === 0) this.blocks.set(`${p.position.x},${p.position.y},${p.position.z}`, p.block_runtime_id); });
             c.on("inventory_content", (p) => { if (String(p.window_id) === "inventory") this.inv = p.input.map((it) => (it.network_id ? it : null)); });
             c.on("inventory_slot", (p) => { if (String(p.window_id) === "inventory") this.inv[p.slot] = p.item?.network_id ? p.item : null; });

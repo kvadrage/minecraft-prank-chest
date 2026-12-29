@@ -46,12 +46,14 @@ async function main() {
         await hook("setup", { delay: 1000 });
         await hook("bookGiven", { clear: true });
         await guest.connect();
+        await hook("mode", { name: guest.name, mode: "Survival" }); // the server's own is creative
         attachInventory(guest);
         await sleep(3500); // past the 40-tick auto-give
         let g = await hook("player", { name: guest.name });
         check("V1 a Member who joins (real client) gets no book", g.books === 0 && !g.isAdmin, g);
         check("V1 …and is a Member for the engine (member / normal commands)", guest.abilities?.perm === "member" && guest.abilities?.cmd === "normal", guest.abilities);
         await host.connect();
+        await hook("mode", { name: host.name, mode: "Survival" });
         attachInventory(host);
         const c0 = host.chat.length;
         consoleCmd(`op ${host.name}`); // the world's owner is an operator
@@ -90,7 +92,8 @@ async function main() {
         const stats = await hook("stats");
         const pictures = (p) => p.buttons.filter((b) => !hasKey(b.text, "prankchest.book.btn.back")).every((b) => b.iconType === "path" && /^textures\//.test(b.icon ?? ""));
         check("V2 the main page as the client gets it: 5 buttons in order, each with a vanilla texture path", buttonsAre(f, [...MAIN, "prankchest.book.btn.settings"]) && pictures(f), f?.buttons);
-        check("V2 …and how many chests there are", hasKey(f?.body, "prankchest.book.find") && /\d+\.\d+\.\d+/.test(textOf(f?.title)) && Number(argOf(f?.body, "prankchest.book.count", 0)) >= 1, f?.body);
+        check("V2 …what this is, how to get one in Survival, which version runs, and how many chests there are", hasKey(f?.body, "prankchest.book.three") && hasKey(f?.body, "prankchest.book.craft") &&
+            /\d+\.\d+\.\d+/.test(textOf(f?.title)) && Number(argOf(f?.body, "prankchest.book.count", 0)) >= 1, { title: f?.title, body: f?.body });
         host.press(f, "P-Chest");
         f = await form(host);
         check("V2 the P-Chest's page: delay, the three rule chapters, back", titled(f, "P-Chest") && buttonsAre(f, ["prankchest.book.btn.delay", ...WORSE]) && pictures(f), f?.buttons);
@@ -413,9 +416,12 @@ async function main() {
                 await sleep(450);
                 const state = await hook("player", { name: bot.name, countItem: item });
                 check(`V14 ${bot.name} takes one ${title} with the first action`, first &&
-                    hasKey(main?.body, "prankchest.book.pick") && state.count === 1 && state.books === 1 &&
+                    hasKey(main?.body, "prankchest.book.three") && hasKey(main?.body, "prankchest.book.pick") && state.count === 1 && state.books === 1 &&
                     state.hotbar[0] === BOOK + "*1" && (bot === host || !hasKey(page?.buttons?.[1]?.text, "prankchest.settings.btn.on")),
                     { first, count: state.count, hotbar: state.hotbar });
+                check(`V14 …it is in the hand of ${bot.name}, for the server and on the player's screen`, state.hotbar[state.selected] === `${item}*1` && bot.selected === state.selected,
+                    { server: state.selected, client: bot.selected, hotbar: state.hotbar });
+                await hook("give", { name: bot.name, select: 0 }); // the book again
             }
             await hook("mode", { name: bot.name, mode: "Survival" });
         }

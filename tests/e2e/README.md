@@ -56,7 +56,7 @@ ordinary `run.sh`, which downloads the server.
 |---|---|
 | `docker-compose.yml` | BDS container, flat world `prank-e2e`, cheats on, per-version data dir `.data-<version>/` |
 | `build_test_pack.py` | Copies `src/behavior_pack` to `.build/prank_chest_bp`, adds the tests and a dependency on `@minecraft/server-gametest` |
-| `enable_beta_apis.py` | Turns on the *Beta APIs* experiment in the test world's `level.dat` (needed for simulated players) |
+| `enable_beta_apis.py` | Turns on the *Beta APIs* experiment in the test world's `level.dat` (needed for simulated players) and says what the world is by itself: Survival, for the bots Creative (`GameType`; `gamemode=` in server.properties only counts for a world still to be made) |
 | `scripts/e2e_tests.js` | The test suite (`scriptevent prankchest_test:run`, `persist_a`, `persist_b`) |
 | `scripts/kinds_tests.js`, `scripts/habits_tests.js` | The chests that bite and shuffle: records, drops, pistons; and what they do |
 | `scripts/clock.js` | Loaded before the add-on: how long its ticks take |
