@@ -20,7 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const run = (build, ...args) => ({ cmd: "./run.sh", args, env: { BDS_VERSION: build } });
 const two = (build, chain) => ({ cmd: "node", args: ["two_versions.mjs", build, `--only=${chain}`], env: {} });
 /** No server: `npm test` plays the first few of the same random worlds every time, this many more. */
-const worlds = (n) => ({ cmd: "node", args: ["--test", "--test-reporter=spec", "../unit/kinds_life.test.mjs", "../unit/same_as_released.test.mjs"], env: { WORLDS: String(n) } });
+const worlds = (n) => ({ cmd: "node", args: ["--test", "--test-reporter=spec", "../unit/kinds_life.test.mjs", "../unit/once.test.mjs", "../unit/same_as_released.test.mjs"], env: { WORLDS: String(n) } });
 
 /** What every change needs. The longest first, here and below: then nothing is left running alone at the end. */
 const RUNS = {

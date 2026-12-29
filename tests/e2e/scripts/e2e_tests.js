@@ -1139,6 +1139,7 @@ test("chunk border: prank half stays loaded, normal half's chunk unloads", async
     placePrankByScript(xa, z);
     if (!check("prank half registered", PC.registerChest(block(xa, Y, z)))) return cbCleanup();
     block(xb, Y, z).setPermutation(BlockPermutation.resolve(CHEST, { "minecraft:cardinal_direction": "north" }));
+    PC.registry.get(key(xa, Y, z)).joined = true; // as if a player had placed it: after a command nobody can say which half is ours
     if (!check("paired across the chunk border", await waitFor(() => container(xa, Y, z)?.size === 54, 60), container(xa, Y, z)?.size)) return cbCleanup();
     await sleep(25);
     const c = container(xa, Y, z);
@@ -1884,7 +1885,20 @@ test("player V14: the book hands out a chest, only in Creative, and it is in the
                 !buttonKeys(r.shown[1], ["prankchest.book.take." + kind])[0], r.shown[1]);
         }
         p.setGameMode(GameMode.Creative);
-        for (let i = 0; i < c.size; i++) if (i !== slot) c.setItem(i, new ItemStack("minecraft:stone", 64));
+        const bite = options[1][2], only = (range, id, n) => { for (let i = 0; i < c.size; i++) if (i !== slot) c.setItem(i, i < range ? new ItemStack(id, n) : undefined); };
+        const takes = async (kind) => { p.selectedSlotIndex = slot; await drive(() => PC.book.openKind(p, kind), [press("prankchest.book.take." + kind)]); };
+        only(0);
+        c.setItem(20, new ItemStack(bite, 5));
+        await takes("bite");
+        check("V14 some of them further down, room in the hotbar: another one there, in the hand", p.selectedSlotIndex < 9 && p.selectedSlotIndex !== slot &&
+            c.getItem(p.selectedSlotIndex)?.typeId === bite && c.getItem(20)?.amount === 5 && invCount(p, bite) === 6, [p.selectedSlotIndex, c.getItem(20)?.amount]);
+        only(9, "minecraft:stone", 7);
+        await takes("bite");
+        const book = Array.from({ length: c.size }, (_, i) => c.getItem(i)?.typeId).indexOf(PC.BOOK_ITEM);
+        check("V14 a full hotbar: the chest and the book have changed places, nothing else has moved", p.selectedSlotIndex === slot && c.getItem(slot)?.typeId === bite &&
+            book > 8 && invCount(p, "minecraft:stone") === 56 && invCount(p, bite) === 1, [p.selectedSlotIndex, c.getItem(slot)?.typeId, book]);
+        c.swapItems(book, slot, c);
+        only(c.size, "minecraft:stone", 64);
         const said = chats.length;
         await drive(() => PC.book.openKind(p, "shuffle"), [press("prankchest.book.take.shuffle")]);
         check("V14 no space: no replacement, no extra item, correct message", invCount(p, "minecraft:stone") === 64 * (c.size - 1) &&

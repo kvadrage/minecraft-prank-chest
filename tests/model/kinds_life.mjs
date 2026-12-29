@@ -49,8 +49,12 @@ const chests = (d) => [...blocks].filter(([k, b]) => b.type === CHEST && k.start
 const cell = () => [int(6), 64 + int(2), int(6)];
 /** What a normal chest or air at this place means for the records: nothing of ours, nothing of a later version either. */
 const clear = (k) => { truth.delete(k); later.delete(k); apart.delete(k); };
-/** Chests whose other half has gone without an event. */
+/**
+ * Chests whose other half has gone without an event, or by a piston, which doesn't say what it has moved, or while the scripts
+ * still looked for another version and could write nothing: if the world is closed right after that, nobody remembers it.
+ */
 const apart = new Set();
+const unwritten = (k) => { if (mateOf(k) && main.__internals.guard.role() !== "working") apart.add(mateOf(k)); };
 
 const items = () => [...entities].filter((e) => e.stack);
 const clearItems = () => { for (const e of items()) entities.delete(e); };
@@ -246,6 +250,7 @@ const actions = [
             return void steps(9);
         }
         clearItems();
+        unwritten(k);
         const things = M.removeBlock(d, ...c), withChest = p.mode !== "Creative", late = maybe(0.15);
         clear(k);
         const drop = () => { if (world.gameRules.doTileDrops) for (const s of [...things, ...(withChest ? [new ItemStack(CHEST, 1)] : [])]) M.dimOf(d).spawnItem(s, { x: c[0] + 0.5, y: c[1] + 0.3, z: c[2] + 0.5 }); };
@@ -271,6 +276,7 @@ const actions = [
         const drop = (s, k) => { if (world.gameRules.doTileDrops) M.dimOf(d).spawnItem(s, { x: k[0] + rnd(), y: k[1] + 0.3, z: k[2] + rnd() }); };
         for (const k of hit) {
             const kind = truth.get(key(d, k));
+            unwritten(key(d, k));
             const things = M.removeBlock(d, ...k);
             for (const s of things) drop(s, k);
             for (const s of [...things, new ItemStack(kind ? ITEM[kind] : CHEST, 1)]) should[s.typeId] = (should[s.typeId] ?? 0) + s.amount;
@@ -294,6 +300,7 @@ const actions = [
         const p = c.map((x, j) => x - v[j]);
         if (blocks.has(key(d, p))) return;
         M.setBlock(d, ...p, "minecraft:piston", { facing_direction: f });
+        for (const k of cells.map((c) => key(d, c))) if (mateOf(k) && !truth.has(k) && !later.has(k)) apart.add(mateOf(k));
         const first = maybe(0.5), fire = () => world.afterEvents.pistonActivate.fire({ dimension: M.dimOf(d), isExpanding: true, block: at(d, p), piston: { getAttachedBlocksLocations: () => cells.map(([x, y, z]) => ({ x, y, z })) } });
         // for a moment they are neither here nor there
         for (const k of cells) blocks.get(key(d, k)).type = "minecraft:moving_block";

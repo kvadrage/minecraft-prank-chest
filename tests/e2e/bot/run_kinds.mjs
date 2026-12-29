@@ -297,9 +297,10 @@ const COMPUTER = [
             bot.look(180);
             await until(async () => !(await state(bot, x, z)).open);
             await rest(2500);
-            const now = await state(bot, x, z), { items } = await hook("items", { x, z });
+            const { items } = await hook("items", { x, z });
             check(`${how}: the scripts hear of it twice within half a second, sneaking and standing`, json(sneaks) === "[true,false]" && taps[1][1] === !down && taps[1][0] - taps[0][0] < 10 && bot.windows(t) > 0, { taps, sneaks, windows: bot.windows(t) });
-            check(`${how}: it was opened sneaking, so nothing moves behind their back`, now.stats.shuffles === was.stats.shuffles && where(items) === "0,1,2,3,4,5,6,7,8,9", where(items));
+            // where the things lie, not the counter: other bots have their chests shuffle meanwhile
+            check(`${how}: it was opened sneaking, so nothing moves behind their back`, where(items) === "0,1,2,3,4,5,6,7,8,9", where(items));
         }
     }],
     ["bot shuffle: whoever goes away with the window open has closed it (on a console)", async (bot, { check }) => {
@@ -459,6 +460,19 @@ const TABLET = [
         }
         check("three taps from the book to the chest on the floor, and the book doesn't open again", Object.values(got).every((g) => g.find && g.first && g.slot > 0 && g.said && g.placed && g.quiet), got);
         check("each of them got a place of its own beside the book", new Set(Object.values(got).map((g) => g.slot)).size === 3 && bot.findSlot(BOOK) === 0, bot.inv.slice(0, 9).map((it) => bot.nameOf(it)));
+        // whoever builds has all nine places full
+        const x = 86, names = () => bot.inv.map((it) => bot.nameOf(it));
+        await stand(bot, x, z);
+        await hold(bot, BOOK);
+        for (let slot = 1; slot < 9; slot++) await hook("give", { name: bot.name, item: "minecraft:stone", n: slot, slot });
+        await until(() => names().slice(1, 9).every((n) => n === "minecraft:stone"), 3000);
+        await useItem(bot);
+        bot.press(await bot.nextForm(), "P-Chomper");
+        bot.answer(await bot.nextForm(), 0);
+        const full = await until(() => bot.selected === 0 && names()[0] === ITEM.bite && names().indexOf(BOOK) > 8, 3000), seen = names();
+        await useItemOn(bot, { x, y: Y - 1, z }, 1);
+        const stands = await until(async () => (await hook("what", { x, z })).kind === "bite", 3000);
+        check("a full hotbar: the chest is in the hand and goes down on the floor, the book lies further down", !!full && stands && seen.filter((n) => n === "minecraft:stone").length === 8 && (await bot.noForm(600)), { selected: bot.selected, seen, stands });
         await hook("mode", { name: bot.name, mode: "Survival" });
         await hold(bot);
     }],

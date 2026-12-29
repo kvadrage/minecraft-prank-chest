@@ -49,15 +49,19 @@ class Container {
         if (this.name && it?.typeId !== "minecraft:barrier" && this.raw(i)?.typeId !== "minecraft:barrier") rec("setItem", this.name, i, show(it));
         this.halves[Math.floor(i / 27)].slots[i % 27] = it?.clone();
     }
-    /** Onto stacks of the same first, then into the first empty slot. @returns what there was no room for */
+    /** From the first slot on: an empty one takes it all, a stack of the same what it has room for (seen on 1.21.100.7 and 1.26.71.1). @returns what there was no room for */
     addItem(it) {
         const left = it.clone();
-        for (let i = 0; i < this.size && left.amount; i++) {
-            const there = this.getItem(i), n = there?.isStackableWith(left) ? Math.min(left.amount, there.maxAmount - there.amount) : 0;
-            if (n) { there.amount += n; left.amount -= n; this.setItem(i, there); }
+        for (let i = 0; i < this.size; i++) {
+            const there = this.getItem(i);
+            if (!there) { this.setItem(i, left); return undefined; }
+            const n = there.isStackableWith(left) ? Math.min(left.amount, there.maxAmount - there.amount) : 0;
+            if (!n) continue;
+            there.amount += n;
+            this.setItem(i, there);
+            if (n === left.amount) return undefined;
+            left.amount -= n;
         }
-        if (!left.amount) return undefined;
-        for (let i = 0; i < this.size; i++) if (!this.raw(i)) { this.setItem(i, left); return undefined; }
         return left;
     }
     swapItems(i, j, other) {

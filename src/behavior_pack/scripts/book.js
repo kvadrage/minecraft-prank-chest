@@ -46,6 +46,7 @@ const BUSY_RETRIES = 240; // × 5 ticks = 60 s: the chat (after a command) or an
 const BUSY_HINT_AFTER = 6; // then tell the player once to close it
 const SEEN_TICKS = 20; // the window about two versions counts as read after a second on the screen
 const HOTBAR = 9; // the first slots of an inventory
+const BOOK = "prankchest:book";
 
 const sleep = (ticks) => new Promise((r) => system.runTimeout(() => r(undefined), ticks));
 
@@ -122,18 +123,19 @@ export function createBook(ctx) {
     /** In Creative everybody has these chests in the inventory anyway. A visitor couldn't place one. */
     const canTake = (player) => ctx.working() && player.isValid && isCreative(player) && player.playerPermissionLevel !== PlayerPermissionLevel.Visitor;
 
-    /** The button that hands out one of them. The book closes: the chest is in the hand, ready to be placed. @param {import("./kinds.js").Kind} kind */
+    /** The button that hands out one of them. The book closes, and the chest is in the hand, ready to be placed. @param {import("./kinds.js").Kind} kind */
     const take = (player, kind) => ({
         label: tr(`prankchest.book.take.${kind}`), icon: ICON[kind],
         go() {
             const { item, name } = KINDS[kind];
             try {
                 if (!canTake(player)) return; // no longer in Creative, for example
-                const bag = player.getComponent("minecraft:inventory").container;
+                const bag = player.getComponent("minecraft:inventory").container, hand = player.selectedSlotIndex;
                 if (bag.addItem(new ItemStack(item, 1))) return player.sendMessage(tr("prankchest.book.no_space"));
-                // With the book still in the hand the next tap would open it again.
-                const slot = [...Array(HOTBAR).keys()].find((i) => bag.getItem(i)?.typeId === item);
-                if (slot !== undefined) player.selectedSlotIndex = slot;
+                // With the book still in the hand the next tap would open it again. If the hotbar is full, the two change places.
+                const slot = [...Array(bag.size).keys()].find((i) => bag.getItem(i)?.typeId === item) ?? 0;
+                if (slot < HOTBAR) player.selectedSlotIndex = slot;
+                else if (bag.getItem(hand)?.typeId === BOOK) bag.swapItems(slot, hand, bag);
                 player.onScreenDisplay.setActionBar(cat(tr(name), " +1"));
             } catch (e) {
                 ctx.log(`no ${kind} from the book: ${e}`);

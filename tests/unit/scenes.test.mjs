@@ -340,7 +340,13 @@ scene("a P-Chest in a row of chests that are all alike goes on, whoever its othe
 });
 
 scene("two P-Chests side by side in such a row wait until it is clear whose slots are whose", async () => {
-    const PC = await open(), cell = row(14, 33, 4), lies = () => [18, 20, 22, 24].map((x) => boxOf(cell(x)).getItem(0).typeId.replace("minecraft:", ""));
+    const p = person("Owner", true), PC = await open(p), cell = row(14, 33, 4), lies = () => [18, 20, 22, 24].map((x) => boxOf(cell(x)).getItem(0).typeId.replace("minecraft:", ""));
+    const { useFormClasses } = await import(pathToFileURL(join(SCRIPTS, "book.js")).href);
+    let text;
+    class Page { title() { return this; } body(b) { text = JSON.stringify(b); return this; } button() { return this; } async show() { return { canceled: true }; } }
+    useFormClasses({ ActionFormData: Page });
+    /** What the chest check says about it. */
+    const says = async (x) => { await PC.book.openInspect(p, PC.inspectInfo(cell(x), p)); return [...text.matchAll(/prankchest\.((?:inspect|check)\.\w+)/g)].map((m) => m[1]); };
     for (const x of [21, 22]) PC.registerChest(cell(x));
     PC.settings.delay = 20;
     for (let x = 14; x <= 33; x += 2) boxOf(cell(x)).setItem(0, new G.ItemStack("minecraft:diamond", 1));
@@ -348,30 +354,44 @@ scene("two P-Chests side by side in such a row wait until it is clear whose slot
         for (const far of ["|0|0", "|2|0"]) G.unloaded.add(OW + far);
         seconds(5);
         assert.deepEqual([lies(), PC.inspectInfo(cell(21)).unsure], [["diamond", "diamond", "diamond", "diamond"], true]);
+        assert.deepEqual(await says(21), ["inspect.prank", "inspect.unloaded"], "nothing about what waits: that isn't known now");
         G.unloaded.delete(OW + "|0|0");
         seconds(5);
         assert.deepEqual([lies(), PC.inspectInfo(cell(21)).unsure], [["diamond", "gold_ingot", "gold_ingot", "diamond"], false], "each its own, and each once");
-    } finally { G.unloaded.clear(); }
+        assert.deepEqual(await says(21), ["inspect.double_one", "inspect.none_waiting", "inspect.settled"]);
+    } finally {
+        G.unloaded.clear();
+        useFormClasses(undefined);
+    }
 });
 
 scene("a chest turned where it stands keeps its other half, and the neighbours keep their things", async () => {
-    // By a command or another add-on: the game leaves the two of them together. 8|9 and 10|11 are double chests, 8 looks to the west now.
-    const PC = await open(), cell = row(8, 11, 4);
-    cell(8).data.facing = "west";
-    PC.settings.delay = 100;
-    boxOf(cell(10)).setItem(3, new G.ItemStack("minecraft:iron_ingot", 5));
-    for (const x of [9, 10]) PC.registerChest(cell(x)); // two P-Chests side by side; what lay in there is safe
-    seconds(2);
-    boxOf(cell(9)).setItem(0, new G.ItemStack("minecraft:diamond", 1));
-    seconds(2);
-    boxOf(cell(10)).setItem(30, new G.ItemStack("minecraft:diamond", 1));
-    seconds(20);
-    assert.deepEqual([3, 30].map((s) => boxOf(cell(11)).getItem(s)?.typeId), ["minecraft:iron_ingot", "minecraft:gold_ingot"], "the double chest beside it goes on as ever");
-    assert.equal(boxOf(cell(10)).getItem(0), undefined);
-    assert.equal(boxOf(cell(8)).getItem(0).typeId, "minecraft:diamond", "nobody can tell what belongs to 9: it is left alone");
-    cell(8).data.facing = "north"; // turned back
-    seconds(20);
-    assert.deepEqual([boxOf(cell(8)).getItem(0).typeId, boxOf(cell(11)).getItem(3).typeId, boxOf(cell(11)).getItem(30).typeId], ["minecraft:gold_ingot", "minecraft:iron_ingot", "minecraft:gold_ingot"]);
+    // By a command or another add-on: the game leaves the two of them together. a|b and c|d are double chests, a looks to the west now.
+    // 14 to 17 as well: of two P-Chests the one with the smaller key runs the clock, and as text 10 comes before 9.
+    const { otherHalf } = await import(pathToFileURL(join(SCRIPTS, "blocks.js")).href);
+    for (const a of [8, 14]) {
+        const PC = await open(), cell = row(a, a + 3, 4), [b, c, d] = [a + 1, a + 2, a + 3], names = () => [a, b, c, d].map((x) => otherHalf(cell(x))?.location.x ?? null);
+        cell(a).data.facing = "west";
+        PC.settings.delay = 100;
+        boxOf(cell(c)).setItem(3, new G.ItemStack("minecraft:iron_ingot", 5));
+        for (const x of [b, c]) PC.registerChest(cell(x)); // two P-Chests side by side; what lay in there is safe
+        assert.deepEqual(names(), [null, null, d, c]);
+        seconds(2);
+        boxOf(cell(b)).setItem(0, new G.ItemStack("minecraft:diamond", 1));
+        seconds(2);
+        boxOf(cell(c)).setItem(30, new G.ItemStack("minecraft:diamond", 1));
+        seconds(20);
+        assert.deepEqual([3, 30].map((s) => boxOf(cell(d)).getItem(s)?.typeId), ["minecraft:iron_ingot", "minecraft:gold_ingot"], "the double chest beside it goes on as ever");
+        assert.equal(boxOf(cell(c)).getItem(0), undefined);
+        assert.equal(boxOf(cell(a)).getItem(0).typeId, "minecraft:diamond", "nobody can tell what belongs to b: it is left alone");
+        cell(a).data.facing = "north"; // turned back
+        assert.deepEqual(names(), [b, a, d, c]);
+        seconds(20);
+        assert.deepEqual([boxOf(cell(a)).getItem(0).typeId, boxOf(cell(d)).getItem(3).typeId, boxOf(cell(d)).getItem(30).typeId], ["minecraft:gold_ingot", "minecraft:iron_ingot", "minecraft:gold_ingot"]);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
 });
 
 scene("two P-Chests that are one double chest never both run its clock, also when they have been turned", async () => {
@@ -494,6 +514,19 @@ scene("the other half goes and nobody has seen it: a P-Chest and a P-Shuffler be
     }
 });
 
+scene("a double chest reads as two single ones: a P-Chest with somebody beside it believes that after a second, and not before", async () => {
+    // It is looked at in every tick then, and more than one odd tick would be enough.
+    const p = person("Close by"), PC = await open(p), cell = row(8, 9, 4), knows = () => { const { half, sz } = PC.registry.get(`${OW}|9|64|4`); return [half, sz]; };
+    p.location = { x: 9, y: 64, z: 6 };
+    PC.place(cell(9), "worse"); // the second half
+    seconds(2);
+    for (const x of [8, 9]) cell(x).data.mate = undefined;
+    for (let n = 0; n < 18; n++) G.step();
+    assert.deepEqual(knows(), [1, 54]);
+    for (let n = 0; n < 6; n++) G.step();
+    assert.deepEqual(knows(), [0, 27]);
+});
+
 scene("whoever comes back and is gone again at once, twice: nobody takes two such looks for a second", async () => {
     const PC = await open(), cell = row(8, 9, 4), chunks = [`${OW}|0|0`];
     PC.settings.delay = 20;
@@ -522,6 +555,57 @@ scene("whoever comes back and is gone again at once, twice: nobody takes two suc
     }
 });
 
+scene("a chest behind it is broken in just the tick in which a double chest reads as two: that is forgotten as soon as it reads as one again", async () => {
+    const PC = await open(), cell = row(8, 9, 4), chunks = [`${OW}|0|0`], behind = new G.Block(G.dimOf(OW), 9, 64, 5);
+    PC.place(cell(9), "shuffle");
+    for (let phase = 0; phase < 20; phase++) {
+        for (const broken of [true, false]) { // and then they come back once more
+            if (broken) G.putChest(OW, 9, 64, 5);
+            G.goAway(chunks);
+            for (let n = 0; n < (broken ? 30 : 31); n++) G.step(); // 161 ticks each time, see above
+            G.comeBack(chunks);
+            G.step();
+            assert.equal(boxOf(cell(9)).size, 27);
+            if (broken) {
+                G.removeBlock(OW, 9, 64, 5);
+                G.world.afterEvents.playerBreakBlock.fire({ dimension: G.dimOf(OW), block: behind, player: undefined, brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
+            }
+            for (let n = 0; n < 49; n++) G.step();
+        }
+        assert.equal(PC.tricks.all.get(`${OW}|9|64|4`).half, 1, `phase ${phase}`);
+    }
+});
+
+scene("something behind it goes just before it is looked at, in the tick in which a double chest reads as two: that wasn't its other half", async () => {
+    for (const how of ["a chest is broken", "a piston moves a stone"]) {
+        const PC = await open(), at = (x, z) => new G.Block(G.dimOf(OW), x, 64, z), chunks = [`${OW}|0|0`];
+        PC.settings.delay = 40;
+        for (const z of [2, 10]) for (const x of [8, 9]) build(x, 64, z);
+        PC.place(at(9, 2), "shuffle");
+        PC.place(at(9, 10), "worse");
+        put(boxOf(at(9, 10)), 30, "diamond");
+        seconds(6);
+        for (let phase = 0; phase < 40; phase++) {
+            G.goAway(chunks);
+            for (let n = 0; n < 30; n++) G.step();
+            G.comeBack(chunks);
+            G.system.runTimeout(() => { // the next tick, before anything else in it
+                for (const z of [2, 10]) {
+                    if (how === "a chest is broken") G.world.afterEvents.playerBreakBlock.fire({ dimension: G.dimOf(OW), block: at(9, z + 1), player: undefined, brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
+                    else G.world.afterEvents.pistonActivate.fire({ dimension: G.dimOf(OW), isExpanding: true, block: at(9, z + 3), piston: { getAttachedBlocksLocations: () => [{ x: 9, y: 64, z: z + 1 }] } });
+                }
+            }, 1);
+            for (let n = 0; n < 51; n++) G.step(); // 81 ticks each time: one later every time
+            assert.deepEqual([PC.tricks.all.get(`${OW}|9|64|2`).half, PC.registry.get(`${OW}|9|64|10`).half], [1, 1], `${how}, ${phase}`);
+        }
+        seconds(4);
+        assert.equal(boxOf(at(9, 10)).getItem(30).typeId, "minecraft:gold_ingot", `${how}: once`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
 scene("the chunk of the other half goes for a moment, twice: two such looks are no second either", async () => {
     const PC = await open(), at = (x, z) => new G.Block(G.dimOf(OW), x, 64, z);
     for (const z of [2, 5]) for (const x of [15, 16]) build(x, 64, z);
@@ -538,6 +622,33 @@ scene("the chunk of the other half goes for a moment, twice: two such looks are 
         }
         G.step();
         assert.deepEqual([PC.registry.get(`${OW}|16|64|2`).half, PC.tricks.all.get(`${OW}|16|64|5`).half], [1, 1], `round ${round}`);
+    }
+});
+
+scene("a piston at work beside a double chest while its chunks come back proves nothing about the other half", async () => {
+    // The event doesn't say what the piston has moved. Here it is a stone, and the chunk of our half is there first.
+    const at = (x, z) => new G.Block(G.dimOf(OW), x, 64, z), PC = await open(), [here, there] = [`${OW}|1|0`, `${OW}|0|0`];
+    PC.settings.delay = 40;
+    for (const z of [2, 5, 8]) for (const x of [15, 16]) build(x, 64, z);
+    PC.place(at(16, 2), "shuffle");
+    PC.place(at(16, 5), "worse");
+    for (const x of [15, 16]) PC.place(at(x, 8), "worse");
+    put(boxOf(at(15, 5)), 30, "diamond");
+    seconds(6);
+    const moves = (z) => G.world.afterEvents.pistonActivate.fire({ dimension: G.dimOf(OW), isExpanding: true, block: at(19, z), piston: { getAttachedBlocksLocations: () => [{ x: 17, y: 64, z }] } });
+    let every = 1;
+    const run = (n) => { for (let i = 0; i < n; i++) { G.step(); if (every && G.system.currentTick % every === 0) for (const z of [2, 5, 8]) moves(z); } };
+    for (let round = 0; round < 60; round++) {
+        every = [1, 4, 7, 10, 0][round % 5]; // 0: the machine stands still, and nothing is left of what was believed before
+        put(boxOf(at(15, 8)), 3, "diamond");
+        G.goAway([here, there]);
+        run(30 + round);
+        G.comeBack([here]);
+        run(25 + (round * 7) % 20);
+        G.comeBack([there]);
+        run(70);
+        assert.deepEqual([PC.tricks.all.get(`${OW}|16|64|2`).half, PC.registry.get(`${OW}|16|64|5`).half], [1, 1], `round ${round}`);
+        assert.deepEqual([30, 3].map((s, i) => boxOf(at(15, [5, 8][i])).getItem(s).typeId), ["minecraft:gold_ingot", "minecraft:gold_ingot"], `round ${round}: once, and what waits has its turn`);
     }
 });
 
@@ -583,6 +694,139 @@ scene("the game takes a double chest apart and pairs it again later: what was sa
     }
 });
 
+scene("two P-Chests that are one double chest are taken apart by the game for a second or two: once is enough, whichever has noticed", async () => {
+    const at = (x, z) => new G.Block(G.dimOf(OW), x, 64, z), rows = Array.from({ length: 20 }, (_, n) => n * 3); // each pair is looked at in another tick
+    const mates = (together) => { for (const z of rows) for (const x of [15, 16]) G.blocks.get(`${OW}|${x}|64|${z}`).mate = together ? `${OW}|${31 - x}|64|${z}` : undefined; };
+    for (const order of [[15, 16], [16, 15]]) for (let apart = 20; apart <= 44; apart += 3) {
+        const PC = await open();
+        PC.settings.delay = 60;
+        for (const z of rows) {
+            for (const x of order) { build(x, 64, z); PC.place(at(x, z), "worse"); }
+            for (const slot of [0, 27]) put(boxOf(at(15, z)), slot, "diamond", slot + 1);
+        }
+        seconds(6);
+        mates(false);
+        for (let n = 0; n < apart; n++) G.step();
+        mates(true);
+        seconds(8);
+        for (const z of rows) assert.deepEqual(lying([at(15, z)]).map((l) => l.split(":")[1]), ["0 gold_ingot", "27 gold_ingot"], `${order} apart for ${apart} ticks, z ${z}`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
+scene("the game pairs two chests again and nobody can tell whose things are whose, or somebody builds beside them just then: nothing gets worse twice", async () => {
+    const at = (x, z) => new G.Block(G.dimOf(OW), x, 64, z), mates = (z, together) => { for (const x of [15, 16]) G.blocks.get(`${OW}|${x}|64|${z}`).mate = together ? `${OW}|${31 - x}|64|${z}` : undefined; };
+    for (let phase = 0; phase < 20; phase += 3) {
+        const PC = await open();
+        PC.settings.delay = 200;
+        // z 2: the very same in both, but the one has had its turn and the other hasn't. z 6: a normal one, ours beside it, and a third one comes
+        for (const x of [16, 15]) { build(x, 64, 2); PC.place(at(x, 2), "worse"); }
+        put(boxOf(at(15, 2)), 0, "diamond", 2);
+        build(15, 64, 6);
+        put(boxOf(at(15, 6)), 0, "diamond", 2);
+        build(16, 64, 6);
+        PC.place(at(16, 6), "worse");
+        seconds(12);
+        for (let n = 0; n < phase; n++) G.step();
+        put(boxOf(at(15, 2)), 27, "gold_ingot", 2);
+        seconds(1);
+        for (const z of [2, 6]) mates(z, false);
+        seconds(3);
+        for (const z of [2, 6]) mates(z, true);
+        build(17, 64, 6);
+        seconds(14);
+        assert.deepEqual([[15, 2], [15, 6]].map(([x, z]) => boxOf(at(x, z)).getItem(0).typeId), ["minecraft:gold_ingot", "minecraft:diamond"], `phase ${phase}`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
+scene("the game takes a double chest apart a second time: which half is ours, nobody knows by then, so nothing in it gets worse twice", async () => {
+    const at = (x, z) => new G.Block(G.dimOf(OW), x, 64, z), rows = Array.from({ length: 20 }, (_, n) => n * 3); // each is looked at in another tick
+    const mates = (together) => { for (const z of rows) for (const x of [15, 16]) G.blocks.get(`${OW}|${x}|64|${z}`).mate = together ? `${OW}|${31 - x}|64|${z}` : undefined; };
+    for (const both of [false, true]) for (const [first, second] of [[15, 16], [16, 15]]) {
+        const PC = await open();
+        PC.settings.delay = 100;
+        for (const z of rows) {
+            for (const x of [first, second]) { build(x, 64, z); if (both || x === second) PC.place(at(x, z), "worse"); }
+            put(boxOf(at(15, z)), 27, "diamond", 2); // the second half's own first slot
+        }
+        seconds(8);
+        for (const together of [false, true]) { mates(together); seconds(3); }
+        for (const z of rows) put(boxOf(at(15, z)), 0, "gold_ingot", 2); // in the first half the same lies in the same place now, and its time is running
+        seconds(2);
+        mates(false);
+        seconds(8);
+        for (const z of rows) assert.deepEqual(lying([at(second, z)]).map((l) => l.split(":")[1]), ["0 gold_ingot"], `${both ? "both ours" : "a normal one and ours"}, ${second} was the second one, z ${z}`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
+scene("an older version may have written down the wrong half: what has had its turn stays as it is when the other half is broken", async () => {
+    // 0.6.2 and before took one odd tick for the end of the other half (see otherHalfGone), and after that the record of a second half
+    // said 0. Since 0.6.3 the record of a first half has a "c" beside it, so that the two can be told apart
+    const [theirs, mine] = [15, 16].map((x) => new G.Block(G.dimOf(OW), x, 64, 4)), prop = `prankchest:chest|${OW}|16|64|4`;
+    for (const n of [1, 2, 5]) { // fewer than those that have had their turn, just as many, more
+        let PC = await open();
+        PC.settings.delay = 100;
+        for (const x of [15, 16]) build(x, 64, 4);
+        PC.place(mine, "worse");
+        put(boxOf(mine), 30, "diamond", 2);
+        seconds(8);
+        close();
+        const saved = JSON.parse(G.props.get(prop));
+        assert.equal(saved.h, 1);
+        G.props.set(prop, JSON.stringify({ ...saved, h: 0 }));
+        PC = await open();
+        PC.settings.delay = 100;
+        put(boxOf(mine), 3, "gold_ingot", n); // in the other half, in the same place: its time is running
+        seconds(2);
+        G.removeBlock(OW, 15, 64, 4);
+        G.world.afterEvents.playerBreakBlock.fire({ dimension: G.dimOf(OW), block: theirs, player: undefined, brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
+        seconds(8);
+        assert.deepEqual(lying([mine]).map((l) => l.split(":")[1]), ["3 gold_ingot"], `${n} of them`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
+scene("a P-Chest that was there first knows it, also after the world was closed: what is put in just before the other half goes has its turn", async () => {
+    const [mine, theirs] = [20, 21].map((x) => new G.Block(G.dimOf(OW), x, 64, 4));
+    for (const closed of [false, true]) for (const wait of [0, 1, 7]) {
+        let PC = await open();
+        PC.settings.delay = 100;
+        build(20, 64, 4);
+        PC.place(mine, "worse");
+        build(21, 64, 4);
+        put(boxOf(mine), 3, "diamond", 2);
+        seconds(8);
+        put(boxOf(mine), 4, "diamond"); // its time is running
+        seconds(2);
+        if (closed) {
+            close();
+            assert.deepEqual([JSON.parse(G.props.get(`prankchest:chest|${OW}|20|64|4`))].map((r) => [r.z, r.h, r.c]), [[54, 0, 1]]);
+            PC = await open();
+            PC.settings.delay = 100;
+            seconds(2);
+        }
+        for (let n = 0; n < wait; n++) G.step();
+        put(boxOf(mine), 5, "diamond"); // nobody has looked since
+        G.removeBlock(OW, 21, 64, 4);
+        G.world.afterEvents.playerBreakBlock.fire({ dimension: G.dimOf(OW), block: theirs, player: undefined, brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
+        seconds(8);
+        assert.deepEqual(lying([mine]).map((l) => l.split(":")[1]), ["3 gold_ingot", "4 gold_ingot", "5 gold_ingot"], `${closed ? "closed in between, " : ""}${wait} ticks later`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
 scene("whatever is put into a double chest in the very moment it is built has its turn, whoever of the two is a P-Chest", async () => {
     for (const [first, second] of [["worse", undefined], [undefined, "worse"], ["worse", "worse"], ["worse", "shuffle"]]) for (const left of [true, false]) {
         const PC = await open(), cell = (x) => new G.Block(G.dimOf(OW), x, 64, 4), order = left ? [8, 9] : [9, 8];
@@ -598,9 +842,77 @@ scene("whatever is put into a double chest in the very moment it is built has it
         G.blocks.clear();
         G.props.clear();
     }
+    // the same in a gap in a long row of chests with nothing in them, where nobody can tell which of them the second one has joined
+    for (const [first, second, both] of [[40, 41, false], [41, 40, false], [40, 41, true], [41, 40, true]]) for (const slot of [3, 30]) for (const wait of [0, 45]) {
+        const PC = await open(), cell = row(0, 39, 4);
+        PC.settings.delay = 40;
+        row(42, 81, 4);
+        build(first, 64, 4);
+        PC.place(cell(first), "worse");
+        seconds(1);
+        build(second, 64, 4);
+        if (both) PC.place(cell(second), "worse");
+        for (let n = 0; n < wait; n++) G.step();
+        put(boxOf(cell(40)), slot, "diamond");
+        seconds(6);
+        assert.deepEqual(lying([cell(40)]).map((l) => l.split(":")[1]), [`${slot} gold_ingot`], `in a long row: ${first}, then ${second}, ${both ? "both ours" : "a normal one"}, ${wait} ticks later`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
 });
 
-scene("a chest full of things that a command puts beside a P-Chest: they are safe, and the P-Chest goes on", async () => {
+scene("a chest gets its other half in the last moment before the world is closed: nothing gets worse twice, and it goes on", async () => {
+    for (const [first, second] of [["worse", "worse"], ["worse", undefined], [undefined, "worse"]]) for (const left of [true, false]) for (const later of [0, 1, 2]) {
+        const cell = (x) => new G.Block(G.dimOf(OW), x, 64, 4), order = left ? [8, 9] : [9, 8], what = `${first}, then ${second} on the ${left ? "right" : "left"}, closed ${later} ticks later`;
+        let PC = await open();
+        PC.settings.delay = 40;
+        build(order[0], 64, 4);
+        if (first) PC.place(cell(order[0]), first);
+        put(boxOf(cell(order[0])), 3, "diamond");
+        seconds(6);
+        const had = first ? "gold_ingot" : "diamond"; // has had its turn, or lay there before
+        build(order[1], 64, 4);
+        if (second) PC.place(cell(order[1]), second);
+        for (let n = 0; n < later; n++) G.step();
+        close();
+        PC = await open();
+        PC.settings.delay = 40;
+        seconds(6);
+        assert.deepEqual(lying([cell(8)]).map((l) => l.split(":")[1]), [`3 ${had}`], what);
+        put(boxOf(cell(8)), 30, "diamond");
+        seconds(6);
+        assert.deepEqual(lying([cell(8)]).map((l) => l.split(":")[1]), [`3 ${had}`, "30 gold_ingot"], `${what}: what is put in now`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
+scene("a double chest full of the very same thing: when one half is broken, only what was waiting there gets worse", async () => {
+    const cell = (x) => new G.Block(G.dimOf(OW), x, 64, 4), GOLD = "gold_ingot";
+    for (const oursFirst of [true, false]) for (const waiting of [[5, 40], [5], [40]]) { // in the upper half, in the lower one
+        const PC = await open(), own = oursFirst ? 0 : 27;
+        PC.settings.delay = 100;
+        for (const x of oursFirst ? [9, 8] : [8, 9]) { build(x, 64, 4); if (x === 9) PC.place(cell(9), "worse"); }
+        for (let slot = 0; slot < 54; slot++) put(boxOf(cell(9)), slot, "diamond", 64);
+        seconds(8);
+        for (const slot of waiting) boxOf(cell(9)).setItem(slot, undefined);
+        seconds(1);
+        for (const slot of waiting) put(boxOf(cell(9)), slot, GOLD, 64);
+        seconds(2);
+        G.removeBlock(OW, 8, 64, 4);
+        G.world.afterEvents.playerBreakBlock.fire({ dimension: G.dimOf(OW), block: cell(8), player: undefined, brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
+        seconds(8);
+        const worse = Array.from({ length: 27 }, (_, slot) => boxOf(cell(9)).getItem(slot).typeId).flatMap((id, slot) => (id === `minecraft:${GOLD}` ? [] : [slot + own]));
+        assert.deepEqual(worse, waiting.filter((slot) => slot >= own && slot < own + 27), `ours ${oursFirst ? "first" : "second"}, waiting: ${waiting}`);
+        close();
+        G.blocks.clear();
+        G.props.clear();
+    }
+});
+
+scene("a chest full of things that a command puts beside a P-Chest: nobody can say what lay where, so only what comes later gets worse", async () => {
     for (let phase = 0; phase < 20; phase += 3) {
         const PC = await open(), cell = row(8, 8, 4);
         PC.settings.delay = 60;
@@ -615,7 +927,7 @@ scene("a chest full of things that a command puts beside a P-Chest: they are saf
         seconds(6);
         put(boxOf(cell(9)), 40, "diamond");
         seconds(6);
-        assert.deepEqual(lying([cell(8)]).map((l) => l.split(":")[1]), ["3 gold_ingot", "4 copper_ingot", "30 diamond", "40 gold_ingot"], `phase ${phase}`);
+        assert.deepEqual(lying([cell(8)]).map((l) => l.split(":")[1]), ["3 gold_ingot", "4 iron_ingot", "30 diamond", "40 gold_ingot"], `phase ${phase}`);
         close();
         G.blocks.clear();
         G.props.clear();
@@ -679,7 +991,7 @@ scene("a P-Chest that joins another chest while nobody can tell the pair leaves 
         seconds(3);
         for (const c of far) G.unloaded.add(c);
         try {
-            G.putChest(OW, joins, 64, 4);
+            build(joins, 64, 4);
             PC.place(cell(joins), "worse");
             assert.equal(PC.inspectInfo(cell(joins)).unsure, !!kind);
             if (closed) { G.step(); close(); PC = await open(); }
@@ -748,20 +1060,20 @@ scene("a wall of double P-Chests whose ends aren't loaded for a while: nothing g
     let PC = await open();
     PC.settings.delay = 100;
     PC.saveSettings();
-    const cell = row(15, 32, 4), all = () => Array.from({ length: 9 }, (_, i) => lying([cell(15 + 2 * i)]).join());
+    const cell = row(15, 32, 4), firsts = Array.from({ length: 9 }, (_, i) => cell(15 + 2 * i)), all = () => [...new Set(firsts.map((c) => lying([c]).map((l) => l.split(":")[1]).join()))];
     for (let x = 15; x <= 32; x++) PC.registerChest(cell(x));
-    for (let i = 0; i < 9; i++) put(boxOf(cell(15 + 2 * i)), i, ["diamond", "iron_ingot", "emerald"][i % 3], 8);
-    seconds(12);
-    const before = all();
-    for (const closed of [false, true]) {
+    for (const [slot, closed] of [false, true].entries()) {
+        for (const c of firsts) put(boxOf(c), slot, "diamond", 8); // all of them hold the same
+        seconds(2); // … and it still waits when the ends go
         for (const c of ["0", "2"]) G.unloaded.add(`${OW}|${c}|0`);
         try {
             seconds(10);
+            assert.ok(boxOf(cell(17)).getItem(slot).typeId === "minecraft:diamond", "it waits for longer than the delay");
             if (closed) close();
         } finally { G.unloaded.clear(); }
         if (closed) PC = await open();
         seconds(20);
-        assert.deepEqual(all(), before);
+        assert.deepEqual(all(), [["0 gold_ingot", "1 gold_ingot"].slice(0, slot + 1).join()], "one step, in every one of them");
     }
 });
 
@@ -806,9 +1118,10 @@ scene("an odd number of them has no pairs to offer: two P-Chests side by side wa
 
 scene("a wall of P-Chests costs little while somebody walks along it", async () => {
     // each looks for its other half once a second, 32 steps at the most; the dozen close by are looked at every tick
-    for (const [what, ours, most] of [["both halves of each are ours", () => true, 200], ["one of each, and beside it one of the next", (x) => x % 4 === 1 || x % 4 === 2, 90]]) {
-        const p = person("Walker"), PC = await open(p), cell = row(0, 63, 6), dim = G.dimOf(OW), real = dim.getBlock;
-        for (let x = 0; x < 64; x++) if (ours(x)) PC.registerChest(cell(x));
+    for (const [what, long, ours, most] of [["both halves of each are ours", 64, () => true, 200], ["one of each, and beside it one of the next", 64, (x) => x % 4 === 1 || x % 4 === 2, 90],
+        ["so long that nobody in the middle can tell the pairs", 100, () => true, 400]]) {
+        const p = person("Walker"), PC = await open(p), cell = row(0, long - 1, 6), dim = G.dimOf(OW), real = dim.getBlock;
+        for (let x = 0; x < long; x++) if (ours(x)) PC.registerChest(cell(x));
         seconds(3);
         let asked = 0;
         dim.getBlock = function (at) { asked++; return real.call(this, at); };
@@ -866,11 +1179,23 @@ scene("the book hands out a chest in Creative, to nobody else, and it is in the 
         assert.deepEqual([has(1), has(2), p.selectedSlotIndex], ["prankchest:book", "prankchest:shuffle_chest", 2]);
         await take("shuffle");
         assert.deepEqual([p.inv.getItem(2).amount, p.selectedSlotIndex], [2, 2]);
-        // no room among the first nine: it is in the inventory, and what is in the hand stays there
-        for (let i = 0; i < 9; i++) p.inv.setItem(i, new G.ItemStack("minecraft:stone"));
-        p.selectedSlotIndex = 4;
+        // some of them further down, and room among the first nine: another one there, in the hand
+        p.inv.setItem(20, new G.ItemStack("prankchest:biting_chest", 5));
+        p.selectedSlotIndex = 1;
         await take("bite");
-        assert.deepEqual([has(9), p.selectedSlotIndex], ["prankchest:biting_chest", 4]);
+        assert.deepEqual([has(3), p.selectedSlotIndex, p.inv.getItem(20).amount], ["prankchest:biting_chest", 3, 5]);
+        // no room among the first nine: it changes places with the book, and nothing else moves
+        for (const i of [3, 20]) p.inv.setItem(i, undefined);
+        for (let i = 0; i < 9; i++) if (i !== 1) p.inv.setItem(i, new G.ItemStack("minecraft:stone", i + 1));
+        const others = () => Array.from({ length: 9 }, (_, i) => p.inv.getItem(i)).map((it, i) => (i === 1 ? "" : `${it?.typeId}*${it?.amount}`)).join(), was = others();
+        p.selectedSlotIndex = 1;
+        await take("bite");
+        assert.deepEqual([has(1), has(9), p.selectedSlotIndex, others()], ["prankchest:biting_chest", "prankchest:book", 1, was]);
+        // the hand holds something else by now: that stays there, the next tap can't open the book anyway
+        p.inv.setItem(1, new G.ItemStack("minecraft:stone"));
+        p.selectedSlotIndex = 4;
+        await take("shuffle");
+        assert.deepEqual([has(4), has(10), p.selectedSlotIndex], ["minecraft:stone", "prankchest:shuffle_chest", 4]);
         // no room at all: nothing is lost or replaced, and the reader learns why
         const slots = Array.from({ length: p.inv.size }, (_, i) => i);
         for (const i of slots) p.inv.setItem(i, new G.ItemStack("minecraft:stone"));
@@ -994,10 +1319,13 @@ scene("a P-Shuffler whose other half nobody can name keeps still, and does as ev
         seconds(1.5);
     };
     try {
+        const unsure = () => [21, 20, 24].map((x) => PC.inspectInfo(cell(x), p).unsure); // itself, the chest beside it, one further on
         for (const c of ends) G.unloaded.add(c);
         visit();
         assert.equal(turnsAway(), 0);
+        assert.deepEqual(unsure(), [true, true, false], "the chest check says why");
         G.unloaded.clear();
+        assert.deepEqual(unsure(), [false, false, false]);
         seconds(2);
         assert.equal(PC.stats.shuffles, 1, "as soon as its ends are there");
     } finally { G.unloaded.clear(); }
@@ -1088,19 +1416,30 @@ scene("whoever opens the chest once more reads the hint after that, not behind t
     looksPast(p, cell(8));
     seconds(1);
     read(p);
-    for (const again of [6, 12, 18]) { // looks, closes it, looks once more
+    for (const again of [6, 12, 18]) for (const how of ["stands still", "turns to the next chest", "turns, in an older game"]) { // looks, closes it, looks once more
+        looksPast(p, cell(8));
         taps(p, cell(8));
         seconds(2);
-        shutsAt(p, cell(8));
+        if (how !== "turns, in an older game") shutsAt(p, cell(8)); // the game says so
+        if (how !== "stands still") p.view = { x: -0.6, y: -0.5, z: 0.62 };
         for (let n = 0; n < again; n++) G.step();
-        assert.deepEqual(hint(), [], `closed for ${again} ticks`);
+        assert.deepEqual(hint(), [], `closed for ${again} ticks, ${how}`);
     }
+    looksPast(p, cell(8));
     taps(p, cell(9));
     seconds(6);
     assert.deepEqual(hint(), [], "the window is open");
     shutsAt(p, cell(9));
     seconds(2);
     assert.deepEqual(hint(), ["hint.shuffle"]);
+    // whoever is taken far away at once reads it there
+    p.setDynamicProperty("prankchest:you", undefined); // as if they had never read it
+    taps(p, cell(9));
+    seconds(2);
+    shutsAt(p, cell(9));
+    p.location = { x: 200, y: 64, z: 8 };
+    for (let n = 0; n < 4; n++) G.step();
+    assert.deepEqual([hint(), PC.viewers.has(p.id)], [["hint.shuffle"], false]);
 });
 
 scene("closed and opened again in one tick is open, through either half, and not the chest beside it", async () => {

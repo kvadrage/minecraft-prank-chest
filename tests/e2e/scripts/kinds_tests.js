@@ -378,10 +378,13 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
             PC.settings.delay = 40;
             put("worse", 16, z);
             put("normal", 17, z);
-            await sleep(2);
+            // Nobody has placed 17, so what 16 finds in it when it first sees the two together it takes for somebody else's: it
+            // has to see them empty. (With 2 ticks here that was a matter of luck.)
+            await sleep(25);
             fill(16, "minecraft:diamond");
             await sleep(90);
-            check("right side already settled", all(16, gold) && PC.inspectInfo(block(16, Y, z)).settled === 54);
+            check("right side already settled", all(16, gold) && PC.inspectInfo(block(16, Y, z)).settled === 54,
+                [box(16).getItem(0)?.typeId, box(16).getItem(53)?.typeId, PC.inspectInfo(block(16, Y, z)).settled]);
             put("normal", 14, z);
             put("worse", 15, z);
             await sleep(2);
@@ -486,10 +489,14 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
                 }
                 check(`${how}: nothing has its turn twice, what was safe still is, and a P-Shuffler knows its own slots`, away && !wrong.length, wrong.map((d) => [d.sort, d.turn, state(d)]).slice(0, 12));
                 check(`${how}: once they really read as single ones for a tick`, seen > 0, { times });
+            } finally { // also when something has gone wrong: nobody could reach what is left here, and later tests count what is known
+                both.forEach(load);
+                await waitFor(() => both.every(there), 600, 5);
                 clear();
-                await waitFor(() => !all.some((d) => PC.kindAt(key(d.second.x, d.second.y, d.second.z))), 100, 5);
+                await waitFor(() => !all.some((d) => d.second && PC.kindAt(key(d.second.x, d.second.y, d.second.z))), 100, 5);
                 cmd(`kill @e[type=armor_stand,x=${X},y=${Y},z=${z0},dx=31,dy=30,dz=15]`);
-            } finally { both.forEach(leave); }
+                both.forEach(leave);
+            }
         }
         PC.settings.delay = delay;
         try {

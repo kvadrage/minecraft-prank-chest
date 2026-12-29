@@ -307,40 +307,6 @@ function sameKind(e, id, f) {
     return e.id === id && e.f === f;
 }
 
-function itemMatchesEntry(it, e, o) {
-    if (!it || it.typeId !== e.id || it.amount !== total(e)) return false;
-    return sameKind(e, it.typeId, o.fingerprint ? o.fingerprint(it) : undefined);
-}
-
-/**
- * When a chest pairs (27 → 54) or a double chest loses a half (54 → 27) the slot indices
- * of the remaining items may shift by 27. In Bedrock the half that was placed FIRST owns
- * slots 0–26 and the second one 27–53 (verified on BDS 1.26.13 for every direction), so
- * the caller usually knows the shift (o.sizeShift). Otherwise pick the shift that makes
- * most recorded entries line up with what is in the container now (ties: no shift).
- */
-function remapForSize(slots, oldSize, newSize, items, o) {
-    const delta = newSize - oldSize;
-    if (typeof o.sizeShift === "number") {
-        return o.sizeShift === 0 ? slots : new Map([...slots].map(([s, e]) => [s + o.sizeShift, e]));
-    }
-    const candidates = delta === 0 ? [0] : [0, delta];
-    let best = 0, bestScore = -1;
-    for (const off of candidates) {
-        let score = 0;
-        for (const [s, e] of slots) {
-            const t = s + off;
-            if (t >= 0 && t < newSize && itemMatchesEntry(items[t], e, o)) score++;
-        }
-        if (score > bestScore) {
-            best = off;
-            bestScore = score;
-        }
-    }
-    if (best === 0) return slots;
-    return new Map([...slots].map(([s, e]) => [s + best, e]));
-}
-
 /**
  * Budget pools: `released` (items that left a slot this poll — free to claim: moves inside
  * the chest) and `transit` (items on a viewer's cursor — claimable only as far as that
@@ -426,7 +392,10 @@ function claimPieces(pools, id, f, want) {
  *   cursor          per item kind, what the cursors of the players who have this chest open
  *                   hold now and gained / lost since the last reconcile (undefined = nobody
  *                   has it open: nothing can be in transit);
- *   sizeShift       how recorded slots move if the container size changed (see remapForSize);
+ *   sizeShift       how far the recorded slots move, if the container has another size now: a
+ *                   chest that pairs (27 → 54) or loses its other half (54 → 27) keeps its
+ *                   items, but in Bedrock the half that was placed FIRST owns slots 0–26 and
+ *                   the second one 27–53 (verified on BDS 1.26.13 for every direction);
  *   scheme          signature of the current downgrade table (see SlotState.d);
  *   legacyFingerprint  the fingerprint an older version would have recorded: on the first
  *                   reconcile after a scheme change an entry recorded that way still matches
@@ -466,8 +435,7 @@ export function reconcile(st, items, now, o) {
         }
     };
 
-    let old = st.slots;
-    if (st.sz && st.sz !== size) old = remapForSize(old, st.sz, size, items, o);
+    const old = o.sizeShift ? new Map([...st.slots].map(([s, e]) => [s + o.sizeShift, e])) : st.slots;
 
     const next = new Map();
     /** @type {(Entry & { s?: number })[]} */

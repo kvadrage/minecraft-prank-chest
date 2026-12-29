@@ -84,6 +84,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         for (const p of players) p.teleport(p.location, { rotation: { x: 0, y: 180 } });
         await sleep(4);
     }
+    /** …and a second later they could read something: what is said before that would be hidden behind the next window. */
+    async function closeAndRead(...players) {
+        await close(...players);
+        await sleep(24);
+    }
 
     test("the bite: what the first tap does, and what it costs", async () => {
         await clean();
@@ -847,7 +852,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         check("they turn round: a chest like any other", act(x, z) === undefined, act(x, z));
         check("nothing is said yet", !chat.list.slice(c).some((m) => m.player === "pc_shuffled"));
         await tap(sim, x, z);
-        await close(sim);
+        await closeAndRead(sim);
         const said = chat.list.slice(c).filter((m) => m.player === "pc_shuffled");
         check("they have seen it: one line that explains it", said.length === 1 && hasKey(said[0].message, "prankchest.hint.shuffle") && json(you(sim)) === '{"v":1,"told":["shuffle"]}', { said, you: you(sim) });
         await sleep(50);
@@ -960,8 +965,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         at(p, x, z - 2);
         await sleep(3);
         await tap(p, x, z);
-        await close(p);
-        await sleep(4);
+        await closeAndRead(p);
         check("…until they open it, also if the world was closed in between", json(told()) === '["pc_off_p"]', told());
         // it has shuffled once, and is switched off since: that would be a lie
         const later = told().length;
@@ -971,8 +975,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             at(q, x + 1, z - 2);
             await sleep(12);
             await tap(q, x, z);
-            await close(q);
-            await sleep(4);
+            await closeAndRead(q);
             check(on ? "…switched on again: they read it the next time" : "…while it is switched off nobody is told that it shuffles", told().length === later + (on ? 1 : 0) && trick(x, z).mess, told());
         }
         forgetAll(q);
@@ -986,7 +989,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         looked.push(await tap(q, x + 2, z, { still: true }));
         await sleep(25);
         const between = told().length;
-        await close(q);
+        await closeAndRead(q);
         check("…or the chest beside it first: they read it once they have closed that one too", json(looked) === "[false,false]" && quiet === 2 && between === 2 && json(told()) === '["pc_off_p","pc_off_q","pc_off_q"]', { looked, quiet, between, told: told() });
         cmd(`setblock ${x + 2} ${Y} ${z} air`);
         // somebody else at a chest beside it that isn't its other half
@@ -1015,8 +1018,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         cmd(`setblock ${x} ${Y} ${z} air`);
         await waitFor(() => !PC.tricks.all.size, 40, 1);
         const unsaid = told().length === before;
-        await close(p);
-        await sleep(4);
+        await closeAndRead(p);
         check("the last one in the world is broken before they turn away: they still read what it was", last && unsaid && !PC.tricks.all.size && told().length === before + 1, { last, unsaid, left: PC.tricks.all.size, told: told().slice(before) });
         chat.on(false);
         for (const s of ["p", "q"]) dropSim(`pc_off_${s}`);

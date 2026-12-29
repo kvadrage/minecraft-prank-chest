@@ -12,6 +12,7 @@
 //     otherHalfGone): here no half goes alone without an event, and nobody comes back from far away
 //   since 0.6.3 what lies in a chest that is suddenly the other half of a P-Chest, though nobody has placed it there, is safe: here
 //     no chest appears beside one
+//   since 0.6.3 the record of a P-Chest that is the first half of a double one says that this is certain ("c":1, main.js loadRegistry)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -30,7 +31,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url)), MODEL = join(ROOT
 async function life(folder, seed) {
     const version = readFileSync(join(folder, "main.js"), "utf8").match(/VERSION = "([^"]+)"/)[1];
     const { stdout } = await promisify(execFile)(process.execPath, ["--import", join(MODEL, "hooks.mjs"), join(MODEL, "life.mjs"), folder, String(seed), String(ACTIONS)], { cwd: MODEL, maxBuffer: 1 << 28 });
-    const lines = stdout.trimEnd().replaceAll(version, "<version>").replaceAll(',"peeks":0,"bites":0,"licks":0,"shuffles":0', "").split("\n");
+    const lines = stdout.trimEnd().replaceAll(version, "<version>").replaceAll(',"peeks":0,"bites":0,"licks":0,"shuffles":0', "").replaceAll(/("z":54,[^\n]*"h":0),"c":1\}/g, "$1}").split("\n");
     const happened = JSON.parse(lines.pop());
     const names = lines.filter((l) => l.startsWith("actionBar"));
     assert.ok(names.every((l) => l.endsWith('{"rawtext":[{"translate":"P-Chest"}]}')), names.find((l) => !l.includes('"P-Chest"')));
