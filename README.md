@@ -141,6 +141,13 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
 - Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest,
   but items that were already in the normal chest are left alone until you take them out.
 
+## Good to know
+
+- Nothing happens while nobody is near: whatever is overdue changes when somebody comes back.
+- Copied or moved with `/clone` or a structure block, any of the three comes out as a normal chest.
+- On 1.21.100 copper gear is still experimental, so it is skipped: iron sword → stone sword.
+- To try a P-Chest in a hurry: `/prankchest:delay 10`, put an iron sword in, count to ten. `/prankchest:delay 50` sets it back.
+
 ## The P-Book and the settings
 
 - **The P-Book** is an in-game guide with the vanilla written-book look. The
