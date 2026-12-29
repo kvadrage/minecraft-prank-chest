@@ -9,15 +9,12 @@ A Minecraft Bedrock Edition add-on: three chests that look and work exactly like
   back, and it turns into iron. 😈
 - **P-Chomper** bites. A mouth full of teeth, a snap, and you stand a step or two further back. No harm done: tap it again and
   it opens.
-- **P-Shuffler** rearranges its things as soon as nobody looks. It takes nothing and adds nothing. On a PC or a console it
+- **P-Shuffler** rearranges its things as soon as nobody is looking. It takes nothing and adds nothing. On a PC or a console it
   sometimes leaves you a smile.
 
-**[Download 0.6.2 beta for all three chests](https://github.com/kvadrage/minecraft-prank-chest/releases/download/v0.6.2-beta/PrankChest-v0.6.2.mcaddon)** · [Release notes](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.6.2-beta) · [Инструкция для планшета](docs/v0.6-BETA-TEST-ru.md)
-
-Open **P-Book 0.6.2** in Creative, pick a chest and tap **Take**. Select it on the hotbar and tap the ground.
-
-The [stable 0.5.2 release](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.5.2) has the original P-Chest only.
-[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) · [MCPEDL](https://mcpedl.com/prank-chest/)
+**Download:** [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) ·
+[MCPEDL](https://mcpedl.com/prank-chest/) ·
+[GitHub](https://github.com/kvadrage/minecraft-prank-chest/releases/latest)
 
 ![The same chest before and 50 seconds later](store/curseforge/images/gallery-01-before-after.png)
 
@@ -87,7 +84,7 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 ## P-Shuffler
 
 - **Put something in or take something out, close it and turn away.** As soon as nobody within 16 blocks looks at it, everything
-  in it changes places. Open it again and look closely: the things form a pattern, on a PC or a console sometimes a face.
+  in it changes places. Open it again and look closely: the things form a pattern, and on PC or console sometimes a face.
 - **It never takes, adds or changes anything.** Names, enchantments, filled bundles, books and maps come through untouched.
 - **To keep things in place**, sneak and open it with an empty hand. With a hopper beside, above or below it, it does nothing.
 
@@ -143,9 +140,12 @@ yet: if a line sounds wrong, please [tell me](https://github.com/kvadrage/minecr
 - **The P-Book** is an in-game guide with the vanilla written-book look. The
   world's host (the first operator to join) gets one automatically; operators can give more with
   `/prankchest:book [player]` (no recipe, not in the creative inventory). Use it, or tap any
-  block with it, to learn what each chest does and how to stay safe. In Survival you can see its recipe. For the
-  P-Chest, open *What becomes what* for a list of items in your language based on the rules of your game version.
-  **Only operators** also see the settings, the counters and the **chest check**: tap a chest
+  block with it, to read about each of the three chests: what it does, how to stay safe from it, how to craft it, and for the
+  P-Chest *What becomes what* (generated from the rules of your game version, item names in your language). The title says
+  which version of the add-on is running.
+- **In Creative the book hands them out**: open a chest's page and tap **Take P-Chomper**, for example. It's in your hand, ready to be
+  placed. Everybody but visitors can do that.
+- **Only operators** also see the settings, the counters and the **chest check**: tap a chest
   with the book to see which chest it is, why it keeps still if it does, and for a P-Chest how many stacks are waiting and when
   the next change comes. For anyone else that is a tap like any other.
 - **Settings in the game (operators):** the P-Chest's delay (presets 10 s · 30 s · 50 s · 2 · 5 · 10
@@ -169,8 +169,10 @@ Any planks. Tripwire hook = it's a trap. In the middle: **redstone dust** for th
 
 ## Install
 
-Download [`PrankChest-v0.6.2.mcaddon`](https://github.com/kvadrage/minecraft-prank-chest/releases/download/v0.6.2-beta/PrankChest-v0.6.2.mcaddon) from the
-[0.6.2 beta](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.6.2-beta). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
+Download `PrankChest-v0.6.3.mcaddon` from the
+[latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) or from
+[CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) (a new version shows up there once they have
+checked it). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
 [v0.4.0](https://github.com/kvadrage/minecraft-prank-chest/releases/tag/v0.4.0), without the P-Book.)
 Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
 
@@ -179,49 +181,51 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   **Share → Minecraft** (if Minecraft isn't listed, tap *More*). Tapping the file alone only
   shows a preview. Email doesn't work: Gmail refuses `.mcaddon` attachments — send the
   link instead.
-- Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.2** → *Activate* (its resource
+- Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.3** → *Activate* (its resource
   pack comes with it). Best in a new world or a copy: achievements may go off for good. If the import says
   *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch** can't open the file. Join a world that has the add-on: a friend's (on a PC, phone or
   tablet) or a Realm. Both need the same version of Minecraft, you need a Microsoft account, and when the game asks
   about the packs, accept them.
 - **Realms:** import the file on the owner's device, then *Realm Hub* → *World* → *Edit world* → *Behavior packs* →
-  *Available* → **Prank Chest 0.6.2** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
+  *Available* → **Prank Chest 0.6.3** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
   problem", save once more. Switch *Shared packs* on (same screen, *Resource packs*), so that everyone who joins gets the
   item names and the P-Book's texts. A whole local world goes there with the three dots → *Replace World*; save the
   Realm's old world first (*Saves* → *Save active world*).
 - **Dedicated server (BDS):** unpack the `.mcaddon` (it is a zip archive). Copy `PrankChest_BP` to
   `development_behavior_packs/` (or `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
-  `manifest.json`, e.g. `[0, 6, 2]`) and `world_resource_packs.json`
+  `manifest.json`, e.g. `[0, 6, 3]`) and `world_resource_packs.json`
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
-- **Get the chests in Creative** by opening the P-Book as a Member or operator. Choose **P-Chomper** →
-  **Take P-Chomper** or **P-Shuffler** → **Take P-Shuffler**. Select the item on your hotbar and tap the ground.
-  Keep one block between them to try each on its own. You can also search for **P-** in the Creative inventory.
-  In Survival, each chapter shows the crafting recipe.
+- **Get the chests.** In Creative: open the P-Book (the host has one in the inventory), tap **P-Chomper**, then **Take
+  P-Chomper**, and tap the ground. Or type **P-** into the search of the creative inventory, and all three come up (their names
+  are translated, so "P-Chest" finds it only in an English game). In Survival: craft them (above). They look exactly like a normal
+  chest; the look-alike right next to the normal one in the inventory is the vanilla Trapped Chest. Leave a block free between two
+  of them, or they become one double chest.
 
 ### Update from an older version
 
-Minecraft keeps the old version when you import a new one. Make a backup and try the update on a copy first.
+Minecraft keeps the old version when you import a new one, and a world stays on the version it has. Best make a copy of the world
+first (the pencil → *Copy World*), and then:
 
 1. Open the new `.mcaddon` with Minecraft, as above.
-2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.2** (look for the number;
+2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.3** (look for the number;
    the new pack can be the last one in the list, below an old "Prank Chest" that you imported earlier). If the game asks,
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your chests, their timers and the settings stay.
-4. Check that the only active Prank Chest resource pack is **Prank Chest Resources 0.6.2**.
-   Open the copy and check for **P-Book 0.6.2** in the book title.
-5. When all your worlds have the new version, you can delete the old one from the device: the game's own *Settings* →
+4. *Resource packs* → *Active*: of ours, only **Prank Chest Resources 0.6.3** should be left there.
+5. Open the world. The title of the P-Book says which version is running: **P-Book 0.6.3**. The first operator reads it in the chat
+   too.
+6. When all your worlds have the new version, you can delete the old one from the device: the game's own *Settings* →
    *Storage* → *Behavior packs* → *Manage*. This list shows the number of every version. Tick the old **Prank Chest**,
    *Delete*, then the same under *Resource packs*.
 
 Do it in this order. If you open the world without any Prank Chest in between, the add-on's items in
-inventories and chests disappear (placed chests stay, as normal chests, until the add-on is back). Better
-remove every old *Prank Chest Resources* (a lower number, or none) from the active resource packs too: while
-one is there, a few lines of the P-Book keep their old wording.
+inventories and chests disappear (placed chests stay, as normal chests, until the add-on is back). While an old *Prank Chest
+Resources* (a lower number, or none) is still active, a few lines of the P-Book keep their old wording.
 
 **Going back** to 0.5.2 or older works too, but those versions don't know the P-Chomper and the P-Shuffler: such items in
 inventories and chests disappear, placed ones are normal chests until 0.6 is back.
@@ -230,7 +234,7 @@ Never leave two versions **older than 0.5.2** switched on in one world: both wor
 gets worse until it is gone.
 
 **On a Realm** switch it right there, and there is nothing to remove. First keep a copy: *Realm Hub* → *World* → *Saves* →
-*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.2** → *Activate*, **Add the
+*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.3** → *Activate*, **Add the
 pack anyway**, go back, *Save changes*. The new version takes the place of the old one; your chests, their timers and
 the settings stay.
 
@@ -240,7 +244,7 @@ the settings stay.
 - If you put a whole local world there instead (*Replace World*), switch the old version off in it first, and remove
   every old *Prank Chest Resources* under *Resource packs* too. With both versions on, the Realm runs the new one with the texts
   of the old one, and you read things like `prankchest.time.s`. If you ever see that: *Edit world* → *Behavior packs* →
-  *Active*, remove Prank Chest 0.6.2, activate it again right away under *Available*, *Save changes*.
+  *Active*, remove Prank Chest 0.6.3, activate it again right away under *Available*, *Save changes*.
 
 On a dedicated server: stop it, replace both folders with those from the new `.mcaddon` (a zip archive), and change the
 version in both lists.
@@ -315,7 +319,7 @@ store/curseforge/         store page texts, images and the upload checklist
 `npm install` once for the type definitions, then `npm run typecheck`.
 Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
 [docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md), [docs/v0.5.2-DESIGN.md](docs/v0.5.2-DESIGN.md),
-[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.2-RN.md](docs/v0.6.2-RN.md), [docs/v0.6.1-RN.md](docs/v0.6.1-RN.md),
+[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.3-RN.md](docs/v0.6.3-RN.md),
 [docs/v0.5.2-RN.md](docs/v0.5.2-RN.md), [docs/v0.5.1-RN.md](docs/v0.5.1-RN.md),
 [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 
