@@ -498,6 +498,8 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         // [what is behind them, how it is built (0 = their own cell, 1 = the one behind …), at least and at most so far back, how they stand; has: what has to be in the second cell behind them, so high above their feet]
         // SLANTING: 2.2 blocks from the middle of the chest, 0.6 to the side for 0.8 back. The way back enters the cells (x+2, z-2) after 0.3 blocks, (x+2, z-3) after 0.93 and (x+3, z-3) after 1.97
         const SLANTING = { x: 1.32, z: 0.24 };
+        // FARTHER: the same direction, 2.4 blocks from the middle. The fourth cell on the way back is (x+3, z-4), after 1.98 blocks: a ray that may enter only as many cells as it is long never gets there
+        const FARTHER = { x: 1.44, z: 0.08 };
         const fill = (x, from, to, y1, y2, id) => cmd(`fill ${x - 1} ${y1} ${z - 2 - to} ${x + 1} ${y2} ${z - 2 - from} ${id}`);
         const lanes = [
             ["flat ground", () => {}, [1.2, 2.1]],
@@ -535,6 +537,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["slanting, a wall right behind", (x) => cmd(`fill ${x + 2} ${Y} ${z - 3} ${x + 2} ${Y + 1} ${z - 3} stone`), [0, 0.3], SLANTING],
             ["slanting, a wall two blocks behind", (x) => cmd(`fill ${x + 3} ${Y} ${z - 3} ${x + 3} ${Y + 1} ${z - 3} stone`), [0.6, 1.2], SLANTING],
             ["slanting, a hole two blocks behind", (x) => cmd(`fill ${x + 3} ${top - 2} ${z - 4} ${x + 3} ${top} ${z - 3} air`), [0.3, 1.3], SLANTING],
+            ["slanting, a wall in the fourth cell on the way", (x) => cmd(`fill ${x + 3} ${Y} ${z - 4} ${x + 3} ${Y + 1} ${z - 4} stone`), [0.6, 1.2], FARTHER],
         ];
         const is = [], ROW = 24; // so many have room side by side
         for (let first = 0; first < lanes.length; first += ROW) {
