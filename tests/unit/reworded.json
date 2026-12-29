@@ -2,17 +2,82 @@
   "prankchest.book.btn.safe": {
     "ru_RU": "Что не портится"
   },
+  "prankchest.book.find": {
+    "de_DE": "Suche im Kreativmodus nach „P-“ und platziere sie wie jede Truhe.",
+    "fr_CA": "Cherchez P- en mode Créatif. Ils se posent comme des coffres ordinaires.",
+    "fr_FR": "Cherchez P- en mode Créatif. Ils se posent comme des coffres normaux.",
+    "pl_PL": "W trybie kreatywnym wyszukaj „P-” i postaw skrzynię jak każdą inną.",
+    "pt_PT": "Procura P- no Criativo. Coloca-se como um baú normal.",
+    "tr_TR": "Yaratıcı modda P- arayın. Normal bir sandık gibi yerleştirin.",
+    "uk_UA": "У творчому режимі шукайте P- латиницею. Ставте як інші скрині.",
+    "zh_CN": "在创造模式中搜索英文“P-”，像普通箱子一样摆放。",
+    "zh_TW": "在創造模式搜尋英文「P-」，跟一般儲物箱一樣擺放。"
+  },
+  "prankchest.book.no_space": {
+    "fr_CA": "Inventaire plein. Faites de la place et réessayez.",
+    "fr_FR": "Inventaire plein. Faites de la place et réessayez.",
+    "id_ID": "Persediaan penuh. Kosongkan satu slot dan coba lagi.",
+    "ja_JP": "インベントリがいっぱいです。空きを作ってからもう一度お試しください。",
+    "ko_KR": "보관함이 가득 찼습니다. 공간을 비우고 다시 시도하세요.",
+    "tr_TR": "Envanter dolu. Yer açıp tekrar deneyin.",
+    "uk_UA": "Інвентар повний. Звільніть місце й спробуйте ще раз."
+  },
+  "prankchest.book.pick": {
+    "de_DE": "Wähle eine Truhe und tippe auf „nehmen“. Oder suche „P-“ im Inventar.",
+    "es_ES": "Elige un cofre y pulsa Coger. O busca P- en Creativo.",
+    "es_MX": "Elige un cofre y toca Tomar. O busca P- en Creativo.",
+    "fr_CA": "Choisissez un coffre, puis touchez Prendre. Ou cherchez P- en Créatif.",
+    "fr_FR": "Choisissez un coffre, puis touchez Prendre. Ou cherchez P- en Créatif.",
+    "ja_JP": "チェストを選んで「入手」をタップ。または、インベントリで半角の P- を検索。",
+    "ko_KR": "상자를 고르고 '받기'를 누르세요. 보관함에서 P-를 검색해도 됩니다.",
+    "pl_PL": "Wybierz skrzynię i naciśnij „Weź”. Albo wyszukaj „P-” w ekwipunku.",
+    "ru_RU": "Выбери сундук и нажми «Взять». Или ищи в инвентаре P- латиницей.",
+    "tr_TR": "Bir sandık seçip “al” düğmesine dokunun. Ya da envanterde P- arayın.",
+    "uk_UA": "Виберіть скриню й натисніть «Взяти». Або шукайте в інвентарі P- латиницею.",
+    "zh_CN": "选好箱子，点“领取”。也可在物品栏搜索英文“P-”。",
+    "zh_TW": "選儲物箱，點「領取」。或在物品欄搜尋英文「P-」。"
+  },
   "prankchest.book.stats": {
     "ru_RU": "P-сундуков: %s, стопок ждёт порчи: %s, задержка: %s"
   },
+  "prankchest.book.take.bite": {
+    "es_ES": "Coger P-Mordisco",
+    "ja_JP": "P-かみつき魔を入手",
+    "zh_CN": "领取 P-咬人精",
+    "zh_TW": "領取 P-愛咬鬼"
+  },
+  "prankchest.book.take.shuffle": {
+    "es_ES": "Coger P-Revoltoso",
+    "ja_JP": "P-ちらかし魔を入手",
+    "zh_CN": "领取 P-捣乱精",
+    "zh_TW": "領取 P-搗蛋鬼"
+  },
+  "prankchest.book.take.worse": {
+    "es_ES": "Coger P-Cofre",
+    "ja_JP": "P-チェストを入手",
+    "zh_CN": "领取 P-箱子",
+    "zh_TW": "領取 P-儲物箱"
+  },
   "prankchest.chomper.bone": {
     "ru_RU": "Тапни костью — 20 минут тебя не кусают, и кость останется у тебя."
+  },
+  "prankchest.chomper.sneak": {
+    "fr_CA": "Il ne mord pas si vous le touchez la main vide en vous faufilant, ou s'il y a un bloc dessus.",
+    "fr_FR": "Il ne mord pas si vous le touchez la main vide en vous faufilant, ou s'il y a un bloc dessus."
   },
   "prankchest.chomper.tap": {
     "ru_RU": "Тапни по нему — клацнет зубами, тряхнёт и оттолкнёт, но не больно. Тапни ещё раз — откроется, и P-кусаки на время отстанут."
   },
   "prankchest.delay.error.format": {
     "ru_RU": "§cНе понял. Примеры: 90; 1,5; 1:30; 2м."
+  },
+  "prankchest.hint.bite": {
+    "fr_CA": "Ce coffre mord, mais ça ne fait pas mal. Touchez-le encore et il s'ouvre. Touchez-le la main vide en vous faufilant, et il ne mord pas.",
+    "fr_FR": "Ce coffre mord, mais ça ne fait pas mal. Touchez-le encore et il s'ouvre. Touchez-le la main vide en vous faufilant, et il ne mord pas."
+  },
+  "prankchest.hint.shuffle": {
+    "fr_CA": "Ce coffre aime tout mêler. Ouvrez-le la main vide en vous faufilant, et il se tiendra tranquille.",
+    "fr_FR": "Ce coffre adore tout chambouler. Ouvrez-le la main vide en vous faufilant, et il se tiendra tranquille."
   },
   "prankchest.how.2.again": {
     "de_DE": "Raus und wieder rein (egal in welche P-Truhe): Nach der Wartezeit wird es wieder schlechter.",
@@ -36,9 +101,52 @@
   "prankchest.safe.title": {
     "ru_RU": "Что не портится"
   },
+  "prankchest.settings.btn.off": {
+    "es_MX": "%s: desactivado",
+    "pt_BR": "%s: desativado",
+    "pt_PT": "%s: desligado"
+  },
+  "prankchest.settings.btn.on": {
+    "es_MX": "%s: activado",
+    "pt_BR": "%s: ativado",
+    "pt_PT": "%s: ligado"
+  },
+  "prankchest.settings.btn.sound_off": {
+    "es_MX": "Sonido de rotura: desactivado",
+    "pt_BR": "Som de quebra: desativado",
+    "pt_PT": "Som de quebra: desligado"
+  },
+  "prankchest.settings.btn.sound_on": {
+    "es_MX": "Sonido de rotura: activado",
+    "pt_BR": "Som de quebra: ativado",
+    "pt_PT": "Som de quebra: ligado"
+  },
   "prankchest.settings.sound.on": {
     "en_GB": "§7[P-Chest]§r Sound on: a P-chest makes the \"item broke\" sound when something in it gets worse — everyone nearby hears it.",
     "en_US": "§7[P-Chest]§r Sound on: a P-chest makes the \"item broke\" sound when something in it gets worse — everyone nearby hears it."
+  },
+  "prankchest.shuffler.free": {
+    "fr_CA": "Il ne prend ni n'ajoute rien. Dans un grand coffre, il ne mêle que sa moitié.",
+    "fr_FR": "Il ne prend ni n'ajoute rien. Dans un grand coffre, il ne mêle que sa moitié.",
+    "pt_BR": "Ele nunca tira nem põe nada. Em um baú grande, só mexe na própria metade."
+  },
+  "prankchest.shuffler.smile": {
+    "en_GB": "Look closely: your things form a pattern, and on PC or console sometimes a smile.",
+    "en_US": "Look closely: your things form a pattern, and on PC or console sometimes a smile.",
+    "tr_TR": "Dikkatli bakın: Eşyalarınız bir desen oluşturur, bilgisayarda ya da konsolda bazen bir gülen yüz.",
+    "zh_CN": "仔细看，东西会排成图案，在电脑或游戏机上有时还会排成一张笑脸。",
+    "zh_TW": "仔細看，東西會排成圖案，在電腦或遊戲主機上有時候還會排成一張笑臉。"
+  },
+  "prankchest.shuffler.sneak": {
+    "fr_CA": "Il ne déplace rien si vous l'ouvrez la main vide en vous faufilant, ou s'il est collé à un entonnoir.",
+    "fr_FR": "Il ne déplace rien si vous l'ouvrez la main vide en vous faufilant, ou s'il est collé à un entonnoir.",
+    "id_ID": "Tidak mengacak kalau dibuka sambil menyelinap dengan tangan kosong, atau ada penampung menempel.",
+    "zh_CN": "潜行并空手打开，或者箱子紧挨着漏斗时，它什么都不动。",
+    "zh_TW": "潛行並空手打開，或是儲物箱緊貼著漏斗的時候，它什麼都不動。"
+  },
+  "prankchest.shuffler.what": {
+    "en_GB": "Put things in or take some out, close it and turn away: while nobody is looking, everything changes places.",
+    "en_US": "Put things in or take some out, close it and turn away: while nobody is looking, everything changes places."
   },
   "prankchest.two.step4": {
     "ru_RU": "4. Вернись в мир. Чат сообщит, что работает версия %s."

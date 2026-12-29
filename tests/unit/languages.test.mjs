@@ -42,10 +42,15 @@ const EN = readLang("en_US");
 const each = (fn) => { for (const code of LANGS) fn(code, readLang(code), WORDS[code]); };
 const all = (text, re) => text.match(re) ?? [];
 const git = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 });
-/** The versions that went to players. (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.) */
+const OWN = JSON.parse(readFileSync(join(HERE, "../../src/behavior_pack/manifest.json"), "utf8")).header.version;
+/**
+ * The versions that went to players before this one, or as this one: by their number, for one of them may have come from another
+ * branch. (v0.1.0 never worked in the game; a build tagged -internal went to nobody but the owner.)
+ */
 const releases = () => {
+    const later = (tag) => { const v = tag.match(/\d+/g).map(Number), i = OWN.findIndex((n, j) => n !== v[j]); return i >= 0 && v[i] > OWN[i]; };
     try {
-        return git("tag", "--merged", "HEAD", "--list", "v*").split("\n").filter((x) => x && x !== "v0.1.0" && !x.endsWith("-internal"));
+        return git("tag", "--list", "v*").split("\n").filter((x) => /^v\d+\.\d+\.\d+/.test(x) && x !== "v0.1.0" && !x.endsWith("-internal") && !later(x));
     } catch { return []; /* not a git repository */ }
 };
 const releasedLanguages = (tag) => git("ls-tree", "--name-only", "--full-tree", `${tag}:src/resource_pack/texts`).split("\n").filter((f) => f.endsWith(".lang")).map((f) => f.slice(0, -5));
@@ -131,7 +136,7 @@ test("a text that means something else has a key of its own", (t) => {
             needed.add(`${k} ${code}`);
         }
     }
-    if (!["v0.5.1", "v0.5.2", "v0.6.1-beta"].every((tag) => tags.includes(tag))) return; // a shallow copy: not every release is there to compare with
+    if (!["v0.5.1", "v0.5.2", "v0.6.1-beta", "v0.6.2-beta"].every((tag) => tags.includes(tag))) return; // a shallow copy: not every release is there to compare with
     const listed = Object.entries(REWORDED).flatMap(([k, langs]) => Object.keys(langs).map((code) => `${k} ${code}`));
     assert.deepEqual(listed.filter((x) => !needed.has(x)), [], "reworded.json: these read as in every release");
 });
@@ -264,16 +269,17 @@ function rows(text) {
     return [...out, row];
 }
 
-test("the first page gives the Creative search term in two rows or fewer", () => {
+test("the first page says how to get the chests, and leaves all three in sight on a phone", () => {
     each((code, lang) => {
-        for (const key of ["find", "pick"]) {
-            const hint = lang.get("prankchest.book." + key);
-            assert.ok(hint.includes("P-"), code);
-            assert.ok(rows(hint).length <= 2, code + " " + JSON.stringify(rows(hint)));
+        const text = (key) => lang.get(`prankchest.book.${key}`), high = (key) => rows(text(key).replace(/§./g, "").replace(/%s/g, "12")).length;
+        for (const key of ["find", "pick"]) assert.ok(text(key).includes("P-"), `${code} ${key}: what to search for`);
+        for (const key of ["find", "pick", "craft"]) {
+            const sum = high("three") + high(key) + 1 + high("count"); // an empty row before what an operator reads below it
+            assert.ok(high(key) <= 2 && sum <= 8, `${code} ${key}: ${sum} rows`);
         }
-        const buttons = ["worse", "bite", "shuffle"].map((kind) => lang.get("prankchest.book.take." + kind));
+        const buttons = ["worse", "bite", "shuffle"].map((kind) => text(`take.${kind}`));
         assert.equal(new Set(buttons).size, 3, code);
-        for (const button of buttons) assert.ok(button.includes("P-") && rows(button).length === 1, code + " " + button);
+        for (const button of buttons) assert.ok(button.includes("P-") && rows(button).length === 1, `${code} ${button}`);
     });
 });
 
@@ -296,11 +302,12 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
     const thin = ["∙\u00a0拿着骨头点它，20\u00a0分钟内都不会挨咬，骨头还是你", "的。"]; // no space there to join them with
     assert.deepEqual(rows(thin.join("")), thin, "as photographed");
     each((code, lang) => {
-        for (const [kind, lines] of Object.entries(KIND_PAGES)) for (const on of [true, false]) {
-            const texts = lines.filter((l) => on || !l.on).map((l) => [l.key, `∙\u00a0${lang.get(l.key)}`]);
+        // in Creative the button that hands out the chest stands above the switch, and is as high as three rows and a bit
+        for (const [kind, lines] of Object.entries(KIND_PAGES)) for (const on of [true, false]) for (const button of [0, 3.2]) {
+            const texts = lines.filter((l) => (on || !l.on) && !(button && l.room)).map((l) => [l.key, `∙\u00a0${lang.get(l.key)}`]);
             if (!on) texts.unshift(["prankchest.quiet.off", lang.get("prankchest.quiet.off")]);
-            const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text).length]), sum = long.reduce((n, [, r]) => n + r, 0);
-            assert.ok(sum <= 16, `${code} ${kind}, switched ${on ? "on" : "off"}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
+            const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text).length]), sum = long.reduce((n, [, r]) => n + r, button);
+            assert.ok(sum <= 16, `${code} ${kind}, switched ${on ? "on" : "off"}${button ? ", in Creative" : ""}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
         }
     });
 });

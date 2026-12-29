@@ -6,12 +6,13 @@ entity.prankchest:face.name=Coffre
 
 prankchest.book.title=P-Livre
 prankchest.book.three=Trois coffres qui ont l'air ordinaires. Mais chacun a une mauvaise habitude.
-prankchest.book.find=Cherche P- en mode Créatif. Pose-le comme un coffre.
-prankchest.book.pick=Choisis un coffre et appuie sur Prendre. Ou cherche P-.
+prankchest.book.find=Cherchez P- en mode Créatif. Ils se posent comme des coffres ordinaires.
+prankchest.book.pick=Choisissez un coffre, puis touchez Prendre. Ou cherchez P- en Créatif.
+prankchest.book.craft=Touchez-en un pour voir ce qu'il fait et comment le fabriquer.
 prankchest.book.take.worse=Prendre P-Coffre
 prankchest.book.take.bite=Prendre P-Mordeur
 prankchest.book.take.shuffle=Prendre P-Mêle-tout
-prankchest.book.no_space=Inventaire plein. Fais de la place et réessaie.
+prankchest.book.no_space=Inventaire plein. Faites de la place et réessayez.
 prankchest.book.count=P-coffres : %s, P-mordeurs : %s, P-mêle-tout : %s
 prankchest.book.intro=Un coffre qui a l'air ordinaire et qui marche comme les autres, mais qui dégrade en cachette ce que vous y mettez.
 prankchest.book.stats=P-coffres : %s, piles en attente : %s, délai : %s
@@ -19,6 +20,7 @@ prankchest.book.btn.delay=Délai : %s
 prankchest.book.btn.how=Comment ça fonctionne
 prankchest.book.btn.wbw=Ce que deviennent les objets
 prankchest.book.btn.safe=Ce qui ne risque rien
+prankchest.book.btn.craft=Recette
 prankchest.book.btn.tips=Astuces
 prankchest.book.btn.settings=Paramètres
 prankchest.book.btn.back=Retour
@@ -49,15 +51,15 @@ prankchest.how.3.far=Trop loin (tronçon non chargé), rien ne se passe; ce qui 
 
 prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça brasse, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre, et les P-mordeurs vous oublient un moment.
 prankchest.chomper.eye=Personne autour ne regarde? Un œil en dépasse. Retournez-vous : rien.
-prankchest.chomper.sneak=Il ne mord pas si vous le touchez en vous faufilant la main vide, ou s'il y a un bloc dessus.
+prankchest.chomper.sneak=Il ne mord pas si vous le touchez la main vide en vous faufilant, ou s'il y a un bloc dessus.
 prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans vous faire mordre, et vous gardez l'os.
 prankchest.chomper.craft=Recette : planches tout autour, crochet en haut, os au centre.
 prankchest.chomper.again=Désactivez-le puis réactivez-le ci-dessous : il remordra aussitôt.
 
 prankchest.shuffler.what=Déposez ou prenez des objets, refermez le coffre et tournez-lui le dos : pendant que personne ne regarde, tout change de place.
 prankchest.shuffler.smile=Regardez de près : vos objets forment un motif, et parfois un sourire sur PC ou console.
-prankchest.shuffler.free=Il ne prend jamais rien et n'ajoute jamais rien. Dans un grand coffre, il s'en tient à sa moitié.
-prankchest.shuffler.sneak=Il ne déplace rien si vous l'ouvrez en vous faufilant la main vide, ou s'il est collé à un entonnoir.
+prankchest.shuffler.free=Il ne prend ni n'ajoute rien. Dans un grand coffre, il ne mêle que sa moitié.
+prankchest.shuffler.sneak=Il ne déplace rien si vous l'ouvrez la main vide en vous faufilant, ou s'il est collé à un entonnoir.
 prankchest.shuffler.craft=Recette : planches tout autour, crochet en haut, bâton au centre.
 
 prankchest.wbw.title=Ce que deviennent les objets
@@ -154,8 +156,8 @@ prankchest.quiet.off=Ce genre de coffre est désactivé dans ce monde.
 prankchest.quiet.lid=Pour mordre, il lui faut de l'espace au-dessus.
 prankchest.quiet.hopper=Collé à un entonnoir, il ne fait rien.
 prankchest.bite.chomp=Croc!
-prankchest.hint.bite=Ce coffre mord, mais ça ne fait pas mal. Touchez-le encore et il s'ouvre. Touchez-le en vous faufilant la main vide, et il ne mord pas.
-prankchest.hint.shuffle=Ce coffre aime tout mêler. Ouvrez-le en vous faufilant la main vide, et il se tiendra tranquille.
+prankchest.hint.bite=Ce coffre mord, mais ça ne fait pas mal. Touchez-le encore et il s'ouvre. Touchez-le la main vide en vous faufilant, et il ne mord pas.
+prankchest.hint.shuffle=Ce coffre aime tout mêler. Ouvrez-le la main vide en vous faufilant, et il se tiendra tranquille.
 
 prankchest.version.title=Version %s
 prankchest.version.where=Les nouvelles versions sortent sur CurseForge et MCPEDL.

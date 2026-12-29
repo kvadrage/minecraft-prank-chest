@@ -50,6 +50,7 @@ export const ICON = {
     wbw: "textures/items/diamond",
     safe: "textures/ui/icon_lock",
     tips: "textures/items/paper",
+    craft: "textures/blocks/crafting_table_front",
     settings: "textures/ui/settings_glyph_color_2x",
     back: "textures/ui/arrow_left",
     next: "textures/ui/arrow_right",
@@ -207,20 +208,24 @@ export function shownIds(table, targetsOf) {
 }
 
 // ── The chests that bite and shuffle ────────────────────────────────────────────
+/** How to craft them. In Creative this is on a page of its own. */
+export const RECIPES = { bite: "prankchest.chomper.craft", shuffle: "prankchest.shuffler.craft" };
 /**
- * One page each, the same for everybody who holds the book: what it does, that it costs nothing, how to open it safely, what
- * keeps it quiet, the recipe. `on`: a line that says nothing while these chests are switched off; `admin`: one for those who
- * also have the switch there. Either way at most 16 rows on a phone, or the switch below them is out of sight (languages.test.mjs).
- * @type {Record<"bite" | "shuffle", { key: string, admin?: boolean, on?: boolean }[]>}
+ * One page each: what it does, that it costs nothing, how to open it safely, what keeps it quiet, the recipe. `on`: a line that
+ * says nothing while these chests are switched off; `admin`: one for those who also have the switch there; `room`: one that makes
+ * room in Creative for the button that hands out the chest. Either way at most 16 rows on a phone, buttons above the switch
+ * included, or the switch is out of sight (languages.test.mjs).
+ * @type {Record<"bite" | "shuffle", { key: string, admin?: boolean, on?: boolean, room?: boolean }[]>}
  */
 export const KIND_PAGES = {
     bite: [
         { key: "prankchest.chomper.tap" }, { key: "prankchest.chomper.eye" }, { key: "prankchest.chomper.sneak", on: true },
-        { key: "prankchest.chomper.bone" }, { key: "prankchest.chomper.craft" }, { key: "prankchest.chomper.again", admin: true, on: true },
+        { key: "prankchest.chomper.bone" }, { key: RECIPES.bite, room: true },
+        { key: "prankchest.chomper.again", admin: true, on: true, room: true },
     ],
     shuffle: [
         { key: "prankchest.shuffler.what" }, { key: "prankchest.shuffler.smile" }, { key: "prankchest.shuffler.free" },
-        { key: "prankchest.shuffler.sneak", on: true }, { key: "prankchest.shuffler.craft" },
+        { key: "prankchest.shuffler.sneak", on: true }, { key: RECIPES.shuffle, room: true },
     ],
 };
 

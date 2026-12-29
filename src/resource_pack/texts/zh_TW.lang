@@ -6,11 +6,12 @@ entity.prankchest:face.name=儲物箱
 
 prankchest.book.title=P-書本
 prankchest.book.three=這三種儲物箱看起來都跟一般儲物箱一樣，卻各有各的壞習慣。
-prankchest.book.find=在創造模式中搜尋半形 P-，像放普通儲物箱一樣放置。
-prankchest.book.pick=選擇儲物箱，點選「領取」。也可以搜尋半形 P-。
-prankchest.book.take.worse=領取P-儲物箱
-prankchest.book.take.bite=領取P-愛咬鬼
-prankchest.book.take.shuffle=領取P-搗蛋鬼
+prankchest.book.find=在創造模式搜尋英文「P-」，跟一般儲物箱一樣擺放。
+prankchest.book.pick=選儲物箱，點「領取」。或在物品欄搜尋英文「P-」。
+prankchest.book.craft=點一下其中一個，看看它會做什麼、怎麼合成。
+prankchest.book.take.worse=領取 P-儲物箱
+prankchest.book.take.bite=領取 P-愛咬鬼
+prankchest.book.take.shuffle=領取 P-搗蛋鬼
 prankchest.book.no_space=物品欄已滿。請騰出空間後再試。
 prankchest.book.count=P-儲物箱：%s 個，P-愛咬鬼：%s 個，P-搗蛋鬼：%s 個
 prankchest.book.intro=P-儲物箱的外觀和用法都跟一般儲物箱一樣，卻會偷偷讓你放進去的東西變差。
@@ -19,6 +20,7 @@ prankchest.book.btn.delay=降級延遲：%s
 prankchest.book.btn.how=運作方式
 prankchest.book.btn.wbw=降級一覽表
 prankchest.book.btn.safe=不會降級的東西
+prankchest.book.btn.craft=配方
 prankchest.book.btn.tips=小技巧
 prankchest.book.btn.settings=設定
 prankchest.book.btn.back=返回
@@ -55,9 +57,9 @@ prankchest.chomper.craft=合成：骨頭放正中間，絆線鉤放在它上面�
 prankchest.chomper.again=想馬上再看它咬一次，把下面的開關關掉再打開就行了。
 
 prankchest.shuffler.what=放東西進去或拿東西出來，關上後轉過身去：趁沒有人在看，裡面的東西就會全部換位置。
-prankchest.shuffler.smile=仔細看，東西會排成圖案，在電腦或主機上有時候還會排成一張笑臉。
+prankchest.shuffler.smile=仔細看，東西會排成圖案，在電腦或遊戲主機上有時候還會排成一張笑臉。
 prankchest.shuffler.free=它不會拿走東西，也不會多放東西。在大型儲物箱裡，它只動自己那一半。
-prankchest.shuffler.sneak=潛行並空手打開，或是緊貼著漏斗的時候，它什麼都不動。
+prankchest.shuffler.sneak=潛行並空手打開，或是儲物箱緊貼著漏斗的時候，它什麼都不動。
 prankchest.shuffler.craft=合成：木棍放正中間，絆線鉤放在它上面那格，其餘格子全放木材。
 
 prankchest.wbw.title=降級一覽表

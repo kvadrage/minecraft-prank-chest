@@ -822,6 +822,75 @@ scene("a wall of P-Chests costs little while somebody walks along it", async () 
     }
 });
 
+scene("the book hands out a chest in Creative, to nobody else, and it is in the hand", async () => {
+    const p = person("Reader"), PC = await open(p), { useFormClasses } = await import(pathToFileURL(join(SCRIPTS, "book.js")).href);
+    let labels, text, press, before;
+    class Page {
+        constructor() { labels = []; }
+        title() { return this; }
+        body(body) { text = JSON.stringify(body); return this; }
+        button(label) { labels.push(label.translate); return this; }
+        async show() {
+            before?.();
+            const selection = labels.indexOf(press[0]);
+            return selection < 0 ? { canceled: true } : (press.shift(), { canceled: false, selection });
+        }
+    }
+    useFormClasses({ ActionFormData: Page });
+    const read = async (page, ...buttons) => { press = buttons; await page(); }, has = (slot) => p.inv.getItem(slot)?.typeId;
+    const take = (kind) => read(() => PC.book.openKind(p, kind), `prankchest.book.take.${kind}`);
+    const says = (...keys) => keys.map((k) => text.includes(`"prankchest.${k}"`));
+    try {
+        for (const mode of ["Survival", "Adventure", "Spectator", "Creative"]) for (const role of ["Visitor", "Custom", "Member", "Operator"]) {
+            [p.mode, p.playerPermissionLevel] = [G.GameMode[mode], G.PlayerPermissionLevel[role]];
+            const may = mode === "Creative" && role !== "Visitor", who = `${mode} ${role}`;
+            await read(() => PC.book.openMain(p));
+            assert.deepEqual(says("book.three", "book.pick", "book.find", "book.craft"), [true, may, mode === "Creative" && !may, mode !== "Creative"], who);
+            // the recipe: on the page itself, or behind a button where the chest itself is to be had
+            for (const [kind, recipe] of [["bite", "chomper.craft"], ["shuffle", "shuffler.craft"]]) {
+                await read(() => PC.book.openKind(p, kind));
+                assert.deepEqual([...says(recipe), labels.includes("prankchest.book.btn.craft")], [!may, may], who);
+                if (!may) continue;
+                await read(() => PC.book.openKind(p, kind), "prankchest.book.btn.craft");
+                assert.deepEqual([...says(recipe), labels], [true, ["prankchest.book.btn.back"]], who);
+            }
+            await take("bite");
+            assert.equal(labels[0] === "prankchest.book.take.bite", may, who);
+            assert.equal(has(0), may ? "prankchest:biting_chest" : undefined, who);
+            p.inv.setItem(0, undefined);
+        }
+        // the book is in the hand; with it still there the next tap would open it again
+        for (const [slot, id] of [[0, "minecraft:stone"], [1, "prankchest:book"]]) p.inv.setItem(slot, new G.ItemStack(id));
+        p.selectedSlotIndex = 1;
+        await take("shuffle");
+        assert.deepEqual([has(1), has(2), p.selectedSlotIndex], ["prankchest:book", "prankchest:shuffle_chest", 2]);
+        await take("shuffle");
+        assert.deepEqual([p.inv.getItem(2).amount, p.selectedSlotIndex], [2, 2]);
+        // no room among the first nine: it is in the inventory, and what is in the hand stays there
+        for (let i = 0; i < 9; i++) p.inv.setItem(i, new G.ItemStack("minecraft:stone"));
+        p.selectedSlotIndex = 4;
+        await take("bite");
+        assert.deepEqual([has(9), p.selectedSlotIndex], ["prankchest:biting_chest", 4]);
+        // no room at all: nothing is lost or replaced, and the reader learns why
+        const slots = Array.from({ length: p.inv.size }, (_, i) => i);
+        for (const i of slots) p.inv.setItem(i, new G.ItemStack("minecraft:stone"));
+        G.log.length = 0;
+        await take("bite");
+        assert.ok(slots.every((i) => has(i) === "minecraft:stone"));
+        assert.ok(G.log.some((l) => l.includes("prankchest.book.no_space")), G.log.join("\n"));
+        p.inv.setItem(5, undefined);
+        // the page can stay open for a long time: what counts is the moment of the answer
+        const { role } = PC.guard;
+        for (const change of [() => { p.playerPermissionLevel = G.PlayerPermissionLevel.Visitor; }, () => { p.mode = G.GameMode.Survival; }, () => { PC.guard.role = () => "asleep"; }]) {
+            [p.mode, p.playerPermissionLevel, before] = [G.GameMode.Creative, G.PlayerPermissionLevel.Member, change];
+            await take("bite");
+            assert.equal(labels[0], "prankchest.book.take.bite");
+            assert.equal(has(5), undefined, String(change));
+            PC.guard.role = role;
+        }
+    } finally { useFormClasses(undefined); }
+});
+
 scene("each page gives one chest of its own kind, into free room only, and none before this version is in charge", async () => {
     const p = person("Taker"), { useFormClasses } = await import(pathToFileURL(join(SCRIPTS, "book.js")).href), takes = (l) => l?.startsWith("prankchest.book.take.");
     let labels = [];

@@ -6,11 +6,12 @@ entity.prankchest:face.name=箱子
 
 prankchest.book.title=P-书
 prankchest.book.three=三种箱子，看起来都和普通箱子没两样，却各有各的坏毛病。
-prankchest.book.find=在创造模式中搜索半角 P-，像放普通箱子一样放置。
-prankchest.book.pick=选择箱子，点击“领取”。也可以搜索半角 P-。
-prankchest.book.take.worse=领取P-箱子
-prankchest.book.take.bite=领取P-咬人精
-prankchest.book.take.shuffle=领取P-捣乱精
+prankchest.book.find=在创造模式中搜索英文“P-”，像普通箱子一样摆放。
+prankchest.book.pick=选好箱子，点“领取”。也可在物品栏搜索英文“P-”。
+prankchest.book.craft=点一下其中一个，看看它会做什么、怎么合成。
+prankchest.book.take.worse=领取 P-箱子
+prankchest.book.take.bite=领取 P-咬人精
+prankchest.book.take.shuffle=领取 P-捣乱精
 prankchest.book.no_space=物品栏已满。腾出空间后再试。
 prankchest.book.count=P-箱子：%s 个，P-咬人精：%s 个，P-捣乱精：%s 个
 prankchest.book.intro=P-箱子看起来、用起来都和普通箱子一样，却会悄悄让放进去的东西变差。
@@ -19,6 +20,7 @@ prankchest.book.btn.delay=降级延迟：%s
 prankchest.book.btn.how=玩法说明
 prankchest.book.btn.wbw=物品降级表
 prankchest.book.btn.safe=不会降级的东西
+prankchest.book.btn.craft=配方
 prankchest.book.btn.tips=小提示
 prankchest.book.btn.settings=设置
 prankchest.book.btn.back=返回
@@ -55,9 +57,9 @@ prankchest.chomper.craft=合成方法：中间放骨头，正上方放绊线钩�
 prankchest.chomper.again=想马上再看它咬一次，把下面的开关关掉再打开就行。
 
 prankchest.shuffler.what=放点东西进去，或者拿点东西出来，关上箱子，转过身去：趁没人看，里面的东西就全换了位置。
-prankchest.shuffler.smile=仔细看，东西会排成图案，在电脑或主机上有时还会排成一张笑脸。
+prankchest.shuffler.smile=仔细看，东西会排成图案，在电脑或游戏机上有时还会排成一张笑脸。
 prankchest.shuffler.free=它不会拿走东西，也不会多放东西。在大箱子里，它只动自己那一半。
-prankchest.shuffler.sneak=潜行并空手打开，或者紧挨着漏斗时，它什么都不动。
+prankchest.shuffler.sneak=潜行并空手打开，或者箱子紧挨着漏斗时，它什么都不动。
 prankchest.shuffler.craft=合成方法：中间放木棍，正上方放绊线钩，其余格子全放木板。
 
 prankchest.wbw.title=物品降级表

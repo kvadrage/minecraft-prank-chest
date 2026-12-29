@@ -1823,7 +1823,9 @@ test("player V2: opening the book (use, tap the ground, chat still open)", async
     check("V2 operator's main page: 5 buttons — the three chests, tips, settings", buttonsAre(main, MAIN_OP), main?.buttons?.map((b) => b.text));
     check("V2 every button has an icon", main?.buttons?.every((b) => typeof b.icon === "string" && b.icon.startsWith("textures/")), main?.buttons?.map((b) => b.icon));
     const s = PC.summary(), count = (f) => [0, 1, 2].map((i) => argOf(f?.body, "prankchest.book.count", i));
-    check("V2 how many chests of each kind there are — the real numbers", hasKey(main?.body, "prankchest.book.find") && textOf(main?.title).includes(VERSION) && json(count(main)) === json([s.chests, s.bite, s.shuffle].map(String)) &&
+    check("V2 it says what this is, how to get one in Survival, and which version runs", hasKey(main?.body, "prankchest.book.three") && hasKey(main?.body, "prankchest.book.craft") &&
+        !hasKey(main?.body, "prankchest.book.pick") && !hasKey(main?.body, "prankchest.book.find") && textOf(main?.title).includes(VERSION), main);
+    check("V2 how many chests of each kind there are — the real numbers", json(count(main)) === json([s.chests, s.bite, s.shuffle].map(String)) &&
         s.chests === PC.registry.size && s.chests >= 1, { shown: count(main), summary: s });
     for (const [i, kind] of ["bite", "shuffle", "shuffle"].entries()) NEW.put(kind, x + 4 + 2 * i, z);
     r = await drive(() => useInAir(host), [press("P-Chest")]);
@@ -1845,7 +1847,7 @@ test("player V2: opening the book (use, tap the ground, chat still open)", async
     cmd(`setblock ${x} ${Y} ${z} air`);
 });
 
-test("player V14: take one chest from the book only in Creative", async () => {
+test("player V14: the book hands out a chest, only in Creative, and it is in the hand", async () => {
     if (!check("players with books", await ensurePlayers())) return;
     const p = spawnSim("pc_take", 17, SP.z - 2, 0, GameMode.Creative);
     const c = p.getComponent("minecraft:inventory").container, options = [
@@ -1858,10 +1860,17 @@ test("player V14: take one chest from the book only in Creative", async () => {
         const slot = BOOK_SLOT(p), settings = json(PC.settings);
         for (const [name, kind, id] of options) {
             const btn = "prankchest.book.take." + kind;
+            p.selectedSlotIndex = slot; // the book is in the hand
             const r = await drive(() => PC.book.openMain(p), [press(name), press(btn)]);
             check("V14 " + name + " in Creative: first action gives one, keeps the book and closes", r.left === 0 &&
-                r.shown.length === 2 && hasKey(r.shown[0].body, "prankchest.book.pick") &&
+                r.shown.length === 2 && hasKey(r.shown[0].body, "prankchest.book.three") && hasKey(r.shown[0].body, "prankchest.book.pick") &&
                 hasKey(r.shown[1].buttons[0].text, btn) && invCount(p, id) === 1 && slot >= 0 && BOOK_SLOT(p) === slot, r.shown[1]);
+            check("V14 …the chest is in the hand, not the book", p.selectedSlotIndex !== slot && c.getItem(p.selectedSlotIndex)?.typeId === id, p.selectedSlotIndex);
+        }
+        for (const [name, kind, , recipe] of options.slice(1)) {
+            const r = await drive(() => PC.book.openMain(p), [press(name), press("prankchest.book.btn.craft")]);
+            check("V14 " + name + " in Creative: its recipe is behind a button", r.left === 0 && !hasKey(r.shown[1]?.body, recipe) && hasKey(r.shown[2]?.body, recipe) &&
+                buttonsAre(r.shown[2], ["prankchest.book.btn.back"]), r.shown[2]);
         }
         // Change game mode after the page has been sent and before the answer is processed.
         const late = await drive(() => PC.book.openKind(p, "bite"), [(page) => {

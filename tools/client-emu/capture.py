@@ -48,9 +48,10 @@ def language(locale):
         if line.startswith(("prankchest.", "P-")):  # P-…: the names of the items
             key, value = line.split("=", 1)
             values[key.removeprefix("prankchest.")] = value
-    version = json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]
+    version = ".".join(map(str, json.loads((TEXTS.parent / "manifest.json").read_text())["header"]["version"]))
     for key in ("version.title", "version.works"):
-        values[key] = values[key].replace("%s", ".".join(map(str, version)))
+        values[key] = values[key].replace("%s", version)
+    values["book.title"] += f" {version}"  # the first page says which version is running (book.js)
     values["settings.reset.values"] = values["settings.reset.values"].replace("%s", values["time.s"].replace("%s", "50"))
     return values
 
