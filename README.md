@@ -71,7 +71,7 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
 
 ## P-Chomper
 
-![While nobody looks, a red eye peeps out of the chest](store/curseforge/images/gallery-03-eye.png)
+![While nobody is looking, a red eye peeps out of the chest](store/curseforge/images/gallery-03-eye.png)
 
 - **Tap it and it bites**: the chest stays shut, the mouth opens and snaps, "Chomp!", a jolt, a push of a step or two (never
   off an edge, into lava or against a wall). No heart is lost and no armor wears. Tap it again and it opens.
@@ -192,7 +192,7 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   shows a preview. Email doesn't work: Gmail refuses `.mcaddon` attachments — send the
   link instead.
 - Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.3** → *Activate* (its resource
-  pack comes with it). Best in a new world or a copy: achievements may go off for good. If the import says
+  pack comes with it). Best in a new world or a copy: don't count on achievements there. If the import says
   *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch** can't open the file. Join a world that has the add-on: a friend's (on a PC, phone or
   tablet) or a Realm. Both need the same version of Minecraft, you need a Microsoft account, and when the game asks
@@ -222,7 +222,7 @@ first (the pencil → *General*, at the very bottom: *Duplicate world*, not the 
 
 1. Open the new `.mcaddon` with Minecraft, as above.
 2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.3** (look for the number;
-   the new pack can be the last one in the list, below an old "Prank Chest" that you imported earlier). If the game asks,
+   the new pack might be the last one in the list, below an old "Prank Chest" that you imported earlier). If the game asks,
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your chests, their timers and the settings stay.
@@ -233,7 +233,7 @@ first (the pencil → *General*, at the very bottom: *Duplicate world*, not the 
    *Storage* → *Behavior packs* → *Manage*. This list shows the number of every version. Tick the old **Prank Chest**,
    *Delete*, then the same under *Resource packs*.
 
-Do it in this order. If you open the world with no Prank Chest active in between, prank chests you haven't placed and P-Books
+Do it in this order. If you open the world in between, while no Prank Chest is active, prank chests you haven't placed and P-Books
 disappear from inventories and chests (placed chests stay, as normal chests, until the add-on is back). While an old *Prank Chest
 Resources* (a lower number, or none) is still active, a few lines of the P-Book keep their old wording.
 
@@ -262,8 +262,9 @@ From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chest
 
 **Uninstall:** remove *Prank Chest* from the world's behavior packs and *Prank Chest Resources* from its resource packs.
 Placed chests become normal chests and items keep whatever they had turned into; prank chests you haven't placed and P-Books disappear
-from inventories and chests, because the game no longer knows them. If you switch the add-on on again later, the placed ones are
-what they were, and whatever you stored in a P-Chest meanwhile gets worse, so empty them first.
+from inventories and chests, because the game no longer knows them. If you might switch it on again one day, break your P-Chests
+first, or write down where they are: with the add-on back on, the placed ones are what they were, and whatever you've put into a
+P-Chest in the meantime gets worse.
 
 ### Try it from a phone or tablet
 

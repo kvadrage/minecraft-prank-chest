@@ -2,7 +2,8 @@
 
 The working notes of the versions, newest first, moved here from `CLAUDE.md` on 2026-12-28 so that that file stays short. Each part says
 what was true when it was written. What players read about a version is in `docs/v*-RN.md`, reasons and rules are in the design papers
-(`docs/v0.5-DESIGN.md`, `docs/v0.5.2-DESIGN.md`, `docs/v0.6-DESIGN.md`), the state of today is in `CLAUDE.md`.
+(`docs/v0.5-DESIGN.md`, `docs/v0.5.2-DESIGN.md`, `docs/v0.6-DESIGN.md`), the state of today is in `CLAUDE.md`. "Readers", "reviewers" and
+"fresh eyes" are agents with one question each (`docs/ADDON-PIPELINE.md` §17), not players.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
@@ -44,8 +45,9 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
   (`blocksEntered()`), and a test stands at all 780 places.
 - **No command switches the verbose log on any more**: CurseForge wants no debugging commands in a published file. One that an older
   version left on can still be switched off.
-- **The store page was written anew** after three readers who had never heard of the add-on (a player, a parent, a regular of such
-  pages) had read it; the pictures were taken once more in the retail game.
+- **The store page was written anew**, twice, after cold reads with nothing but the page (as a player, as a parent, as a regular of such
+  pages). The first round found the gaps, the second compared it with a shorter edition, and all three took the shorter one: what decides
+  (achievements, any 26.x, where it has been tested) has to stand before the download. The pictures were taken once more in the retail game.
 - How it was tested: `docs/v0.6-DESIGN.md` §10.
 
 ## v0.6.2-beta (2026-12-26, by Codex)

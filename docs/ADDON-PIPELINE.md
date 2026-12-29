@@ -1267,8 +1267,10 @@ Device notes:
   of a thumbnail, before the owner sees them (the same kind of agent; one reads as a player of thirteen, one as a parent, one as somebody
   who has seen hundreds of such pages): what do you think it does, where did you stop, what would you still have to know? Prank Chest
   0.6.3: all three stumbled over the same gap (the page named a switch for two chests and was silent about the third, the one that destroys
-  things), and the cover picture, sixteen items before and after, was "two grey boxes with coloured dots" when small; now it has eight. The
-  page got shorter by a seventh. Then hold every new sentence against the code once more: a nicer wording of ours said something untrue.
+  things), and the cover picture, sixteen items before and after, was "two grey boxes with coloured dots" when small; now it has eight.
+  Then hold every new sentence against the code once more: a nicer wording of ours said something untrue. **Write a second, shorter edition and
+  let three new readers choose:** all three took the short one (1,117 words against 1,418), and all three wanted what decides for or
+  against the download (game version, who has to install it, achievements, where it hasn't been tested) before the features.
 - **Review the fix passes too.** A fix pass after an adversarial review is new code with new seams: give it a short
   review of its own, or at least a seam check after the merge, before it is trusted. Two unreviewed fix passes of one
   round combined into a regression neither branch could show; the integrator's seam check and the merged tree's
@@ -1315,9 +1317,18 @@ Device notes:
   as the release will need it.
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
-- **Rehearse the release itself**: a script with the steps `check | push | merge | publish | verify`, run from end to end on a clone whose
-  `origin` is a bare copy of the repository, with a stand-in for `gh` first in `PATH` that only writes down what it is asked to do. Ours
-  would have stopped in the middle of the real thing ("main has moved": it had, by the script's own merge).
+- **Rehearse the release itself, with things going wrong**: a script with the steps `check | push | merge | tag | publish | verify`, run on
+  clones whose `origin` is a bare copy of the repository, with stand-ins for `gh` and `curl` first in `PATH` that keep a little GitHub of
+  their own. The rehearsal in which all goes well found one fault ("main has moved": it had, by the script's own merge). Then somebody
+  was asked to imagine that the day had gone wrong and to say why: after a failure in the middle our script had no way on, while the README
+  on `main` already named a file nobody could download. So: one public act per step; each step looks at what is done and may be called
+  again; `check` also wants the finished server set for exactly these sources; `verify` fetches the file as a player does, without a login,
+  from the release called Latest, and sees that the older releases are as they were. Now 24 days are rehearsed: a push refused, a draft
+  left behind, the answer lost, `main` moved by somebody else, a server set not finished, …
+- **Pictures on a store page have addresses of their own.** While the new version waits for its review the gallery holds the old and the new
+  pictures, some under the same file name; MCPEDL doesn't copy them, it shows them straight from CurseForge's addresses. So keep a list of
+  the old addresses and refuse them, compare what lies behind every address in the page with the file it should be, and delete old
+  pictures only when MCPEDL shows the new page.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
   2026-12-21), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
@@ -1329,7 +1340,11 @@ Device notes:
   720×340 banner's image title exactly "MCPEDL" (only the first 20 images reach MCPEDL); label infographics
   "Illustration, not a game screenshot"; an AI-made showcase picture needs a note when it may mislead (the rule doesn't
   name the avatar); no external download links, and links to GitHub only at the bottom of the description. While
-  a new file waits for moderation the page still offers the old one: mark what is new with "from x.y.z on". (Prank Chest:
+  a new file waits for moderation the page still offers the old one. New features get one temporary first line that is true before and
+  after the approval ("… come with 0.6.3. If the newest file here is still 0.5.2, 0.6.3 is being reviewed."), and that also says how to use the
+  version that downloads meanwhile, where the new text no longer fits it (0.5.2 has no Take button). The new summary goes up only after the
+  approval: the search shows it while the old file downloads. Every switch and sound has to be named on the page: by the Code and
+  File Safety Policy (§6) features nobody declared can be a reason to refuse a file. (Prank Chest:
   the first file waited about 3 days, the update 5 minutes. MCPEDL had the new file minutes later and shows its changelog
   as "Latest changes", so write that for players; its description still was the old one that night.) The moderation risk
   is the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,

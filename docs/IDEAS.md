@@ -18,6 +18,8 @@ What became of the first list, and what may come. No dates, no promises. Whoever
   than 1.21.100.
 - **A lucky chest**, where luck acts on what you put in. Never a better material: that would be a source of endless diamonds.
 - **Chests that spit** water, lava, diamonds or emeralds: a show of a few seconds that changes no block and gives nothing away.
+- **A switch for the P-Chest**, like the other two have: the only chest that costs something is the only one that can't be switched off. Six
+  of seven cold reads of the store page (agents, not players) stumbled over it.
 - **Tell whoever placed the chest** that somebody fell for it. Today the best moment passes unseen.
 - **Give it back**: the P-Book returns what a P-Chest has changed.
 - **A gentler P-Chest**: things get worse, nothing vanishes.

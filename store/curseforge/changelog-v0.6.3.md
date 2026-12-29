@@ -9,7 +9,7 @@ Two new chests that look like any other. Unlike the P-Chest, these two ruin noth
 
 **Fixed**
 
-- You came back from far away, and things in a double P-Chest had got worse a second time, although nobody had touched them. Sometimes even what was in the normal chest before a P-Chest joined it, and the P-Book calls that safe. It happened now and then, in every version before this one.
+- You came back from far away, and things in a double P-Chest had got worse a second time, although nobody had touched them. Sometimes it even hit what was in the normal chest before a P-Chest joined it, though the P-Book calls that safe. It happened now and then, in every version before this one.
 - Two full double chests with the same things in them, side by side, could be taken for one.
 - Several P-Chests blown up together: the ones further away came back as normal chests.
 - A P-Book that didn't fit into your inventory could get lost when the world was closed.
@@ -23,4 +23,4 @@ Two new chests that look like any other. Unlike the P-Chest, these two ruin noth
 3. Behavior packs → Available: activate Prank Chest 0.6.3 ("Add the pack anyway"). Then Active: remove the old one ("Just continue").
 4. Resource packs → Active: remove every old Prank Chest Resources.
 
-Don't open the world with no Prank Chest active in between: prank chests you haven't placed and P-Books would disappear. When you're done, the title of the P-Book says 0.6.3.
+Don't open the world in between, while no Prank Chest is active: prank chests you haven't placed and P-Books would disappear. When you're done, the title of the P-Book says 0.6.3.

@@ -110,11 +110,13 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
   серверами, всё описано заранее.
 - Второе место, на которое могут показать, — правила о файлах, *Code and File Safety Policy*
   (https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy, редакция 16 декабря 2026): поведение
-  должно совпадать с описанием, в файле не должно быть отладочных команд (с 0.6.3 их нет), и аддон не должен «transfer, drop or destroy the
+  должно совпадать с описанием, в файле не должно быть отладочных команд (с 0.6.3 остался
+  только выключатель журнала, который могли включить прошлые версии: `/scriptevent prankchest:debug off`), и аддон не должен «transfer, drop or destroy the
   player's in-game currency or items without the player's action». Готовый ответ: *"A P-Chest only changes what somebody puts into it, or
-  what their own hopper delivers. The page says so in its first lines, and so does the book in the game. Only the world's owner or a server
-  admin can add the pack; operators set the delay, and the other two chests take nothing. 0.5.1 and 0.5.2 with the same P-Chest were
-  approved."*
+  what their own hopper delivers. The page says so in its first lines, and so does the book in the game. The P-Chomper takes no health and no
+  items: it pushes whoever taps it back a step or two, never off an edge or into lava. The P-Shuffler only moves things around inside
+  its own chest. Operators can switch both off in the P-Book. Only the world's owner or a server admin can add the pack. 0.5.2, with the
+  same P-Chest, was approved on 22 December 2026."*
 
 ## 6. По желанию
 
@@ -149,21 +151,25 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 файл. Модератор сверяет файл с описанием, поэтому к его приходу на странице уже должны стоять новые сундуки. А чтобы страница не врала
 игрокам, пока скачивается ещё 0.5.2, в описание на это время добавляется одна строка (шаг 2).
 
-1. **Images**: загрузить новые картинки из раздела 8.1 в порядке раздела 3. Старые пока не трогать: на две из них ссылается нынешнее
-   описание.
+1. **Images**: загрузить новые картинки из раздела 8.1 в порядке раздела 3. Старые пока не удалять: на три из них (01, 04, 05)
+   ссылается нынешнее описание, а MCPEDL картинки не копирует, показывает их прямо с адресов CurseForge. Старому баннеру дать другое
+   название (`old banner`), новый загрузить как `MCPEDL`. Двух картинок с названием `MCPEDL` сразу быть не должно.
 2. **Description** (режим Markdown) заменить целиком на `description.md`. В нём шесть картинок, у каждой в адресе стоит `@@`: вписать
-   туда адреса только что загруженных. Ни одного `@@` на странице остаться не должно. Настоящие адреса записать и в `description.md` в
-   репозитории. Самой первой строкой, только на время проверки: `*The P-Chomper and the P-Shuffler come with 0.6.3. It's being reviewed
-   and will be up shortly.*`
-3. **Summary** — из `summary.txt`.
-4. **Issues** (ссылки проекта): проверить, что там стоит `https://github.com/kvadrage/minecraft-prank-chest/issues`.
-5. **Files → Upload File**: `PrankChest-v0.6.3.mcaddon`, **скачанный из релиза на GitHub** (сверить sha256), Display Name
+   туда адреса только что загруженных. Именно новых: сейчас в галерее по две картинки 01, 05 и 09 с одинаковыми именами файлов. Ни
+   одного `@@` на странице остаться не должно. Настоящие адреса записать и в `description.md` в репозитории. Самой первой строкой, только
+   на время проверки: `*The P-Chomper and the P-Shuffler come with 0.6.3. If the newest file here is still 0.5.2, 0.6.3 is being
+   reviewed. In 0.5.2 you find the P-Chest in the Creative inventory: type P- into the search.*`
+3. **Issues** (ссылки проекта): проверить, что там стоит `https://github.com/kvadrage/minecraft-prank-chest/issues`.
+4. **Files → Upload File**: `PrankChest-v0.6.3.mcaddon`, **скачанный из релиза на GitHub** (сверить sha256), Display Name
    `Prank Chest 0.6.3`, Release Type **Release**, Supported Versions — всё от **1.21.100** до самой новой, Changelog —
    `changelog-v0.6.3.md`.
-6. Когда файл одобрен: убрать из описания строку из шага 2 и удалить старые картинки (список в 8.1). Описание на них больше не
-   ссылается.
-7. Проверить страницу без входа в аккаунт: описание, картинки, файл 0.6.3 первым, скачивается, sha256 тот же. Через несколько минут то
-   же на mcpedl.com; описание там обновляется позже файла.
+5. Когда файл одобрен: убрать из описания строку из шага 2 и поставить новую **Summary** из `summary.txt` (раньше нельзя: её показывают в
+   поиске, а скачивается ещё 0.5.2; старая верна и для 0.6.3).
+6. Проверить страницу без входа в аккаунт: описание, все шесть картинок, файл 0.6.3 первым, скачивается, sha256 тот же. Через несколько
+   минут то же на mcpedl.com; описание там обновляется позже файла.
+7. Старые картинки и старый баннер (список в 8.1) удалить только тогда, когда mcpedl.com показывает новое описание и новый баннер: в
+   исходнике той страницы из старых адресов `attachments/2389/…` остался один, `153` (картинка 06). Раньше нельзя: на MCPEDL на их месте
+   могут остаться дыры.
 
 ### 8.1. Что меняется в галерее
 
@@ -172,5 +178,5 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 | Остаётся как есть | `gallery-06-what-becomes-what.png`, но с новым названием |
 | Новые | `gallery-02-chomper.png`, `gallery-03-eye.png`, `gallery-12-shuffler.png`, `gallery-11-four-chests.png`, `gallery-13-take.png` |
 | Новый снимок вместо старого с тем же именем | `gallery-01-before-after.png`, `gallery-05-pbook.png`, `gallery-08-chest-check.png`, `gallery-09-recipe.png` |
-| Баннер | `mcpedl-banner-720x340.png`: сначала удалить старый, потом загрузить новый. Две картинки с названием `MCPEDL` сразу не держать |
-| Удалить после одобрения файла | старые 01, 05, 08, 09, `gallery-04-which-one.png` («Which one is the prank chest?»: теперь их три, вместо неё четыре сундука в ряд), `gallery-07-delay.png` и `gallery-10-creative.png` (их содержание есть в тексте) |
+| Баннер | `mcpedl-banner-720x340.png`: сначала переименовать старый (`old banner`; если консоль не даёт, удалить его прямо перед этим), потом загрузить новый под названием `MCPEDL` |
+| Удалить в самом конце (шаг 7) | старый баннер, старые 01, 05, 08, 09, `gallery-04-which-one.png` («Which one is the prank chest?»: теперь их три, вместо неё четыре сундука в ряд), `gallery-07-delay.png` и `gallery-10-creative.png` (их содержание есть в тексте) |
