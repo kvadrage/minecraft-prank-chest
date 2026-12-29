@@ -496,6 +496,8 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         cmd("gamerule randomtickspeed 0"); // a field without water would soon be dirt
         const z = Z + 20, top = FLOOR_Y; // the chests stand at z, the players two blocks north of them
         // [what is behind them, how it is built (0 = their own cell, 1 = the one behind …), at least and at most so far back, how they stand; has: what has to be in the second cell behind them, so high above their feet]
+        // SLANTING: 2.2 blocks from the middle of the chest, 0.6 to the side for 0.8 back. The way back enters the cells (x+2, z-2) after 0.3 blocks, (x+2, z-3) after 0.93 and (x+3, z-3) after 1.97
+        const SLANTING = { x: 1.32, z: 0.24 };
         const fill = (x, from, to, y1, y2, id) => cmd(`fill ${x - 1} ${y1} ${z - 2 - to} ${x + 1} ${y2} ${z - 2 - from} ${id}`);
         const lanes = [
             ["flat ground", () => {}, [1.2, 2.1]],
@@ -528,6 +530,11 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             ["a fire behind", (x) => { fill(x, 1, 3, top, top, "netherrack"); fill(x, 1, 3, Y, Y, "fire"); }, [0, 0.3], { has: [0, "fire"] }],
             ["sweet berries behind", (x) => { fill(x, 1, 3, top, top, "grass_block"); fill(x, 1, 3, Y, Y, 'sweet_berry_bush ["growth"=3]'); }, [0, 0.3], { has: [0, "sweet_berry_bush"] }],
             ["a cobweb behind", (x) => fill(x, 1, 3, Y, Y, "web"), [0, 0.3], { has: [0, "web"] }],
+            // the last ones: they need the room up to x + 3
+            ["slanting, flat ground", () => {}, [1.2, 2.1], SLANTING],
+            ["slanting, a wall right behind", (x) => cmd(`fill ${x + 2} ${Y} ${z - 3} ${x + 2} ${Y + 1} ${z - 3} stone`), [0, 0.3], SLANTING],
+            ["slanting, a wall two blocks behind", (x) => cmd(`fill ${x + 3} ${Y} ${z - 3} ${x + 3} ${Y + 1} ${z - 3} stone`), [0.6, 1.2], SLANTING],
+            ["slanting, a hole two blocks behind", (x) => cmd(`fill ${x + 3} ${top - 2} ${z - 4} ${x + 3} ${top} ${z - 3} air`), [0.3, 1.3], SLANTING],
         ];
         const is = [], ROW = 24; // so many have room side by side
         for (let first = 0; first < lanes.length; first += ROW) {
@@ -537,7 +544,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             is.push(...await Promise.all(lanes.slice(first, first + ROW).map(async (lane, n) => push(lane, 2 + 4 * n))));
         }
         async function push([name, build, , how = {}], x) {
-            const who = `pc_push_${x}`, p = spawnSim(who, x, z - 2, 0), from = { x: x + 0.5, y: Y + (how.y ?? 0), z: z - 1.5 + (how.z ?? 0) };
+            const who = `pc_push_${x}`, p = spawnSim(who, x, z - 2, 0), from = { x: x + 0.5 + (how.x ?? 0), y: Y + (how.y ?? 0), z: z - 1.5 + (how.z ?? 0) };
             put("bite", x, z);
             await sleep(2);
             build(x);
@@ -701,28 +708,39 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
 
     test("the eye: whoever is near could see it, from every side", async () => {
         await clean();
-        const x = 20, z = Z + 14, places = [];
+        const x = 20, z = Z + 14, sees = (cell) => (head) => PC.eyes.sees({ player: { dimension: dim() }, head }, cell);
+        /** Heads all around the chest in this cell, so high over the floor. */
+        const around = (cell, heights) => {
+            const places = [];
+            for (let a = 0; a < 360; a += 7) {
+                const [dx, dz] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+                for (const far of [1.3, 2.4, 3.7, 5, 6.6]) for (const up of heights) places.push({ x: cell.x + 0.5 + far * dx, y: Y + up, z: cell.z + 0.5 + far * dz });
+            }
+            return places;
+        };
         put("bite", x, z);
+        block(50, Y + 3, z).setType(CHEST);
         await sleep(3);
-        for (let a = 0; a < 360; a += 7) {
-            const [dx, dz] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
-            for (const far of [1.3, 2.4, 3.7, 5, 6.6]) for (const up of [0, 1, 2.5]) places.push({ x: x + 0.5 + far * dx, y: Y + 1.62 + up, z: z + 0.5 + far * dz });
+        const floor = { x, y: Y, z }, places = around(floor, [1.62, 2.62, 4.12]);
+        for (const [where, cell, heads] of [["on the floor, from above", floor, places], ["on a shelf, from below and level with it", { x: 50, y: Y + 3, z }, around({ x: 50, z }, [1.62, 2.62, 3.62])]]) {
+            const blind = heads.filter((head) => !sees(cell)(head));
+            check(`${where}: in the open, from all ${heads.length} places`, !blind.length, { blind: blind.length, some: blind.slice(0, 4) });
+            await sleep(1);
+            // Why it once was blind from three places out of five: the game's maxDistance is the number of blocks the ray may enter.
+            // One more or less than we count is a side that the ray crosses within a hair of an edge.
+            const wrong = [], m = { x: cell.x + 0.5, y: cell.y + 0.5, z: cell.z + 0.5 };
+            for (const head of heads.filter((_, i) => i % 4 === 0)) {
+                const way = { x: m.x - head.x, y: m.y - head.y, z: m.z - head.z }, far = Math.hypot(way.x, way.y, way.z), dir = { x: way.x / far, y: way.y / far, z: way.z / far };
+                let least = 1, hit;
+                while (least < 40 && !(hit = dim().getBlockFromRay(head, dir, { maxDistance: least, includePassableBlocks: false }))) least++;
+                if (hit?.block.typeId !== CHEST || Math.abs(least - blocksEntered(head, m)) > 1) wrong.push({ head, far, least, entered: blocksEntered(head, m), hit: hit?.block.typeId });
+            }
+            check(`${where}: the game counts the blocks a ray enters`, !wrong.length, { wrong: wrong.length, some: wrong.slice(0, 4) });
+            await sleep(1);
         }
-        const sees = (head) => PC.eyes.sees({ player: { dimension: dim() }, head }, { x, y: Y, z });
-        const blind = places.filter((head) => !sees(head));
-        check(`in the open, from all ${places.length} places`, !blind.length, { blind: blind.length, some: blind.slice(0, 4) });
-        // Why it once was blind from two places out of five: the game's maxDistance is the number of blocks the ray may enter.
-        const wrong = [], m = { x: x + 0.5, y: Y + 0.5, z: z + 0.5 };
-        for (const head of places.filter((_, i) => i % 4 === 0)) {
-            const way = { x: m.x - head.x, y: m.y - head.y, z: m.z - head.z }, far = Math.hypot(way.x, way.y, way.z), dir = { x: way.x / far, y: way.y / far, z: way.z / far };
-            let least = 1, hit;
-            while (least < 40 && !(hit = dim().getBlockFromRay(head, dir, { maxDistance: least, includePassableBlocks: false }))) least++;
-            if (hit?.block.typeId !== CHEST || least !== blocksEntered(head, m)) wrong.push({ head, far, least, entered: blocksEntered(head, m), hit: hit?.block.typeId });
-        }
-        check("the game counts the blocks a ray enters", !wrong.length, { wrong: wrong.length, some: wrong.slice(0, 4) });
         for (const [a, b, c, d] of [[-1, -1, 1, -1], [-1, 1, 1, 1], [-1, 0, -1, 0], [1, 0, 1, 0]]) cmd(`fill ${x + a} ${Y} ${z + b} ${x + c} ${Y + 1} ${z + d} glass`);
         block(x, Y + 1, z).setType("minecraft:glass");
-        const through = places.filter(sees);
+        const through = places.filter(sees(floor));
         check("not through what stands around it", !through.length, { through: through.length, some: through.slice(0, 4) });
         await clean();
     }, { smoke: true });

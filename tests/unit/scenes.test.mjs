@@ -92,7 +92,8 @@ scene("nobody can switch the verbose log on; one that an older version left on c
     const PC = await open(host), said = () => G.log.splice(0).filter((l) => l.startsWith(`chat ${host.id} `)).length;
     const tell = (message) => { G.system.afterEvents.scriptEventReceive.fire({ id: "prankchest:debug", message, sourceType: "Entity", sourceEntity: host }); return [PC.settings.debug, said()]; };
     said();
-    assert.deepEqual([tell("on"), tell("off\u00a0"), tell("off"), tell("on"), tell("off")], [[true, 0], [true, 0], [false, 1], [false, 0], [false, 0]], "a probe is no command");
+    assert.deepEqual([tell("on"), tell("off\u00a0"), tell("off"), tell("off")], [[true, 0], [true, 0], [false, 1], [false, 0]], "a probe is no command");
+    for (const word of ["on", "true", "1", "ON", ""]) assert.deepEqual(tell(word), [false, 0], word); // the first three did it up to 0.6.2
     seconds(1);
     assert.equal(G.props.get(SETTINGS), '{"v":2,"delay":600}');
 });
@@ -1420,9 +1421,9 @@ scene("the eye looks out for whoever is near, at every angle to the chest", asyn
     for (let a = 0; a < 360; a += 10) for (const far of [1.4, 2.6, 4, 5.3, 6.6]) places.push([40.5 + far * Math.cos((a * Math.PI) / 180), 40.5 + far * Math.sin((a * Math.PI) / 180)]);
     const blind = places.filter(([x, z]) => { p.location = { x, y: 64, z }; return !sees(); });
     assert.deepEqual(blind, [], "they could see it if they turned round");
-    G.blocks.set(`${OW}|42|64|42`, "minecraft:stone");
-    G.blocks.set(`${OW}|42|65|42`, "minecraft:stone");
     p.location = { x: 44.5, y: 64, z: 44.5 };
+    assert.equal(sees(), true);
+    for (const y of [64, 65]) G.setBlock(OW, 42, y, 42, "minecraft:stone");
     assert.equal(sees(), false, "a pillar stands in between");
     p.location = { x: 36.5, y: 64, z: 36.5 };
     p.view = { x: 0, y: 0, z: -1 };

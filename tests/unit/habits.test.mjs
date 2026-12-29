@@ -38,6 +38,7 @@ test("how many blocks a ray enters: every side it crosses counts", () => {
         [{ x: 0.5, y: 1.62, z: 4.5 }, 4, "straight ahead"],
         [{ x: 4.5, y: 0.5, z: 4.5 }, 9, "slanting and one block down: 5.8 blocks long"],
         [{ x: -3.5, y: 1.62, z: -0.5 }, 5, "across the zero lines"],
+        [{ x: 3.5, y: 4.5, z: 0.5 }, 6, "up to a chest on a shelf"],
     ]) assert.equal(blocksEntered(from, to), n, what);
 });
 

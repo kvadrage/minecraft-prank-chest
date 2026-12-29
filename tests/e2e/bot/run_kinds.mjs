@@ -212,7 +212,7 @@ const COMPUTER = [
         const { faces } = await hook("faces");
         await rest(1500);
         const p = pictures(bot, t, x, z)[0]?.p.position;
-        check("a double chest: one wide picture in the middle of both blocks", json(faces.filter((f) => f.x < 40).map((f) => [f.x, f.z, f.act, f.wide])) === json([[x + 1, z + 0.5, "bite", true]]) && p && Math.abs(p.x - x - 1) < 0.05 && !bot.windows(t), { faces, p });
+        check("a double chest: one wide picture in the middle of both blocks", json(faces.filter((f) => Math.abs(f.x - x - 1) < 2).map((f) => [f.x, f.z, f.act, f.wide])) === json([[x + 1, z + 0.5, "bite", true]]) && p && Math.abs(p.x - x - 1) < 0.05 && !bot.windows(t), { faces, p });
 
         await hook("forget", { name: bot.name });
         await stand(bot, x, z);

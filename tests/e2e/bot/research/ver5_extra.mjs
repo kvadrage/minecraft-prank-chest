@@ -23,7 +23,7 @@ consoleCmd(`tp ${N} ${X + 0.5} ${Y} ${Z + 0.5}`);
 consoleCmd(`clear ${N}`);
 consoleCmd(`deop ${N}`);
 consoleCmd(`fill ${X - 2} ${Y} ${Z - 1} ${X + 4} ${Y + 1} ${Z + 1} air`);
-consoleCmd("scriptevent prankchest:debug on");
+consoleCmd('scriptevent prankchest_test:bot {"id":1,"op":"settings","set":{"debug":true}}'); // no command of ours switches the log on
 await wait(800);
 consoleCmd(`give ${N} minecraft:dirt 3`);
 await until(() => bot.findSlot("minecraft:dirt") === 0, 3000);

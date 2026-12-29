@@ -13,7 +13,7 @@ consoleCmd(`tp ${N} ${X + 0.5} ${Y} ${Z + 0.5}`);
 consoleCmd(`clear ${N}`);
 consoleCmd(`deop ${N}`);
 out("floor", (await consoleQuery(`testforblock ${X} ${Y - 1} ${Z} stone`, 600)).join(" | "));
-out("debug on", (await consoleQuery("scriptevent prankchest:debug on", 500)).join(" | "));
+out("debug on", (await consoleQuery('scriptevent prankchest_test:bot {"id":1,"op":"settings","set":{"debug":true}}', 500)).join(" | ")); // no command of ours switches the log on
 out("status0", (await consoleQuery("prankchest:status", 600)).join(" | "));
 out("give book (vanilla give)", (await consoleQuery(`give ${N} prankchest:book 1`, 600)).join(" | "));
 consoleCmd(`give ${N} minecraft:dirt 1`);
