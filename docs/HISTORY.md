@@ -54,7 +54,8 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
   tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
 - **CurseForge**, the same evening: ten new pictures, the new description, then the file downloaded from GitHub (same sha256), in this order,
   because whoever reviews the file compares it with the page. It was approved within seven minutes (id 10728185). Until then the description began
-  with a line that said so, and the Summary was the old one. How it was done, with the address of every picture:
+  with a line that said so, and the Summary was the old one. MCPEDL showed the new description six and a half hours after the last change
+  of the page; then, on 2026-12-30, the eight old pictures were deleted. How it was done, with the address of every picture:
   `store/curseforge/CHECKLIST-ru.md` §3, §7, §8.
 
 ## v0.6.2-beta (2026-12-26, by Codex)

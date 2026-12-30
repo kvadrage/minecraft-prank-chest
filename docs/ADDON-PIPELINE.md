@@ -1347,7 +1347,12 @@ Device notes:
 - **Pictures on a store page have addresses of their own.** While the new version waits for its review the gallery holds the old and the new
   pictures, some under the same file name; MCPEDL doesn't copy them, it shows them straight from CurseForge's addresses. So keep a list of
   the old addresses and refuse them, compare what lies behind every address in the page with the file it should be, and delete old
-  pictures only when MCPEDL shows the new page.
+  pictures only when MCPEDL shows the new page (0.6.3: file and gallery within minutes, the description six and a half hours after the last
+  change). It lists every picture that isn't in the text once more below it, under "Images". Delete one picture first and ask its address
+  again, also at a CDN server that can't have it in its cache (`curl --resolve`, the server's address from a DNS answer for another
+  country): ours went on answering, so nothing broke. Several at once: the console said "There was an error when deleting the image" when
+  all seven were gone; believe the gallery after a reload. MCPEDL reads the gallery a minute or two after a change, ours in the middle
+  of that deletion, and then showed two of the deleted pictures for some time.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
   2026-12-21), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
