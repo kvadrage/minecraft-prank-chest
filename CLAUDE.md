@@ -9,13 +9,14 @@ more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler mo
 ## Current version
 The working notes of every version (what went in, how it was tested, who decided what): **`docs/HISTORY.md`**. What players read:
 `docs/v*-RN.md`. Here only what counts today.
-- **Released:** v0.5.2 (2026-12-22): "Latest" on GitHub, on CurseForge (project 1871047, `prank-chest`) and MCPEDL
-  (mcpedl.com/prank-chest).
+- **Released:** v0.6.3 (2026-12-29, at the owner's word): "Latest" on GitHub, `PrankChest-v0.6.3.mcaddon`, sha256 b5c26b5a…, the tag on
+  the merge into `main`. The stores follow after their review: CurseForge (project 1871047, `prank-chest`), and from there MCPEDL
+  (mcpedl.com/prank-chest). Before it v0.5.2 (2026-12-22).
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
   the chests handed out by the book in Creative, the other half of a double chest found without writing into it.
-- **In src/: v0.6.3**, the candidate for the stable 0.6. What it has that 0.6.2 has not: `docs/v0.6.3-RN.md`; how it was tested and
-  what isn't settled: top of `QUESTIONS.md`. Branch `feat/v0.6-new-chests`.
+- **In src/: v0.6.3**, the released one, so any change in src/ is the next number. What it has that 0.6.2 has not: `docs/v0.6.3-RN.md`;
+  how it was tested and what only a person can still tell: top of `QUESTIONS.md`.
 - **Rules**
   - A file that somebody has got never changes: from then on any change in src/ is the next number (a game that has a version ignores
     another one with the same number; the build guard refuses a changed src/ under a tag of its version).

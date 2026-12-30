@@ -34,7 +34,7 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
 - **The P-Book**: a chest taken out of it is in the hand at once; in Creative the recipe of the two new chests has a page of its own; whoever
   isn't a visitor may take one. Two new lines in every language (`book.craft`, `book.btn.craft`).
 - **The words**: five readers who had nothing but the pages, eighteen languages between them, then a judge with the book, the code and
-  the game's own words: 69 lines in 15 languages put right, three in English and Russian (`QUESTIONS.md`: they wait for the owner).
+  the game's own words: 69 lines in 15 languages put right, three in English and Russian (`QUESTIONS.md`: approved by the owner on 2026-12-29).
 - **The bots** (`tests/e2e/bot/`) play in a world that is Creative by itself, and wait in the server's time instead of their own: on a busy
   computer a server's second lasts two, and scenes failed that were right.
 - **The comparison with 0.5.2** (`same_as_released.test.mjs`) is strict again. Codex had let it overlook one difference, a time that was
@@ -49,6 +49,9 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
   pages). The first round found the gaps, the second compared it with a shorter edition, and all three took the shorter one: what decides
   (achievements, any 26.x, where it has been tested) has to stand before the download. The pictures were taken once more in the retail game.
 - How it was tested: `docs/v0.6-DESIGN.md` §10.
+- **Released on 2026-12-29** after one report to the owner with a recommendation and their yes: `dist/release-0.6.3/release.sh` (rehearsed on a
+  clone before) pushed the branch, merged it into `main`, set the tag, published the file and compared what GitHub hands out with the
+  tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
 
 ## v0.6.2-beta (2026-12-26, by Codex)
 Published on GitHub as a pre-release at the owner's word (tag `v0.6.2-beta` on 2dac7a8; sha256 of the file 50f82fd9…).
