@@ -25,6 +25,14 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   and in the stay with 0.6.3 something is put in and the delay changed); the scripted player's test held by a single tick when played alone;
   nothing in `npm test` noticed when whoever stands at a chest has to wait for its next look after the switch, or when P-Chests are switched in
   the first seconds after a load. And the stand-in for the game now fails for a player who has left, as the game may.
+- **The words, read cold** (five readers with nothing but the pages, eighteen languages between them, then judges with the code): everybody
+  understood the switch. But the readers of English, Russian and Ukrainian, independently, took "safe until you take it out" to mean that a
+  thing goes bad the moment it is taken out. That line was new, so it could be said anew, in all 19 languages: "When you switch P-chests back
+  on, what's already in them is safe. Only what you put in later gets worse." The same turn stands in two released lines (`how.3.joined`,
+  `safe.joined`); whoever reads those has just read what happens when a thing is put back, and nobody stumbled there: left. Three Russian
+  lines of 0.5 that no Russian would say ("через задержку", "просроченное меняется") are better now; the owner sees them before the release.
+- **Clips with the game's own sound** (`tools/client-emu/record.py`): the three clips were silent, and we had believed that an emulator can't do
+  better. Android's own recorder can. They were filmed again with 0.6.4, picture and sound from one take.
 - **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
   `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
 - **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).

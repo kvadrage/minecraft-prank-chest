@@ -158,6 +158,7 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
                                   languages/ = every page in every language, photographed in one session (README there)
+                                  record.py = a film of the game with its own sound (Android's screen recorder, pressed by finger)
 tools/face/                     ← make_face.py writes model, texture and animations of the picture into src/resource_pack, make_icons.py the
                                   sound switch's icons (run them after a change, a unit test compares); preview.mjs draws the picture
                                   without the game
@@ -421,10 +422,10 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   minutes.
 - **P-Chests switched off** (0.6.4): a normal chest for everybody, but it goes on counting, and everything counts as if it had had its turn
   (`reconcile` option `off`, `settle()`), so that nothing gets worse twice, or unasked, once they are on again. Whoever switches them
-  back on makes safe what lies in any P-Chest by then until it is taken out: `switchTo` settles every record and takes its `d` away, so
-  the next look protects what it doesn't know either, also in a chunk that isn't loaded; all of it is saved in the same tick as the
-  switch, or a world closed right then would remember only one of the two. The registry, the drops and the double chests don't care. An
-  older version keeps the key it doesn't know and works as if they were on, with the same things safe (`two_versions.mjs`, chain S).
+  back on makes safe what lies in any P-Chest by then (taken out and put back it is new again, as always): `switchTo` settles every
+  record and takes its `d` away, so the next look protects what it doesn't know either, also in a chunk that isn't loaded; all of it is
+  saved in the same tick as the switch, or a world closed right then would remember only one of the two. The registry, the drops and the
+  double chests don't care. An older version keeps the key it doesn't know and works as if they were on, with the same things safe (`two_versions.mjs`, chain S).
 - Pages (0.6): main = the three chests, Tips, Settings (operators) and how many chests of each kind there are (operators);
   `openWorse` = the P-Chest's chapter (its switch, delay, how it works, what becomes what, never touched), the main page of 0.5; while
   P-Chests are off it says so first, and to operators what is safe afterwards (`settings.again`, also on the settings page), and leaves out the numbers;

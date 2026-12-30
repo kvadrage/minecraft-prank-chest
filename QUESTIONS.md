@@ -5,9 +5,18 @@ follow them:
 
 | Where | English | Russian |
 |---|---|---|
-| Settings, above the buttons. The second sentence was: "A P-chomper or P-shuffler that is switched off is just a chest." / «Выключенный P-кусака или P-путаник становится просто сундуком.» | Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest. | Изменения действуют сразу, во всём этом мире. Выключенный сундук ведёт себя как обычный. |
-| Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | Switch P-chests back on, and what's already in them is safe until you take it out. | Включишь P-сундуки снова, и то, что уже лежит внутри, не испортится, пока не достанешь. |
+| Settings, above the buttons. The second sentence was: "A P-chomper or P-shuffler that is switched off is just a chest." / «Выключенный P-кусака или P-путаник становится просто сундуком.» | Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest. | Изменения действуют сразу и во всём этом мире. Выключенный сундук — просто обычный сундук. |
+| Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | When you switch P-chests back on, what's already in them is safe. Only what you put in later gets worse. | Когда снова включишь P-сундуки, то, что уже лежит внутри, не испортится. Портится только то, что положишь потом. |
 | Chest check of a normal, biting or shuffling chest joined to a P-Chest, while P-Chests are off: new | The other half is a P-chest. | Другая половина — P-сундук. |
+
+Three older Russian lines read better, nothing else about them changes (proposed after a reader who had nothing but the page stumbled over
+them; the English ones stay):
+
+| Where | Before | In 0.6.4 |
+|---|---|---|
+| How it works, 2 of 3 | Положил вещи — через задержку (сейчас 50 с) они становятся хуже, а некоторые исчезают. | Положил вещи — через 50 с они становятся хуже, а некоторые исчезают. |
+| The same page | Достал и положил снова (в этот или другой P-сундук) — через задержку снова хуже. | Достал и положил снова (в этот или другой P-сундук) — всё повторится. |
+| How it works, 3 of 3 | Далеко (чанк не загружен) ничего не происходит; просроченное меняется сразу после загрузки. | Далеко (чанк не загружен) ничего не происходит. Вернёшься — и всё, чьё время вышло, сразу испортится. |
 
 The label of the switch ("P-Chest: on", «P-сундук: вкл») and "This kind of chest is switched off in this world." / «Такие сундуки в этом мире
 выключены.» are lines of 0.6.3, now also for the P-Chest.

@@ -71,7 +71,7 @@ Anyone holding it can read the rules. Operators can also:
 
 - set how long the P-Chest waits, from 1 second to 24 hours
 - turn on a sound for when something in a P-Chest gets worse. It's off, because everyone nearby would hear it.
-- switch off all P-Chests, all P-Chompers or all P-Shufflers; then they're just chests. What's in a P-Chest when you switch them back on is safe until you take it out.
+- switch off all P-Chests, all P-Chompers or all P-Shufflers; then they're just chests. When you switch P-Chests back on, what's already in them is safe; only what you put in later gets worse.
 - get a new book with `/prankchest:book`, or give one to a friend (they don't get one automatically): `/prankchest:book <player>`. The commands work without cheats.
 
 ## Install
@@ -90,7 +90,7 @@ Your friends need the same version of Minecraft, and when the game asks about th
 
 Take Prank Chest out of the world's behavior packs and Prank Chest Resources out of its resource packs. Placed chests become normal chests and keep what's in them; P-Books and prank chests you haven't placed disappear. What was ruined stays ruined.
 
-If you might want it back one day, switch P-Chests off in the P-Book first. With the add-on back, the old chests are prank chests again, P-Chests stay off until you switch them on, and whatever you've put in them in the meantime is safe until you take it out. The P-Book doesn't come back on its own: type `/prankchest:book`.
+If you might want it back one day, switch P-Chests off in the P-Book first. With the add-on back, the old chests are prank chests again, P-Chests stay off until you switch them on, and whatever you've put in them in the meantime stays as it is. The P-Book doesn't come back on its own: type `/prankchest:book`.
 
 ## Languages
 
