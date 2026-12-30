@@ -31,6 +31,15 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   on, what's already in them stays safe. Only what you put in later gets worse." The same turn stands in two released lines (`how.3.joined`,
   `safe.joined`); whoever reads those has just read what happens when a thing is put back, and nobody stumbled there: left. Three Russian
   lines of 0.5 that no Russian would say ("через задержку", "просроченное меняется") are better now; the owner sees them before the release.
+- **The new sentence, read cold again** by a reader who knew nothing of all this, on both pages it stands on, in 18 languages: what lies in the
+  chests by then is safe, also what was put in while they were off; what is put in later, or taken out and put back, gets worse; nobody would
+  switch them on to save something. Asked what could still be misread, the reader named one thing everywhere: with three switches on the page
+  of the settings, "P-chests" could mean all three kinds. It stays: that is what the P-Chest is called in the whole book, and the other two
+  never make anything worse. The other remarks were a matter of taste, or a word the file uses everywhere (Indonesian "turun tingkat").
+- **On a real screen, 19 languages:** the seven pages with something new, photographed in the retail game (`tools/client-emu/languages/`).
+  Nothing is cut off, no label breaks into two rows, no letter in the thin font where the pixel font has it. The first round had caught nine
+  pages too early, half a window or the page before, because the test servers started just then: `shoot.py` now waits until something new
+  stands there and stands still.
 - **Clips with the game's own sound** (`tools/client-emu/record.py`): the three clips were silent, and we had believed that an emulator can't do
   better. Android's own recorder can. They were filmed again with 0.6.4, picture and sound from one take.
 - **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
