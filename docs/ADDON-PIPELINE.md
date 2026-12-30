@@ -546,9 +546,10 @@ system.beforeEvents.startup.subscribe((ev) => {
   inventory = pending, offered again on the next join).
 - **A switch for a block that keeps records** (Prank Chest 0.6.4, `switchTo()` in main.js):
   - Say first what "on again" means for what happened meanwhile, in one sentence a player can check ("what's already in them stays safe,
-    only what you put in later gets worse"), and build that. ("Safe until you take it out" was the first wording: three readers in three
-    languages took it to mean that a thing goes bad when it is taken out. Say both halves of a rule, not one half and its end.) Skipping the switched-off blocks is the short way and can't keep any such promise: nobody has seen
-    what was put in. Ours go on being looked at and count everything as done.
+    only what you put in later gets worse"), and build that. Skipping the switched-off blocks is the short way and can't keep any such
+    promise: nobody has seen what was put in. Ours go on being looked at and count everything as done.
+  - Let somebody read that sentence who knows nothing else. "Safe until you take it out" was our first wording: readers in three languages
+    took it to mean that a thing goes bad when it is taken out. Say both halves of a rule, not one half and where it ends.
   - Save the switch and the records it changes **in the same tick**. With the usual "dirty, saved at the next look" a world that is closed
     in between remembers only one of the two (found by random worlds that switch and close at any moment, not by a reader).
   - A form shows what was true when it was opened. Two operators can have the same page open, and the second press on "off" means "on"
