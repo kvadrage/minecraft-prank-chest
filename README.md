@@ -141,7 +141,7 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
   are pranked.
 - Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest,
   but items that were already in the normal chest are left alone until you take them out.
-- **Switched off**, P-Chests are normal chests. When you switch them back on, what's already in them is safe; only what you put in later
+- **Switched off**, P-Chests are normal chests. When you switch them back on, what's already in them stays safe; only what you put in later
   gets worse.
 
 ## Good to know

@@ -99,7 +99,7 @@ prankchest.tips.shulker=Guarda tus cosas de valor en una caja de Shulker: los P-
 
 prankchest.settings.title=Ajustes
 prankchest.settings.about=Los cambios se aplican al momento en todo este mundo. Un cofre desactivado es un cofre normal y ya está.
-prankchest.settings.again=Cuando vuelvas a activar los P-cofres, lo que ya haya dentro estará a salvo hasta que lo saques.
+prankchest.settings.again=Cuando vuelvas a activar los P-cofres, lo que ya haya dentro seguirá a salvo. Solo empeorará lo que metas después.
 prankchest.opt.delay=Tiempo de espera
 prankchest.opt.sound=Sonido al empeorar
 prankchest.settings.btn.sound_on=Sonido de objeto roto: sí

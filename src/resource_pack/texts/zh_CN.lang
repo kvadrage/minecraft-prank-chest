@@ -99,7 +99,7 @@ prankchest.tips.shulker=自己的贵重物品请放在潜影盒里，P-箱子绝
 
 prankchest.settings.title=设置
 prankchest.settings.about=改动会立即在整个世界里生效。关掉的箱子就只是普通箱子。
-prankchest.settings.again=P-箱子再次启用时，里面原有的东西只要不拿出来，就不会降级。
+prankchest.settings.again=P-箱子重新启用时，已经在里面的东西都不会降级，只有之后放进去的才会。
 prankchest.opt.delay=降级延迟
 prankchest.opt.sound=降级音效
 prankchest.settings.btn.sound_on=物品损坏音效：开

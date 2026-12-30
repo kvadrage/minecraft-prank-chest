@@ -99,7 +99,7 @@ prankchest.tips.shulker=Tieni i tuoi tesori in una scatola di Shulker: i P-bauli
 
 prankchest.settings.title=Impostazioni
 prankchest.settings.about=Le modifiche valgono subito, ovunque in questo mondo. Un baule disattivato è un baule normale e basta.
-prankchest.settings.again=Quando riattivi i P-bauli, quello che c'è già dentro non viene toccato finché non lo togli.
+prankchest.settings.again=Quando riattivi i P-bauli, quello che c'è già dentro non viene toccato. Peggiora solo quello che ci metti dopo.
 prankchest.opt.delay=Attesa del P-baule
 prankchest.opt.sound=Suono del P-baule
 prankchest.settings.btn.sound_on=Suono di rottura: sì

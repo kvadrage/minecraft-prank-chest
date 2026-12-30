@@ -99,7 +99,7 @@ prankchest.tips.shulker=Simpan barang berhargamu di kotak shulker: P-peti tidak 
 
 prankchest.settings.title=Pengaturan
 prankchest.settings.about=Perubahan langsung berlaku di seluruh dunia ini. Peti yang dinonaktifkan hanyalah peti biasa.
-prankchest.settings.again=Kalau P-peti diaktifkan lagi, isi yang sudah ada di dalamnya tetap aman selama belum diambil.
+prankchest.settings.again=Kalau P-peti diaktifkan lagi, isi yang sudah ada tetap aman. Hanya item yang kamu masukkan setelah itu yang turun tingkat.
 prankchest.opt.delay=Jeda turun tingkat
 prankchest.opt.sound=Suara turun tingkat
 prankchest.settings.btn.sound_on=Suara item rusak: aktif

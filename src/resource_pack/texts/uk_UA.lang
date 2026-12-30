@@ -99,7 +99,7 @@ prankchest.tips.shulker=Свої скарби тримайте в ящику ш�
 
 prankchest.settings.title=Налаштування
 prankchest.settings.about=Зміни діють одразу й усюди в цьому світі. Вимкнена скриня – просто звичайна скриня.
-prankchest.settings.again=Увімкнете P-скрині знову, і те, що вже лежить усередині, не зіпсується, поки не дістанете.
+prankchest.settings.again=Коли знову ввімкнете P-скрині, усе, що в них уже є, лишиться в безпеці. Зіпсується лише те, що покладете потім.
 prankchest.opt.delay=Затримка псування
 prankchest.opt.sound=Звук псування
 prankchest.settings.btn.sound_on=Звук поломки: увімкнено

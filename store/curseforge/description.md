@@ -71,7 +71,7 @@ Anyone holding it can read the rules. Operators can also:
 
 - set how long the P-Chest waits, from 1 second to 24 hours
 - turn on a sound for when something in a P-Chest gets worse. It's off, because everyone nearby would hear it.
-- switch off all P-Chests, all P-Chompers or all P-Shufflers; then they're just chests. When you switch P-Chests back on, what's already in them is safe; only what you put in later gets worse.
+- switch off all P-Chests, all P-Chompers or all P-Shufflers; then they're just chests. When you switch P-Chests back on, what's already in them stays safe; only what you put in later gets worse.
 - get a new book with `/prankchest:book`, or give one to a friend (they don't get one automatically): `/prankchest:book <player>`. The commands work without cheats.
 
 ## Install

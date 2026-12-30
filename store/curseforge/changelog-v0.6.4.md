@@ -1,6 +1,6 @@
 **0.6.4: a switch for the P-Chest**
 
-- **P-Chests can be switched off**, like the other two: in the P-Book, on the P-Chest's page or in the settings (operators). Then they're normal chests and nothing in them gets worse. When you switch them back on, what's already in them is safe; only what you put in later gets worse.
+- **P-Chests can be switched off**, like the other two: in the P-Book, on the P-Chest's page or in the settings (operators). Then they're normal chests and nothing in them gets worse. When you switch them back on, what's already in them stays safe; only what you put in later gets worse.
 - **"Chomp!" for everybody nearby.** When a P-Chomper bites, whoever hears the snap reads it too, not only the one who was bitten.
 
 **How to update**

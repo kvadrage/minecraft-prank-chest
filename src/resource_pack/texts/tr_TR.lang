@@ -99,7 +99,7 @@ prankchest.tips.shulker=Değerli eşyalarınızı shulker kutusunda saklayın: P
 
 prankchest.settings.title=Ayarlar
 prankchest.settings.about=Değişiklikler bu dünyanın her yerinde hemen geçerli olur. Devre dışı bırakılan bir sandık, sıradan bir sandıktır.
-prankchest.settings.again=P-sandıkları yeniden etkinleştirdiğinizde, o an içlerinde duranlar siz çıkarana kadar güvende kalır.
+prankchest.settings.again=P-sandıkları yeniden etkinleştirdiğinizde o an içlerinde ne varsa güvende kalır. Yalnızca sonradan koyduklarınız kötüleşir.
 prankchest.opt.delay=Kötüleşme gecikmesi
 prankchest.opt.sound=Kötüleşme sesi
 prankchest.settings.btn.sound_on=Eşya kırılma sesi: açık

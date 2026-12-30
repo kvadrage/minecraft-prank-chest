@@ -99,7 +99,7 @@ prankchest.tips.shulker=Leg deine eigenen Schätze in eine Shulker-Kiste: P-Truh
 
 prankchest.settings.title=Einstellungen
 prankchest.settings.about=Änderungen gelten sofort und überall in dieser Welt. Eine ausgeschaltete Truhe ist einfach nur eine normale Truhe.
-prankchest.settings.again=Schaltest du P-Truhen wieder an, ist alles, was schon drinliegt, sicher, bis du es rausnimmst.
+prankchest.settings.again=Schaltest du die P-Truhen wieder an, bleibt alles verschont, was schon drin ist. Nur was du danach reinlegst, wird schlechter.
 prankchest.opt.delay=Wartezeit
 prankchest.opt.sound=Sound der P-Truhe
 prankchest.settings.btn.sound_on=Sound beim Kaputtgehen: an

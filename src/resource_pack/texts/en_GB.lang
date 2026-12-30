@@ -99,7 +99,7 @@ prankchest.tips.shulker=Keep your own valuables in a shulker box: P-chests never
 
 prankchest.settings.title=Settings
 prankchest.settings.about=Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest.
-prankchest.settings.again=Switch P-chests back on, and what's already in them is safe until you take it out.
+prankchest.settings.again=When you switch P-chests back on, what's already in them stays safe. Only what you put in later gets worse.
 prankchest.opt.delay=Downgrade delay
 prankchest.opt.sound=Downgrade sound
 prankchest.settings.btn.sound_on=Sound when items break: on

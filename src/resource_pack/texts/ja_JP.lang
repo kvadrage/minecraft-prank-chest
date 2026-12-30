@@ -99,7 +99,7 @@ prankchest.tips.shulker=自分の大事なものはシュルカーボックス�
 
 prankchest.settings.title=設定
 prankchest.settings.about=変更は、このワールド全体にすぐ反映されます。オフにしたチェストは、ただのチェストになります。
-prankchest.settings.again=P-チェストをオンに戻しても、そのとき中に入っているものは、取り出さないかぎり無事です。
+prankchest.settings.again=P-チェストをオンに戻しても、そのとき中に入っているものは無事です。劣化するのは、そのあとに入れたものだけです。
 prankchest.opt.delay=劣化までの時間
 prankchest.opt.sound=劣化したときの音
 prankchest.settings.btn.sound_on=アイテムが壊れる音: オン

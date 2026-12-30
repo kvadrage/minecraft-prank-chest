@@ -6,7 +6,7 @@ follow them:
 | Where | English | Russian |
 |---|---|---|
 | Settings, above the buttons. The second sentence was: "A P-chomper or P-shuffler that is switched off is just a chest." / «Выключенный P-кусака или P-путаник становится просто сундуком.» | Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest. | Изменения действуют сразу и во всём этом мире. Выключенный сундук — просто обычный сундук. |
-| Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | When you switch P-chests back on, what's already in them is safe. Only what you put in later gets worse. | Когда снова включишь P-сундуки, то, что уже лежит внутри, не испортится. Портится только то, что положишь потом. |
+| Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | When you switch P-chests back on, what's already in them stays safe. Only what you put in later gets worse. | Когда снова включишь P-сундуки, то, что уже лежит внутри, не испортится. Портится только то, что положишь потом. |
 | Chest check of a normal, biting or shuffling chest joined to a P-Chest, while P-Chests are off: new | The other half is a P-chest. | Другая половина — P-сундук. |
 
 Three older Russian lines read better, nothing else about them changes (proposed after a reader who had nothing but the page stumbled over

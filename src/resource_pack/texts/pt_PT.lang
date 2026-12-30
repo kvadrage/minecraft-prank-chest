@@ -99,7 +99,7 @@ prankchest.tips.shulker=Guarda as tuas coisas valiosas numa caixa de Shulker: os
 
 prankchest.settings.title=Definições
 prankchest.settings.about=As alterações aplicam-se de imediato em todo este mundo. Um baú desligado é só um baú normal.
-prankchest.settings.again=Quando voltares a ligar os P-baús, o que já lá estiver fica a salvo até o tirares.
+prankchest.settings.again=Quando voltares a ligar os P-baús, o que já lá estiver continua a salvo. Só piora o que lá guardares depois.
 prankchest.opt.delay=Tempo de espera
 prankchest.opt.sound=Som ao piorar
 prankchest.settings.btn.sound_on=Som de quebra: ligado

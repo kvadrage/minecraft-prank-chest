@@ -99,7 +99,7 @@ prankchest.tips.shulker=Gardez vos trésors dans une boîte de Shulker : les P-
 
 prankchest.settings.title=Paramètres
 prankchest.settings.about=Les changements s'appliquent aussitôt, partout dans ce monde. Désactivé, un coffre n'est plus qu'un coffre ordinaire.
-prankchest.settings.again=Quand vous réactiverez les P-coffres, ce qu'il y a déjà dedans ne risquera rien tant que ça y reste.
+prankchest.settings.again=Quand vous réactivez les P-coffres, ce qu'il y a déjà dedans ne risque rien. Seul ce que vous y mettez ensuite se dégrade.
 prankchest.opt.delay=Délai du P-coffre
 prankchest.opt.sound=Son du P-coffre
 prankchest.settings.btn.sound_on=Bruit de casse : activé

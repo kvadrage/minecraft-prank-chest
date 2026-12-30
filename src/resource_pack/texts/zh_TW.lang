@@ -99,7 +99,7 @@ prankchest.tips.shulker=自己的貴重物品就放在界伏蚌盒裡吧，P-儲
 
 prankchest.settings.title=設定
 prankchest.settings.about=變更會立即套用到整個世界。關掉的儲物箱就只是一般的儲物箱。
-prankchest.settings.again=P-儲物箱再次啟用時，裡面原有的東西只要沒拿出來，就不會降級。
+prankchest.settings.again=P-儲物箱重新啟用時，已經在裡面的東西都不會降級，只有之後放進去的才會。
 prankchest.opt.delay=降級延遲
 prankchest.opt.sound=降級音效
 prankchest.settings.btn.sound_on=物品損壞音效：開啟

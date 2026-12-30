@@ -28,7 +28,7 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
 - **The words, read cold** (five readers with nothing but the pages, eighteen languages between them, then judges with the code): everybody
   understood the switch. But the readers of English, Russian and Ukrainian, independently, took "safe until you take it out" to mean that a
   thing goes bad the moment it is taken out. That line was new, so it could be said anew, in all 19 languages: "When you switch P-chests back
-  on, what's already in them is safe. Only what you put in later gets worse." The same turn stands in two released lines (`how.3.joined`,
+  on, what's already in them stays safe. Only what you put in later gets worse." The same turn stands in two released lines (`how.3.joined`,
   `safe.joined`); whoever reads those has just read what happens when a thing is put back, and nobody stumbled there: left. Three Russian
   lines of 0.5 that no Russian would say ("через задержку", "просроченное меняется") are better now; the owner sees them before the release.
 - **Clips with the game's own sound** (`tools/client-emu/record.py`): the three clips were silent, and we had believed that an emulator can't do

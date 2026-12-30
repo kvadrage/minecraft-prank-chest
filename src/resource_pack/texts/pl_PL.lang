@@ -99,7 +99,7 @@ prankchest.tips.shulker=Własne skarby trzymaj w shulkerowej skrzyni: P-skrzynie
 
 prankchest.settings.title=Ustawienia
 prankchest.settings.about=Zmiany działają od razu, wszędzie w tym świecie. Wyłączona skrzynia to po prostu zwykła skrzynia.
-prankchest.settings.again=Gdy znowu włączysz P-skrzynie, to, co już w nich leży, będzie bezpieczne, dopóki tego nie wyjmiesz.
+prankchest.settings.again=Gdy znowu włączysz P-skrzynie, to, co już w nich leży, pozostanie bezpieczne. Gorsze stanie się tylko to, co włożysz później.
 prankchest.opt.delay=Opóźnienie pogorszenia
 prankchest.opt.sound=Dźwięk pogorszenia
 prankchest.settings.btn.sound_on=Dźwięk psucia: wł.
