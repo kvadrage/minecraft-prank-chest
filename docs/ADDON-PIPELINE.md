@@ -545,8 +545,9 @@ system.beforeEvents.startup.subscribe((ev) => {
 - One-time world flags (e.g. "the guide book was given") are set only when the thing really happened (a full
   inventory = pending, offered again on the next join).
 - **A switch for a block that keeps records** (Prank Chest 0.6.4, `switchTo()` in main.js):
-  - Say first what "on again" means for what happened meanwhile, in one sentence a player can check ("what's already in them is safe until
-    you take it out"), and build that. Skipping the switched-off blocks is the short way and can't keep any such promise: nobody has seen
+  - Say first what "on again" means for what happened meanwhile, in one sentence a player can check ("what's already in them stays safe,
+    only what you put in later gets worse"), and build that. ("Safe until you take it out" was the first wording: three readers in three
+    languages took it to mean that a thing goes bad when it is taken out. Say both halves of a rule, not one half and its end.) Skipping the switched-off blocks is the short way and can't keep any such promise: nobody has seen
     what was put in. Ours go on being looked at and count everything as done.
   - Save the switch and the records it changes **in the same tick**. With the usual "dirty, saved at the next look" a world that is closed
     in between remembers only one of the two (found by random worlds that switch and close at any moment, not by a reader).
