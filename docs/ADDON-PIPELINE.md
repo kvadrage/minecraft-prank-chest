@@ -337,7 +337,11 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     shape and texture through arrays in the render controller. Nothing of the game is copied;
   - how a push ends, measured tick by tick: along `v * 0.91` a tick (the first tick from the floor `v * 0.546`), down
     `(v - 0.08) * 0.98`; a thing that lies there already falls with 0.0784, so take that off the push. Add it up for n ticks and
-    solve for the push: a hop over 2 blocks then lands within a hundredth of a block of its target;
+    solve for the push: a hop over 2 blocks then lands within a hundredth of a block of its target. **A thing pushed in the tick in
+    which it was made brakes to `v * 0.546` as well, also in mid-air, but its fall begins at 0** (2026-12-30): without that it came
+    down 0.5 to 2 blocks short of a place 6 blocks away, with it 0.1 to 0.3;
+  - throw them where the player looks: a phone shows hardly more than 35 degrees to each side. The first draft scattered them all
+    round the chest, and most of the show took place outside the picture;
   - to let it fly *into* a block, switch the collision off by an event two ticks after the push: without collision it keeps the
     friction of the moment, on the floor it would stick;
   - a client shows it some ticks late. Whatever answers its arrival (a lid that shuts, a line) waits about 3 ticks more, or the
@@ -642,6 +646,8 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   floor, clear the air, gamerules (`doTileDrops`, no mob spawning, no daylight cycle), short delays for timers.
 - **Persistence across a restart:** phase A (build state, save expectations in a test dynamic property) →
   `docker compose restart` → phase B (check).
+- Ticking areas: at most 10, together at most 100 chunks, and what was taken away in this tick still counts: `remove_all`, a second or
+  two, then the new ones. Too much is refused by the command only, and the tests fail later with `LocationInUnloadedChunkError`.
 - **Chunk unloading:** separate ticking areas per chunk; remove one and wait until its blocks read `undefined`;
   wait for leftover areas from interrupted runs to unload before re-adding (else you see the old chunk for a tick).
 - Modes: full (default), `--smoke` (builds < 1.21.120 have no world-level simulated players; script-only checks on
@@ -660,7 +666,7 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   with `mv` is fine: the running bash keeps the old one).
 - **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 16 runs on four game versions, among
   them two full suites of 10 minutes each, in about 15 minutes instead of an hour and a half; `all.mjs release` adds the other
-  combinations (37 runs, an hour and more). A server mostly waits for ticks (5–8 % of a core), what counts is
+  combinations (39 runs, an hour and more). A server mostly waits for ticks (5–8 % of a core), what counts is
   memory: 0.5 to 0.9 GB each, look at `docker stats` for the others' first. `E2E_RUN=<name>` gives a run its own container,
   compose project, free port, build folder and an APFS clone of `.data-<version>` (never clone one that a server is using);
   `E2E_SOURCE` is a copy of the source from the start, so that all runs test the same while you go on editing. What its review

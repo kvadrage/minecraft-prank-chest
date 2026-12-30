@@ -414,8 +414,9 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   give the chest away; v0.4 always played `random.click`; `debug` hidden). main.js keeps one live `settings` object; stored in
   `prankchest:settings` as v2 `{"v":2,…diff from defaults…, …unknown keys kept…}`; v1 `{delay,debug}` read. Applies at once.
   0.6: `bite` and `shuffle`, 0.6.4: `worse` = the P-Chest (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window
-  names only delay and sound). They have no commands. All of them and the sound go through `switchTo(id, on)` in main.js (it does nothing
-  if somebody else has done it since that page was opened). Switching biting on again ends the peace of everybody who is in the world
+  names only delay and sound). They have no commands. The book's buttons for all of them and for the sound go through `switchTo(id, on)`
+  in main.js (it does nothing if somebody else has done it since that page was opened); the command, the script event and the reset set
+  the sound directly. Switching biting on again ends the peace of everybody who is in the world
   just then (`eyes.endPeace()`; what a player has been told stays noted), so whoever wants to see a bite again needn't wait for 5 to 20
   minutes.
 - **P-Chests switched off** (0.6.4): a normal chest for everybody, but it goes on counting, and everything counts as if it had had its turn
@@ -597,7 +598,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 148/148 on BDS 1.26.13.1, 150/150 on 1.26.66.1, on 1.21.100.7 57/57;
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 153/153 on BDS 1.26.13.1, 155/155 on 1.26.66.1, on 1.21.100.7 60/60;
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
   shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the
@@ -718,9 +719,10 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   `once.test.mjs`: 60 random worlds, six chests in a row over the border of a chunk, and everything that can part and pair them:
   players, commands, the game itself, chunks that go and come back, restarts. The test keeps its own books on every single thing and
   knows one rule: worse once for each time somebody put it in, never otherwise (sparing is allowed only after what nobody can
-  tell apart). 0.5.2 and 0.6.2 break it in 191 of 200 worlds. Whoever touches `processChest`, `joined`, `touchNeighbours`,
-  `registerChest` or `otherHalfGone`: run all three with `WORLDS=400` (some faults showed only after world 40). Not more than about
-  500 worlds of `once` in one process: every load of the scripts stays in memory, and it gets slower and slower.
+  tell apart), also while an operator switches P-Chests off and on. 0.5.2 and 0.6.2 break it in 185 of 200 worlds. Whoever touches
+  `processChest`, `joined`, `touchNeighbours`, `registerChest`, `otherHalfGone`, `switchTo` or `settle`: run all three with
+  `WORLDS=400` (some faults showed only after world 40). Not more than about 500 worlds of `once` in one process: every load of the
+  scripts stays in memory, and it gets slower and slower.
   `languages.test.mjs` counts the rows of the chests' three pages in every language as the game breaks them: 16 at most, else nothing
   of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it; the P-Chest's has 12 at most).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
@@ -748,8 +750,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
 - **After every change: `node tests/e2e/all.mjs`** (16 runs, a good 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
-  release`** (37 runs, an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and
-  1.21.100.7, and 400 random worlds. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
+  release`** (39 runs, an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1,
+  `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and 1.21.100.7, and 400 random worlds. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
   (`/tmp/bedrock-locks/prankchest-all`), and no ordinary `run.sh` of the same build beside it.

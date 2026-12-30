@@ -1564,6 +1564,66 @@ scene("P-Chests are switched off in the P-Book, and on again: nothing gets worse
     assert.deepEqual([lies(slots.map(([x, slot]) => [x, slot + 5])), lies()], [Array(4).fill("gold_ingot"), ["gold_ingot", "diamond", "diamond", "diamond"]]);
 });
 
+scene("P-Chests are switched on again while somebody stands at one: what they put in the very next moment gets worse", async () => {
+    const host = person("Host", true), PC = await open(host), at = new G.Block(G.dimOf(OW), 2, 64, 2), kept = [];
+    PC.settings.delay = 40;
+    host.location = { x: 2.5, y: 64, z: 4.5 };
+    G.putChest(OW, 2, 64, 2);
+    PC.registerChest(at);
+    for (let phase = 0; phase < 20; phase++) { // it isn't to wait for the look that every chest gets once a second
+        PC.switchTo("worse", false);
+        boxOf(at).setItem(0, undefined);
+        seconds(2);
+        while (G.system.currentTick % 20 !== phase) G.step();
+        PC.switchTo("worse", true);
+        G.step();
+        boxOf(at).setItem(0, new G.ItemStack("minecraft:diamond", 1));
+        seconds(4);
+        if (boxOf(at).getItem(0)?.typeId !== "minecraft:gold_ingot") kept.push(phase);
+    }
+    assert.deepEqual(kept, []);
+});
+
+scene("P-Chests are switched in the first seconds after a load, before this version knows that it is alone: that counts, and is saved", async () => {
+    const at = (x) => new G.Block(G.dimOf(OW), x, 64, 2), KEY = "prankchest:settings", far = `${OW}|2|0`; // one chest near, one far away
+    const put = (x, slot, id) => boxOf(at(x)).setItem(slot, new G.ItemStack(`minecraft:${id}`, 1)), lies = (x) => [0, 1].map((s) => boxOf(at(x)).getItem(s)?.typeId.slice(10));
+    const saved = () => JSON.parse(G.props.get(KEY) ?? "{}").worse;
+    let PC = await open();
+    for (const x of [2, 40]) {
+        G.putChest(OW, x, 64, 2);
+        PC.registerChest(at(x));
+    }
+    PC.settings.delay = 100;
+    PC.saveSettings();
+    for (const x of [2, 40]) put(x, 0, "diamond");
+    seconds(2);
+    assert.equal(PC.summary().waiting, 2);
+    for (const on of [false, true]) {
+        close();
+        PC = await load();
+        seconds(1);
+        assert.equal(PC.guard.role(), "checking");
+        PC.switchTo("worse", on);
+        assert.equal(saved(), on ? false : undefined, "not yet: another version may be in charge here");
+        seconds(6);
+        assert.deepEqual([PC.guard.role(), saved()], ["working", on ? undefined : false]);
+        close(); // in the second round nobody has been at the one far away since
+        PC = await open();
+        assert.equal(PC.settings.worse, on);
+        G.comeBack([far]);
+        seconds(20);
+        for (const x of [2, 40]) assert.deepEqual(lies(x), ["diamond", on ? "gold_ingot" : undefined], `the chest at ${x}`);
+        if (on) break;
+        for (const x of [2, 40]) put(x, 1, "gold_ingot"); // while they are off, and in the next moment the far one is far away and the world closed
+        G.goAway([far]);
+    }
+    boxOf(at(2)).setItem(1, undefined);
+    seconds(2);
+    put(2, 1, "diamond");
+    seconds(20);
+    assert.deepEqual(lies(2), ["diamond", "gold_ingot"], "and it does again what it is for");
+});
+
 scene("the add-on is taken out of a world and comes back one day: with P-Chests switched off before that, nothing gets worse", async () => {
     // README, "Removing the add-on". Meanwhile the chests are normal ones, and somebody uses them.
     for (const [x, off, expected] of [[2, true, ["gold_ingot", "gold_ingot", "diamond"]], [6, false, ["gold_ingot", "iron_ingot", "gold_ingot"]]]) {
@@ -1588,6 +1648,26 @@ scene("the add-on is taken out of a world and comes back one day: with P-Chests 
         assert.deepEqual([0, 1, 2].map((s) => boxOf(at).getItem(s)?.typeId.slice(10)), expected, off ? "" : "(the control: with P-Chests on it does)");
         close();
     }
+});
+
+scene("a stay with 0.6.3, which doesn't know the switch and works on: back here nothing waits, and what it hasn't come to is safe", async () => {
+    const at = new G.Block(G.dimOf(OW), 40, 64, 2), far = `${OW}|2|0`; // nobody is at this chest when the world is opened again
+    let PC = await open();
+    G.putChest(OW, 40, 64, 2);
+    PC.registerChest(at);
+    boxOf(at).setItem(0, new G.ItemStack("minecraft:diamond", 1));
+    seconds(2);
+    assert.match(PC.statusText(), /1 stack\(s\) waiting, delay/);
+    close();
+    G.props.set("prankchest:settings", JSON.stringify({ v: 2, worse: false })); // what 0.6.3 leaves: the switch as it was, and a stack that waits
+    G.goAway([far]);
+    PC = await open();
+    assert.match(PC.statusText(), /1 prank chest\(s\), prank chests switched off, delay/);
+    PC.switchTo("worse", true); // also when they are switched on again before anybody has been there
+    assert.match(PC.statusText(), /0 stack\(s\) waiting, delay/);
+    G.comeBack([far]);
+    seconds(100);
+    assert.equal(boxOf(at).getItem(0)?.typeId, "minecraft:diamond");
 });
 
 scene("two operators have the same page open: the second press doesn't undo what the first one did, nor what has happened since", async () => {
@@ -1703,5 +1783,5 @@ scene("whoever is near enough to hear the snap reads \"Chomp!\" too, also when t
     G.step();
     steve.isValid = false;
     G.players.splice(G.players.indexOf(steve), 1);
-    assert.deepEqual(chomps().filter((id) => id !== steve.id), [near, behind].map((p) => p.id).sort());
+    assert.deepEqual(chomps(), [near, behind].map((p) => p.id).sort());
 });

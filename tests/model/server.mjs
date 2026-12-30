@@ -210,16 +210,19 @@ export class Player {
         this.view = { x: 0, y: 0, z: 1 }; this.isSneaking = false; this.isOnGround = true; this.clientSystemInfo = { platformType: PlatformType.Desktop };
         this.health = 20; this.props = new Map();
     }
-    getGameMode() { return this.mode; }
-    getHeadLocation() { return { ...this.location, y: this.location.y + 1.62 }; }
-    getViewDirection() { return this.view; }
-    getEffect() { return undefined; }
+    /** Whoever has left the game can't be asked or told anything: the game throws. (Except here: the fields; the scripts read them first.) */
+    get here() { if (!this.isValid) throw new Error("InvalidEntityError"); return this; }
+    getGameMode() { return this.here.mode; }
+    getHeadLocation() { return { ...this.here.location, y: this.location.y + 1.62 }; }
+    getViewDirection() { return this.here.view; }
+    getEffect() { return void this.here; }
     getDynamicProperty(k) { return this.props.get(k); }
     setDynamicProperty(k, v) { if (v === undefined) this.props.delete(k); else this.props.set(k, v); }
-    applyDamage(n) { this.health -= n; return true; }
-    applyKnockback() {}
+    applyDamage(n) { this.here.health -= n; return true; }
+    applyKnockback() { void this.here; }
     get inv() { return new Container(this.half, undefined); }
     getComponent(id) {
+        void this.here;
         if (id === "minecraft:inventory") return { container: this.inv };
         if (id === "minecraft:cursor_inventory") return { item: this.cursor?.clone() };
         if (id === "minecraft:health") {
@@ -228,9 +231,9 @@ export class Player {
         }
         return undefined;
     }
-    sendMessage(m) { rec("chat", this.id, m); }
-    get onScreenDisplay() { return { setActionBar: (m) => rec("actionBar", this.id, m) }; }
-    playSound(id) { rec("playerSound", this.id, id); }
+    sendMessage(m) { rec("chat", this.here.id, m); }
+    get onScreenDisplay() { return this.here && { setActionBar: (m) => rec("actionBar", this.here.id, m) }; }
+    playSound(id) { rec("playerSound", this.here.id, id); }
 }
 export const players = [];
 

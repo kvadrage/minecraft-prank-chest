@@ -2285,10 +2285,10 @@ test("player V15: P-Chests switched off and on again: what lies in them by then 
     check("(a single chest and two double ones)", json(all.map(([x]) => container(x, Y, z)?.size)) === "[27,54,54]", all.map(([x]) => container(x, Y, z)?.size));
     const put = (what, n) => { for (const [x, s] of all) container(x, Y, z).setItem(s + n, new ItemStack(`minecraft:${what}`, 3)); };
     const lies = (n) => all.map(([x, s]) => slotInfo(container(x, Y, z), s + n)?.id?.slice(10)).join(" "), same = (what) => `${what} ${what} ${what}`;
-    const LONG = TEST_DELAY + 45, before = stats.downgrades;
+    const LONG = TEST_DELAY + 45, before = stats.downgrades, others = PC.summary().waiting; // in chests that a test before this one has left
     put("diamond", 0);
     await sleep(25);
-    check("V15 before: three stacks wait", PC.summary().waiting === 3, PC.summary());
+    check("V15 before: three stacks more wait", PC.summary().waiting === others + 3, [others, PC.summary()]);
     let r = await drive(() => useInAir(host), [press("P-Chest"), press("prankchest.settings.btn.on")]);
     put("gold_ingot", 1); // while they are off
     await sleep(LONG);
@@ -2301,6 +2301,7 @@ test("player V15: P-Chests switched off and on again: what lies in them by then 
     check("V15 the chest check says that it is one and that they are switched off, and nothing about time", page && hasKey(page.body, "prankchest.inspect.prank") && hasKey(page.body, "prankchest.quiet.off") &&
         !["waiting", "waiting_soon", "none_waiting", "settled"].some((k) => hasKey(page.body, `prankchest.inspect.${k}`)), page?.body);
     r = await drive(() => useInAir(host), [press("prankchest.book.btn.settings"), press("P-Chest")]);
+    await sleep(25); // each of them has been looked at since (what is put in before that counts as if it had lain there, see scenes.test.mjs)
     put("iron_ingot", 2); // they are on again
     await sleep(LONG);
     check("V15 switched on in the settings: what lay there stays as it is, what is put in now gets worse", r.left === 0 && lies(0) === same("diamond") && lies(1) === same("gold_ingot") && lies(2) === same("copper_ingot"), [lies(0), lies(1), lies(2)]);
@@ -2916,8 +2917,8 @@ async function twoHook(req) {
         case "put": // one diamond sword goes in (its next step is the same in every version and game): what happens to it?
             await swordIn();
             return { seen: await watchSword(req.ticks) };
-        case "watch": // what happens to the one that lies there
-            return { seen: await watchSword(req.ticks) };
+        case "watch": // what happens to the one that lies there; and what lies there and beside it in the end
+            return { seen: await watchSword(req.ticks), lies: [0, 1, 2].map((slot) => slotInfo(c(), slot)?.id?.slice(10) ?? null) };
         case "switch":
             PC.switchTo("worse", req.on);
             return { worse: PC.settings.worse, settings: rawSettings() };

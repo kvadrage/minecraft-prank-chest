@@ -19,6 +19,12 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   again, but not that what lay in them was safe. Now both are saved in the same tick.
 - **"Chomp!"** goes to everybody within 16 blocks, as far as the snap is heard, without asking who sees the chest: a caption to a sound.
 - Faults put in on purpose: 23, each noticed by at least one test of `npm test`.
+- **The review** (four readers, each finding tried by somebody else: 25 findings, 23 of them right) found nothing wrong with the switch, also
+  not in 4,000 random worlds of its own. One line was wrong: after a stay with 0.6.3 the status command could say "switched off, 1 stack(s)
+  waiting". The rest were tests and papers: the chain of the switch was said to play a world without the add-on and didn't (now it does,
+  and in the stay with 0.6.3 something is put in and the delay changed); the scripted player's test held by a single tick when played alone;
+  nothing in `npm test` noticed when whoever stands at a chest has to wait for its next look after the switch, or when P-Chests are switched in
+  the first seconds after a load. And the stand-in for the game now fails for a player who has left, as the game may.
 - **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
   `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
 - **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).

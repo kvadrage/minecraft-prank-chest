@@ -345,8 +345,9 @@ async function runChain(build, chain) {
 }
 
 /**
- * S: P-Chests are switched off in this version, stay so when the world is loaded again, also after a game with 0.6.3, which knows
- * no such switch and works as ever; and what lies there when they are switched on again is safe. One and the same sword all the time.
+ * S: P-Chests are switched off in this version and stay so when the world is loaded again, also after a game with 0.6.3, which knows no
+ * such switch and works as ever, and after a while without any Prank Chest; and what lies there when they are switched on again is safe.
+ * One and the same sword all the time; one more is put in beside it while 0.6.3 runs, and one while no Prank Chest does.
  */
 async function switchedOff(build, chain) {
     const t0 = Date.now();
@@ -357,6 +358,8 @@ async function switchedOff(build, chain) {
         console.log(`FAIL ${build} ${chain}: ${what}  ${JSON.stringify(detail)}`);
     };
     const still = (seen) => seen.length === 1 && seen[0].startsWith("diamond_sword@");
+    const type = (command) => server.proc.stdin.write(`${command}\n`); // in the console: there is nobody to ask while another version runs
+    const swordInto = (slot) => type(`replaceitem block 8 -60 28 slot.container ${slot} diamond_sword`);
     const now = async () => {
         await server.start(["now"]);
         await settled(server);
@@ -376,23 +379,36 @@ async function switchedOff(build, chain) {
         ({ seen } = await server.ask("watch", { ticks: WATCH }));
         check("the world is loaded again: they are still switched off, and it still is as it was", s.worse === false && s.known === 2 && still(seen), { worse: s.worse, known: s.known, seen });
         await server.stop();
-        await server.start(["0.6.3"]); // for longer than anything needs to get worse there
-        await sleep(8000);
+        await server.start(["0.6.3"]);
+        await sleep(4000); // it makes sure that it is alone
+        swordInto(1);
+        type(`scriptevent prankchest:delay ${DELAY + 5}`);
+        await sleep(8000); // longer than anything needs to get worse there
         check("0.6.3 runs alone", server.log.some((l) => /\[PrankChest\] v0\.6\.3 loaded — 2 /.test(l)), server.log.filter((l) => /PrankChest|rror/.test(l)));
         await server.stop();
+        await server.start([]);
+        await sleep(3000);
+        swordInto(2);
+        await sleep(5000);
+        check("no Prank Chest runs", !server.log.some((l) => /\[PrankChest\]/.test(l)), server.log.filter((l) => /PrankChest/.test(l)));
+        await server.stop();
         s = await now();
-        ({ seen } = await server.ask("watch", { ticks: WATCH }));
-        check("after a game with 0.6.3 they are still switched off, and it has left the sword alone, too", s.worse === false && JSON.parse(s.settings).worse === false && still(seen), { settings: s.settings, seen });
+        const lay = '["diamond_sword","iron_sword","diamond_sword"]'; // …and what was put in with 0.6.3 has had its turn there
+        let lies;
+        ({ seen, lies } = await server.ask("watch", { ticks: WATCH }));
+        check("after a game with 0.6.3 and one without any Prank Chest they are still switched off", s.worse === false && JSON.parse(s.settings).worse === false, s.settings);
+        check("…0.6.3 has worked as if they were on, has kept the switch it doesn't know, and has left the first sword alone", JSON.parse(s.settings).delay === DELAY + 5 && still(seen) && lies[1] === "iron_sword", { settings: s.settings, seen, lies });
+        check("…and what was put in while no Prank Chest ran stays as it is", JSON.stringify(lies) === lay, lies);
         const on = await server.ask("switch", { on: true });
-        ({ seen } = await server.ask("watch", { ticks: WATCH }));
-        check("switched on again: the sword that lay there stays as it is", on.worse === true && !("worse" in JSON.parse(on.settings)) && still(seen), { on, seen });
+        ({ seen, lies } = await server.ask("watch", { ticks: WATCH }));
+        check("switched on again: everything that lay there stays as it is", on.worse === true && !("worse" in JSON.parse(on.settings)) && still(seen) && JSON.stringify(lies) === lay, { on, seen, lies });
         ({ seen } = await server.ask("put", { ticks: WATCH }));
         check("…and one that is put in now gets worse exactly once", seen.length === 2 && seen[1].startsWith("iron_sword@"), seen);
         const log = server.log.filter((l) => /TypeError|ReferenceError|Unhandled|Error processing/.test(l));
         check("no script errors", !log.length, log);
         writeFileSync(join(WORK, `${build}-${chain}.log`), server.log.join("\n"));
         await server.stop();
-        console.log(`${build} ${chain}: P-Chests switched off, loaded again, with 0.6.3, and on again  (${Math.round((Date.now() - t0) / 1000)} s)`);
+        console.log(`${build} ${chain}: P-Chests switched off, loaded again, with 0.6.3, without any, and on again  (${Math.round((Date.now() - t0) / 1000)} s)`);
     } catch (e) {
         failed.push(`${build} ${chain}: ${e.message}`);
         console.log(`FAIL ${build} ${chain}: ${e.stack}`);

@@ -66,6 +66,7 @@ async function world(seed, happened) {
     const takeOut = (x, slot) => { chestAt(x).half.slots[slot] = undefined; things.get(key(x)).delete(slot); };
     const goes = (x) => { things.delete(key(x)); ours.delete(key(x)); G.removeBlock(OW, x, 64, Z); };
     const switchTo = (now) => { // whatever lies in a chest by then, near or far away, stays as it is
+        if (!PC.switchTo) return; // 0.6.3 and before (E2E_SOURCE): they can't be switched off there
         say(`P-Chests are switched: ${now ? "on" : "off"}`);
         PC.switchTo("worse", on = now);
         for (const slots of things.values()) for (const t of slots.values()) t.most = t.down;
@@ -174,7 +175,7 @@ async function world(seed, happened) {
             say("the world is closed and opened again");
             close();
             await load();
-            assert.equal(PC.settings.worse, on, "the switch is saved");
+            if (PC.switchTo) assert.equal(PC.settings.worse, on, "the switch is saved");
         },
         wait() { go(1 + int(80)); },
     };

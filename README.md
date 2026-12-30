@@ -241,7 +241,8 @@ a new book). While an old *Prank Chest Resources* (a lower number, or none) is s
 wording.
 
 **Going back** to 0.5.2 or older works too, but those versions don't know the P-Chomper and the P-Shuffler: such items in
-inventories and chests disappear, placed ones are normal chests until 0.6 is back.
+inventories and chests disappear, placed ones are normal chests until 0.6 is back. 0.6.3 and older don't know the P-Chest's switch
+either: what you put into one there gets worse, even if you've switched P-Chests off.
 
 Never leave two versions **older than 0.5.2** switched on in one world: both work at once, and what is in the chests
 gets worse until it is gone.

@@ -1654,9 +1654,10 @@ function countText() {
 }
 
 function statusText() {
-    // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state
+    // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state. While P-Chests are off nothing
+    // waits, whatever the record of a chest says that nobody has been at since the world was played with 0.6.3
     const { waiting, bite, shuffle } = summary();
-    return `v${VERSION}: ${countText()}, ${settings.worse ? "" : "prank chests switched off, "}${waiting} stack(s) waiting, delay ${settings.delay} ticks ` +
+    return `v${VERSION}: ${countText()}, ${settings.worse ? `${waiting} stack(s) waiting` : "prank chests switched off"}, delay ${settings.delay} ticks ` +
         `(${durationText(settings.delay)}), sound ${settings.sound ? "on" : "off"}, ` +
         `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
         (bite ? `biting ${settings.bite ? "on" : "off"}: bites ${stats.bites}, licks ${stats.licks}, eyes shown ${stats.peeks}; ` : "") +

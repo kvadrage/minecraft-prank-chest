@@ -3,7 +3,7 @@
 // other. Needs the server files of every build (.data-<build>, made by one ordinary run.sh each).
 //
 //   node tests/e2e/all.mjs                    # what every change needs (about 15 minutes)
-//   node tests/e2e/all.mjs release            # what a release needs: the rest on the other builds too (40 minutes)
+//   node tests/e2e/all.mjs release            # what a release needs: the rest on the other builds too (an hour and more)
 //   node tests/e2e/all.mjs full bots-1.26.66  # only the runs whose name contains one of these words
 //   SERVERS=2 node tests/e2e/all.mjs          # servers at a time (4 if not said; each takes up to a gigabyte)
 //
@@ -62,6 +62,8 @@ const RELEASE = {
     "two-1.26.66.1-f": two("1.26.66.1", "F"),
     "two-1.26.13.1-f": two("1.26.13.1", "F"),
     "two-1.21.100.7-f": two("1.21.100.7", "F"),
+    "two-1.26.66.1-s": two("1.26.66.1", "S"),
+    "two-1.26.13.1-s": two("1.26.13.1", "S"),
     "two-1.21.100.7-s": two("1.21.100.7", "S"),
     "worlds-400": worlds(400),
 };
