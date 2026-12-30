@@ -1,0 +1,35 @@
+# Every push: types, unit tests, and the file that players get, built from these sources.
+# No Bedrock server here: whoever runs one accepts Mojang's EULA. Those tests run on the developer's machine (tests/e2e/all.mjs).
+name: check
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tests compare with the released versions, and the build guard asks every tag
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Not uploaded: a file with a version's number that isn't that version's file must not get into anybody's hands.
+      - name: The build, twice the same file, byte for byte
+        run: |
+          version=$(node -p "require('./package.json').version")
+          npm run build && first=$(sha256sum "dist/PrankChest-v$version.mcaddon")
+          npm run build && second=$(sha256sum "dist/PrankChest-v$version.mcaddon")
+          echo "$first"
+          test "$first" = "$second"
