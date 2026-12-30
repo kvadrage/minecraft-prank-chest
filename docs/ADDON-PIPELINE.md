@@ -328,6 +328,22 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     each viewer: `query.rotation_to_camera`. A texture set for Vibrant Visuals needs min engine 1.21.120;
   - `is_summonable: true` or the script can't spawn it. Entity format 1.21.40 or later for `minecraft:transient` (never
     saved with the world), but below 1.26.10 while you need `pushable` (not read from there on).
+- **Small pictures that fly, land and hop** (own entities that look like dropped things; a throwaway draft, seen on the retail
+  Android game and BDS 1.26.71.1 on 2026-12-29; not tried on 1.21.100, on other devices or with two people):
+  - `minecraft:physics` with gravity and collision, a small collision box, `transient` and a timer that removes it are enough:
+    `applyImpulse` throws it, it lands, `isOnGround` tells the script when to let it hop again. No movement component needed;
+  - it wears the game's own items by path: `texture_meshes` in the geometry (`textures/items/diamond`, material
+    `entity_alphatest`) draws the thick, turning thing one knows from dropped items, with a shadow. A synced int property picks
+    shape and texture through arrays in the render controller. Nothing of the game is copied;
+  - how a push ends, measured tick by tick: along `v * 0.91` a tick (the first tick from the floor `v * 0.546`), down
+    `(v - 0.08) * 0.98`; a thing that lies there already falls with 0.0784, so take that off the push. Add it up for n ticks and
+    solve for the push: a hop over 2 blocks then lands within a hundredth of a block of its target;
+  - to let it fly *into* a block, switch the collision off by an event two ticks after the push: without collision it keeps the
+    friction of the moment, on the floor it would stick;
+  - a client shows it some ticks late. Whatever answers its arrival (a lid that shuts, a line) waits about 3 ticks more, or the
+    thing vanishes in mid-air;
+  - 14 at once were no trouble for the emulator. The pick-up sound (`random.pop`) makes everybody near believe that somebody
+    got something; `bubble.pop` doesn't.
 - Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
 
 ## 5. UI: lang keys, RawMessage, server-ui forms
@@ -1095,8 +1111,11 @@ version on open as before, without a word about it.
 - **The chest window**: the layout "Pocket" shows as many columns as fit (6 at 2400×1080, six rows in sight: the first 36
   slots of a double chest; 8 at 1200×540), "Classic" 9. Chat and action bar can't be seen while a window is open; the lines
   are there right after it closes.
-- *My servers* stands at the very end of the list under Play → Servers: about 45 swipes along the right edge. Look at a
-  screenshot there, the text recognition misreads the names.
+- *My servers* stands at the very end of the list under Play → Servers: about 45 swipes along the right edge. The list grows
+  while it loads, so the end may move away: swipe on until the button is there. Look at a screenshot, the text recognition
+  misreads the names.
+- **Sound**: `adb shell screenrecord` has none, and `adb emu screenrecord start` writes a sound track with about 3 packets a second
+  instead of 43, useless at any picture size (2026-12-29). A clip needs its sound from a real device.
 - **Timing from a screen recording**: on this AVD `adb shell screenrecord` delivers frames in pairs about every 0.2 s
   (5 Hz), so a latency read from it carries ±0.2 s ("tap → toast 0.45–0.50 s" was really 0.24–0.65 s, and "slower than
   on BDS" could not be shown); a burst of full-resolution screencaps gives one frame per ~0.45 s. State the precision
