@@ -116,6 +116,24 @@ const COMPUTER = [
         check("closed, and with a bone from the same spot, the head still as it was: it licks", (await state(bot, x, z)).stats.licks === licks + 1 && !bot.windows(t3), { windows: bot.windows(t3) });
         await hold(bot);
     }],
+    ["bot bite: a friend stands by", async (bot, { check }) => {
+        const [x, z] = [8, 44], friend = await join("BotFriend", TABLET_LOGIN);
+        await hook("forget", { name: bot.name });
+        await hook("kind", { x, z, kind: "bite" });
+        await stand(bot, x, z);
+        await hook("tp", { name: friend.name, x: x + 6, z: z + 5, yaw: 0 }); // they look the other way
+        await rest(400);
+        const t = Date.now(), said = friend.chat.length;
+        await bot.tap(at(x, z));
+        await rest(1600);
+        const reads = [bot, friend].map((b) => actionBar(b, t).filter((m) => hasKey(m, "prankchest.bite.chomp")).length);
+        const hurt = friend.since(t, "entity_event").filter((l) => friend.mine(l.p) && l.p.event_id === "hurt_animation").length;
+        check("both read «Chomp!», once each", json(reads) === "[1,1]", reads);
+        check("…and nothing else happens to the friend: no jolt, no line in the chat", !hurt && friend.chat.length === said, { hurt, chat: friend.chat.slice(said).map((c) => c.message) });
+        check("the friend heard it snap", soundsAt(friend, t, x + 0.5, z + 0.5).includes("mob.evocation_fangs.attack"), soundsAt(friend, t, x + 0.5, z + 0.5));
+        friend.close();
+        await rest(400);
+    }],
     ["bot bite: sneaking, a block in the hand, a button that stays down", async (bot, { check }) => {
         const [x, z] = [14, 40], front = () => hook("block", { x, z: z - 1 });
         await hook("forget", { name: bot.name });

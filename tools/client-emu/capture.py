@@ -82,7 +82,7 @@ def walk():
     yield BACK, *main
     yield "book.btn.tips", "tips", "tips.title", "tips.members"
     yield BACK, *main
-    settings = "settings", "settings.title", "settings.intro"
+    settings = "settings", "settings.title", "settings.about"
     yield "book.btn.settings", *settings
     yield "settings.btn.reset", "reset", "settings.reset.title", "settings.reset.values"
     yield "settings.reset.no", *settings
@@ -416,7 +416,7 @@ class Capture:
         # Cancel the custom form, preserving the scene's configured delay.
         self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         for page, title, body in [("delay", "delay.title", "delay.body"),
-                                  ("settings", "settings.title", "settings.intro"),
+                                  ("settings", "settings.title", "settings.about"),
                                   ("main", "book.title", "book.three")]:
             self.page = page
             lines = self.page_state(title, body, previous)

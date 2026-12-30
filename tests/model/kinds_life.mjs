@@ -73,11 +73,11 @@ function fitting() {
 }
 
 // ── what lies where ──
-/** Block key → its 27 slots as text, as the players have left them. Not for P-Chests and whatever is one chest with them. */
+/** Block key → its 27 slots as text, as the players have left them. Not for P-Chests and whatever is one chest with them, unless these are switched off. */
 const things = new Map();
 const slotsOf = (k) => blocks.get(k)?.half?.slots.map((it) => (it ? `${it.typeId}*${it.amount}${it.nameTag ?? ""}` : "")) ?? [];
 const mateOf = (k) => blocks.get(k)?.mate;
-const gotWorse = (k) => truth.get(k) === "worse" || truth.get(mateOf(k)) === "worse";
+const gotWorse = (k) => main.__internals.settings.worse && (truth.get(k) === "worse" || truth.get(mateOf(k)) === "worse");
 /** Players have changed something: that's how it has to stay. */
 const remember = (...keys) => { for (const k of keys) if (k && blocks.has(k)) things.set(k, slotsOf(k)); };
 /** Only a chest that shuffles may have moved its own things, and only within itself. */
@@ -491,7 +491,7 @@ const actions = [
         if (ticks > 12000) nobodyHasAnythingOpen(); // ten minutes after the tap it doesn't count any more
         steps(5);
     }, 0.6],
-    [function switchedOff() { if (main.__internals.guard.role() === "working") flip(pick(["bite", "shuffle"]), false); }, 0.7],
+    [function switchedOff() { if (main.__internals.guard.role() === "working") flip(pick(["worse", "bite", "shuffle"]), false); }, 1],
     [function chunkGone() { M.unloaded.add(`${OW}|0|0`); steps(int(45)); M.unloaded.clear(); }, 0.5],
     [function farAway() {
         nobodyHasAnythingOpen();
@@ -514,9 +514,9 @@ function flip(id, on) {
     if (I.settings[id] === on) return;
     untouched("before it is switched");
     whoReadsWhy();
-    I.settings[id] = on;
-    I.saveSettings();
-    if (id === "bite" && on) { I.eyes.endPeace(); peace.clear(); } // everybody can be bitten at once
+    I.switchTo(id, on);
+    if (id === "worse" && !on) for (const [k, b] of blocks) if (b.type === CHEST) remember(k); // from now on nothing gets worse in these either
+    if (id === "bite" && on) peace.clear(); // everybody can be bitten at once
     if (id === "shuffle") owed.clear(); // nobody has to read about it any more, not even if it is switched on again before they close it
     count(`${id} switched ${on ? "on" : "off"}`);
 }
@@ -572,7 +572,7 @@ for (let i = 0; i < Number(nArg); i++) {
     let r = rnd() * total, a;
     for (const [fn, w] of actions) if ((r -= w) < 0) { a = fn; break; }
     history.push(`${i} ${a.name}`);
-    for (const id of ["bite", "shuffle"]) if (!main.__internals.settings[id] && maybe(0.1) && main.__internals.guard.role() === "working") flip(id, true);
+    for (const id of ["worse", "bite", "shuffle"]) if (!main.__internals.settings[id] && maybe(0.1) && main.__internals.guard.role() === "working") flip(id, true);
     const p = pick(players);
     const between = a(p);
     if (between) { // the world is closed and opened again

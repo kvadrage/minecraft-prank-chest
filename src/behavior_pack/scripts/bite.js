@@ -58,7 +58,7 @@ function push(player, from) {
 
 /**
  * @param {{
- *   tricks: ReturnType<typeof import("./tricks.js").createTricks>, settings: { bite: boolean, shuffle: boolean },
+ *   tricks: ReturnType<typeof import("./tricks.js").createTricks>, settings: { worse: boolean, bite: boolean, shuffle: boolean },
  *   eyes: ReturnType<typeof import("./eyes.js").createEyes>, faces: ReturnType<typeof import("./face.js").createFaces>,
  *   stats: Record<string, number>, debug: (text: string) => void }} ctx
  */
@@ -123,8 +123,13 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
             if (!stillThere(t) || !settings.bite) return faces.stop(t.key); // switched off, or another chest since
             for (const [side, up] of [[-0.3, 0.2], [0, 0.35], [0.3, 0.15]]) show.spark("minecraft:evocation_fang_particle", 0.65, side, up);
             system.runTimeout(() => eyes.tell(player, "bite", tr("prankchest.hint.bite")), RULES.show - RULES.snap + 3); // when the show is over
+            const near = eyes.around(t, RULES.heard).map((p) => p.player).filter((p) => p.id !== player.id); // friends, also if the bitten one has just left
+            for (const p of [player, ...near]) {
+                try {
+                    p.onScreenDisplay.setActionBar(tr("prankchest.bite.chomp"));
+                } catch { /* gone */ }
+            }
             if (!player.isValid) return;
-            player.onScreenDisplay.setActionBar(tr("prankchest.bite.chomp"));
             const at = player.location, m = show.middle;
             if (player.dimension.id !== t.dimId || Math.hypot(at.x - m.x, at.z - m.z) > RULES.reach || Math.abs(at.y - t.y) > 1.6) return;
             const hurt = jolt(player), free = push(player, m);

@@ -1,5 +1,5 @@
-// Why a chest that bites or shuffles keeps still where it stands. The habits themselves, the line for whoever places one and the
-// chest check all ask here, so what is said is what is done.
+// Why one of our chests keeps still where it stands. The habits themselves, the line for whoever places one and the chest check all
+// ask here, so what is said is what is done. (A P-Chest only does when it is switched off: main.js, logicOptions.)
 import { getBlockAt, halves } from "./blocks.js";
 
 const HOPPER = "minecraft:hopper";
@@ -18,12 +18,12 @@ function next(block, way) {
  * chest count.
  * @param {import("./kinds.js").Kind} kind
  * @param {any} block the chest
- * @param {{ bite: boolean, shuffle: boolean }} settings
+ * @param {{ worse: boolean, bite: boolean, shuffle: boolean }} settings
  * @returns {"off" | "lid" | "hopper" | undefined} undefined = nothing holds it back
  */
 export function whyQuiet(kind, block, settings) {
-    if (kind === "worse") return undefined;
     if (!settings[kind]) return "off";
+    if (kind === "worse") return undefined;
     if (kind === "bite") return halves(block).some((b) => next(b, ABOVE)?.isAir === false) ? "lid" : undefined;
     return halves(block).some((b) => AROUND.some((way) => next(b, way)?.typeId === HOPPER)) ? "hopper" : undefined;
 }

@@ -17,7 +17,7 @@ test("the numbers the texts and the design promise", () => {
     // written out on purpose: whoever changes one of them has to look at the P-Book, the README and docs/v0.6-DESIGN.md too
     assert.deepEqual(RULES, {
         near: 7, seen: 40, unseen: 55, unseenFor: 25, out: [70, 160], pause: [160, 500], looks: [2, 4], away: 1200,
-        snap: 8, show: 22, reach: 3.4, damage: 1, safeHealth: 6, push: 0.45, calm: [5 * 1200, 20 * 1200],
+        snap: 8, show: 22, reach: 3.4, damage: 1, safeHealth: 6, push: 0.45, calm: [5 * 1200, 20 * 1200], heard: 16,
         lick: 34, friend: 20 * 1200, enough: 200,
         far: 16, unseenToShuffle: 30, chew: 26,
         held: 10,

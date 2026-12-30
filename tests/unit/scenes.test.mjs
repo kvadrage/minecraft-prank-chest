@@ -1491,3 +1491,158 @@ scene("closed and opened again in one tick is open, through either half, and not
         assert.deepEqual(openAt(), [false, false, false, false]);
     }
 });
+
+/** Reads the P-Book and presses these buttons one after the other (a word in the label is enough). → Every page: its texts and its buttons, as keys. */
+async function reads(run, ...press) {
+    const { useFormClasses } = await import(pathToFileURL(join(SCRIPTS, "book.js")).href), pages = [];
+    const keys = (message) => [...JSON.stringify(message).matchAll(/"translate":"(?:prankchest\.)?([^"]+)"/g)].map((m) => m[1]);
+    class Page {
+        constructor() { pages.push({ text: [], buttons: [] }); }
+        title() { return this; }
+        body(body) { pages.at(-1).text = keys(body); return this; }
+        button(label) { pages.at(-1).buttons.push(keys(label).join(" ")); return this; }
+        async show() {
+            const selection = press.length ? pages.at(-1).buttons.findIndex((b) => b.includes(press[0])) : -1;
+            assert.ok(selection >= 0 || !press.length, `no button "${press[0]}" among: ${pages.at(-1).buttons.join(", ")}`);
+            press.shift();
+            return selection < 0 ? { canceled: true } : { canceled: false, selection };
+        }
+    }
+    useFormClasses({ ActionFormData: Page });
+    try { await run(); } finally { useFormClasses(undefined); }
+    return pages;
+}
+
+scene("P-Chests are switched off in the P-Book, and on again: nothing gets worse in between, and what lies there by then stays as it is", async () => {
+    const host = person("Host", true), guest = person("Guest"), far = `${OW}|2|0`;
+    let PC = await open(host, guest);
+    const at = (x) => new G.Block(G.dimOf(OW), x, 64, 2), put = (x, slot, id) => boxOf(at(x)).setItem(slot, new G.ItemStack(`minecraft:${id}`, 3));
+    for (const x of [2, 6, 7, 40]) G.putChest(OW, x, 64, 2); // one alone, one that a normal chest has joined, one far away
+    for (const x of [2, 7, 40]) PC.registerChest(at(x));
+    const slots = [[2, 0], [6, 3], [7, 40], [40, 0]], lies = (all = slots) => all.map(([x, slot]) => boxOf(at(x)).getItem(slot)?.typeId.slice(10));
+    for (const [x, slot] of slots) put(x, slot, "diamond");
+    seconds(30);
+    assert.deepEqual([PC.summary().waiting, lies()], [4, Array(4).fill("diamond")]);
+
+    // whoever is no operator finds no switch
+    let [page] = await reads(() => PC.book.openWorse(guest));
+    assert.deepEqual([page.text, page.buttons], [["book.intro", "how.1.craft"], ["book.btn.how", "book.btn.wbw", "book.btn.safe", "book.btn.back"]]);
+    let seen = await reads(() => PC.book.openWorse(host), "settings.btn.on P-Chest");
+    const rest = ["book.btn.delay time.s", "book.btn.how", "book.btn.wbw", "book.btn.safe", "book.btn.back"];
+    assert.deepEqual(seen.map((p) => [p.text, p.buttons]), [
+        [["book.intro", "book.stats", "time.s", "how.1.craft"], ["settings.btn.on P-Chest", ...rest]],
+        [["quiet.off", "settings.again", "book.intro", "how.1.craft"], ["settings.btn.off P-Chest", ...rest]],
+    ]);
+    [page] = await reads(() => PC.book.openWorse(guest));
+    assert.deepEqual([page.text, page.buttons.length], [["quiet.off", "book.intro", "how.1.craft"], 4], "a guest can't switch it on again either");
+    assert.deepEqual([PC.summary().waiting, PC.settings.worse], [0, false]);
+    seconds(120);
+    assert.deepEqual(lies(), Array(4).fill("diamond"), "their time would have come");
+    const later = [[2, 1], [6, 4], [7, 41], [40, 1]];
+    for (const [x, slot] of later) put(x, slot, "gold_ingot"); // put in while they are off
+    seconds(1);
+
+    // the switch lasts, and the settings have it too; one of the chests isn't loaded when they are switched on
+    close();
+    PC = await open(host, guest);
+    assert.equal(PC.settings.worse, false);
+    G.goAway([far]);
+    seconds(1);
+    seen = await reads(() => PC.book.openSettings(host, undefined), "P-Chest");
+    assert.deepEqual(seen.map((p) => p.text), [["settings.about", "settings.again"], ["settings.about"]]);
+    assert.deepEqual(seen.map((p) => p.buttons.filter((b) => /P-/.test(b))), ["off", "on"].map((v) => [`settings.btn.${v} P-Chest`, "settings.btn.on P-Chomper", "settings.btn.on P-Shuffler"]));
+    seconds(60);
+    G.comeBack([far]);
+    seconds(120);
+    assert.deepEqual([lies(), lies(later)], [Array(4).fill("diamond"), Array(4).fill("gold_ingot")], "all of it had its chance");
+    // and what is put in from now on gets worse as ever, also of the same kind
+    boxOf(at(2)).setItem(0, undefined);
+    seconds(1); // else it has only been moved to another slot
+    for (const [x, slot] of slots) put(x, slot + 5, "diamond");
+    put(2, 0, "diamond");
+    seconds(55);
+    assert.deepEqual([lies(slots.map(([x, slot]) => [x, slot + 5])), lies()], [Array(4).fill("gold_ingot"), ["gold_ingot", "diamond", "diamond", "diamond"]]);
+});
+
+scene("the chest check and the line for whoever places one say that P-Chests are switched off, and nothing that isn't true then", async () => {
+    const host = person("Host", true), PC = await open(host), at = (x) => new G.Block(G.dimOf(OW), x, 64, 2);
+    //  alone 0 · both halves 3, 4 · beside a normal one 7, 8 · beside a P-Chomper 11, 12 · beside a P-Shuffler 15, 16 · a normal one 19
+    for (const x of [0, 3, 4, 7, 8, 11, 12, 15, 16, 19]) G.putChest(OW, x, 64, 2);
+    for (const x of [0, 3, 4, 7, 11, 15]) PC.registerChest(at(x));
+    PC.place(at(12), "bite");
+    PC.place(at(16), "shuffle");
+    for (const x of [0, 3, 7, 11, 15]) boxOf(at(x)).setItem(2, new G.ItemStack("minecraft:diamond", 1));
+    seconds(2);
+    const check = async (x) => (await reads(() => PC.book.openInspect(host, PC.inspectInfo(at(x), host))))[0].text.join(" "), I = "inspect.", C = "check.";
+    const places = async () => {
+        G.putChest(OW, 30, 64, 2);
+        host.inv.setItem(0, new G.ItemStack("prankchest:prank_chest", 1));
+        G.log.length = 0;
+        G.world.beforeEvents.playerInteractWithBlock.fire({ player: host, block: new G.Block(G.dimOf(OW), 30, 63, 2), blockFace: "Up", itemStack: host.inv.getItem(0), isFirstEvent: true, cancel: false });
+        G.world.afterEvents.playerPlaceBlock.fire({ player: host, block: at(30), dimension: G.dimOf(OW) });
+        const line = [...(G.log.find((l) => l.startsWith("actionBar")) ?? "").matchAll(/"translate":"(?:prankchest\.)?([^"]+)"/g)].map((m) => m[1]);
+        assert.ok(PC.registry.has(at(30).key), "a P-Chest all the same");
+        G.removeBlock(OW, 30, 64, 2);
+        seconds(2);
+        return line.join(" ");
+    };
+    const waits = `${I}waiting time.s`;
+    const expected = { // tapped half → while they are on, while they are off
+        0: [`${I}prank ${waits}`, `${I}prank quiet.off`],
+        3: [`${I}double_both ${waits}`, `${I}double_both quiet.off`],
+        4: [`${I}double_both ${waits}`, `${I}double_both quiet.off`],
+        7: [`${I}double_one ${waits}`, `${I}prank quiet.off ${C}other_plain`],
+        8: [`${I}double_one ${waits}`, `${C}plain ${C}other_worse_off quiet.off`],
+        11: [`${I}prank ${C}other_bite ${waits}`, `${I}prank quiet.off ${C}other_bite`],
+        12: [`${C}bite ${C}other_worse ${waits}`, `${C}bite ${C}other_worse_off quiet.off`],
+        15: [`${I}prank ${C}other_shuffle ${waits}`, `${I}prank quiet.off ${C}other_shuffle`],
+        16: [`${C}shuffle ${C}other_worse ${waits}`, `${C}shuffle ${C}other_worse_off quiet.off`],
+        19: [`${I}normal`, `${I}normal`],
+    };
+    for (const i of [0, 1]) {
+        for (const [x, texts] of Object.entries(expected)) assert.equal(await check(Number(x)), texts[i], `chest ${x}, switched ${i ? "off" : "on"}`);
+        assert.equal(await places(), i ? "P-Chest quiet.off" : "P-Chest");
+        if (!i) PC.switchTo("worse", false);
+        seconds(2);
+    }
+    // the other kinds go on, also beside a P-Chest that is off
+    assert.ok(!taps(host, at(12)), "it bites");
+    PC.switchTo("worse", true);
+    seconds(2);
+    assert.equal(await check(0), `${I}prank ${I}none_waiting ${I}settled`);
+});
+
+scene("whoever is near enough to hear the snap reads \"Chomp!\" too, also when the bitten one is gone by then", async () => {
+    const steve = person("Steve"), near = person("Near"), behind = person("Behind"), far = person("Far"), away = person("Away"), ghost = person("Ghost");
+    const everybody = [steve, near, behind, far, away, ghost], PC = await open(...everybody), block = new G.Block(G.dimOf(OW), 8, 64, 8);
+    G.putChest(OW, 8, 64, 8);
+    PC.place(block, "bite");
+    const stands = (p, x, z, y = 64) => { p.location = { x, y, z }; looksPast(p, block); };
+    stands(steve, 8.5, 10);
+    stands(near, 10, 10);
+    stands(behind, 8.5, -4);
+    for (const z of [2, 3]) for (const x of [7, 8, 9]) for (const y of [64, 65]) G.setBlock(OW, x, y, z, "minecraft:stone"); // a wall: they hear it all the same
+    stands(far, 8.5, 25);
+    stands(away, 8.5, 9);
+    away.dimension = G.dimOf("minecraft:nether");
+    stands(ghost, 9, 9);
+    ghost.mode = G.GameMode.Spectator;
+    const chomps = () => {
+        for (let n = 0; n < 12; n++) G.step();
+        const read = G.log.filter((l) => l.startsWith("actionBar") && l.includes("prankchest.bite.chomp")).map((l) => l.split(" ")[1]);
+        G.log.length = 0;
+        return read.sort();
+    };
+    G.log.length = 0;
+    assert.ok(!taps(steve, block));
+    assert.deepEqual(chomps(), [steve, near, behind].map((p) => p.id).sort(), "each of them once");
+    seconds(3);
+    assert.deepEqual([read(steve), read(near)], [["hint.bite"], []], "only the bitten one is told how to avoid it");
+    // bitten, and out of the game before it snaps
+    PC.eyes.endPeace();
+    assert.ok(!taps(steve, block));
+    G.step();
+    steve.isValid = false;
+    G.players.splice(G.players.indexOf(steve), 1);
+    assert.deepEqual(chomps().filter((id) => id !== steve.id), [near, behind].map((p) => p.id).sort());
+});

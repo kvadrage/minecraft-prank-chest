@@ -132,7 +132,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         const x = 6, z = Z + 4, sim = spawnSim("pc_says", x, z - 2, 0);
         async function says(kind, prepare, at = [x, z]) {
             cmd(`fill 0 ${Y} ${Z} 20 ${Y + 3} ${Z + 8} air`);
-            PC.settings.bite = PC.settings.shuffle = true;
+            PC.settings.worse = PC.settings.bite = PC.settings.shuffle = true;
             await sleep(3);
             sim.teleport({ x: at[0] + 0.5, y: Y, z: at[1] - 1.5 }, { rotation: { x: 0, y: 0 } });
             await prepare?.();
@@ -157,6 +157,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
             ["bite", () => { put("normal", x + 1, z, "east"); above("minecraft:stone", 1)(); }, "P-Chomper"], ["shuffle", () => { put("normal", x + 1, z, "south"); block(x + 2, Y, z).setType(HOPPER); }, "P-Shuffler"],
             ["bite", () => { PC.settings.bite = false; }, `P-Chomper ${OFF}`], ["shuffle", () => { PC.settings.shuffle = false; }, `P-Shuffler ${OFF}`],
             ["bite", () => { PC.settings.shuffle = false; }, "P-Chomper"], ["shuffle", () => { PC.settings.bite = false; }, "P-Shuffler"],
+            ["worse", () => { PC.settings.worse = false; }, `P-Chest ${OFF}`], ["bite", () => { PC.settings.worse = false; }, "P-Chomper"], ["worse", () => { PC.settings.bite = PC.settings.shuffle = false; }, "P-Chest"],
         ];
         const wrong = [];
         for (const [kind, prepare, should] of cases) {
@@ -177,7 +178,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         const below = whyQuiet("shuffle", block(x, Y, z), PC.settings);
         block(x, FLOOR_Y, z).setType("minecraft:stone");
         check("a hopper below counts, and only while it is there", below === "hopper" && whyQuiet("shuffle", block(x, Y, z), PC.settings) === undefined, below);
-        PC.settings.bite = PC.settings.shuffle = true;
+        PC.settings.worse = PC.settings.bite = PC.settings.shuffle = true;
         cmd(`fill 0 ${Y} ${Z} 20 ${Y + 3} ${Z + 8} air`);
         dropSim("pc_says");
     });

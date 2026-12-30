@@ -31,6 +31,8 @@ const RUNS = {
     "two-1.26.71.1-c": two("1.26.71.1", "C"),
     "two-1.26.71.1-d": two("1.26.71.1", "D"),
     "two-1.26.71.1-e": two("1.26.71.1", "E"),
+    "two-1.26.71.1-f": two("1.26.71.1", "F"),
+    "two-1.26.71.1-s": two("1.26.71.1", "S"),
     "bots-1.26.66.1": run("1.26.66.1", "--bots"), // the newest server the bots can join
     "bots-1.26.13.1": run("1.26.13.1", "--bots"),
     "bots-1.21.100.7": run("1.21.100.7", "--bots"), // the oldest game, only the chests that bite and shuffle
@@ -57,6 +59,10 @@ const RELEASE = {
     "two-1.26.66.1-e": two("1.26.66.1", "E"),
     "two-1.26.13.1-e": two("1.26.13.1", "E"),
     "two-1.21.100.7-e": two("1.21.100.7", "E"),
+    "two-1.26.66.1-f": two("1.26.66.1", "F"),
+    "two-1.26.13.1-f": two("1.26.13.1", "F"),
+    "two-1.21.100.7-f": two("1.21.100.7", "F"),
+    "two-1.21.100.7-s": two("1.21.100.7", "S"),
     "worlds-400": worlds(400),
 };
 const ALL = { ...RELEASE, ...RUNS };

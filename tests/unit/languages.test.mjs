@@ -112,6 +112,7 @@ const CORRECTED = {
     "prankchest.how.3.double": "prankchest.how.3.joined", "prankchest.safe.before": "prankchest.safe.joined", // "is safe": until it is taken out
     "prankchest.how.3.unloaded": "prankchest.how.3.far", // "far from you", in seven languages: it is the chunk that counts
     "prankchest.how.2.added": "prankchest.how.2.topped", // "added to a stack": while the stack itself still waits, all of it gets worse
+    "prankchest.settings.intro": "prankchest.settings.about", // it named two kinds: since 0.6.4 the P-Chest has a switch too
 };
 
 test("a text that means something else has a key of its own", (t) => {
@@ -309,6 +310,21 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
             const long = texts.map(([key, text]) => [key.split(".").pop(), rows(text).length]), sum = long.reduce((n, [, r]) => n + r, button);
             assert.ok(sum <= 16, `${code} ${kind}, switched ${on ? "on" : "off"}${button ? ", in Creative" : ""}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
         }
+    });
+});
+
+test("so does the P-Chest's own page, and the settings begin in sight", () => {
+    // book.js openWorse and openSettings, as an operator reads them; four digits and a long delay, for a world that has seen a lot
+    each((code, lang) => {
+        const text = (key, ...values) => lang.get(`prankchest.${key}`).replace(/§./g, "").replace(/%s/g, () => values.shift());
+        const delay = ["min", "s"].map((u) => lang.get(`prankchest.time.${u}`).replace("%s", "59")).join(" ");
+        for (const on of [true, false]) for (const creative of [true, false]) {
+            const texts = [...(on ? [] : ["quiet.off", "settings.again"]), "book.intro", ...(on ? ["book.stats"] : []), ...(creative ? [] : ["how.1.craft"])];
+            const long = texts.map((key) => [key, rows(text(key, "1234", "123", delay)).length]), sum = long.reduce((n, [, r]) => n + r, (on ? 1 : 0) + (creative ? 3.2 : 0)); // an empty row above the numbers
+            assert.ok(sum <= 16, `${code}, switched ${on ? "on" : "off"}${creative ? ", in Creative" : ""}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
+        }
+        const settings = ["settings.about", "settings.again"].map((key) => rows(text(key)).length);
+        assert.ok(settings[0] + settings[1] <= 10, `${code}: ${settings} rows above the settings`);
     });
 });
 

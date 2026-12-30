@@ -19,9 +19,9 @@ import { KINDS } from "./kinds.js";
  *   version: string,
  *   asleep: () => boolean,
  *   working: () => boolean,
- *   settings: { delay: number, sound: boolean, bite: boolean, shuffle: boolean, debug: boolean },
+ *   settings: { delay: number, sound: boolean, worse: boolean, bite: boolean, shuffle: boolean, debug: boolean },
  *   saveSettings: () => void,
- *   switched: (id: string, on: boolean) => void,
+ *   switchTo: (id: "sound" | import("./kinds.js").Kind, on: boolean) => void,
  *   isAdmin: (player: any) => boolean,
  *   summary: () => { chests: number, waiting: number, bite: number, shuffle: number },
  *   table: () => Map<string, string[]>,
@@ -30,7 +30,7 @@ import { KINDS } from "./kinds.js";
  *   log: (msg: string) => void,
  *   onShow?: (page: string, player: any) => void,
  * }} BookContext
- * switched: somebody has just switched this option on or off (and it is saved)
+ * switchTo: switches the sound or one kind of chest on or off, and saves it
  *
  * @typedef {{
  *   prank: boolean, double: boolean, unsure?: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
@@ -165,17 +165,21 @@ export function createBook(ctx) {
     // ── The chests ─────────────────────────────────────────────────────────────
     /** The P-Chest: a chapter of its own. */
     async function openWorse(player) {
-        const admin = ctx.isAdmin(player);
+        const admin = ctx.isAdmin(player), on = ctx.settings.worse;
         /** @type {any[]} */
         const body = [tr("prankchest.book.intro")];
-        if (admin) {
+        if (!on) body.unshift(cat("§7", tr("prankchest.quiet.off")), admin && cat("§7", tr("prankchest.settings.again"))); // what follows isn't true now
+        else if (admin) {
             const s = ctx.summary();
             body.push(cat("\n§7", tr("prankchest.book.stats", String(s.chests), String(s.waiting), durationRaw(ctx.settings.delay)), "§r"));
         }
         const buttons = [];
         if (canTake(player)) buttons.push(take(player, "worse"));
         else body.push(tr("prankchest.how.1.craft"));
-        if (admin) buttons.push({ label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: ICON.delay, go: () => openDelay(player, () => openWorse(player)) });
+        if (admin) {
+            buttons.push(toggle(player, "worse", () => openWorse(player)),
+                { label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: ICON.delay, go: () => openDelay(player, () => openWorse(player)) });
+        }
         buttons.push(
             { label: tr("prankchest.book.btn.how"), icon: ICON.how, go: () => openHow(player, 0) },
             { label: tr("prankchest.book.btn.wbw"), icon: ICON.wbw, go: () => openWbw(player) },
@@ -202,7 +206,7 @@ export function createBook(ctx) {
         await menu(player, `${kind}.craft`, tr(KINDS[kind].name), cat(BULLET, tr(RECIPES[kind])), [back(() => openKind(player, kind))]);
     }
 
-    /** A button that switches a setting on or off and shows the page again. @param {"sound" | "bite" | "shuffle"} id */
+    /** A button that switches a setting on or off and shows the page again. @param {"sound" | import("./kinds.js").Kind} id */
     function toggle(player, id, again) {
         const on = ctx.settings[id], sound = id === "sound";
         return {
@@ -211,9 +215,7 @@ export function createBook(ctx) {
             icon: sound ? (on ? ICON.soundOn : ICON.soundOff) : ICON[id],
             go: () => {
                 if (!ctx.isAdmin(player)) return;
-                ctx.settings[id] = !on;
-                ctx.saveSettings();
-                ctx.switched(id, !on);
+                ctx.switchTo(id, !on);
                 if (sound) player.sendMessage(tr(on ? "prankchest.settings.sound.off" : "prankchest.settings.sound.on"));
                 return again();
             },
@@ -269,12 +271,12 @@ export function createBook(ctx) {
             if (o.hidden) continue;
             if (o.id === "delay") {
                 buttons.push({ label: tr("prankchest.book.btn.delay", durationRaw(ctx.settings.delay)), icon: o.icon, go: () => openDelay(player, () => openSettings(player, up)) });
-            } else buttons.push(toggle(player, /** @type {"sound" | "bite" | "shuffle"} */ (o.id), () => openSettings(player, up)));
+            } else buttons.push(toggle(player, /** @type {"sound" | import("./kinds.js").Kind} */ (o.id), () => openSettings(player, up)));
         }
         buttons.push({ label: tr("prankchest.settings.btn.reset"), icon: ICON.reset, go: () => confirmReset(player, up) });
         buttons.push({ label: tr("prankchest.version.title", ctx.version), icon: ICON.version, go: () => openVersion(player, up) });
         if (up) buttons.push(back(up));
-        await menu(player, "settings", tr("prankchest.settings.title"), tr("prankchest.settings.intro"), buttons);
+        await menu(player, "settings", tr("prankchest.settings.title"), lines(tr("prankchest.settings.about"), !ctx.settings.worse && tr("prankchest.settings.again")), buttons);
     }
 
     /** Which version runs here and how to update it: the game keeps the old one switched on. */
@@ -363,14 +365,16 @@ export function createBook(ctx) {
 
     /** Which chest it is: of a double one the tapped half first, then the other. Why one of them keeps still stands below it. @param {ChestInfo} info */
     function whichChest(info) {
-        const isNew = (kind) => kind === "bite" || kind === "shuffle";
+        const isNew = (kind) => kind === "bite" || kind === "shuffle", off = !ctx.settings.worse;
+        const why = (quiet) => quiet && cat("§7", tr(`prankchest.quiet.${quiet}`), "§r");
         if (!isNew(info.here) && !isNew(info.there)) {
             if (!info.prank) return [tr("prankchest.inspect.normal")];
-            return [tr(info.both ? "prankchest.inspect.double_both" : info.double ? "prankchest.inspect.double_one" : "prankchest.inspect.prank")];
+            if (info.both) return [tr("prankchest.inspect.double_both"), why(info.quietHere)];
+            if (!info.double) return [tr("prankchest.inspect.prank"), why(info.quietHere)];
+            if (!off) return [tr("prankchest.inspect.double_one")]; // it says what gets worse, so not while that is switched off
         }
-        const why = (quiet) => quiet && cat("§7", tr(`prankchest.quiet.${quiet}`), "§r");
-        const ls = [thisHalf(info), why(info.quietHere)];
-        if (info.double) ls.push(tr(`prankchest.check.other_${info.there ?? "plain"}`), why(info.quietThere));
+        const other = info.there === "worse" && off ? "worse_off" : info.there ?? "plain", ls = [thisHalf(info), why(info.quietHere)];
+        if (info.double) ls.push(tr(`prankchest.check.other_${other}`), why(info.quietThere));
         const bites = (info.here === "bite" && !info.quietHere) || (info.there === "bite" && !info.quietThere);
         const calm = roughly(info.calm);
         if (bites && calm) ls.push(tr("prankchest.check.calm", durationRaw(calm)));
@@ -387,7 +391,7 @@ export function createBook(ctx) {
     async function openInspect(player, info) {
         if (!ctx.isAdmin(player)) return;
         const ls = info.unsure ? [thisHalf(info), tr("prankchest.inspect.unloaded")] : whichChest(info);
-        if (!info.unsure && info.prank) {
+        if (!info.unsure && info.prank && ctx.settings.worse) {
             if (!info.loaded) ls.push(tr("prankchest.inspect.unloaded"));
             else if (!info.waiting) ls.push(tr("prankchest.inspect.none_waiting"));
             else if (info.nextIn !== undefined && info.nextIn > 0) ls.push(tr("prankchest.inspect.waiting", String(info.waiting), durationRaw(info.nextIn)));

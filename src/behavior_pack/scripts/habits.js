@@ -19,6 +19,7 @@ export const RULES = {
     safeHealth: 6, //      … and none for anybody with three hearts or less
     push: 0.45, //         speed for each free block behind the player: about 0.8 blocks
     calm: [6000, 24000], // no biting chest touches somebody for this long after a bite: 5 to 20 minutes
+    heard: 16, //          blocks: so far the snap can be heard, and whoever hears it reads "Chomp!" too
 
     // the bone
     lick: 34, //           how long it licks

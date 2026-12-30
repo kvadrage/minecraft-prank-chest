@@ -1,6 +1,6 @@
 {
   "name": "minecraft-prank-chest",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "description": "Minecraft Bedrock add-on: three chests that look like normal ones. One quietly ruins what you store in it, one bites, one rearranges your things.",
   "license": "Apache-2.0",

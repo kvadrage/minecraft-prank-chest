@@ -6,10 +6,11 @@ import {
     OPTIONS, defaults, parseStored, serializeSettings, parseSeconds, parseDelay, durationParts, durationRaw,
     durationText, gameTimeName, MIN_DELAY, MAX_DELAY, DEFAULT_DELAY, validValue, optionById, delayFromAmount, COMMAND_UNITS,
 } from "../../src/behavior_pack/scripts/settings.js";
+import { KINDS } from "../../src/behavior_pack/scripts/kinds.js";
 
 test("defaults", () => {
-    // sound off by default (owner, 2026-11-29); the chests that bite and shuffle do so unless somebody switches them off
-    assert.deepEqual(defaults(), { delay: 1000, sound: false, bite: true, shuffle: true, debug: false });
+    // sound off by default (owner, 2026-11-29); every kind of chest does what it is for unless somebody switches it off
+    assert.deepEqual(defaults(), { delay: 1000, sound: false, worse: true, bite: true, shuffle: true, debug: false });
     assert.equal(DEFAULT_DELAY, 1000);
     assert.equal(MIN_DELAY, 20);
     assert.equal(MAX_DELAY, 1728000);
@@ -70,10 +71,10 @@ test("v2 is saved diff-only, unknown keys survive a round trip", () => {
 });
 
 test("switched off stays switched off: saved, read again, and not touched by a reset", () => {
-    const off = { ...defaults(), bite: false, shuffle: false };
-    assert.deepEqual(JSON.parse(serializeSettings(off)), { v: 2, bite: false, shuffle: false });
+    const off = { ...defaults(), worse: false, bite: false, shuffle: false };
+    assert.deepEqual(JSON.parse(serializeSettings(off)), { v: 2, worse: false, bite: false, shuffle: false });
     assert.deepEqual(parseStored(serializeSettings(off)).values, off);
-    assert.deepEqual(OPTIONS.filter((o) => o.stays).map((o) => o.id), ["bite", "shuffle"]);
+    assert.deepEqual(OPTIONS.filter((o) => o.stays).map((o) => o.id), Object.keys(KINDS), "one switch for each kind of chest");
     // 0.5.x doesn't know them, but keeps what it doesn't know: a world that goes back and forth
     assert.deepEqual(parseStored('{"v":2,"delay":600,"bite":false}').values, { ...defaults(), delay: 600, bite: false });
     assert.equal(parseStored('{"bite":0}').values.bite, true, "not a switch: as if nothing were there");

@@ -96,7 +96,7 @@ async function main() {
             /\d+\.\d+\.\d+/.test(textOf(f?.title)) && Number(argOf(f?.body, "prankchest.book.count", 0)) >= 1, { title: f?.title, body: f?.body });
         host.press(f, "P-Chest");
         f = await form(host);
-        check("V2 the P-Chest's page: delay, the three rule chapters, back", titled(f, "P-Chest") && buttonsAre(f, ["prankchest.book.btn.delay", ...WORSE]) && pictures(f), f?.buttons);
+        check("V2 the P-Chest's page: its switch, delay, the three rule chapters, back", titled(f, "P-Chest") && buttonsAre(f, ["prankchest.settings.btn.on", "prankchest.book.btn.delay", ...WORSE]) && hasKey(f.buttons[0].text, "P-Chest") && pictures(f), f?.buttons);
         check("V2 counters: delay 50 s and at least one stack waiting", durArg(f?.body, "prankchest.book.stats", 2) === "50 s" && Number(argOf(f?.body, "prankchest.book.stats", 1)) >= 1, f?.body);
         host.press(f, "prankchest.book.btn.back");
         f = await form(host);
@@ -151,6 +151,13 @@ async function main() {
         const safe = await form(host);
         host.press(safe, "prankchest.book.btn.back");
         f = await form(host);
+        for (const [now, next, is] of [["on", "off", false], ["off", "on", true]]) {
+            host.press(f, `prankchest.settings.btn.${now}`);
+            f = await form(host);
+            const st = await hook("settings"), says = ["prankchest.quiet.off", "prankchest.settings.again", "prankchest.book.stats"].map((k) => hasKey(f?.body, k));
+            check(`V3 the switch on the P-Chest's page: ${next}`, st.settings.worse === is && (st.stored.worse === false) === !is && titled(f, "P-Chest") && hasKey(f.buttons[0].text, `prankchest.settings.btn.${next}`) &&
+                JSON.stringify(says) === JSON.stringify([!is, !is, is]), { st, body: f?.body, buttons: f?.buttons });
+        }
         host.press(f, "prankchest.book.btn.back");
         f = await form(host);
         check("V3 Back from the P-Chest's page → the main page", titled(f, "prankchest.book.title"));

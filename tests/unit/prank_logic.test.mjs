@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     SETTLED, TRANSIT_TICKS, MAX_PENDING_PARTS, emptyState, cloneState, sameState, baseline, serialize, deserialize,
-    reconcile, total, pendingCount, kindKey, compact, cursorDeltas,
+    reconcile, total, pendingCount, kindKey, compact, cursorDeltas, settle,
 } from "../../src/behavior_pack/scripts/prank_logic.js";
 import { schemeSignature, buildTable } from "../../src/behavior_pack/scripts/downgrades.js";
 
@@ -742,6 +742,58 @@ test("a chest that starts with the current scheme pranks its first items", () =>
     };
     for (let now = 0; now <= DELAY + 2 * POLL; now += POLL) reconcile(st, items, now, o);
     assert.equal(items[0].typeId, "iron_ingot");
+});
+
+test("switched off: what waits there and what comes in stays as it is, also once it is on again", () => {
+    const h = harness(), o = h.opts;
+    let off = false;
+    h.opts = () => ({ ...o(), off });
+    h.c.set(0, item("diamond", 5));
+    h.c.set(1, item("netherite_sword", 1, "x"));
+    h.c.set(2, item("bread", 3));
+    h.run(DELAY / 2);
+    h.cursor = h.c.get(1); // on its way to another slot in just that moment
+    h.c.set(1, undefined);
+    h.poll();
+    off = true;
+    h.run(DELAY);
+    h.c.set(9, h.cursor);
+    h.cursor = undefined;
+    h.c.set(0, item("diamond", 8)); // three more
+    h.c.set(3, item("gold_ingot", 7)); // and something new
+    h.poll();
+    assert.ok([...h.st.slots.values()].every(settled), "nothing has begun to wait, not even for a moment");
+    h.run(2 * DELAY);
+    const lies = "0:diamondx8 2:breadx3 3:gold_ingotx7 9:netherite_swordx1(x)";
+    assert.equal(h.c.show(), lies);
+    assert.ok([...h.st.slots.values()].every(settled) && !h.st.transit.length);
+    off = false;
+    h.run(2 * DELAY);
+    assert.equal(h.c.show(), lies, "it had its chance");
+    // rearranged: still the same things; one more of them, or taken out and put back: a new one
+    h.c.set(5, h.c.get(3));
+    h.c.set(3, undefined);
+    h.c.set(0, item("diamond", 9));
+    h.run(2 * DELAY);
+    assert.equal(h.c.show(), "0:diamondx8 1:iron_ingotx1 2:breadx3 5:gold_ingotx7 9:netherite_swordx1(x)");
+    h.c.set(5, undefined);
+    h.poll();
+    h.c.set(5, item("gold_ingot", 7));
+    h.run(2 * DELAY);
+    assert.equal(h.c.get(5).typeId, "dirt");
+    assert.equal(h.downgrades, 2);
+});
+
+test("settle: nothing that is known to lie there, or hangs on a cursor, waits any longer, and no thing is lost", () => {
+    const st = emptyState();
+    st.slots.set(4, { id: "diamond", parts: [{ n: 2, due: SETTLED }, { n: 3, due: 900, c: 100 }, { n: 1, due: 950, c: 150 }] });
+    st.slots.set(7, { id: "diamond_sword", f: "tag=x", parts: [{ n: 1, due: 800, c: 0 }] });
+    st.transit.push({ id: "iron_ingot", parts: [{ n: 6, due: 700 }], exp: 1200, s: 2 });
+    settle(st);
+    assert.deepEqual([...st.slots, ...st.transit], [
+        [4, { id: "diamond", parts: [{ n: 6, due: SETTLED }] }], [7, { id: "diamond_sword", f: "tag=x", parts: [{ n: 1, due: SETTLED }] }],
+        { id: "iron_ingot", parts: [{ n: 6, due: SETTLED }], exp: 1200, s: 2 },
+    ]);
 });
 
 test("reconcile reports no change while timers just run", () => {

@@ -43,7 +43,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         cmd(`fill 0 ${Y} ${Z} 95 ${Y + 4} ${Z + 31} air`);
         cmd(`fill 0 ${FLOOR_Y} ${Z} 95 ${FLOOR_Y} ${Z + 31} stone`);
         await waitFor(() => PC.registry.size + PC.tricks.all.size === 0, 80, 5);
-        PC.settings.bite = PC.settings.shuffle = true;
+        PC.settings.worse = PC.settings.bite = PC.settings.shuffle = true;
     };
     /** Somebody who stands two blocks in front of the chest at x, z and looks at it. */
     const stand = (name, x, z, mode) => spawnSim(name, x, z - 2, 0, mode);
