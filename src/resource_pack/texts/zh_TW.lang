@@ -49,12 +49,11 @@ prankchest.how.3.piston=被活塞推動後還是 P-儲物箱，計時也會照�
 prankchest.how.3.hopper=漏斗送進來的東西也會降級。
 prankchest.how.3.far=距離太遠 (區塊沒有載入) 時什麼都不會發生；時間已到的東西，區塊一載入就會變。
 
-prankchest.chomper.tap=點一下就會被咬一口：畫面一震，人也被推開，但是不會痛。再點一下就能打開，之後一陣子 P-愛咬鬼都不會再咬你。
+prankchest.chomper.bites=每次點它都會被咬一口：畫面一震，人也被推開，但是不會痛。再點一下就能打開。
 prankchest.chomper.eye=附近沒有人在看的時候，蓋子底下會有一隻眼睛往外偷看。你一轉頭，它就不見了。
-prankchest.chomper.sneak=潛行並空手點它就不會被咬，上面有放方塊的時候也不會。
-prankchest.chomper.bone=拿著骨頭點它，20 分鐘內你都不會被咬，骨頭也還是你的。
+prankchest.chomper.safe=潛行並空手點它就不會被咬，上面有放方塊的時候也不會（上面是儲物箱的話照咬不誤）。
+prankchest.chomper.lick=拿著骨頭點它，它就不咬了，只舔你一口，骨頭也還是你的。
 prankchest.chomper.craft=合成：骨頭放正中間，絆線鉤放在它上面那格，其餘格子全放木材。
-prankchest.chomper.again=想馬上再看它咬一次，把下面的開關關掉再打開就行了。
 
 prankchest.shuffler.what=放東西進去或拿東西出來，關上後轉過身去：趁沒有人在看，裡面的東西就會全部換位置。
 prankchest.shuffler.smile=仔細看，東西會排成圖案，在電腦或遊戲主機上有時候還會排成一張笑臉。
@@ -149,10 +148,9 @@ prankchest.check.shuffle=§a這是 P-搗蛋鬼。
 prankchest.check.plain=§7這一邊是一般的儲物箱。
 prankchest.check.other_worse=另一邊是 P-儲物箱，東西放進哪一邊都會降級。
 prankchest.check.other_worse_off=另一邊是 P-儲物箱。
-prankchest.check.other_bite=另一邊是 P-愛咬鬼。
+prankchest.check.other_bite=另一邊是 P-愛咬鬼，點哪一邊都會被咬。
 prankchest.check.other_shuffle=另一邊是 P-搗蛋鬼。
 prankchest.check.other_plain=另一邊是一般的儲物箱。
-prankchest.check.calm=接下來 %s內，P-愛咬鬼都不會咬你。
 
 prankchest.quiet.off=這種儲物箱在這個世界裡被關掉了。
 prankchest.quiet.lid=上面要空著，它才張得開嘴。
@@ -199,3 +197,8 @@ prankchest.how.3.double=跟一般儲物箱相連時，一般儲物箱裡原本�
 prankchest.how.3.unloaded=距離太遠 (區塊沒有載入) 時什麼都不會發生；時間已到的東西，區塊一載入就會變。
 prankchest.safe.before=跟 P-儲物箱相連之前，一般儲物箱裡原有的東西 (拿出來就不算了)
 prankchest.settings.intro=變更會立即套用到整個世界。關掉的儲物箱就只是一般的儲物箱。
+prankchest.chomper.tap=點一下就會被咬一口：畫面一震，人也被推開，但是不會痛。再點一下就能打開，之後一陣子 P-愛咬鬼都不會再咬你。
+prankchest.chomper.sneak=潛行並空手點它就不會被咬，上面有放方塊的時候也不會。
+prankchest.chomper.bone=拿著骨頭點它，20 分鐘內你都不會被咬，骨頭也還是你的。
+prankchest.chomper.again=想馬上再看它咬一次，把下面的開關關掉再打開就行了。
+prankchest.check.calm=接下來 %s內，P-愛咬鬼都不會咬你。

@@ -49,12 +49,11 @@ prankchest.how.3.piston=ピストンで動かしても P-チェストのまま�
 prankchest.how.3.hopper=ホッパーで運び込まれたアイテムも劣化します。
 prankchest.how.3.far=遠く離れてチャンクが読み込まれていない間は、何も起こりません。時間を過ぎた分は、読み込まれるとすぐ劣化します。
 
-prankchest.chomper.tap=タップするとガブッとかみつきます。画面が揺れて後ろに押されますが、痛くはありません。もう一度タップすれば開き、しばらくは P-かみつき魔にかまれません。
+prankchest.chomper.bites=タップすると毎回ガブッとかみつきます。画面が揺れて後ろに押されますが、痛くはありません。もう一度タップすれば開きます。
 prankchest.chomper.eye=近くで誰も見ていないすきに、ふたの下から目玉がのぞきます。振り向くと、もういません。
-prankchest.chomper.sneak=しのび足で、手に何も持たずにタップすればかまれません。上にブロックがあるときもかまれません。
-prankchest.chomper.bone=骨を持ってタップした人は、20 分間かまれません。骨はなくなりません。
+prankchest.chomper.safe=しのび足で、手に何も持たずにタップすればかまれません。上にブロックがあるときもかまれません (チェストは別です)。
+prankchest.chomper.lick=骨を持ってタップすると、かまずにペロッとなめます。骨はなくなりません。
 prankchest.chomper.craft=作り方: 真ん中に骨、その上にトリップワイヤーフック、残りはすべて板材。
-prankchest.chomper.again=かみつくところをすぐにまた見たいときは、下のボタンで一度オフにしてからオンに戻します。
 
 prankchest.shuffler.what=何かを出し入れして閉じたら、目を離してみてください。誰も見ていないすきに、中身の並びがすっかり変わります。
 prankchest.shuffler.smile=よく見ると、並びが模様になっています。PC やゲーム機では、ときどき笑顔の形になります。
@@ -149,10 +148,9 @@ prankchest.check.shuffle=§aこれは P-ちらかし魔です。
 prankchest.check.plain=§7こちら側は普通のチェストです。
 prankchest.check.other_worse=もう片方は P-チェストです。どちらに入れても劣化します。
 prankchest.check.other_worse_off=もう片方は P-チェストです。
-prankchest.check.other_bite=もう片方は P-かみつき魔です。
+prankchest.check.other_bite=もう片方は P-かみつき魔です。どちらをタップしてもかみつきます。
 prankchest.check.other_shuffle=もう片方は P-ちらかし魔です。
 prankchest.check.other_plain=もう片方は普通のチェストです。
-prankchest.check.calm=あと %sは P-かみつき魔にかまれません。
 
 prankchest.quiet.off=この種類のチェストは、このワールドではオフになっています。
 prankchest.quiet.lid=上が空いていないとかみつけません。
@@ -199,3 +197,8 @@ prankchest.how.3.double=普通のチェストとつなげても、もともと�
 prankchest.how.3.unloaded=遠く離れてチャンクが読み込まれていない間は、何も起こりません。時間を過ぎた分は、読み込まれるとすぐ劣化します。
 prankchest.safe.before=P-チェストとつながる前から、普通のチェストに入っていたもの (取り出すまで)
 prankchest.settings.intro=変更は、このワールド全体にすぐ反映されます。オフにしたチェストは、ただのチェストになります。
+prankchest.chomper.tap=タップするとガブッとかみつきます。画面が揺れて後ろに押されますが、痛くはありません。もう一度タップすれば開き、しばらくは P-かみつき魔にかまれません。
+prankchest.chomper.sneak=しのび足で、手に何も持たずにタップすればかまれません。上にブロックがあるときもかまれません。
+prankchest.chomper.bone=骨を持ってタップした人は、20 分間かまれません。骨はなくなりません。
+prankchest.chomper.again=かみつくところをすぐにまた見たいときは、下のボタンで一度オフにしてからオンに戻します。
+prankchest.check.calm=あと %sは P-かみつき魔にかまれません。

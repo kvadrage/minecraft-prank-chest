@@ -58,6 +58,27 @@
     "zh_CN": "领取 P-箱子",
     "zh_TW": "領取 P-儲物箱"
   },
+  "prankchest.check.other_bite": {
+    "de_DE": "Die andere Hälfte ist ein P-Beißer: Er beißt, egal welche Hälfte du antippst.",
+    "en_GB": "The other half is a P-chomper: it bites, whichever half you tap.",
+    "en_US": "The other half is a P-chomper: it bites, whichever half you tap.",
+    "es_ES": "La otra mitad es un P-mordisco: muerde, toques la mitad que toques.",
+    "es_MX": "La otra mitad es un P-mordelón: muerde, toques la mitad que toques.",
+    "fr_CA": "L'autre moitié est un P-mordeur : il mord, quelle que soit la moitié que vous touchez.",
+    "fr_FR": "L'autre moitié est un P-mordeur : il mord, quelle que soit la moitié que vous touchez.",
+    "id_ID": "Separuh lainnya P-tukang gigit: ia menggigit, separuh mana pun yang kamu ketuk.",
+    "it_IT": "L'altra metà è un P-mordicchione: morde, qualunque metà tocchi.",
+    "ja_JP": "もう片方は P-かみつき魔です。どちらをタップしてもかみつきます。",
+    "ko_KR": "다른 쪽은 P-깨물이입니다. 어느 쪽을 탭해도 깨뭅니다.",
+    "pl_PL": "Druga połowa to P-kłapacz: gryzie, bez względu na to, którą połowę stukniesz.",
+    "pt_BR": "A outra metade é um P-nhac: ele morde, não importa em qual metade você toque.",
+    "pt_PT": "A outra metade é um P-dentadas: morde, toques na metade que tocares.",
+    "ru_RU": "Другая половина — P-кусака: укусит, по какой половине ни тапни.",
+    "tr_TR": "Diğer yarısı P-ısırgan: Hangi yarısına dokunursanız dokunun ısırır.",
+    "uk_UA": "Друга половина – P-кусайко: вкусить, хоч якої половини торкніться.",
+    "zh_CN": "另一半是 P-咬人精，点哪一半都会挨咬。",
+    "zh_TW": "另一邊是 P-愛咬鬼，點哪一邊都會被咬。"
+  },
   "prankchest.chomper.bone": {
     "ru_RU": "Тапни костью — 20 минут тебя не кусают, и кость останется у тебя."
   },

@@ -128,7 +128,7 @@ test("it is only a picture: nobody can hit, push or save it, and it goes away by
 
 test("the sounds and particles we play are in every game version from 1.21.100 on, and none of them is a loop or a fright", () => {
     const known = [
-        "random.chestopen", "random.chestclosed", "random.eat", "random.burp", "random.wood_click", "random.break", "mob.evocation_fangs.attack", "mob.slime.small", "hit.honey_block", "item.book.page_turn",
+        "random.chestopen", "random.chestclosed", "random.eat", "random.burp", "random.wood_click", "random.break", "mob.evocation_fangs.attack", "mob.slime.small", "hit.honey_block", "item.book.page_turn", "game.player.hurt",
         "minecraft:evocation_fang_particle", "minecraft:heart_particle", "minecraft:dust_plume",
     ];
     const used = [...scripts().matchAll(/(?:\.sound|\.spark|playSound|spawnParticle)\(\s*"([^"]+)"|\[\d+, "([a-z_]+\.[a-z_.]+)"/g)].map((m) => m[1] ?? m[2]);

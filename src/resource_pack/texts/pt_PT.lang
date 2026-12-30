@@ -49,12 +49,11 @@ prankchest.how.3.piston=Um pistão pode empurrá-lo: continua a ser um P-baú e 
 prankchest.how.3.hopper=O que os funis lá metem também piora.
 prankchest.how.3.far=Muito longe (chunk não carregado), nada acontece; o que já devia ter mudado muda assim que ele carregar.
 
-prankchest.chomper.tap=Toca-lhe e levas dentada, abanão e empurrão, mas não dói. Toca-lhe outra vez e ele abre-se, e os P-dentadas deixam-te em paz durante um bocado.
+prankchest.chomper.bites=Toca-lhe e levas sempre dentada, abanão e empurrão, mas não dói. Toca-lhe outra vez e ele abre-se.
 prankchest.chomper.eye=Se ninguém por perto olha, um olho espreita. Viras-te e já lá não está.
-prankchest.chomper.sneak=Não morde se te agachares e lhe tocares com a mão vazia, ou se tiver um bloco em cima.
-prankchest.chomper.bone=Toca-lhe com um osso: 20 minutos sem te morderem, e ficas com o osso.
+prankchest.chomper.safe=Não morde se te agachares e lhe tocares com a mão vazia, ou se tiver um bloco em cima (outro baú não conta).
+prankchest.chomper.lick=Toca-lhe com um osso: em vez de te morder, lambe-te, e ficas com o osso.
 prankchest.chomper.craft=Receita: tábuas à volta, um gancho para fio de armadilha em cima e um osso no meio.
-prankchest.chomper.again=Queres já outra dentada? Desliga e liga os P-dentadas aqui em baixo.
 
 prankchest.shuffler.what=Guarda ou tira coisas, fecha-o e vira-lhe as costas: enquanto ninguém olha, tudo muda de sítio.
 prankchest.shuffler.smile=Repara bem: as tuas coisas formam um desenho e, no PC ou na consola, às vezes um sorriso.
@@ -149,10 +148,9 @@ prankchest.check.shuffle=§aIsto é um P-trapalhão.
 prankchest.check.plain=§7Esta metade é um baú normal.
 prankchest.check.other_worse=A outra metade é um P-baú: o que guardares em qualquer das duas piora.
 prankchest.check.other_worse_off=A outra metade é um P-baú.
-prankchest.check.other_bite=A outra metade é um P-dentadas.
+prankchest.check.other_bite=A outra metade é um P-dentadas: morde, toques na metade que tocares.
 prankchest.check.other_shuffle=A outra metade é um P-trapalhão.
 prankchest.check.other_plain=A outra metade é um baú normal.
-prankchest.check.calm=Os P-dentadas deixam-te em paz durante mais %s.
 
 prankchest.quiet.off=Este tipo de baú está desligado neste mundo.
 prankchest.quiet.lid=Para morder, precisa de espaço livre por cima.
@@ -199,3 +197,8 @@ prankchest.how.3.double=Se juntares um P-baú a um baú normal, o que já estava
 prankchest.how.3.unloaded=Muito longe (chunk não carregado), nada acontece; o que já devia ter mudado muda assim que ele carregar.
 prankchest.safe.before=O que já estava num baú normal quando lhe juntaste um P-baú, até o tirares de lá.
 prankchest.settings.intro=As alterações aplicam-se de imediato em todo este mundo. Um baú desligado é só um baú normal.
+prankchest.chomper.tap=Toca-lhe e levas dentada, abanão e empurrão, mas não dói. Toca-lhe outra vez e ele abre-se, e os P-dentadas deixam-te em paz durante um bocado.
+prankchest.chomper.sneak=Não morde se te agachares e lhe tocares com a mão vazia, ou se tiver um bloco em cima.
+prankchest.chomper.bone=Toca-lhe com um osso: 20 minutos sem te morderem, e ficas com o osso.
+prankchest.chomper.again=Queres já outra dentada? Desliga e liga os P-dentadas aqui em baixo.
+prankchest.check.calm=Os P-dentadas deixam-te em paz durante mais %s.

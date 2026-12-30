@@ -34,6 +34,6 @@ test(`every kind stays what it is, in ${WORLDS} random worlds`, async (t) => {
         "back from far away", "shuffled", "one that has shuffled", "told why", "an eye", "worse switched off", "worse switched on", "bite switched off", "bite switched on", "shuffle switched off", "shuffle switched on"]) {
         assert.ok(happened[k] >= WORLDS, `${k}: ${happened[k]} times`);
     }
-    for (const k of ["closed and opened again in one tick", "laid for a phone", "a picture on Desktop", "a picture on Console", "the mouth was busy"]) assert.ok(happened[k] > 0, k); // about once in a world
+    for (const k of ["closed and opened again in one tick", "laid for a phone", "a picture on Desktop", "a picture on Console", "the mouth was busy", "bitten by the other half", "bitten under another chest"]) assert.ok(happened[k] > 0, k); // about once in a world
     t.diagnostic(JSON.stringify(happened));
 });

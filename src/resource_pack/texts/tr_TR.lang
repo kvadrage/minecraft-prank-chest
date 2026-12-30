@@ -49,12 +49,11 @@ prankchest.how.3.piston=Pistonlar onu itebilir: P-sandık olarak kalır, geri sa
 prankchest.how.3.hopper=Hunilerin getirdiği eşyalar da kötüleşir.
 prankchest.how.3.far=Uzaktayken (chunk yüklü değil) hiçbir şey olmaz; süresi dolmuş eşyalar chunk yüklenince hemen değişir.
 
-prankchest.chomper.tap=Dokununca hart diye ısırır: Sizi sarsar, iter ama canınızı yakmaz. Bir daha dokununca açılır, P-ısırganlar da bir süre size ilişmez.
+prankchest.chomper.bites=Her dokunuşta hart diye ısırır: Sizi sarsar, iter ama canınızı yakmaz. Bir daha dokununca açılır.
 prankchest.chomper.eye=Yakındakiler bakmazken içinden bir göz izler. Dönüp bakınca kaybolur.
-prankchest.chomper.sneak=Gizlice dolaşırken boş elle dokunursanız ya da üstünde blok varsa ısırmaz.
-prankchest.chomper.bone=Kemikle dokunun: 20 dakika boyunca sizi ısırmazlar, kemik de sizde kalır.
+prankchest.chomper.safe=Gizlice dolaşırken boş elle dokunursanız ya da üstünde blok varsa ısırmaz (başka bir sandık sayılmaz).
+prankchest.chomper.lick=Kemikle dokunun: Isırmak yerine sizi yalar, kemik de sizde kalır.
 prankchest.chomper.craft=Tarif: kenarlara kalas, üst ortaya tetikleyici mekanizma kancası, tam ortaya kemik.
-prankchest.chomper.again=Hemen bir daha ısırsın isterseniz aşağıdaki düğmeyle kapatıp açın.
 
 prankchest.shuffler.what=Bir şey koyup ya da alıp sandığı kapatın, arkanızı dönün: Kimse bakmazken her şey yer değiştirir.
 prankchest.shuffler.smile=Dikkatli bakın: Eşyalarınız bir desen oluşturur, bilgisayarda ya da konsolda bazen bir gülen yüz.
@@ -149,10 +148,9 @@ prankchest.check.shuffle=§aBu bir P-dağınık.
 prankchest.check.plain=§7Bu yarısı normal bir sandık.
 prankchest.check.other_worse=Diğer yarısı P-sandık: Her iki yarıya koyduklarınız da kötüleşir.
 prankchest.check.other_worse_off=Diğer yarısı P-sandık.
-prankchest.check.other_bite=Diğer yarısı P-ısırgan.
+prankchest.check.other_bite=Diğer yarısı P-ısırgan: Hangi yarısına dokunursanız dokunun ısırır.
 prankchest.check.other_shuffle=Diğer yarısı P-dağınık.
 prankchest.check.other_plain=Diğer yarısı normal bir sandık.
-prankchest.check.calm=P-ısırganlar %s daha size ilişmez.
 
 prankchest.quiet.off=Bu tür sandıklar bu dünyada devre dışı.
 prankchest.quiet.lid=Isırması için üstünde boş yer olmalı.
@@ -199,3 +197,8 @@ prankchest.how.3.double=Normal bir sandıkla birleşirse o sandıkta önceden du
 prankchest.how.3.unloaded=Uzaktayken (chunk yüklü değil) hiçbir şey olmaz; süresi dolmuş eşyalar chunk yüklenince hemen değişir.
 prankchest.safe.before=Yanına P-sandık konmadan önce normal bir sandıkta duran eşyalar, siz çıkarana kadar.
 prankchest.settings.intro=Değişiklikler bu dünyanın her yerinde hemen geçerli olur. Devre dışı bırakılan bir sandık, sıradan bir sandıktır.
+prankchest.chomper.tap=Dokununca hart diye ısırır: Sizi sarsar, iter ama canınızı yakmaz. Bir daha dokununca açılır, P-ısırganlar da bir süre size ilişmez.
+prankchest.chomper.sneak=Gizlice dolaşırken boş elle dokunursanız ya da üstünde blok varsa ısırmaz.
+prankchest.chomper.bone=Kemikle dokunun: 20 dakika boyunca sizi ısırmazlar, kemik de sizde kalır.
+prankchest.chomper.again=Hemen bir daha ısırsın isterseniz aşağıdaki düğmeyle kapatıp açın.
+prankchest.check.calm=P-ısırganlar %s daha size ilişmez.

@@ -16,7 +16,7 @@ const WALKED = 0.3; //    blocks
 /** So long after they have closed it they may read something: before that, many have the next one open, and it would be behind that. */
 const READS_AFTER = 20;
 
-/** Somebody who has opened a chest (main.js), and what is added here: over: they have closed it, since overAt (undefined: they are doing something else already); closed: and could read something. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, overAt?: number, closed?: boolean, mess?: boolean }} Viewer */
+/** Somebody who has opened a chest (main.js), and what is added here: over: they have closed it, since overAt (undefined: they are doing something else already); closed: and could read something; reads: what they are told then. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, overAt?: number, closed?: boolean, mess?: boolean, reads?: Record<string, any> }} Viewer */
 /** @typedef {{ x: number, y: number, z: number }} Place */
 /** @typedef {{ player: any, dimId: string, at: Place, head: Place, view: Place, invisible: boolean }} Person */
 
@@ -118,9 +118,24 @@ export function createEyes({ viewers, hasLeft, closed }) {
     }
 
     /** What the world remembers about this player. */
-    const you = (player) => readYou(player.getDynamicProperty(PROP_YOU), system.currentTick);
+    const you = (player) => readYou(player.getDynamicProperty(PROP_YOU));
+
+    /** A hint that everybody reads once in this world: now, or when they have closed the chest they have open. Behind its window nobody would read it. */
+    function tell(player, hint, text) {
+        try {
+            const y = you(player), v = viewers.get(player.id);
+            if (y.told.includes(hint)) return;
+            if (v && !v.closed) {
+                v.reads = { ...v.reads, [hint]: text };
+                return;
+            }
+            player.sendMessage(text);
+            player.setDynamicProperty(PROP_YOU, writeYou({ ...y, told: [...y.told, hint] }));
+        } catch { /* they have left: next time */ }
+    }
 
     return {
+        tell,
         near,
         around,
         watched,
@@ -144,6 +159,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
                 if (!v.closed && (gone || (v.over && !(now - v.overAt < READS_AFTER)))) {
                     v.closed = true;
                     closed(v);
+                    for (const [hint, text] of Object.entries(v.reads ?? {})) tell(v.player, hint, text);
                 }
                 if (gone) viewers.delete(id);
             }
@@ -169,32 +185,6 @@ export function createEyes({ viewers, hasLeft, closed }) {
                 if (!steps || halves(block).some((b) => b.location.x === v.x && b.location.z === v.z)) return true;
             }
             return false;
-        },
-
-        /** For how many more ticks a bite or a bone has earned them some peace; 0 = none. */
-        calm: (player) => Math.max(0, you(player).calm - system.currentTick),
-
-        /** No biting chest touches them for so long. */
-        leaveAlone(player, ticks) {
-            player.setDynamicProperty(PROP_YOU, writeYou({ ...you(player), calm: system.currentTick + ticks }));
-        },
-
-        /** Biting has been switched on again: everybody who is here can be bitten at once. */
-        endPeace() {
-            for (const player of world.getAllPlayers()) {
-                const y = you(player);
-                if (y.calm) player.setDynamicProperty(PROP_YOU, writeYou({ ...y, calm: 0 }));
-            }
-        },
-
-        /** A hint that everybody reads once in this world. */
-        tell(player, hint, text) {
-            try {
-                const y = you(player);
-                if (y.told.includes(hint)) return;
-                player.sendMessage(text);
-                player.setDynamicProperty(PROP_YOU, writeYou({ ...y, told: [...y.told, hint] }));
-            } catch { /* they have left: next time */ }
         },
     };
 }

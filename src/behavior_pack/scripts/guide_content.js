@@ -219,9 +219,8 @@ export const RECIPES = { bite: "prankchest.chomper.craft", shuffle: "prankchest.
  */
 export const KIND_PAGES = {
     bite: [
-        { key: "prankchest.chomper.tap" }, { key: "prankchest.chomper.eye" }, { key: "prankchest.chomper.sneak", on: true },
-        { key: "prankchest.chomper.bone" }, { key: RECIPES.bite, room: true },
-        { key: "prankchest.chomper.again", admin: true, on: true, room: true },
+        { key: "prankchest.chomper.bites" }, { key: "prankchest.chomper.eye" }, { key: "prankchest.chomper.safe", on: true },
+        { key: "prankchest.chomper.lick" }, { key: RECIPES.bite, room: true },
     ],
     shuffle: [
         { key: "prankchest.shuffler.what" }, { key: "prankchest.shuffler.smile" }, { key: "prankchest.shuffler.free" },

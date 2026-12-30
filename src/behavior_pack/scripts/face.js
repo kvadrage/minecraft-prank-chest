@@ -22,6 +22,8 @@ class Show {
         this.dim = blocks[0].dimension;
         this.warn = warn;
         this.on = true;
+        /** Until this tick its mouth is full (bite.js). */
+        this.full = 0;
         this.facing = facing;
         /** The way the latch looks. */
         this.front = FRONT[facing] ?? FRONT.north;
@@ -99,7 +101,8 @@ export function createFaces({ warn }) {
          */
         start(block, act, ticks, must = false) {
             const other = otherHalf(block), blocks = other ? [block, other] : [block];
-            const before = shows.get(blockKey(block)), entity = before?.keys.length === blocks.length ? before.entity : undefined;
+            const before = shows.get(blockKey(block)); // the same act once more needs a new picture: on the old one nothing would begin again
+            const entity = before?.keys.length === blocks.length && before.act !== act ? before.entity : undefined;
             if (!before && new Set(shows.values()).size >= MOST) {
                 if (!must) return undefined;
                 const eye = [...shows.values()].find((s) => s.act === "peek" || s.act === "shut") ?? [...shows.values()].find((s) => s.act === "chew");

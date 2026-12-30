@@ -49,12 +49,11 @@ prankchest.how.3.piston=Kolben können sie verschieben: Sie bleibt eine P-Truhe 
 prankchest.how.3.hopper=Was durch Trichter reinkommt, wird auch schlechter.
 prankchest.how.3.far=Weit weg (Chunk nicht geladen) passiert nichts; was überfällig ist, ändert sich, sobald der Chunk lädt.
 
-prankchest.chomper.tap=Tippst du ihn an, beißt er: Schnapp, Ruck, Schubs – aber es tut nicht weh. Tippst du noch mal, geht er auf, und P-Beißer lassen dich eine Weile in Ruhe.
+prankchest.chomper.bites=Tippst du ihn an, beißt er, jedes Mal: Schnapp, Ruck, Schubs – aber es tut nicht weh. Tippst du noch mal, geht er auf.
 prankchest.chomper.eye=Guckt in der Nähe keiner, lugt ein Auge raus. Guckst du hin, ist es weg.
-prankchest.chomper.sneak=Er beißt nicht, wenn du schleichst und ihn mit leerer Hand antippst oder wenn ein Block obendrauf steht.
-prankchest.chomper.bone=Tippe ihn mit einem Knochen an: 20 Minuten beißt dich keiner, und den Knochen behältst du.
+prankchest.chomper.safe=Er beißt nicht, wenn du schleichst und ihn mit leerer Hand antippst oder wenn ein Block obendrauf steht (Truhen zählen nicht).
+prankchest.chomper.lick=Tippst du mit einem Knochen, leckt er dich nur ab. Den Knochen behältst du.
 prankchest.chomper.craft=Rezept: rundherum Bretter, oben ein Haken, in der Mitte ein Knochen.
-prankchest.chomper.again=Gleich noch ein Biss? Schalte unten die P-Beißer aus und wieder an.
 
 prankchest.shuffler.what=Leg was rein oder nimm was raus, mach ihn zu und dreh dich weg: Sobald keiner guckt, tauscht alles die Plätze.
 prankchest.shuffler.smile=Schau genau hin: Deine Sachen bilden ein Muster, am PC oder auf der Konsole manchmal einen Smiley.
@@ -149,10 +148,9 @@ prankchest.check.shuffle=§aDas ist ein P-Chaot.
 prankchest.check.plain=§7Diese Hälfte ist eine normale Truhe.
 prankchest.check.other_worse=Die andere Hälfte ist eine P-Truhe: Was du reinlegst, wird in beiden Hälften schlechter.
 prankchest.check.other_worse_off=Die andere Hälfte ist eine P-Truhe.
-prankchest.check.other_bite=Die andere Hälfte ist ein P-Beißer.
+prankchest.check.other_bite=Die andere Hälfte ist ein P-Beißer: Er beißt, egal welche Hälfte du antippst.
 prankchest.check.other_shuffle=Die andere Hälfte ist ein P-Chaot.
 prankchest.check.other_plain=Die andere Hälfte ist eine normale Truhe.
-prankchest.check.calm=P-Beißer lassen dich noch %s in Ruhe.
 
 prankchest.quiet.off=Solche Truhen sind in dieser Welt ausgeschaltet.
 prankchest.quiet.lid=Zum Beißen braucht er freien Platz über sich.
@@ -199,3 +197,8 @@ prankchest.how.3.double=An eine normale Truhe angebaut: Was dort schon lag, ist 
 prankchest.how.3.unloaded=Weit weg (Chunk nicht geladen) passiert nichts; was überfällig ist, ändert sich, sobald der Chunk lädt.
 prankchest.safe.before=Der alte Inhalt einer normalen Truhe, an die eine P-Truhe angebaut wurde, solange er drinbleibt.
 prankchest.settings.intro=Änderungen gelten sofort und überall in dieser Welt. Eine ausgeschaltete Truhe ist einfach nur eine normale Truhe.
+prankchest.chomper.tap=Tippst du ihn an, beißt er: Schnapp, Ruck, Schubs – aber es tut nicht weh. Tippst du noch mal, geht er auf, und P-Beißer lassen dich eine Weile in Ruhe.
+prankchest.chomper.sneak=Er beißt nicht, wenn du schleichst und ihn mit leerer Hand antippst oder wenn ein Block obendrauf steht.
+prankchest.chomper.bone=Tippe ihn mit einem Knochen an: 20 Minuten beißt dich keiner, und den Knochen behältst du.
+prankchest.chomper.again=Gleich noch ein Biss? Schalte unten die P-Beißer aus und wieder an.
+prankchest.check.calm=P-Beißer lassen dich noch %s in Ruhe.

@@ -49,12 +49,11 @@ prankchest.how.3.piston=Un pistón puede empujarlo: sigue siendo un P-cofre y su
 prankchest.how.3.hopper=Lo que meten los embudos también empeora.
 prankchest.how.3.far=Si está lejos (chunk sin cargar), nada cambia; lo que debía cambiar lo hace en cuanto se carga.
 
-prankchest.chomper.tap=Tócalo y te pega un mordisco, una sacudida y un empujón, pero no hace daño. Al siguiente toque se abre, y los P-mordiscos te dejan en paz un rato.
+prankchest.chomper.bites=Tócalo y te muerde, siempre: un mordisco, una sacudida y un empujón, pero no hace daño. Tócalo otra vez y se abre.
 prankchest.chomper.eye=Si los que están cerca no miran, asoma un ojo. Te giras y ya no está.
-prankchest.chomper.sneak=No muerde si te agachas y lo tocas con la mano vacía, o si tiene un bloque encima.
-prankchest.chomper.bone=Tócalo con un hueso: no te muerden en 20 minutos, y el hueso te lo quedas.
+prankchest.chomper.safe=No muerde si te agachas y lo tocas con la mano vacía, o si tiene un bloque encima (otro cofre no cuenta).
+prankchest.chomper.lick=Tócalo con un hueso: en vez de morderte te lame, y el hueso te lo quedas.
 prankchest.chomper.craft=Receta: tablones alrededor, un gancho de cable trampa arriba y un hueso en el centro.
-prankchest.chomper.again=¿Otro mordisco ya mismo? Desactiva y activa los P-mordiscos aquí abajo.
 
 prankchest.shuffler.what=Guarda o saca cosas, ciérralo y date la vuelta: mientras nadie mira, todo cambia de sitio.
 prankchest.shuffler.smile=Fíjate bien: tus cosas forman un dibujo y, en PC o consola, a veces una sonrisa.
@@ -149,10 +148,9 @@ prankchest.check.shuffle=§aEsto es un P-revoltoso.
 prankchest.check.plain=§7Esta mitad es un cofre normal.
 prankchest.check.other_worse=La otra mitad es un P-cofre: lo que metas en cualquiera de las dos empeora.
 prankchest.check.other_worse_off=La otra mitad es un P-cofre.
-prankchest.check.other_bite=La otra mitad es un P-mordisco.
+prankchest.check.other_bite=La otra mitad es un P-mordisco: muerde, toques la mitad que toques.
 prankchest.check.other_shuffle=La otra mitad es un P-revoltoso.
 prankchest.check.other_plain=La otra mitad es un cofre normal.
-prankchest.check.calm=Los P-mordiscos te dejan en paz %s más.
 
 prankchest.quiet.off=Este tipo de cofre está desactivado en este mundo.
 prankchest.quiet.lid=Para morder, necesita espacio libre encima.
@@ -199,3 +197,8 @@ prankchest.how.3.double=Si unes un P-cofre a un cofre normal, lo que ya había e
 prankchest.how.3.unloaded=Si está lejos (chunk sin cargar), nada cambia; lo que debía cambiar lo hace en cuanto se carga.
 prankchest.safe.before=Lo que ya había en un cofre normal cuando le uniste un P-cofre, hasta que lo saques.
 prankchest.settings.intro=Los cambios se aplican al momento en todo este mundo. Un cofre desactivado es un cofre normal y ya está.
+prankchest.chomper.tap=Tócalo y te pega un mordisco, una sacudida y un empujón, pero no hace daño. Al siguiente toque se abre, y los P-mordiscos te dejan en paz un rato.
+prankchest.chomper.sneak=No muerde si te agachas y lo tocas con la mano vacía, o si tiene un bloque encima.
+prankchest.chomper.bone=Tócalo con un hueso: no te muerden en 20 minutos, y el hueso te lo quedas.
+prankchest.chomper.again=¿Otro mordisco ya mismo? Desactiva y activa los P-mordiscos aquí abajo.
+prankchest.check.calm=Los P-mordiscos te dejan en paz %s más.

@@ -157,7 +157,6 @@ function switchTo(id, on) {
     if (settings[id] === on) return; // somebody else has done it since that page was opened
     settings[id] = on;
     saveSettings();
-    if (id === "bite" && on) eyes.endPeace();
     if (id !== "worse") return;
     // Off: no timer goes on, also not in an older version that doesn't know the switch. On again: what lies in a P-Chest by then stays
     // as it is, in every one of them, whether its chunk is loaded or not (no `d`: its next look protects what it doesn't know yet).
@@ -793,7 +792,7 @@ function noteViewer(player, block) {
         player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: now,
         // the sneak button may come up before the other one does, or they tap twice before the window is there
         sneaks: player.isSneaking || (!!had?.sneaks && now - had.since < RULES.held),
-        mess: had?.mess && !had.closed, // what they saw before they'll be told after this one
+        ...(had && !had.closed ? { mess: had.mess, reads: had.reads } : {}), // what they saw before they'll be told after this one
     };
     viewers.set(player.id, v);
     return v;
@@ -925,6 +924,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     }
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
     eyes.taps(ev.player);
+    if (ev.block.typeId !== CHEST) bite.elsewhere(ev);
     if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
         bookOnBlock(ev);
         if (ev.cancel) return;
@@ -1913,7 +1913,6 @@ function inspectInfo(block, player) {
     const info = {
         prank: !!runner, double, unsure: other === null && (here === "shuffle" || besideOurs(block)), both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
         here, there, quietHere: here && whyQuiet(here, block, settings), quietThere: there && whyQuiet(there, other, settings),
-        calm: player ? eyes.calm(player) : 0,
     };
     if (!runner?.slots) return info;
     const now = system.currentTick;

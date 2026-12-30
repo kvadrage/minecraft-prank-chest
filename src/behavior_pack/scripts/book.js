@@ -35,10 +35,10 @@ import { KINDS } from "./kinds.js";
  * @typedef {{
  *   prank: boolean, double: boolean, unsure?: boolean, both: boolean, loaded: boolean, waiting: number, settled: number, nextIn?: number,
  *   here?: import("./kinds.js").Kind, there?: import("./kinds.js").Kind,
- *   quietHere?: string, quietThere?: string, calm?: number }} ChestInfo
+ *   quietHere?: string, quietThere?: string }} ChestInfo
  * What the chest check shows. prank … nextIn: the P-Chest in it, if there is one (both: both halves are). here: the kind of the
  * tapped block, there: of the other half (undefined = a normal chest); unsure: there is no telling now which block that is.
- * quiet…: why it keeps still (quiet.js). calm: for how many more ticks biting chests leave this player alone.
+ * quiet…: why it keeps still (quiet.js).
  */
 
 const PAGE_TURN = "item.book.page_turn";
@@ -375,16 +375,7 @@ export function createBook(ctx) {
         }
         const other = info.there === "worse" && off ? "worse_off" : info.there ?? "plain", ls = [thisHalf(info), why(info.quietHere)];
         if (info.double) ls.push(tr(`prankchest.check.other_${other}`), why(info.quietThere));
-        const bites = (info.here === "bite" && !info.quietHere) || (info.there === "bite" && !info.quietThere);
-        const calm = roughly(info.calm);
-        if (bites && calm) ls.push(tr("prankchest.check.calm", durationRaw(calm)));
         return ls;
-    }
-
-    /** Whole minutes, the last one in seconds. Rounded down: it is a promise. */
-    function roughly(ticks) {
-        const unit = ticks > 60 * TICKS_PER_SECOND ? 60 * TICKS_PER_SECOND : TICKS_PER_SECOND;
-        return Math.floor(ticks / unit) * unit;
     }
 
     /** @param {any} player @param {ChestInfo} info */
