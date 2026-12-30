@@ -29,7 +29,9 @@ jobs:
       - name: The build, twice the same file, byte for byte
         run: |
           version=$(node -p "require('./package.json').version")
-          npm run build && first=$(sha256sum "dist/PrankChest-v$version.mcaddon")
-          npm run build && second=$(sha256sum "dist/PrankChest-v$version.mcaddon")
+          npm run build # on a line of its own: a build that fails before && doesn't stop the step
+          first=$(sha256sum "dist/PrankChest-v$version.mcaddon")
+          npm run build
+          second=$(sha256sum "dist/PrankChest-v$version.mcaddon")
           echo "$first"
           test "$first" = "$second"
