@@ -10,7 +10,7 @@ more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler mo
 The working notes of every version (what went in, how it was tested, who decided what): **`docs/HISTORY.md`**. What players read:
 `docs/v*-RN.md`. Here only what counts today.
 - **Released:** v0.6.3 (2026-12-29, at the owner's word): "Latest" on GitHub, `PrankChest-v0.6.3.mcaddon`, sha256 b5c26b5a…, the tag on
-  the merge into `main`. The stores follow after their review: CurseForge (project 1871047, `prank-chest`), and from there MCPEDL
+  the merge into `main`. The same file is on CurseForge (project 1871047, `prank-chest`, file 10728185), and from there on MCPEDL
   (mcpedl.com/prank-chest). Before it v0.5.2 (2026-12-22).
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
