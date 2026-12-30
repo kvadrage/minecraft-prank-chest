@@ -2,7 +2,7 @@ Everyone in your world knows one of the chests is a prank. Your friend stashes d
 
 So they try another chest. It bites.
 
-![A P-Chomper with its mouth wide open](https://media.forgecdn.net/attachments/@@/gallery-02-chomper-png.png)
+![A P-Chomper with its mouth wide open](https://media.forgecdn.net/attachments/2546/659/gallery-02-chomper-png.png)
 
 **Prank Chest** adds three chests that look like any other. Each one has a bad habit:
 
@@ -22,7 +22,7 @@ So they try another chest. It bites.
 
 ## P-Chest
 
-![The same chest before and 50 seconds later](https://media.forgecdn.net/attachments/@@/gallery-01-before-after-png.png)
+![The same chest before and 50 seconds later](https://media.forgecdn.net/attachments/2546/675/gallery-01-before-after-png.png)
 
 Put something in, and the timer starts. When it runs out, each item drops one step, or it's gone. What's left is safe until you take it out and put it back. Each arrow is one more round in the chest:
 
@@ -36,7 +36,7 @@ Keep it away from real storage. Whatever a hopper drops into a P-Chest gets wors
 
 ## P-Chomper
 
-![While nobody is looking, a red eye peeps out of the chest](https://media.forgecdn.net/attachments/@@/gallery-03-eye-png.png)
+![While nobody is looking, a red eye peeps out of the chest](https://media.forgecdn.net/attachments/2546/678/gallery-03-eye-png.png)
 
 - One bite, then all P-Chompers leave you alone for 5 to 20 minutes. Just long enough to forget.
 - When nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around, and it's just a chest. Friends further away can see the eye behind your back.
@@ -46,7 +46,7 @@ Keep it away from real storage. Whatever a hopper drops into a P-Chest gets wors
 
 ## P-Shuffler
 
-![The same ten stacks before and after a P-Shuffler had a moment to itself](https://media.forgecdn.net/attachments/@@/gallery-12-shuffler-png.png)
+![The same ten stacks before and after a P-Shuffler had a moment to itself](https://media.forgecdn.net/attachments/2546/694/gallery-12-shuffler-png.png)
 
 - Put something in or take something out, close it and turn away. As soon as nobody is looking, the stacks change places. You'll hear it rattle behind your back, and then it burps.
 - On PC and console they sometimes form a face, as pictured. On phones and tablets it's stripes.
@@ -59,13 +59,13 @@ A few seconds after you open your world you get the **P-Book**.
 - **Creative:** open the book, pick a chest, tap **Take**, and it's in your hand.
 - **Survival:** craft them. Planks all around, a tripwire hook at the top, and in the middle redstone dust (P-Chest), a bone (P-Chomper) or a stick (P-Shuffler).
 
-![One recipe, three chests: redstone dust, a bone or a stick in the middle](https://media.forgecdn.net/attachments/@@/gallery-09-recipe-png.png)
+![One recipe, three chests: redstone dust, a bone or a stick in the middle](https://media.forgecdn.net/attachments/2546/705/gallery-09-recipe-png.png)
 
 Remember where you put yours. Forgot? If you're an operator (in your own world you are), tap a chest with the book to see which one it is, or type `/prankchest:scan`: it lists the chests around you and marks the prank ones. And if somebody breaks one in Survival, it drops as a P-Chest, P-Chomper or P-Shuffler, not as a normal chest. Then they know.
 
 ## The P-Book
 
-![The P-Book's first page](https://media.forgecdn.net/attachments/@@/gallery-05-pbook-png.png)
+![The P-Book's first page](https://media.forgecdn.net/attachments/2546/708/gallery-05-pbook-png.png)
 
 Anyone holding it can read the rules. Operators can also:
 

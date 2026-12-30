@@ -1,8 +1,8 @@
 # Загрузка Prank Chest на CurseForge (и MCPEDL) — пошагово
 
 Страница уже опубликована (проект 1871047, https://www.curseforge.com/minecraft-bedrock/addons/prank-chest, она же
-https://mcpedl.com/prank-chest/). Для новой версии нужен **раздел 7**, для 0.6.3 ещё **раздел 8** (новые описание, картинки и
-короткая строка), остальное — как страница создавалась.
+https://mcpedl.com/prank-chest/). Для новой версии нужен **раздел 7**, а если меняются ещё и описание, картинки или короткая строка —
+**раздел 8**: так это делалось для 0.6.3. Остальное — как страница создавалась.
 
 Всё нужное лежит в этой папке (`store/curseforge/`):
 
@@ -51,7 +51,8 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 После создания, во вкладках проекта:
 - **Source**: `https://github.com/kvadrage/minecraft-prank-chest`
-- **Issues**: `https://github.com/kvadrage/minecraft-prank-chest/issues`
+- **Issues**: `https://github.com/kvadrage/minecraft-prank-chest/issues`. Вкладка ведёт на старый сайт, там Issue Tracker → External.
+  2026-12-29 там стояло **None**, то есть ссылки Issues на странице нет (в описании, в самом низу, она есть). Включать — по слову владельца.
 - Donation — не заполнять (если появится, ссылки только внизу описания).
 
 ## 2. Загрузить файл
@@ -70,23 +71,27 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 ## 3. Картинки
 
-Вкладка **Images**. Первые 20 уходят на MCPEDL. В колонке справа — название картинки, его вписывать при загрузке. Так галерея
-выглядит с версии 0.6.3 (что из этого новое — раздел 8.1). Загружать в этом порядке: первыми должны стоять те, по которым всё ясно
-без слов.
+Вкладка **Media** (раньше Images). Первые 20 уходят на MCPEDL. Так галерея выглядит с 2026-12-29 (версия 0.6.3); первыми стоят те,
+по которым всё ясно без слов. Title вписывается при загрузке. Адрес картинки —
+`https://media.forgecdn.net/attachments/<номер>/<имя файла без .png>-png.png`; на него ссылаются и описание, и MCPEDL, поэтому у
+картинки, которую загрузили заново, адрес другой, и описание надо править вместе с ней.
 
-| # | Файл | Title |
-|---|---|---|
-| 1 | `gallery-02-chomper.png` | P-Chomper bites whoever taps it. Tap again, and it opens. |
-| 2 | `gallery-01-before-after.png` | P-Chest: before and 50 seconds later. The bread didn't make it. |
-| 3 | `gallery-03-eye.png` | It peeps out when nobody is looking. Turn around, and it's gone. |
-| 4 | `gallery-12-shuffler.png` | P-Shuffler: same ten stacks, new places. See the face? |
-| 5 | `gallery-11-four-chests.png` | A P-Chest, a P-Chomper, a P-Shuffler and a normal one. Which is which? |
-| 6 | `gallery-08-chest-check.png` | Operators: tap a chest with the book to see which one it is |
-| 7 | `gallery-09-recipe.png` | One recipe, three chests: redstone dust, a bone or a stick in the middle |
-| 8 | `gallery-05-pbook.png` | The P-Book has a page for each chest |
-| 9 | `gallery-13-take.png` | In Creative the book hands you the chest: tap Take |
-| 10 | `gallery-06-what-becomes-what.png` | The book says what becomes what, and what vanishes |
-| 11 | `mcpedl-banner-720x340.png` | **MCPEDL** (ровно так, иначе синхронизация не подхватит баннер) |
+| # | Файл | Номер | Title |
+|---|---|---|---|
+| 1 | `gallery-02-chomper.png` | 2546/659 | P-Chomper bites whoever taps it. Tap again, and it opens. |
+| 2 | `gallery-01-before-after.png` | 2546/675 | P-Chest: before and 50 seconds later. The bread didn't make it. |
+| 3 | `gallery-03-eye.png` | 2546/678 | It peeps out when nobody is looking. Turn around, and it's gone. |
+| 4 | `gallery-12-shuffler.png` | 2546/694 | P-Shuffler: same ten stacks, new places. See the face? |
+| 5 | `gallery-11-four-chests.png` | 2546/697 | A P-Chest, a P-Chomper, a P-Shuffler and a normal one. Which is which? |
+| 6 | `gallery-08-chest-check.png` | 2546/700 | Operators: tap a chest with the book to see which one it is |
+| 7 | `gallery-09-recipe.png` | 2546/705 | One recipe, three chests: redstone dust, a bone or a stick in the middle |
+| 8 | `gallery-05-pbook.png` | 2546/708 | The P-Book has a page for each chest |
+| 9 | `gallery-13-take.png` | 2546/709 | In Creative the book hands you the chest: tap Take |
+| 10 | `gallery-06-what-becomes-what.png` | 2389/153 | The book says what becomes what, and what vanishes |
+| 11 | `mcpedl-banner-720x340.png` | 2546/714 | **MCPEDL** (ровно так, иначе синхронизация не подхватит баннер) |
+
+Порядок меняют кнопкой **Reorder**: карточку выбрать, пробел, стрелки, пробел. Сразу после загрузки в этом окне старый список, без новых
+картинок: сначала перезагрузить страницу. Звёздочка у картинки ставит её над описанием.
 
 ## 4. MCPEDL
 
@@ -94,7 +99,8 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 2. Ничего больше загружать на MCPEDL не нужно: после одобрения первого файла на CurseForge
    страница появится там сама, с пометкой «Published on CurseForge». Дальнейшие обновления
    синхронизируются автоматически: файл 0.5.2 и его список изменений («Latest changes») появились там за несколько минут,
-   описание в ту ночь ещё оставалось старым.
+   описание в ту ночь ещё оставалось старым. Галерею и баннер MCPEDL берёт прямо с адресов CurseForge: 2026-12-29 они сменились там
+   через несколько минут, ещё до одобрения файла, а сам файл появился через минуту после одобрения.
 3. Настоящий сайт — **mcpedl.com** (не .org и не похожие адреса).
 
 ## 5. Модерация
@@ -115,8 +121,8 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
   player's in-game currency or items without the player's action». Готовый ответ: *"A P-Chest only changes what somebody puts into it, or
   what their own hopper delivers. The page says so in its first lines, and so does the book in the game. The P-Chomper takes no health and no
   items: it pushes whoever taps it back a step or two, never off an edge or into lava. The P-Shuffler only moves things around inside
-  its own chest. Operators can switch both off in the P-Book. Only the world's owner or a server admin can add the pack. 0.5.2, with the
-  same P-Chest, was approved on 22 December 2026."*
+  its own chest. Operators can switch both off in the P-Book. Only the world's owner or a server admin can add the pack. 0.6.3, with the same
+  three chests, was approved in December 2026."*
 
 ## 6. По желанию
 
@@ -138,18 +144,27 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
    Changelog — `changelog-v<версия>.md`.
 3. Для 0.5.2 ещё: **Description** заменить целиком на `description.md` (теперь только английский, со списком языков и
    порядком обновления), **Avatar** — на `images/avatar-400x400.png`. Файл ждёт модерации (первый ждал
-   три дня, 0.5.2 — пять минут), и всё это время скачивается старая версия, поэтому новое в описании помечено словами
+   три дня, 0.5.2 — пять минут, 0.6.3 — семь), и всё это время скачивается старая версия, поэтому новое в описании помечено словами
    «from 0.5.2 on». Ссылки на GitHub только в самом низу
    описания (правило CurseForge про внешние страницы).
 4. Старый файл не удалять: по нему видно, что было раньше, а в мирах он работает дальше.
 5. Импорт новой версии **не заменяет** старую: в описании, в релизе и в P-книге один и тот же порядок: включить новую,
    потом удалить старую.
+6. Форма загрузки берёт версии игры и Release Type из прошлого файла. Проверить, не появилась ли в списке версия новее (2026-12-29 самой
+   новой была 26.70), а Display Name и Changelog вписать заново.
+7. Одобрение видно и без входа, в открытом списке файлов:
+   `https://www.curseforge.com/api/v1/mods/1871047/files?pageIndex=0&pageSize=5&sort=dateCreated&sortDescending=true&removeAlphas=true`. Ответы
+   этого адреса несколько минут лежат в кэше; с другим `pageSize` приходит свежий.
+8. Описание CurseForge при сохранении оформляет по-своему: `- ` становится `*   `, `1. ` — `1.  `, `*…*` — `_…_`. Слова те же, но сумма
+   текста уже другая, поэтому сверять построчно или на публичной странице.
 
 ## 8. Версия 0.6.3: два новых сундука
 
-Публиковать только после слова владельца и только тогда, когда релиз `v0.6.3` уже стоит на GitHub. Порядок такой: картинки, описание,
-файл. Модератор сверяет файл с описанием, поэтому к его приходу на странице уже должны стоять новые сундуки. А чтобы страница не врала
-игрокам, пока скачивается ещё 0.5.2, в описание на это время добавляется одна строка (шаг 2).
+**Сделано 2026-12-29 по слову владельца**, после релиза `v0.6.3` на GitHub (шаг 3 — только посмотрел, см. раздел 1). Файл одобрен через семь минут,
+номер 10728185. Остался шаг 7: MCPEDL в тот вечер показывал уже новый файл, список изменений и баннер, но ещё старое описание.
+
+Порядок такой: картинки, описание, файл. Модератор сверяет файл с описанием, поэтому к его приходу на странице уже должны стоять новые
+сундуки. А чтобы страница не врала игрокам, пока скачивается ещё 0.5.2, в описание на это время добавляется одна строка (шаг 2).
 
 1. **Images**: загрузить новые картинки из раздела 8.1 в порядке раздела 3. Старые пока не удалять: на три из них (01, 04, 05)
    ссылается нынешнее описание, а MCPEDL картинки не копирует, показывает их прямо с адресов CurseForge. Старому баннеру дать другое
@@ -167,9 +182,10 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
    поиске, а скачивается ещё 0.5.2; старая верна и для 0.6.3).
 6. Проверить страницу без входа в аккаунт: описание, все шесть картинок, файл 0.6.3 первым, скачивается, sha256 тот же. Через несколько
    минут то же на mcpedl.com; описание там обновляется позже файла.
-7. Старые картинки и старый баннер (список в 8.1) удалить только тогда, когда mcpedl.com показывает новое описание и новый баннер: в
-   исходнике той страницы из старых адресов `attachments/2389/…` остался один, `153` (картинка 06). Раньше нельзя: на MCPEDL на их месте
-   могут остаться дыры.
+7. Старые картинки и старый баннер (список в 8.1) удалить только тогда, когда mcpedl.com показывает новое описание и новый баннер. Раньше
+   нельзя: старое описание ссылается на три из них, и на их месте могут остаться дыры. В галерее MCPEDL старые картинки видны, пока они
+   есть на CurseForge. Когда всё удалено, из адресов `attachments/2389/…` там остаётся один, `153` (картинка 06). Звёздочку со старой 01
+   перенести на новую.
 
 ### 8.1. Что меняется в галерее
 

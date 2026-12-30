@@ -52,6 +52,10 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
 - **Released on 2026-12-29** after one report to the owner with a recommendation and their yes: `dist/release-0.6.3/release.sh` (rehearsed on a
   clone before) pushed the branch, merged it into `main`, set the tag, published the file and compared what GitHub hands out with the
   tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
+- **CurseForge**, the same evening: ten new pictures, the new description, then the file downloaded from GitHub (same sha256), in this order,
+  because whoever reviews the file compares it with the page. It was approved within seven minutes (id 10728185). Until then the description began
+  with a line that said so, and the Summary was the old one. How it was done, with the address of every picture:
+  `store/curseforge/CHECKLIST-ru.md` §3, §7, §8.
 
 ## v0.6.2-beta (2026-12-26, by Codex)
 Published on GitHub as a pre-release at the owner's word (tag `v0.6.2-beta` on 2dac7a8; sha256 of the file 50f82fd9…).
