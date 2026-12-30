@@ -331,7 +331,8 @@ tools/build-mcaddon.sh    → dist/PrankChest-v<version>.mcaddon     → npm run
 store/curseforge/         store page texts, images and the upload checklist
 ```
 
-`npm install` once for the type definitions, then `npm run typecheck`.
+`npm install` once for the type definitions, then `npm run typecheck`. GitHub does the type check, the unit tests and the build on
+every push; the tests with a game server run on my own machine.
 Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
 [docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md), [docs/v0.5.2-DESIGN.md](docs/v0.5.2-DESIGN.md),
 [docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.4-RN.md](docs/v0.6.4-RN.md),
