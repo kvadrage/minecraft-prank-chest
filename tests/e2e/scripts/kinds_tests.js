@@ -165,6 +165,7 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
             if (is !== should) wrong.push({ n: cases.findIndex((c) => c[1] === prepare && c[0] === kind), is, should });
         }
         check(`the right line in ${cases.length} cases`, !wrong.length, wrong);
+        PC.settings.worse = PC.settings.bite = PC.settings.shuffle = true;
         const n = bars.length;
         sim.setItem(new ItemStack(CHEST, 1), 0, true);
         cmd(`fill 0 ${Y} ${Z} 20 ${Y + 3} ${Z + 8} air`);
@@ -178,7 +179,6 @@ export function kindTests({ test, check, info, sleep, waitFor, cmd, block, conta
         const below = whyQuiet("shuffle", block(x, Y, z), PC.settings);
         block(x, FLOOR_Y, z).setType("minecraft:stone");
         check("a hopper below counts, and only while it is there", below === "hopper" && whyQuiet("shuffle", block(x, Y, z), PC.settings) === undefined, below);
-        PC.settings.worse = PC.settings.bite = PC.settings.shuffle = true;
         cmd(`fill 0 ${Y} ${Z} 20 ${Y + 3} ${Z + 8} air`);
         dropSim("pc_says");
     });

@@ -374,11 +374,11 @@ async function switchedOff(build, chain) {
         await server.stop();
         let s = await now();
         ({ seen } = await server.ask("watch", { ticks: WATCH }));
-        check("the world is loaded again: they are still switched off, and it still is as it was", s.worse === false && s.known === 1 && still(seen), { worse: s.worse, known: s.known, seen });
+        check("the world is loaded again: they are still switched off, and it still is as it was", s.worse === false && s.known === 2 && still(seen), { worse: s.worse, known: s.known, seen });
         await server.stop();
         await server.start(["0.6.3"]); // for longer than anything needs to get worse there
         await sleep(8000);
-        check("0.6.3 runs alone", server.log.some((l) => /\[PrankChest\] v0\.6\.3 loaded — 1 /.test(l)), server.log.filter((l) => /PrankChest|rror/.test(l)));
+        check("0.6.3 runs alone", server.log.some((l) => /\[PrankChest\] v0\.6\.3 loaded — 2 /.test(l)), server.log.filter((l) => /PrankChest|rror/.test(l)));
         await server.stop();
         s = await now();
         ({ seen } = await server.ask("watch", { ticks: WATCH }));

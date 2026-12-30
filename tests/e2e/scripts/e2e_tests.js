@@ -1975,7 +1975,7 @@ test("player V4: delay presets and Custom… — and the chest follows the new d
     check("V4 tap «10 с» → delay 10 s, saved", PC.settings.delay === 200 && storedSettings().delay === 200, PC.settings.delay);
     if (CHAT.ok) check("V4 chat: «Задержка: 10 с»", chatWith(c0, "pc_host", "prankchest.delay.set").some((c) => durArg(c.message, "prankchest.delay.set", 0) === "10 s"), chats.slice(c0));
     const back = r.shown[r.shown.length - 1];
-    check("V4 back on the P-Chest's page, its button now says 10 s", hasKey(back?.title, "P-Chest") && durArg(back?.buttons?.[0]?.text, "prankchest.book.btn.delay", 0) === "10 s", back?.buttons?.[0]);
+    check("V4 back on the P-Chest's page, its button now says 10 s", hasKey(back?.title, "P-Chest") && durArg(back?.buttons?.[1]?.text, "prankchest.book.btn.delay", 0) === "10 s", back?.buttons);
     // the P-chest follows the new delay: an iron sword turns into copper after 10 s
     const x = 16, z = SP.z;
     if (check("P-chest for V4", placePrankByScriptAndRegister(x, z))) {
