@@ -540,6 +540,17 @@ system.beforeEvents.startup.subscribe((ev) => {
   value and the saved one differ after a restart.
 - One-time world flags (e.g. "the guide book was given") are set only when the thing really happened (a full
   inventory = pending, offered again on the next join).
+- **A switch for a block that keeps records** (Prank Chest 0.6.4, `switchTo()` in main.js):
+  - Say first what "on again" means for what happened meanwhile, in one sentence a player can check ("what's already in them is safe until
+    you take it out"), and build that. Skipping the switched-off blocks is the short way and can't keep any such promise: nobody has seen
+    what was put in. Ours go on being looked at and count everything as done.
+  - Save the switch and the records it changes **in the same tick**. With the usual "dirty, saved at the next look" a world that is closed
+    in between remembers only one of the two (found by random worlds that switch and close at any moment, not by a reader).
+  - A form shows what was true when it was opened. Two operators can have the same page open, and the second press on "off" means "on"
+    like the first: do nothing if the setting has that value already, or it repeats whatever switching does besides.
+  - Look through every text that describes the block while it is on (its page, what a check with a tool says, the line for whoever
+    places one, numbers such as "3 waiting"), every place that names the switches, and "Reset to defaults".
+  - An older version doesn't know the new key: test it (it keeps the key and works as if the switch were on), and say so in the notes.
 
 ## 8. The test pyramid (what proves what)
 
@@ -593,6 +604,11 @@ tester.
   they disagree it is the model's mistake more often than not; look before you repair either. Then take each correction in the
   scripts back once: a world has to notice.
 
+- **On a clean machine as well** (`.github/workflows/check.yml`, free for a public repository): type check, unit tests and the build, twice,
+  with the same sum, on every push. It finds the file that was never added, the path that only exists on your Mac and the tool that only
+  macOS has. `fetch-depth: 0` if tests or the build ask the tags. No game server there (whoever runs one accepts Mojang's EULA), nothing
+  uploaded (a file with a version's number that isn't that version's file must not get into anybody's hands), `permissions: contents: read`.
+
 ## 10. Headless BDS end-to-end tests (Docker)
 
 Files to copy: `tests/e2e/{docker-compose.yml, all.mjs, run.sh, run-filter.sh, build_test_pack.py, enable_beta_apis.py,
@@ -642,9 +658,9 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   And don't swallow exceptions with a debug message in the add-on: nobody will ever read it.
 - **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks (a new file moved over it
   with `mv` is fine: the running bash keeps the old one).
-- **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 14 runs on four game versions, among
+- **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 16 runs on four game versions, among
   them two full suites of 10 minutes each, in about 15 minutes instead of an hour and a half; `all.mjs release` adds the other
-  combinations (31 runs, about 40 minutes). A server mostly waits for ticks (5–8 % of a core), what counts is
+  combinations (37 runs, an hour and more). A server mostly waits for ticks (5–8 % of a core), what counts is
   memory: 0.5 to 0.9 GB each, look at `docker stats` for the others' first. `E2E_RUN=<name>` gives a run its own container,
   compose project, free port, build folder and an APFS clone of `.data-<version>` (never clone one that a server is using);
   `E2E_SOURCE` is a copy of the source from the start, so that all runs test the same while you go on editing. What its review

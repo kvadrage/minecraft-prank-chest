@@ -67,14 +67,15 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
   stays what it is.
 - One block, one habit. In a double chest a P-Chomper bites only on its own half, a P-Shuffler moves only what is in its own
   27 slots. (The P-Chest is the exception: it works on the whole double chest.)
-- Operators can switch the P-Chomper and the P-Shuffler off for the whole world. Then they are just chests.
+- Operators can switch each of the three off for the whole world, in the P-Book. Then they are just chests.
 
 ## P-Chomper
 
 ![While nobody is looking, a red eye peeps out of the chest](store/curseforge/images/gallery-03-eye.png)
 
 - **Tap it and it bites**: the chest stays shut, the mouth opens and snaps, "Chomp!", a jolt, a push of a step or two (never
-  off an edge, into lava or against a wall). No heart is lost and no armor wears. Tap it again and it opens.
+  off an edge, into lava or against a wall). No heart is lost and no armor wears. Tap it again and it opens. Everybody within 16
+  blocks hears the snap and reads "Chomp!" too.
 - **It bites everybody once.** After a bite all P-Chompers of the world leave that player alone for 5 to 20 minutes.
 - **The eye.** If nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around and it's gone. Your
   friends further away can see it behind your back.
@@ -140,6 +141,7 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
   are pranked.
 - Placing a P-Chest next to a normal chest makes the whole double chest a P-Chest,
   but items that were already in the normal chest are left alone until you take them out.
+- **Switched off**, P-Chests are normal chests. Switch them back on, and what's already in them is safe until you take it out.
 
 ## Good to know
 
@@ -163,8 +165,8 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
   the next change comes. For anyone else that is a tap like any other.
 - **Settings in the game (operators):** the P-Chest's delay (presets 10 s · 30 s · 50 s · 2 · 5 · 10
   · 20 min, or your own: `90`, `1,5`, `1:30`, `2m`, `1m30s`, `1h`; 1 s to 24 h) and its
-  sound (the "item broke" sound, **off by default**, because everyone nearby would hear it), a switch for the P-Chomper and one for
-  the P-Shuffler. Delay and sound also have `/prankchest:` commands. All of it works **without cheats**.
+  sound (the "item broke" sound, **off by default**, because everyone nearby would hear it), and a switch for each of the three
+  chests. Delay and sound also have `/prankchest:` commands. All of it works **without cheats**.
 - To see a P-Chomper bite again at once, switch P-Chompers off and on in the P-Book: that ends the peace of everybody who is in
   the world right then.
 - **Two versions in one world do no harm** (from v0.5.2 on): only one of them works. If the other one is older than
@@ -179,7 +181,7 @@ P-Chest, a **bone** for the P-Chomper, a **stick** for the P-Shuffler.
 
 ## Install
 
-Download `PrankChest-v0.6.3.mcaddon` from the
+Download `PrankChest-v0.6.4.mcaddon` from the
 [latest release](https://github.com/kvadrage/minecraft-prank-chest/releases/latest) or from
 [CurseForge](https://www.curseforge.com/minecraft-bedrock/addons/prank-chest) (a new version shows up there once they have
 checked it). It needs Bedrock **1.21.100** or newer, no experiments and no cheats. (For 1.21.50–1.21.9x there is
@@ -191,21 +193,21 @@ Or build it: `tools/build-mcaddon.sh` → `dist/PrankChest-v<version>.mcaddon`.
   **Share → Minecraft** (if Minecraft isn't listed, tap *More*). Tapping the file alone only
   shows a preview. Email doesn't work: Gmail refuses `.mcaddon` attachments — send the
   link instead.
-- Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.3** → *Activate* (its resource
+- Then the world's settings → *Behavior packs* → *Available* → **Prank Chest 0.6.4** → *Activate* (its resource
   pack comes with it). Best in a new world or a copy: don't count on achievements there. If the import says
   *duplicate pack*, that version is already installed — just activate it.
 - **Xbox, PlayStation, Switch** can't open the file. Join a world that has the add-on: a friend's (on a PC, phone or
   tablet) or a Realm. Both need the same version of Minecraft, you need a Microsoft account, and when the game asks
   about the packs, accept them.
 - **Realms:** import the file on the owner's device, then *Realm Hub* → *World* → *Edit world* → *Behavior packs* →
-  *Available* → **Prank Chest 0.6.3** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
+  *Available* → **Prank Chest 0.6.4** → *Activate*, go back and choose *Save changes*. If the game answers "There was a
   problem", save once more. Switch *Shared packs* on (same screen, *Resource packs*), so that everyone who joins gets the
   item names and the P-Book's texts. A whole local world goes there with the three dots → *Replace World*; save the
   Realm's old world first (*Saves* → *Save active world*).
 - **Dedicated server (BDS):** unpack the `.mcaddon` (it is a zip archive). Copy `PrankChest_BP` to
   `development_behavior_packs/` (or `behavior_packs/`) and `PrankChest_RP` to `resource_packs/`, list them in the world's
   `world_behavior_packs.json` (`e39612b7-1e67-4fc8-a292-de4d26796ffc`, the version from its
-  `manifest.json`, e.g. `[0, 6, 3]`) and `world_resource_packs.json`
+  `manifest.json`, e.g. `[0, 6, 4]`) and `world_resource_packs.json`
   (`084bec7c-e550-4a0c-ae13-a9afdd97ff7e`, same version), and set `texturepack-required=true` so
   players get the item names and the P-Book texts. Operators (`permissions.json` / `op`) get the
   P-Book and the settings.
@@ -221,13 +223,13 @@ Minecraft keeps the old version when you import a new one, and a world stays on 
 first (the pencil → *General*, at the very bottom: *Duplicate world*, not the red *Delete world* beside it), and then:
 
 1. Open the new `.mcaddon` with Minecraft, as above.
-2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.3** (look for the number;
+2. The world's settings (the pencil) → *Behavior packs* → *Available*: activate **Prank Chest 0.6.4** (look for the number;
    the new pack might be the last one in the list, below an old "Prank Chest" that you imported earlier). If the game asks,
    choose **Add the pack anyway**.
 3. *Active*: remove the old one. Up to v0.5.1 it is just called "Prank Chest", since v0.5.2 the name has the number.
    The game warns about lost data; choose **Just continue**. Your chests, their timers and the settings stay.
-4. *Resource packs* → *Active*: of ours, only **Prank Chest Resources 0.6.3** should be left there.
-5. Open the world. The title of the P-Book says which version is running: **P-Book 0.6.3**. The first operator reads it in the chat
+4. *Resource packs* → *Active*: of ours, only **Prank Chest Resources 0.6.4** should be left there.
+5. Open the world. The title of the P-Book says which version is running: **P-Book 0.6.4**. The first operator reads it in the chat
    too.
 6. When all your worlds have the new version, you can delete the old one from the device: the game's own *Settings* →
    *Storage* → *Behavior packs* → *Manage*. This list shows the number of every version. Tick the old **Prank Chest**,
@@ -245,7 +247,7 @@ Never leave two versions **older than 0.5.2** switched on in one world: both wor
 gets worse until it is gone.
 
 **On a Realm** switch it right there, and there is nothing to remove. First keep a copy: *Realm Hub* → *World* → *Saves* →
-*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.3** → *Activate*, **Add the
+*Save active world*. Then *Edit world* → *Behavior packs* → *Available* → **Prank Chest 0.6.4** → *Activate*, **Add the
 pack anyway**, go back, *Save changes*. The new version takes the place of the old one; your chests, their timers and
 the settings stay.
 
@@ -255,7 +257,7 @@ the settings stay.
 - If you put a whole local world there instead (*Replace World*), switch the old version off in it first, and remove
   every old *Prank Chest Resources* under *Resource packs* too. With both versions on, the Realm runs the new one with the texts
   of the old one, and you read things like `prankchest.time.s`. If you ever see that: *Edit world* → *Behavior packs* →
-  *Active*, remove Prank Chest 0.6.3, activate it again right away under *Available*, *Save changes*.
+  *Active*, remove Prank Chest 0.6.4, activate it again right away under *Available*, *Save changes*.
 
 On a dedicated server: stop it, replace both folders with those from the new `.mcaddon` (a zip archive), and change the
 version in both lists.
@@ -263,9 +265,9 @@ From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chest
 
 **Uninstall:** remove *Prank Chest* from the world's behavior packs and *Prank Chest Resources* from its resource packs.
 Placed chests become normal chests and items keep whatever they had turned into; prank chests you haven't placed and P-Books disappear
-from inventories and chests, because the game no longer knows them. If you might switch it on again one day, break your P-Chests
-first, or write down where they are: with the add-on back on, the placed ones are what they were, and whatever you've put into a
-P-Chest in the meantime gets worse. The P-Book doesn't come back on its own: type `/prankchest:book`.
+from inventories and chests, because the game no longer knows them. If you might want it back one day, switch P-Chests off in the P-Book
+first. With the add-on back, the placed chests are what they were, P-Chests stay off until you switch them on, and whatever you've put
+into them in the meantime is safe until you take it out. The P-Book doesn't come back on its own: type `/prankchest:book`.
 
 ### Try it from a phone or tablet
 
@@ -330,7 +332,8 @@ store/curseforge/         store page texts, images and the upload checklist
 `npm install` once for the type definitions, then `npm run typecheck`.
 Script API: `@minecraft/server` 2.1.0 + `@minecraft/server-ui` 2.0.0 (stable). Design notes: [docs/DESIGN.md](docs/DESIGN.md),
 [docs/v0.5-DESIGN.md](docs/v0.5-DESIGN.md), [docs/v0.5.2-DESIGN.md](docs/v0.5.2-DESIGN.md),
-[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.3-RN.md](docs/v0.6.3-RN.md),
+[docs/v0.6-DESIGN.md](docs/v0.6-DESIGN.md); release notes: [docs/v0.6.4-RN.md](docs/v0.6.4-RN.md),
+[docs/v0.6.3-RN.md](docs/v0.6.3-RN.md),
 [docs/v0.5.2-RN.md](docs/v0.5.2-RN.md), [docs/v0.5.1-RN.md](docs/v0.5.1-RN.md),
 [docs/v0.4.0-RN.md](docs/v0.4.0-RN.md), [docs/v0.3.0-RN.md](docs/v0.3.0-RN.md).
 

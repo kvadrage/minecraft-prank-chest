@@ -2,7 +2,7 @@
 
 Страница уже опубликована (проект 1871047, https://www.curseforge.com/minecraft-bedrock/addons/prank-chest, она же
 https://mcpedl.com/prank-chest/). Для новой версии нужен **раздел 7**, а если меняются ещё и описание, картинки или короткая строка —
-**раздел 8**: так это делалось для 0.6.3. Остальное — как страница создавалась.
+**раздел 8**: так это делалось для 0.6.3. Что меняется для 0.6.4 — **раздел 9**. Остальное — как страница создавалась.
 
 Всё нужное лежит в этой папке (`store/curseforge/`):
 
@@ -10,7 +10,7 @@ https://mcpedl.com/prank-chest/). Для новой версии нужен **р
 |---|---|
 | `summary.txt` | поле **Summary** |
 | `description.md` | поле **Description** (режим **Markdown**) |
-| `changelog-v0.6.3.md` | поле **Changelog** при загрузке файла (у прошлых версий — `changelog-v0.5.1.md`, `changelog-v0.5.2.md`) |
+| `changelog-v0.6.4.md` | поле **Changelog** при загрузке файла (у прошлых версий — `changelog-v0.5.1.md`, `changelog-v0.5.2.md`, `changelog-v0.6.3.md`) |
 | `images/avatar-400x400.png` | **Avatar / Logo** |
 | `images/gallery-*.png` | вкладка **Images** (подписи — в разделе 3) |
 | `images/mcpedl-banner-720x340.png` | вкладка **Images**, название картинки строго `MCPEDL` |
@@ -51,8 +51,9 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 После создания, во вкладках проекта:
 - **Source**: `https://github.com/kvadrage/minecraft-prank-chest`
-- **Issues**: `https://github.com/kvadrage/minecraft-prank-chest/issues`. Вкладка ведёт на старый сайт, там Issue Tracker → External.
-  2026-12-29 там стояло **None**, то есть ссылки Issues на странице нет (в описании, в самом низу, она есть). Включать — по слову владельца.
+- **Issues**: `https://github.com/kvadrage/minecraft-prank-chest/issues`. Вкладка ведёт на старый сайт
+  (`legacy.curseforge.com/minecraft-bedrock/addons/prank-chest/settings/issues`), там Issue Tracker → External. Включено 2026-12-30 по слову
+  владельца, до этого стояло **None**; вкладка Issues на странице проекта ведёт на GitHub (проверено без входа).
 - Donation — не заполнять (если появится, ссылки только внизу описания).
 
 ## 2. Загрузить файл
@@ -121,7 +122,7 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
   player's in-game currency or items without the player's action». Готовый ответ: *"A P-Chest only changes what somebody puts into it, or
   what their own hopper delivers. The page says so in its first lines, and so does the book in the game. The P-Chomper takes no health and no
   items: it pushes whoever taps it back a step or two, never off an edge or into lava. The P-Shuffler only moves things around inside
-  its own chest. Operators can switch both off in the P-Book. Only the world's owner or a server admin can add the pack. 0.6.3, with the same
+  its own chest. Operators can switch each of the three off in the P-Book. Only the world's owner or a server admin can add the pack. 0.6.3, with the same
   three chests, was approved in December 2026."*
 
 ## 6. По желанию
@@ -203,3 +204,14 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 | Новый снимок вместо старого с тем же именем | `gallery-01-before-after.png`, `gallery-05-pbook.png`, `gallery-08-chest-check.png`, `gallery-09-recipe.png` |
 | Баннер | `mcpedl-banner-720x340.png`: сначала переименовать старый (`old banner`; если консоль не даёт, удалить его прямо перед этим), потом загрузить новый под названием `MCPEDL` |
 | Удалить в самом конце (шаг 7) | старый баннер, старые 01, 05, 08, 09, `gallery-04-which-one.png` («Which one is the prank chest?»: теперь их три, вместо неё четыре сундука в ряд), `gallery-07-delay.png` и `gallery-10-creative.png` (их содержание есть в тексте) |
+
+## 9. Версия 0.6.4: выключатель P-сундука
+
+Ещё не сделано: всё это только по слову владельца и после релиза на GitHub. Картинки, баннер, Summary и название остаются.
+
+1. **Files → Upload File**: `PrankChest-v0.6.4.mcaddon`, скачанный из релиза на GitHub (сверить sha256), Display Name `Prank Chest 0.6.4`,
+   Release Type **Release**, Supported Versions — от **1.21.100** до самой новой, Changelog — `changelog-v0.6.4.md`.
+2. Когда файл одобрен: **Description** заменить целиком на `description.md`. Раньше нельзя: там сказано, что P-сундук выключается, а
+   скачивается ещё 0.6.3, где он не выключается. Меняются четыре места: на чём проверено (номер версии), строка про выключатели в части о
+   P-книге, ссылка на порядок обновления, как убрать аддон на время.
+3. Проверить страницу без входа и потом mcpedl.com (файл там появляется за минуты, описание через несколько часов).

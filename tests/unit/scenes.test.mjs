@@ -1564,6 +1564,65 @@ scene("P-Chests are switched off in the P-Book, and on again: nothing gets worse
     assert.deepEqual([lies(slots.map(([x, slot]) => [x, slot + 5])), lies()], [Array(4).fill("gold_ingot"), ["gold_ingot", "diamond", "diamond", "diamond"]]);
 });
 
+scene("the add-on is taken out of a world and comes back one day: with P-Chests switched off before that, nothing gets worse", async () => {
+    // README, "Removing the add-on". Meanwhile the chests are normal ones, and somebody uses them.
+    for (const [x, off, expected] of [[2, true, ["gold_ingot", "gold_ingot", "diamond"]], [6, false, ["gold_ingot", "iron_ingot", "gold_ingot"]]]) {
+        const host = person("Host", true), at = new G.Block(G.dimOf(OW), x, 64, 2);
+        const put = (slot, id) => boxOf(at).setItem(slot, new G.ItemStack(`minecraft:${id}`, 1));
+        let PC = await open(host);
+        G.putChest(OW, x, 64, 2);
+        PC.registerChest(at);
+        put(0, "diamond");
+        seconds(55); // it has had its turn
+        put(1, "gold_ingot");
+        seconds(2);
+        if (off) PC.switchTo("worse", false);
+        close();
+        put(2, "diamond"); // the world is played without us
+        PC = await open(host);
+        if (off) {
+            seconds(100);
+            PC.switchTo("worse", true);
+        }
+        seconds(100);
+        assert.deepEqual([0, 1, 2].map((s) => boxOf(at).getItem(s)?.typeId.slice(10)), expected, off ? "" : "(the control: with P-Chests on it does)");
+        close();
+    }
+});
+
+scene("two operators have the same page open: the second press doesn't undo what the first one did, nor what has happened since", async () => {
+    const host = person("Host", true), other = person("Other", true), PC = await open(host, other), at = new G.Block(G.dimOf(OW), 2, 64, 2);
+    const { useFormClasses } = await import(pathToFileURL(join(SCRIPTS, "book.js")).href), shown = [];
+    G.putChest(OW, 2, 64, 2);
+    PC.registerChest(at);
+    PC.switchTo("worse", false);
+    useFormClasses({ ActionFormData: class {
+        constructor() { this.labels = []; }
+        title() { return this; }
+        body() { return this; }
+        button(label) { this.labels.push(JSON.stringify(label)); return this; }
+        show() { return new Promise((answer) => shown.push((word) => answer(word ? { canceled: false, selection: this.labels.findIndex((l) => l.includes(word)) } : { canceled: true }))); }
+    } });
+    const settle = async () => { for (let n = 0; n < 20; n++) { G.step(); await new Promise((r) => setImmediate(r)); } };
+    try {
+        PC.book.openWorse(host);
+        PC.book.openWorse(other);
+        await settle();
+        assert.equal(shown.length, 2);
+        shown[0]("settings.btn.off"); // the host switches them on
+        await settle();
+        assert.equal(PC.settings.worse, true);
+        boxOf(at).setItem(0, new G.ItemStack("minecraft:diamond", 1));
+        seconds(2);
+        assert.equal(PC.summary().waiting, 1);
+        shown[1]("settings.btn.off"); // the other one still sees "off" and switches them on, too
+        await settle();
+        assert.deepEqual([PC.settings.worse, PC.summary().waiting], [true, 1], "on, and the timer goes on");
+        for (const close of shown.slice(2)) close();
+        await settle();
+    } finally { useFormClasses(undefined); }
+});
+
 scene("the chest check and the line for whoever places one say that P-Chests are switched off, and nothing that isn't true then", async () => {
     const host = person("Host", true), PC = await open(host), at = (x) => new G.Block(G.dimOf(OW), x, 64, 2);
     //  alone 0 · both halves 3, 4 · beside a normal one 7, 8 · beside a P-Chomper 11, 12 · beside a P-Shuffler 15, 16 · a normal one 19

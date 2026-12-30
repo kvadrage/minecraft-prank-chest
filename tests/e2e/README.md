@@ -6,8 +6,8 @@ chests, blow them up, push them with pistons, feed them with hoppers, and the se
 restarted mid-test to check persistence. Works on macOS (Apple Silicon) and Linux.
 
 ```bash
-node tests/e2e/all.mjs                    # what every change needs, side by side (about 15 minutes)
-node tests/e2e/all.mjs release            # what a release needs: more game versions (about 40 minutes)
+node tests/e2e/all.mjs                    # what every change needs, side by side (16 runs, a good 15 minutes)
+node tests/e2e/all.mjs release            # what a release needs: more game versions (37 runs, an hour and more)
 node tests/e2e/all.mjs full bots          # only the runs whose name contains one of these words
 
 tests/e2e/run.sh                          # the full suite on BDS 1.26.13.1
@@ -66,7 +66,7 @@ ordinary `run.sh`, which downloads the server.
 | `run.sh` | Builds, boots, runs the suite, restarts the server for the persistence test, prints a report |
 | `all.mjs` | The runs that a change or a release needs, side by side |
 | `render_forms.mjs` | Turns the forms the scripted player saw into readable pages, one file per language (`forms-<lang>.md` beside the log) |
-| `two_versions.mjs` | Its own servers (`prankchest-two-<version>-<chain>`): this version next to the real 0.5.2, 0.5.1 and 0.4.0 (from their git tags) and a made-up later one. Needs `.data-<version>/` from an earlier `run.sh`; about 20 minutes per game version, 7 in `all.mjs`, which plays its cases side by side. `--trial=<tag>`: instead of these a build that somebody has had on trial, its world taken over by this version (4 minutes) |
+| `two_versions.mjs` | Its own servers (`prankchest-two-<version>-<chain>`): this version next to the real 0.6.3, 0.5.2, 0.5.1 and 0.4.0 (from their git tags) and a made-up later one, and P-Chests switched off across restarts, an older version and a world without the add-on. Needs `.data-<version>/` from an earlier `run.sh`; about 30 minutes per game version, 7 in `all.mjs`, which plays its cases side by side. `--trial=<tag>`: instead of these a build that somebody has had on trial, its world taken over by this version (4 minutes) |
 
 The tests live **inside a test build of the addon's own pack** because simulated players
 only appear as real `Player` objects in packs that bind `@minecraft/server-gametest`, and

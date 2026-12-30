@@ -5,6 +5,24 @@ what was true when it was written. What players read about a version is in `docs
 (`docs/v0.5-DESIGN.md`, `docs/v0.5.2-DESIGN.md`, `docs/v0.6-DESIGN.md`), the state of today is in `CLAUDE.md`. "Readers", "reviewers" and
 "fresh eyes" are agents with one question each (`docs/ADDON-PIPELINE.md` §17), not players.
 
+## v0.6.4 (begun 2026-12-30): a switch for the P-Chest
+After the release of 0.6.3 the owner got a plan (`dist/next/plan-ru.md`, not in git) with five questions and answered "Делай все сам" ("do it
+all yourself", 2026-12-30): make 0.6.4 with the switch; try the P-хвастун and two spare ideas on people, with drafts in a file of their own;
+publish the clips and two messages once they have sound and 0.6.4 is out; run the quick tests on GitHub; switch on the link for bug
+reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the owner sees the new lines of the game before it.
+- **Why a switch.** Only the P-Chest ruins things, and only the P-Chest couldn't be switched off. Six of seven readers of the store page
+  stumbled over that. The promise in the plan: switched off it is a normal chest; switched on again, what already lies in it isn't spoiled.
+- **How.** The first idea was to skip a switched-off P-Chest altogether. Then nobody could say afterwards what had been put in when, and
+  what lay there would have been taken for new. So it goes on counting, and everything counts as settled (`prank_logic.js`
+  `settle()`, option `off`). The random worlds of `once.test.mjs` switch now, too, also while nobody is near, and sometimes they close at
+  that very moment: that found that the chests were saved later than the switch. A world closed in between remembered that they were on
+  again, but not that what lay in them was safe. Now both are saved in the same tick.
+- **"Chomp!"** goes to everybody within 16 blocks, as far as the snap is heard, without asking who sees the chest: a caption to a sound.
+- Faults put in on purpose: 23, each noticed by at least one test of `npm test`.
+- **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
+  `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
+- **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).
+
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
 src/ had to change, so the published 0.6.2 stays what it is, a beta, and the release is 0.6.3.

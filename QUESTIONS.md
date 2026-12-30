@@ -1,5 +1,17 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
+**v0.6.4** (in src/ since 2026-12-30, not handed out). **New English and Russian lines, not yet seen by the owner**; sixteen more languages
+follow them:
+
+| Where | English | Russian |
+|---|---|---|
+| Settings, above the buttons. The second sentence was: "A P-chomper or P-shuffler that is switched off is just a chest." / «Выключенный P-кусака или P-путаник становится просто сундуком.» | Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest. | Изменения действуют сразу, во всём этом мире. Выключенный сундук ведёт себя как обычный. |
+| Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | Switch P-chests back on, and what's already in them is safe until you take it out. | Включишь P-сундуки снова, и то, что уже лежит внутри, не испортится, пока не достанешь. |
+| Chest check of a normal, biting or shuffling chest joined to a P-Chest, while P-Chests are off: new | The other half is a P-chest. | Другая половина — P-сундук. |
+
+The label of the switch ("P-Chest: on", «P-сундук: вкл») and "This kind of chest is switched off in this world." / «Такие сундуки в этом мире
+выключены.» are lines of 0.6.3, now also for the P-Chest.
+
 **v0.6** (trials: 0.6.0 since 2026-12-23; public betas on GitHub: 0.6.1 since 2026-12-24, 0.6.2 since 2026-12-26; **0.6.3** for
 everybody since 2026-12-29). The files 0.6.0 and 0.6.1 were imported into the retail Android game (emulator) and walked through by the tester's list, as
 far as one player without sound can (`docs/v0.6-DESIGN.md` §10); the file 0.6.2 wasn't. 0.6.3 was on 2026-12-29: every page in English and
@@ -115,7 +127,7 @@ container in the same order, and the half placed **first** owns slots 0–26;
 Import the new `.mcaddon`, open a world where you are the host, cheats **off**. (If the world had an older version:
 activate the new pack, then remove the old one; the import alone replaces nothing.)
 
-**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11"…"player V14": simulated players + recorded forms,
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11"…"player V15": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`, after `all.mjs` in `.build/run-full-<version>/`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
@@ -174,6 +186,9 @@ V14. **A chest out of the book (v0.6.2, in the hand since v0.6.3)** — in Creat
     «Выбери сундук и нажми «Взять»…»; the page of each chest begins with «Взять …», the chest is in the hand at once, the next
     tap on the ground puts it down; with a full inventory a line in the chat instead. In Survival there is no such button, the recipe of
     the two new chests stands on their page. Somebody new in a world that is Creative by itself sees the button too (bots).
+V15. **P-Chests switched off (v0.6.4)** — put an iron sword into a P-сундук, then P-книга → P-сундук → «P-сундук: вкл», which turns to «выкл»,
+    and grey lines on top say so. A minute later the sword is still iron; tapped with the book, the chest says that such chests are switched
+    off. Switch them on again: the sword stays iron, a second one gets worse after 50 s.
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

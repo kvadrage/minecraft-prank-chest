@@ -71,7 +71,7 @@ Anyone holding it can read the rules. Operators can also:
 
 - set how long the P-Chest waits, from 1 second to 24 hours
 - turn on a sound for when something in a P-Chest gets worse. It's off, because everyone nearby would hear it.
-- switch off all P-Chompers or all P-Shufflers; then they're just chests. The P-Chest has no switch: break it, or remove the add-on.
+- switch off all P-Chests, all P-Chompers or all P-Shufflers; then they're just chests. What's in a P-Chest when you switch them back on is safe until you take it out.
 - get a new book with `/prankchest:book`, or give one to a friend (they don't get one automatically): `/prankchest:book <player>`. The commands work without cheats.
 
 ## Install
@@ -84,13 +84,13 @@ Anyone holding it can read the rules. Operators can also:
 
 Your friends need the same version of Minecraft, and when the game asks about the packs, they accept them. For a Realm or a dedicated server, see the README (link at the bottom).
 
-**Already have an older version?** Follow the four steps in the changelog of 0.6.3, in that order, or you may lose your P-Books and the prank chests you haven't placed.
+**Already have an older version?** Follow the four steps in the changelog of 0.6.4, in that order, or you may lose your P-Books and the prank chests you haven't placed.
 
 ## Removing it
 
 Take Prank Chest out of the world's behavior packs and Prank Chest Resources out of its resource packs. Placed chests become normal chests and keep what's in them; P-Books and prank chests you haven't placed disappear. What was ruined stays ruined.
 
-If you might switch it on again one day, break your P-Chests first, or write down where they are. With the add-on back on, the old ones are prank chests again, and whatever you've put in them in the meantime gets worse. The P-Book doesn't come back on its own: type `/prankchest:book`.
+If you might want it back one day, switch P-Chests off in the P-Book first. With the add-on back, the old chests are prank chests again, P-Chests stay off until you switch them on, and whatever you've put in them in the meantime is safe until you take it out. The P-Book doesn't come back on its own: type `/prankchest:book`.
 
 ## Languages
 

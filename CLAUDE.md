@@ -15,8 +15,9 @@ The working notes of every version (what went in, how it was tested, who decided
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
   the chests handed out by the book in Creative, the other half of a double chest found without writing into it.
-- **In src/: v0.6.3**, the released one, so any change in src/ is the next number. What it has that 0.6.2 has not: `docs/v0.6.3-RN.md`;
-  how it was tested and what only a person can still tell: top of `QUESTIONS.md`.
+- **In src/: v0.6.4** (since 2026-12-30, branch `feat/v0.6.4-p-chest-switch`, neither pushed nor handed out): P-Chests can be switched off,
+  everybody within 16 blocks reads "Chomp!", and whatever a test on iPad and PS5 turns up. The owner said yes to making it, not yet to
+  releasing it, and has to see the new English and Russian lines first (top of `QUESTIONS.md`). What players will read: `docs/v0.6.4-RN.md`.
 - **Rules**
   - A file that somebody has got never changes: from then on any change in src/ is the next number (a game that has a version ignores
     another one with the same number; the build guard refuses a changed src/ under a tag of its version).
@@ -112,7 +113,7 @@ src/behavior_pack/
   scripts/blocks.js             ← what everything asks the world: container, `otherHalf()` (found by the place in the row, never writes,
                                   `null` = can't be told now), `halves()`, neighbours, unloaded chunks
   scripts/tricks.js             ← pure: the records of the chests that bite and shuffle (`prankchest:trick|…`)
-  scripts/quiet.js              ← `whyQuiet()`: off / a block on the lid / a hopper; said when placing and in the chest check
+  scripts/quiet.js              ← `whyQuiet()`: off (all three) / a block on the lid / a hopper; said when placing and in the chest check
   scripts/habits.js             ← pure: every number of the bite, the eye and the shuffle (`RULES`; a unit test has them once more as
                                   the texts and the design promise them), the shy eye, room for the push and what nobody is pushed
                                   onto (`TRICKY`), what the world remembers about a player
@@ -194,7 +195,8 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   heard again every 2 ticks. The P-Book (operator) comes first.
 - **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
   golden ones; the push goes at most 2 blocks and only onto ground that `roomBehind()` finds safe. Record, block and setting are asked
-  again at the snap.
+  again at the snap. "Chomp!" on the action bar is a caption to the snap: whoever is near enough to hear it reads it too (`RULES.heard`,
+  since 0.6.4), whether they see the chest or not, also when the bitten one has just left; the hint in the chat stays theirs.
 - **A shuffler is armed** by a tap that opened it or its real other half (`shuffle.tapped`, in the before-event itself: a tick later
   the quickest have taken something out already), remembers its own 27 slots (opened again: the first memory stays; a sneaking tap
   disarms; so does a restart) and compares once, when nobody has it open and nobody within 16 blocks has looked at either half
@@ -411,12 +413,20 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   pitch 1.0) at the chest per downgrade pass, decided by the user 2026-11-29: everyone nearby hears it, so it would
   give the chest away; v0.4 always played `random.click`; `debug` hidden). main.js keeps one live `settings` object; stored in
   `prankchest:settings` as v2 `{"v":2,…diff from defaults…, …unknown keys kept…}`; v1 `{delay,debug}` read. Applies at once.
-  0.6: `bite` and `shuffle` (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window names only delay and
-  sound). They have no commands. Switching biting on again ends the peace of everybody who is in the world just then
-  (`ctx.switched` → `eyes.endPeace()`; what a player has been told stays noted), so whoever wants to see a bite again needn't
-  wait for 5 to 20 minutes.
+  0.6: `bite` and `shuffle`, 0.6.4: `worse` = the P-Chest (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window
+  names only delay and sound). They have no commands. All of them and the sound go through `switchTo(id, on)` in main.js (it does nothing
+  if somebody else has done it since that page was opened). Switching biting on again ends the peace of everybody who is in the world
+  just then (`eyes.endPeace()`; what a player has been told stays noted), so whoever wants to see a bite again needn't wait for 5 to 20
+  minutes.
+- **P-Chests switched off** (0.6.4): a normal chest for everybody, but it goes on counting, and everything counts as if it had had its turn
+  (`reconcile` option `off`, `settle()`), so that nothing gets worse twice, or unasked, once they are on again. Whoever switches them
+  back on makes safe what lies in any P-Chest by then until it is taken out: `switchTo` settles every record and takes its `d` away, so
+  the next look protects what it doesn't know either, also in a chunk that isn't loaded; all of it is saved in the same tick as the
+  switch, or a world closed right then would remember only one of the two. The registry, the drops and the double chests don't care. An
+  older version keeps the key it doesn't know and works as if they were on, with the same things safe (`two_versions.mjs`, chain S).
 - Pages (0.6): main = the three chests, Tips, Settings (operators) and how many chests of each kind there are (operators);
-  `openWorse` = the P-Chest's chapter (delay, how it works, what becomes what, never touched), the main page of 0.5;
+  `openWorse` = the P-Chest's chapter (its switch, delay, how it works, what becomes what, never touched), the main page of 0.5; while
+  P-Chests are off it says so first, and to operators what is safe afterwards (`settings.again`, also on the settings page), and leaves out the numbers;
   `openKind` = one page for each new chest (`KIND_PAGES` in guide_content.js); an operator also has the switch there. The names on
   buttons, titles and switches are the items' own lang keys (`KINDS[kind].name`). The title of the main page ends with the version.
 - **Taking a chest out of the book** (0.6.2): in Creative, for everybody but visitors (`canTake`, asked again at the press; not
@@ -443,7 +453,8 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 - Chest check (`inspectInfo(block, player)` → `whichChest` in book.js): with P-Chests and normal chests only, the lines of 0.5.
   As soon as a new kind is in it: the tapped half, then the other half (`prankchest.check.*`), below each why it keeps still
   (`whyQuiet` in quiet.js, the function the habits themselves ask), how long P-Chompers leave this player alone, then what
-  waits in the P-Chest.
+  waits in the P-Chest. While P-Chests are off: which one it is, that they are switched off, and nothing about getting worse (then a
+  P-Chest beside a normal one is told half by half, too).
 - After an update the first operator reads once which version runs (`confirmVersion`, world property `prankchest:version`), and
   coming from below 0.6, or in a new world, also that there are two more chests (`prankchest.news.v06`).
 - Forms (book.js): action forms use only title + body + buttons (no header/label/divider, so button indexes can't
@@ -710,10 +721,10 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   tell apart). 0.5.2 and 0.6.2 break it in 191 of 200 worlds. Whoever touches `processChest`, `joined`, `touchNeighbours`,
   `registerChest` or `otherHalfGone`: run all three with `WORLDS=400` (some faults showed only after world 40). Not more than about
   500 worlds of `once` in one process: every load of the scripts stays in memory, and it gets slower and slower.
-  `languages.test.mjs` counts the rows of the two new pages in every language as the game breaks them: 16 at most, else nothing
-  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it).
+  `languages.test.mjs` counts the rows of the chests' three pages in every language as the game breaks them: 16 at most, else nothing
+  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it; the P-Chest's has 12 at most).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
-  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11"–"V14" = QUESTIONS.md
+  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11"–"V15" = QUESTIONS.md
   checklist). A run fails on a failed check, on a script error in the server's log (also while the tests play: so scripts don't
   swallow exceptions with `debug`), and when a bot program ends before its time. book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
   builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
@@ -727,16 +738,17 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   before main.js and times its ticks. Pushes are counted by wrapping `Player.prototype.applyKnockback`: whoever rides or flies
   hardly moves anyway, so "they stayed where they were" proves nothing. `structures/pc/box.mcstructure` (made by `make_box.mjs`) = a chest of things no command
   can make: filled bundles, written books, maps, locked items.
-- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE | --trial=<tag>]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDEFS | --trial=<tag>]` — this source, the real 0.6.3, 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
-  this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
+  this one, and alone in the world in between (the new chests' records stay as they are); F = the same with 0.6.3; S = P-Chests switched
+  off, across a restart, a game with 0.6.3 and one without any Prank Chest, and on again. The first load after 0.5.1
   is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=<tag of the build on trial>` (now `v0.6.2-beta`): only a world of
   that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
-- **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
+- **After every change: `node tests/e2e/all.mjs`** (16 runs, a good 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
-  release`** (31 runs, 40 min to an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and
+  release`** (37 runs, an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and
   1.21.100.7, and 400 random worlds. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
