@@ -26,6 +26,13 @@ python3 tools/client-emu/verify.py --vision "$private/vision" \
 
 The verifier checks both locales, client/profile metadata, required pages and every recorded viewport, then runs bilingual OCR and form/icon comparisons. Exit 0 means the reviewed checks passed, 1 means a visual check failed, and 2 marks incomplete evidence. Keep game frames and OCR JSON under `artifacts/local/` until reviewed for names and chat.
 
+A film with the game's own sound, for a clip or to hear what the client plays and when:
+
+```sh
+python3 tools/client-emu/record.py --adb "$private/sdk/platform-tools/adb" --vision "$private/vision" start
+python3 tools/client-emu/record.py --adb "$private/sdk/platform-tools/adb" --vision "$private/vision" stop "$private/film.mp4"
+```
+
 ## Recreate the SDK in another checkout
 
 The original run used Google's macOS ARM64 command-line tools 22.0 (archive build 15859902) and the portable macOS ARM64 Eclipse Temurin 21.0.13.1+2 JRE. Download the archives from their publishers and compare their published SHA-256 values. Extract `cmdline-tools/` to `$private/sdk/cmdline-tools/latest/`, and the JRE bundle to `$private/jre/` so its executable is `Contents/Home/bin/java`. The two archive hashes used here are in the probe log. [Google downloads](https://developer.android.com/studio#command-line-tools-only) · [Temurin release](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2) · [Probe log](../../docs/agents/tasks/2026-11-30-client-emulation/artifacts/device-check.txt)

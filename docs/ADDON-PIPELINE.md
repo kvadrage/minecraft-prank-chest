@@ -566,7 +566,7 @@ system.beforeEvents.startup.subscribe((ev) => {
 | Simulated players (GameTest) | player actions in the world: place, break, use items, inventories | forms, Operator rights, real command checks |
 | Scripted player (fake forms) | every page/button/flow of the forms, chat messages, the texts as rendered | the real form serialization, looks |
 | Real-client bots (bedrock-protocol) | real rights, cheats, command visibility, real forms as sent to clients, chat/sounds as sent, client item use | how it looks/sounds on a screen |
-| Real rendering client (retail game in the Android emulator, §15) | pages as drawn, icons, wrapping, colours, touch buttons, item/block looks, both languages | sound (not captured yet), other platforms' layouts |
+| Real rendering client (retail game in the Android emulator, §15) | pages as drawn, icons, wrapping, colours, touch buttons, item/block looks, both languages; which sounds the client plays and when (`record.py`) | how loud a sound feels, other platforms' layouts |
 | LAN playtest / beta tester | loudness, fun, iPad/Windows layouts | — |
 
 Run order: unit + typecheck (seconds) → `tests/e2e/all.mjs` = full E2E on the played game versions (~10 min each), smoke on
@@ -916,8 +916,8 @@ walked end to end without help, ~2.5 min per locale, re-run independently with t
 
 **What it proves**: the P-Book pages as drawn (font, wrapping, cut-off text, `§` colours, button icons, raw keys),
 the touch «Читать»/Read button, the item and block looks (P-Chest vs vanilla chest: inventory icons pixel-identical,
-placed blocks ≈ identical), the tooltip name, the Member view, both languages. **Not yet**: sound (no audio capture),
-regressions against owner-approved goldens (none approved yet; `verify.py` exits 2), iPad/Windows layouts.
+placed blocks ≈ identical), the tooltip name, the Member view, both languages. **Not yet**: regressions against
+owner-approved goldens (none approved yet; `verify.py` exits 2), iPad/Windows layouts. Sound: *Filming* below.
 
 **One-time setup (owner + agent, ~6 GB under the gitignored `artifacts/local/`)**
 - Google's command-line SDK (no Android Studio), a portable JRE, emulator, platform-tools and the **Android 15 /
@@ -1136,8 +1136,16 @@ version on open as before, without a word about it.
 - *My servers* stands at the very end of the list under Play → Servers: about 45 swipes along the right edge. The list grows
   while it loads, so the end may move away: swipe on until the button is there. Look at a screenshot, the text recognition
   misreads the names.
-- **Sound**: `adb shell screenrecord` has none, and `adb emu screenrecord start` writes a sound track with about 3 packets a second
-  instead of 43, useless at any picture size (2026-12-29). A clip needs its sound from a real device.
+- **Films with the game's sound** (2026-12-30, API 35 Play image, retail 1.26.71.1): `tools/client-emu/record.py start|stop` works
+  Android's own recorder (quick settings, second page, tile "Screen record" → "A single app", switch "Record audio" on, "Start
+  recording", Minecraft; the same tile ends it; the film lies in `/sdcard/Movies`). Only the game is in the picture (2400×1080, about
+  20 pictures a second), its sound beside it without a gap (AAC mono, 43 packets a second) and in step: the lid starts at 9.7 s, its
+  creak at 9.78 s. `adb shell screenrecord` writes no sound; `adb emu screenrecord start` 3 packets a second instead of 43, useless.
+  - The quick settings bring up the pause menu: tap "Resume Game", then play. The switch for the sound is off again every time.
+  - Music to 0 % and Global up in the game's audio settings for the takes, and back afterwards. A bite then peaks at −11 dB, a chest
+    at −17, a quiet creak at −27: raise them cut by cut, and fade 10 ms at every cut. In ffmpeg `-ac 2` makes one channel 3 dB quieter;
+    `pan=stereo|c0=c0|c1=c0` doesn't.
+  - Take everything twice: the first take has "… joined the game" and "New recipe unlocked!" in it.
 - **Timing from a screen recording**: on this AVD `adb shell screenrecord` delivers frames in pairs about every 0.2 s
   (5 Hz), so a latency read from it carries ±0.2 s ("tap → toast 0.45–0.50 s" was really 0.24–0.65 s, and "slower than
   on BDS" could not be shown); a burst of full-resolution screencaps gives one frame per ~0.45 s. State the precision
