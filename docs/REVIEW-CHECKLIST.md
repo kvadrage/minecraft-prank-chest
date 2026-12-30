@@ -1,5 +1,9 @@
 # Prank Chest — Agent Review Checklist
 
+> **History.** Written for v0.2 (Script API 1.16.0, a cancelled break, one JSON registry): most of the points below ask for code
+> that is long gone. Today's reviews are the workflows `addon-*-review` (`~/.claude/workflows/`, see CLAUDE.md and
+> `docs/ADDON-PIPELINE.md` §17).
+
 This is a version-agnostic template for generating a review prompt for an Arch/PM agent.
 For each release, fill in the release-specific sections and feed the result to the agent.
 

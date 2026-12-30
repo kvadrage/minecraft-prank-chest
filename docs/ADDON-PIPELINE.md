@@ -55,8 +55,10 @@ Contents
 ## 2. Repository layout and pack conventions
 
 ```
-src/behavior_pack/        manifest.json, pack_icon.png, items/, recipes/, scripts/
-src/resource_pack/        manifest.json, pack_icon.png, texts/{languages.json, en_US, en_GB, ru_RU}.lang
+src/behavior_pack/        manifest.json, pack_icon.png, items/, recipes/, scripts/; entities/ for a picture of your own (§4)
+src/resource_pack/        manifest.json, pack_icon.png, texts/{languages.json, en_US, en_GB, ru_RU, …}.lang; for a picture
+                          entity/, models/entity/, animations/, animation_controllers/, render_controllers/,
+                          textures/<ns>/
 tests/unit/               node:test unit tests (pure modules, lang files, item JSON)
 tests/e2e/                headless BDS + GameTest + bots (see §10–13)
 tools/build-mcaddon.sh    → dist/<Name>-v<version>.mcaddon (BP + RP), with a version guard
@@ -78,7 +80,7 @@ Pack conventions that worked:
 - Every place that carries the version must agree: BP header + modules, RP header + modules, BP→RP dependency,
   `main.js` `VERSION`, `package.json`, the packs' names ("Prank Chest 0.5.2": the world's pack list shows only the icon
   and the name) and descriptions. The build script checks it.
-- **A names-only RP** is fine and useful when the add-on reuses vanilla looks (Prank Chest: lang files for item
+- **A names-only RP** is fine and useful when the add-on reuses vanilla looks (Prank Chest until 0.5.2: lang files for item
   names and all UI texts, no textures). If your item must look exactly like a vanilla item, give it **no
   `minecraft:icon`** (it inherits the vanilla look via `block_placer`). **Never put a file at a vanilla texture path**
   (v0.2 did and repainted every chest in every world); your own textures go under your namespace
@@ -90,11 +92,26 @@ Pack conventions that worked:
 - `minecraft:interact_button` takes a **lang key** (vanilla `action.interact.read` = «Читать» exists already).
 - `min_engine_version` = the oldest game you smoke-test on.
 - `pack_icon.png` the same in BP and RP; no watermark.
-- `metadata` in the BP manifest (authors, license, url) — store pages look for it.
+- `metadata` in both manifests: authors, license, url (store pages look for them) and **`"product_type": "addon"`**. By
+  Minecraft's help pages and the wiki, a resource pack with neither this nor the `pbr` capability counts as a texture pack that
+  isn't made for Vibrant Visuals, and the game switches them off in every world that has it. We haven't seen it ourselves, and
+  Microsoft's manifest reference lists the field but says it shouldn't change how a pack works in the game: what it does to
+  Vibrant Visuals is known only from the wiki. **Achievements:** Mojang calls it intended that since 26.50 packs from outside
+  the Marketplace switch them off with this mark too (MCPE-242529: "considered an exploit"). Retail Android 26.71.1 didn't do
+  it (2026-12-23): in a new survival world without cheats our pack with the mark brought no "Achievements disabled" on the page
+  before *Create*, no dialog, and no word in the world's settings, also after opening it again; our version without the mark
+  brought it at once. Promise players nothing: "don't count on achievements" is right either way. **Guests:** with the mark a
+  server announces the resource pack to everyone who joins as an add-on's (`resource_packs_info`: `has_addons` and `addon_pack`
+  true; the same pack without the mark: both false; asked by a bot on BDS 1.26.66.1 with `texturepack-required=false`,
+  2026-12-24), and the game has words of its own for those: "This world has required Resource Packs from Add-Ons applied to it".
+  So a guest should get the names and pictures even where the world doesn't insist on packs; what a real client then shows we
+  haven't seen.
 
-**Custom blocks, textures, geometry, entities: unverified territory.** Prank Chest never shipped any; v0.1 tried a
-custom entity plus a block, written blind, and its v0.1.1 fixes were never confirmed in game. So:
-- Spike them first in a throwaway pack (stage 0, §1). BP JSON errors show in the content log and the E2E report fails
+**Own textures, geometry and entities work; own blocks are unverified territory.** Prank Chest ships an entity with its own
+model, texture and animations since 0.6 (a picture over a vanilla chest: "A picture over a vanilla block" in §4), looked at on the retail
+Android client. A custom block it never shipped: v0.1 tried one plus an entity, written blind, and its fixes were never
+confirmed in game. So:
+- Spike anything visual first in a throwaway pack (stage 0, §1). BP JSON errors show in the content log and the E2E report fails
   on load errors (v0.1's block `format_version` 1.21.40 was rejected: "Unexpected version for the loaded data").
   Resource-pack visuals (textures, geometry, UV, icons — v0.1's entity rendered semi-transparent, its block icon showed
   oak planks) only show on a client: walk them on the rendering client (§15).
@@ -152,18 +169,84 @@ Install the exact typings as devDependencies (`--save-exact`) and typecheck plai
 Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - Block inventory: `block.getComponent("minecraft:inventory").container` (chest 27 / double 54 slots).
 - Both halves of a double chest expose the same 54-slot container; the half placed first owns slots 0–26.
-- A half keeps reporting 54 slots while the other half's chunk unloads during play (1.26.66.1, 1.26.70.3). But
-  right after a world load BDS 1.26.70.3 can report the loaded half as a single 27-slot chest until the other half's
-  chunk loads (2 of 4 runs, load-order dependent; never seen on 1.26.66.1) → the general rule in §20.
+- A half keeps reporting 54 slots while the other half's chunk unloads during play (1.26.66.1, 1.26.70.3).
+- **For one tick after a chunk has come back from the disk its double chests can read as two single ones** (measured 2026-12-28 on
+  1.21.100.7, 1.26.13.1, 1.26.66.1, 1.26.71.1; 100 ticks away are enough): if an entity is in the chunk (an animal, an armor stand,
+  a dropped item), scripts mostly see it a tick before the game puts the doubles together: 27 slots each, everybody's own things in
+  0–26, also with both halves in one chunk. A **second** half over the border of a chunk reads like that for as long as the other
+  chunk isn't loaded, and one tick longer; the first half reads 54 all the while → the general rule in §20.
+- **Which chest is the other half** no API tells. Chests beside each other that look the same way can only be pairs, so count from the
+  end of the row: 1.25 million answers compared with a marker put into one half and looked for through the other, on four servers, 0
+  wrong, whatever players, explosions, pistons and loading chunks do (first idea: Codex). Compare a few things first that both halves
+  must have in common (slots, free slots, first item): then mostly one neighbour is left, a chest left over by `/clone` (54 slots, no
+  mate) is never taken for one, and one turned by `setPermutation` (keeps contents *and* pair) hardly ever (190 of 155,677 answers, while
+  both hold the same things). No telling (odd row, an end that isn't loaded) → wait, never guess.
 - `system.currentTick` persists across server restarts.
 - The engine pairs a new chest synchronously (54 slots already in `playerPlaceBlock`).
 - Piston `facing_direction`: 2→+z, 3→−z, 4→+x, 5→−x; a pushed block is `minecraft:moving_block` meanwhile.
-- `beforeEvents.explosion.getImpactedBlocks()` works.
+- **A chest that a piston has pushed never pairs** (1.21.100.7 to 1.26.71.1, also after closing the world): half of a double
+  chest pushed away, or both halves pushed along, are two single ones, each with its own things in slots 0–26. A chest placed
+  beside a pushed one pairs with it, as the second half. `pistonActivate` doesn't say what has moved, only from which cells: by then
+  they are empty or hold the arm, so a machine that pushes sand beside a double chest looks like one that takes its other half away.
+  It names the attached blocks far one first: with several
+  records to move, take all of them up before putting any down.
+- `beforeEvents.explosion.getImpactedBlocks()` works. **An explosion drops everything that was in the chests first, each at its
+  chest, and then all chests it destroyed as ONE stack in the cell of the first**, in the same tick (1.21.100.7, 1.26.13.1,
+  1.26.71.1). Whoever swaps drops for a custom item has to look for that pile, not beside each chest.
 - Dynamic property strings ≤ 32767 UTF-8 bytes — measure, compact, refuse to save above a limit (warn once).
 - **Experimental items:** on 1.21.100 copper gear exists only behind an experiment — `new ItemStack(id)`
   succeeds but the item vanishes when stored. `ItemTypes.get(id)` is undefined for those → use it to decide whether
   an item exists in the running game.
 - `world.afterEvents.itemUse` fires for a plain custom item (no use components needed).
+- **Whose slots in a double chest** stay as they are after a restart, whichever half was placed first and across a chunk
+  border; without the first half the second has its own things in 0–26, and with a new neighbour it is the first.
+- A dynamic property on a *player* is still there after leaving, a restart and a higher pack version (bots, 1.21.100.7 to
+  1.26.66.1).
+
+**Taps** (`beforeEvents.playerInteractWithBlock`; 1.21.100.7, 1.26.13.1, 1.26.66.1 with bots, retail 1.26.71.1; December 2026):
+- A cancelled tap on a chest: no lid, no window, nothing in the hand is used (an ender pearl isn't thrown). A cancelled
+  *placement*: no block, nothing used up, and the server sends the blocks again, but not the inventory. It needn't: in the
+  retail game (Android 1.26.71.1, filmed) the block flashes up for a tenth of a second and is gone, and the hand is right again
+  by itself, also with the last item and five taps in a row. Nothing has to be written back.
+- **Several packs**: if a pack above ours cancels, our handler isn't called at all. If one below ours cancels, ours ran before
+  it and saw `cancel: false`. So "let through" never proves that the block's window opened.
+- A button held down comes again and again (about 10 taps in 2 s), only the first with `isFirstEvent`; also 2, 4, 6 and 8
+  ticks after the tap that opened a window. Give one press one verdict, also when it has slid over to the next block by then.
+- **Whoever taps has closed the window they had**, whatever block they tap, also if neither head nor feet have moved since:
+  usual with a phone or a controller. "Has anybody got it open?" has to leave out the one who taps. But not in the first ten
+  ticks after the tap that opened it: a second click arrives before the window does.
+- **Shift comes up before the button does.** In a press that began sneaking the later events come standing. Whatever depends on
+  sneaking has to keep the answer of the first one for those ten ticks.
+- **Sneaking, on a chest**: an empty hand, an axe, a hoe, shears or a honeycomb opens it, on 1.21.100 a shovel too (bots with
+  every item that isn't a block or a spawn egg, three versions; `tests/e2e/bot/research/sneak_all.mjs`, run it again after a big
+  update); with anything else nothing opens: a block, a torch or a water bucket is placed in front of it, a pickaxe, a sword,
+  food or a bone does nothing. Never promise "sneak, and it opens".
+- Spectators' taps arrive too (no window follows). A tap exactly on the seam of a double chest goes to the block behind.
+- `blockContainerOpened/Closed` exist from 1.26.30 on, also for a pack that declares 2.1.0, without experiments (1.26.66.1,
+  1.26.71.1; not on 1.26.13.1 and 1.21.100.7: subscribe only if it is there, keep the way without it, test both). The closing event
+  doesn't come in time after a death or a disconnect.
+- `getGameMode()` of somebody without a mode of their own ("fallback" in the protocol) says what the world is (1.21.100.7, 1.26.13.1,
+  1.26.66.1), although the typings only promise it "if specified".
+
+**Hurting, looking, moving items** (same builds):
+- `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the picture tilts and flashes, the hearts
+  never move. `contact`, `none`, `entityAttack` wear every piece of armour, `magic` and `override` don't. With half a heart
+  left it kills; golden hearts lose half of one. No push comes with it; `applyKnockback` 0.9/0.3 moves a standing player 1.5
+  to 1.7 blocks (and may do nothing in some worlds, MCPE-182886).
+- `Dimension.getBlockFromRay`: **`maxDistance` is no distance, it is the number of blocks the ray may enter**, one for every side it
+  crosses (231 of 231 random rays on 1.26.71.1; the same on 1.21.100.7, 1.26.13.1, 1.26.66.1). Straight ahead that is the distance,
+  at an angle up to nearly twice as much. So give it |Δx| + |Δy| + |Δz| of the two cells plus one, not the rounded-up length: with
+  that our eye never looked out for more than half of the places around it, and nobody missed it for three versions, because every test stood
+  straight in front. **Test looks and rays from all around** (a grid of places, `tests/e2e/scripts/habits_tests.js` "from every
+  side"), and let the model count as the game does. On a block's East, Up and South side `faceLocation` is 0 instead of 1. Liquids, bubble columns and plants have no shape for it: with
+  `includePassableBlocks: false` they are skipped, `includeLiquidBlocks: true` or not. Over water that means "no floor", over a
+  lift (soul sand under water) it means a floor of soul sand. Ask the cell itself too (`getBlock`).
+- **`Container.addItem` goes from the first slot on:** the first empty slot takes all that is left, a stack of the same what it has room
+  for (1.21.100.7, 1.26.71.1). It doesn't look for stacks of the same first, as one would think, and our model of the server did until a
+  reviewer doubted it. Whoever hands something to a player and wants it in the hand looks where it went, and has an answer for a full
+  hotbar: most players who build have one.
+- `Container.swapItems` loses nothing (enchanted, named, full shulker boxes and bundles); **`moveItem` onto an occupied slot
+  destroys that item**. Reading the `container` of a *bundle* that a player has seen crashes BDS 1.26.13.1 and 1.26.66.1.
 
 ## 4. Code architecture patterns
 
@@ -203,7 +286,8 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     chest check; anyone else's tap opens the chest and the book reveals nothing), and tell testers to put the item away
     before normal interactions;
   - delivery: on `afterEvents.playerSpawn` with `initialSpawn`, 40 ticks later; `keepOnDeath`; a full inventory →
-    pending in memory, retried every 40 ticks; the "given" world flag only once it is really in the inventory;
+    pending, retried every 40 ticks; the "given" world flag only once it is really in the inventory; what the chat has promised
+    ("comes as soon as there is room") is kept in a property of the player, or it is forgotten when the world is closed first;
   - ask what an ambiguous wish means: «не выпадает» meant "always delivered", not `lockMode`.
 - **Two versions of the add-on in one world: put the guard into the FIRST release.** The game keeps an old version
   switched on beside the new one and says nothing (§15); both scripts run, share the dynamic properties and not their
@@ -232,6 +316,18 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   - test with a timer that runs over the load, something placed in the first tick, and a mutation (take the guard out:
     the test must fail);
   - what a later version must never change (event ids, fields, the mark) stands in the source as KEEP FOREVER.
+- **A picture over a vanilla block** (an own entity that covers a chest, so that the block can "do" something; retail Android
+  1.26.71.1, BDS 1.21.100.7 to 1.26.66.1; working example: Prank Chest `entities/face.json`, `scripts/face.js`, `tools/face/`):
+  - own geometry with the game's texture by reference (`textures/entity/chest/normal`; never copy it) plus an own one on top;
+    a hair bigger than the block, and it covers it completely. For a double chest a second, wide one in the middle;
+  - collision box 0×0: taps and tools go through to the block, hoppers work, the window opens under it. But nobody can build
+    in that cell while it stands there: remove it after the show and look for left-over ones after a load;
+  - `AddActor` carries the *defaults* of the properties, the real values follow in the same tick: the default must draw nothing;
+  - a one-shot animation needs `"loop": "hold_on_last_frame"`, or its last frame jumps back; a chest's lid opens with negative x;
+  - glow with `entity_emissive_alpha`: alpha 3 = full glow, 255 = normal light, 0 with black = no pixel. An eye that follows
+    each viewer: `query.rotation_to_camera`. A texture set for Vibrant Visuals needs min engine 1.21.120;
+  - `is_summonable: true` or the script can't spawn it. Entity format 1.21.40 or later for `minecraft:transient` (never
+    saved with the world), but below 1.26.10 while you need `pushable` (not read from there on).
 - Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
 
 ## 5. UI: lang keys, RawMessage, server-ui forms
@@ -253,7 +349,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   RP); a player whose language the RP lacks sees en_US (retail 1.26.71.1, Danish). Regional files are separate texts,
   not copies (es_ES/es_MX, pt_BR/pt_PT, fr_FR/fr_CA, zh_CN/zh_TW: other words for the same buttons). What kept them good:
   - the game's own words come first: per language a list from its lang files (chest, book, Behavior packs, Activate,
-    Remove, "Just continue" …), and a unit test that the item names and the quoted buttons are exactly those;
+    Remove, "Just continue" …), and a unit test that the item names and the quoted buttons are exactly those. Take the words from
+    the client: the newer screens have texts of their own (`resource_packs/oreui/texts` in the APK, keys `hbui.…`), and the same
+    button can have another name there than in the vanilla files. An editor who had only those called the right word wrong (taking
+    a pack out of a world is "Excluir" on the Brazilian button; the vanilla file has "Desativar", and "Remover" in the warning);
   - "%s" values come in the English order in every language (no "%1$s" reordering was relied on): reword instead;
   - put number and unit together in the lang file ("%s\u00a0s", Korean "%s초" without a space), not in the script, and
     take the marks the game itself uses: half-width ": ? ( )" in Japanese and Korean, full-width in Simplified Chinese;
@@ -271,7 +370,30 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     Portuguese letters and ’ “ ” „ – are there; Ù Ò Ì and Romanian ș ț are not. Japanese, Korean and Chinese always
     use the thin font, the game's own texts too;
   - one translator per group of languages plus an independent editor who sees the game's word list; say openly that no
-    native speaker has checked them, and where to send corrections.
+    native speaker has checked them, and where to send corrections;
+  - then a reader who gets the translation alone and says what each line tells a player; somebody else compares that with the
+    original. Two such readers saw that a French "Another bite right away?" can be taken for a complaint, and the switch named
+    after it for the cure. The translator and two readers who had the English at hand had let it through. Whoever compares needs
+    to know what the code does, too: a line shortened from "while nobody nearby looks" to "while nobody looks" passed as good
+    enough, and was untrue (somebody further away may well be looking).
+    Ask the reader for every line: what happens, when, **to whom** (one player or everybody), does it mean this one or all of
+    them, and what does a word like "something" take in? Texts that the owner had approved and several people had let through
+    still had: "no bites for 20 minutes" (for whom? it spares only whoever tapped), "if something lies on top" (a thrown item as
+    well? only a block counts), a Korean "for a while none of them bites" (that promised peace to everybody), a Chinese "whichever
+    side it is put, it gets worse" (the chest?). **A line that stands alone needs its subject:** in Russian and Ukrainian
+    "while a hopper touches it, does nothing" reads as if the hopper did nothing, in Indonesian as an order to keep still;
+  - such a reader mustn't know the answer. An agent that starts inside the project gets its CLAUDE.md, and with it the notes on what
+    the lines are meant to say: take a kind of agent that doesn't load it (`Explore`) and hand it nothing but a file with the
+    lines. To choose between wordings, give every reader all of them in another order, and don't say which one is in the game;
+  - then the other way round: somebody who has the code looks for a case in which each sentence is untrue. Decide case by case
+    (exact wording that helps nobody stays out, and is written down), and expect that sometimes the code is the one to change:
+    "for another 2 min" was rounded up, with 61 seconds to go. Time that is left is a promise: round it down. He needs the code itself:
+    a summary of the rules written from the texts repeats their mistakes. "What you put in gets one step worse" had passed every
+    comparison with such a summary, while food, bows and elytras simply vanish;
+  - read what is out already once in this way too. Seven translations of Prank Chest 0.5.2 said that nothing happens far from
+    **you**, or that it goes on as soon as **you** come back; the English says "far away (chunk not loaded)". With a second player
+    near the chest the seven are untrue. Look for every "you" that the original doesn't have;
+  - English needs a native ear like the others: "you get no bites" is what an angler says ("you won't be bitten").
 - Bedrock formatting codes in text: material colours `§j` netherite, `§s` diamond, `§p` gold, `§i` iron, `§n`
   copper, `§q` emerald, `§t` lapis, `§h` quartz, `§m` redstone; `§a` green, `§c` red, `§7` grey, `§r` reset.
   Material codes render **differently from their documented hex** — some brighter (`§t` #21497B → #577BFE, `§j`
@@ -294,8 +416,17 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   languages", "—", "–", "…", "×", "≤", "∙", "■", "»", ’ “ ” „; switch — "•", "→", "✔", "✓", "▪", "►", Ù Ò Ì, ș ț. So
   bullets "∙" + U+00A0, arrows "»". (The pixel "·" looks like a short dash: a bad separator.) Gate it in tests (Prank Chest: a
   unit test on the lang files, render_forms on every rendered page).
+- **A page of a form is 200 font pixels wide on a phone and shows 16 rows and a half** (2400×1080); a button below that is out
+  of sight, and nobody looks for it. The first button below the text is whole up to 13 rows, its label can be read at 14, at 16 a
+  strip two pixels high is left of it. Count the rows in a unit test, in every language: `rows()` in Prank Chest's
+  `tests/unit/languages.test.mjs` has the letters' widths and breaks every one of 1290 photographed rows (88 pages, all 15
+  languages with the pixel font) where the game does. For Chinese, Japanese and Korean it counts a row or two too many. With such
+  a counter two more faults need no eye: a page that got too long, and **a row that begins with a dash**, which looks like the next
+  entry of the list. U+00A0 before the dash takes its word along to the next row.
 - **Keep numbers with their units:** put U+00A0 (no-break space) between them ("50\u00a0s"); the game's line wrap
-  respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s".
+  respects it (vanilla lang does the same: "%s\u00a0%%"); without it a phone wrapped "delay: 50 / s". **It costs room:** the game
+  draws it 4 pixels wide and counts 9 where it looks for the end of the row, so a row with a bullet and two of these (French
+  " :") breaks a word earlier than it seems to need. Counted without this, 7 of those pages were one to three rows short.
 - **How the game breaks lines** (retail Android 1.26.71.1, measured 2026-12-21; it matters for Japanese and Chinese,
   which have no spaces between words): it breaks at spaces first. A run without spaces that fits a whole line but not the
   rest of the current one moves to the next line, so "∙ " or "3. " with an ordinary space stood alone. A run longer than
@@ -331,9 +462,13 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   - Re-check rights before every write, not only when a page opens.
   - Button icons are vanilla texture paths (not an API): verify each path against `Mojang/bedrock-samples`
     (`textures/ui/mute` does NOT exist; `textures/ui/mute_on` does, but it is the crossed-out chat bubble of "mute
-    chat" — "sound off" is `textures/ui/sound_glyph_2x`, a white speaker; "protected" `textures/ui/icon_lock`;
-    `textures/items/barrier` doesn't exist → `blocks/barrier`). A path that exists can still show the wrong thing or
-    read badly at button size: judge icons on the rendering client (§15).
+    chat"; "protected" is `textures/ui/icon_lock`; `textures/items/barrier` doesn't exist → `blocks/barrier`). A path
+    that exists can still show the wrong thing or read badly at button size: judge icons on the rendering client (§15).
+  - A path in your own resource pack works too (`textures/<ns>/sound_off`, without `.png`; retail 1.26.71.1). Draw a pair for
+    on and off yourself, the game has none: of its two loudspeakers the white one has waves and the brown one hasn't, so Prank
+    Chest showed waves for "off" and none for "on" from 0.5.1 to 0.6.1, until readers who had nothing but the pictures said so.
+    16x16 like the item pictures beside it, and light: an icon stands on the form's dark panel, not on the grey button. Drawn by a
+    script that a unit test runs again (`tools/face/make_icons.py` there).
   - Page-turn sound for the reader only: `player.playSound("item.book.page_turn")`.
 - Make the form classes **swappable** for tests: `useFormClasses(fakes)` in the form module (§12).
 
@@ -353,7 +488,9 @@ system.beforeEvents.startup.subscribe((ev) => {
   return an English `message` only for the server console.
 - **The command parser:** a `String` parameter can't take `30` (lexed as a number) or `1:30` (split at `:`). Use
   `Float` + an optional unit `Enum` (`/ns:delay 2 m`), keep free-form text for form fields.
-- Command parameters can't be redefined on `/reload` (only the closure) → restart the server after changing them.
+- Command parameters can't be redefined on `/reload` (only the closure) → restart the server after changing them. **A changed
+  description counts too** ("Custom Command reload failed, cannot change parameters for …", one line in the log): that command
+  is gone until a restart, and two checks of a long suite fail for no visible reason. Let the runner look for that line.
 - `CustomCommandOrigin`: `sourceEntity` (the player, or the NPC for NPC dialogue), `initiator` (the player who
   clicked the NPC), `sourceType` Block | Entity | NPCDialogue | Server.
 - **Rights:** `isAdmin(p) = p.playerPermissionLevel === Operator || p.commandPermissionLevel >= GameDirectors`.
@@ -364,14 +501,16 @@ system.beforeEvents.startup.subscribe((ev) => {
   it with cheats off" can only be tested with a real client (§13).
 - With `cheatsRequired: false` and `GameDirectors`, operators use the commands with cheats off (verified with a real
   client: `/time set` → `commands.generic.disabled`, our command works). Note: in add-on worlds achievements are
-  off anyway (any non-Marketplace add-on).
+  off anyway, by the game's rules (add-ons from outside the Marketplace; what we saw instead: `metadata` in §2).
 - With cheats off, a **mistyped** custom command (`/vcam:exit` for `/vcams:exit`) gets the same
   `commands.generic.disabled` («Cheats aren't enabled in this world.» / «В этом мире не включены читы.»), not
   «Unknown command» (retail 1.26.70.3, a local world): tell players and testers that this answer means a typo.
 - Keep `/scriptevent ns:*` admin commands too — the server console and tests use them (they need cheats in a world).
 - **Ship diagnostics from day one:** `ns:status` (counters: objects, timers, actions since load, items given),
-  `ns:scan [radius]` (nearby objects, the add-on's marked; from the console around every player), `ns:debug on|off`
-  (log every event on the fragile path: tick, cells, held item, marker). On the LAN server
+  `ns:scan [radius]` (nearby objects, the add-on's marked; from the console around every player), and a verbose log of every
+  event on the fragile path (tick, cells, held item, marker) that **only the tests can switch on**: CurseForge's
+  [Code and File Safety Policy](https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy)
+  wants no debug commands in a release file (we had one up to 0.6.2). On the LAN server
   `BDS_CONTAINER=<ns>-play tests/e2e/bds-cmd.sh "<command>"`; `clear @a <item> -1 0` counts a player's items without
   removing them. Run them first when someone reports a failure (§1).
 
@@ -399,20 +538,26 @@ system.beforeEvents.startup.subscribe((ev) => {
 | Real rendering client (retail game in the Android emulator, §15) | pages as drawn, icons, wrapping, colours, touch buttons, item/block looks, both languages | sound (not captured yet), other platforms' layouts |
 | LAN playtest / beta tester | loudness, fun, iPad/Windows layouts | — |
 
-Run order: unit + typecheck (seconds) → full E2E on the played game versions (~20 min each) → smoke on the
-minimum version → `--nocheats` → `--bots` → rendering client walk (§15, both languages) → beta tester.
+Run order: unit + typecheck (seconds) → `tests/e2e/all.mjs` = full E2E on the played game versions (~10 min each), smoke on
+the minimum version, `--nocheats` and `--bots`, all side by side (§10) → rendering client walk (§15, both languages) → beta
+tester.
 
 ## 9. Unit tests and static checks
 
 - `node --test tests/unit/*.test.mjs` (no deps). Test the pure modules exhaustively (state machines: moves, splits,
   merges, swaps, size changes, serialization round trips, version migration).
-- Rules tables: expected ladders, "never an upgrade", no cycles, every entry covered by the UI.
+- Rules tables: expected ladders, "never an upgrade", no cycles, every entry covered by the UI. Where a note covers entries ("axes go
+  like the pickaxe"), let the test count only those, and ask for the thing the note points at: ours took the pickaxe itself for
+  covered, and from 0.5.1 to 0.6.1 no page said what becomes of an ordinary one (only the golden one had a row). Then take every row
+  and every note out of the UI once, by script: the repaired test still missed ten of 39, because it took all armor for covered,
+  counted what a row merely names at its end, and never asked whether the notes themselves are there.
 - **Generated UI content**: check every arrow/step the UI claims against the real rule table (a line that says
   "A or B → C" must mean both A and B become C).
 - Lang files: all keys used in code (string literals + dynamic prefixes) exist in every language; same key sets;
   same `%s` counts; no edge spaces; project naming rules.
-- RP assets: no file at a vanilla texture path unless intended. Prank Chest's RP stays names-only (no textures, no
-  `item_texture.json`, the look-alike item has no icon). With your own textures and models (the scaffold's
+- RP assets: no file at a path that the game uses unless intended. In Prank Chest a unit test (`face.test.mjs`) walks through the
+  whole RP: only new files under our own names, no `item_texture.json`, no icon for the look-alike items; it also runs the
+  script that draws the model and the texture and compares, so nobody edits those by hand. With your own textures and models (the scaffold's
   `tests/unit/assets.test.mjs`): every atlas entry resolves to a file under your namespace folder, every item icon /
   block `material_instances` key is in your atlas or the vanilla one, every geometry id exists, pack icons equal.
 - No add-on display value equals a vanilla lang value (name collisions, §5).
@@ -420,10 +565,21 @@ minimum version → `--nocheats` → `--bots` → rendering client walk (§15, b
   BDS (`resource_packs/vanilla/texts/*.lang`); every `display_name` is a lang key that reads as its English name.
 - Lang values use only glyphs the game's pixel font has (§5); colours used in generated pages reach a minimum contrast
   against the measured panel colour, with a table of colours **measured on a real client** (not documented hex).
+- **A rebuild that must change nothing** (a common base before a new feature): let the released scripts (`git archive <tag>`)
+  and the new ones live through the same random worlds in a small stand-in for the game's modules, and compare everything they
+  do there, line for line (skill `assets/examples/tests/{same_as_released.test.mjs, model/}`, 300 lines). 40 worlds of 1500
+  actions take five seconds, reach branches no end-to-end test had (a chest placed without a marker, two chests in a row on a
+  piston) and noticed all nine planted mistakes that a player could have seen. Not a proof of what the engine does: a
+  comparison. `registerHooks` (Node 22.15+) puts the stand-in in place of `@minecraft/server`; a query on the import
+  (`main.js?n=2`) starts the scripts afresh, which plays a restart of the world.
+- **The same worlds with rules of their own** (`tests/model/kinds_life.mjs`): the model knows who may be bitten now, which chest
+  may shuffle, who may read which hint, and stops where the scripts say otherwise. 200 worlds take a quarter of a minute. When
+  they disagree it is the model's mistake more often than not; look before you repair either. Then take each correction in the
+  scripts back once: a world has to notice.
 
 ## 10. Headless BDS end-to-end tests (Docker)
 
-Files to copy: `tests/e2e/{docker-compose.yml, run.sh, run-filter.sh, build_test_pack.py, enable_beta_apis.py,
+Files to copy: `tests/e2e/{docker-compose.yml, all.mjs, run.sh, run-filter.sh, build_test_pack.py, enable_beta_apis.py,
 bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 
 - Image `itzg/minecraft-bedrock-server`, **`platform: linux/amd64`** on Apple Silicon (the arm64/box64 variant
@@ -462,7 +618,25 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   `/reload` and runs a subset on a running server (not for new files or changed command parameters).
 - Changing env (cheats, default permission) **recreates the container → its log starts over**: compute log offsets
   after `docker compose up -d`, or wait by timestamp (`docker logs --since`).
-- **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks.
+- **What a run has to look at besides its checks** (December 2026: both had gone unread for months): the *exit code* of every
+  program that plays (a bot that crashes half-way leaves fewer checks, not a failed one, and `|| true` hides it), and *script
+  errors in the server's log while the tests play*, not only while the pack loads: `[A-Za-z]*Error: |Unhandled|ran with error`
+  without your own output and the few harmless ones (`FormRejectError: Player quit before responding`). The same goes for a
+  stand-in of the game: collect `console.warn` and end the world on an error; it showed a TypeError in 14 of 24 random worlds.
+  And don't swallow exceptions with a debug message in the add-on: nobody will ever read it.
+- **Never edit run.sh while it runs** — bash reads it as it goes and the end of the run breaks (a new file moved over it
+  with `mv` is fine: the running bash keeps the old one).
+- **Everything side by side** (`tests/e2e/all.mjs`, December 2026): what a change needs is 14 runs on four game versions, among
+  them two full suites of 10 minutes each, in about 15 minutes instead of an hour and a half; `all.mjs release` adds the other
+  combinations (31 runs, about 40 minutes). A server mostly waits for ticks (5–8 % of a core), what counts is
+  memory: 0.5 to 0.9 GB each, look at `docker stats` for the others' first. `E2E_RUN=<name>` gives a run its own container,
+  compose project, free port, build folder and an APFS clone of `.data-<version>` (never clone one that a server is using);
+  `E2E_SOURCE` is a copy of the source from the start, so that all runs test the same while you go on editing. What its review
+  found, for the next runner of this kind: **one at a time** (a lock file with the process id: without it a second start replaces
+  the first one's source, and its later runs test something else); **count what really passed**, not what didn't fail
+  (`SERVERS=0` said "12 of 12 runs passed" without playing anything); save `docker logs` *before* the container goes, or a run
+  that hangs leaves no trace; stopped from outside, stop the children's process groups, so that they tidy up; whatever installs
+  something (`bot/setup.sh`) runs once before the queue.
 - **A throwaway world in ~5 s** (render scenes, spikes) without the image's entry script: clone the cached
   distribution (`cp -Rc` of `bedrock_server-<v>`, `behavior_packs`, `resource_packs`, `config/default`, `data`,
   `definitions`, …), write `server.properties` and `world_*_packs.json` yourself, then `docker run --pull=never
@@ -476,8 +650,9 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   `selectedSlotIndex`, `lookAtBlock`, `useItemInSlotOnBlock(slot, pos, face, faceLocation)` (fires
   `playerInteractWithBlock` and places blocks), `useItemInSlot` (fires `afterEvents.itemUse`), `breakBlock`,
   `teleport`, `remove()`/`disconnect()`.
-- `playerInteractWithBlock` fires for simulated players when placing/using on blocks — **not** when they "open" a
-  chest; and `isFirstEvent` is always **false** for them → treat a tap as a new press if `isFirstEvent` or no tap from
+- `playerInteractWithBlock` fires for simulated players when they use something in the hand on a block
+  (`useItemInSlotOnBlock`), a chest too, and can be cancelled there: so a tap on a chest is testable. **Not** for
+  `interactWithBlock` = bare hands (that opens the chest, and the script hears nothing); `isFirstEvent` is always **false** for them → treat a tap as a new press if `isFirstEvent` or no tap from
   that player in the last ~10 ticks.
 - They are Members (`playerPermissionLevel` 1, `commandPermissionLevel` 0). `commandPermissionLevel` is writable
   (tests set `GameDirectors`); **`/op` from a script does not make them Operators** → the Operator branch needs a
@@ -486,7 +661,59 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
 - **Another pack's script may not see them:** on BDS 1.26.13.1 a script that doesn't import `@minecraft/server-gametest`
   gets `undefined` for a simulated player (`ev.player`, entries of `getAllPlayers()`); 1.26.71.1 gives it the object.
   Tests with a released pack next to the test pack: add the import and the dependency to the released one.
-- Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch.
+- Clean up: remove sims at the end, don't leave them standing where a later test builds; remove inside try/catch. A second one
+  with the same name is called "name(2)", and removing by name then takes the older one. Where something waits until nobody
+  looks, remove all of them at the *start* of a test: one left over 12 blocks away made three checks fail, in the full suite only.
+  Those of a run that was cut off are still there after `/reload`, unknown to the new script: go through `world.getAllPlayers()`
+  once at the start (names with your prefix, `remove()`).
+- **They can use what is in their hand only every ten ticks.** Earlier `useItemInSlotOnBlock` returns false and no event comes
+  (1.26.13.1, 1.26.71.1). A test of two quick taps was green without its second tap. Let the helper that taps throw when the
+  script heard nothing or saw another state (standing instead of sneaking) than the test meant; play quick taps with bots.
+- **They can ride, swim and fly**: `boat.getComponent("minecraft:rideable").addRider(sim)`, `swim()` in water two blocks deep,
+  `fly()` in Creative; in a boat `isOnGround` is true, in a minecart it isn't. (`glide()` right after a teleport doesn't start.)
+- **Count what your script does to them, not where they end up**: wrap `Player.prototype.applyKnockback` and the like. Somebody in
+  a boat hardly moves anyway, so "they stayed where they were" passes without the guard you want to test.
+- **Things that fall out of a chest**: one in 650 comes down more than 1.6 blocks from its middle (1.8 at most), and the player
+  may pick some up. Count within three blocks, plus what their bag has gained.
+- **A test that turns the player round between two taps hides the bugs of everybody who doesn't turn.** Tap twice from the same
+  spot, with the head as it was, at least once for every rule about "they have just opened it".
+- **"It waits while X" passes for every other reason to wait as well.** "The chest keeps still while its window is open" was
+  green because the player was looking at it, and there the rule about looking had held it back: without the rule about the
+  window nothing changed. Take the other reasons away (turn the head, send the friend off) and ask for the precondition in the
+  same check (the scripts count it as open, *and* nothing has moved).
+- **Lanes side by side see each other.** Eleven players in a row, eight blocks apart, and a friend who looks at one chest looks
+  at its neighbours too: two more "keeps still" lanes were green thanks to that friend. Keep lanes further apart than the rule
+  reaches, or put the one with a friend at the end.
+- **What the add-on does by itself runs into the test as well**: ours greets whoever joins 40 ticks later, and a test that had just
+  spawned two players was in the middle of its work then. Whether a new check noticed the fault it was written for hung on the
+  tick at which the test began: 38 times out of 40 the greeting had put right what the check looked at. Wait until it is over
+  (`sleep(45)`), and let every new check run once against the scripts from before the repair (`E2E_SOURCE=<copy>`): it has to
+  fail there.
+- **Break the rules on purpose, several in one build**: six rules broken in a copy, one run of the tests that belong to them
+  (three minutes), and every new check has to fail once. A result thrown away (`await waitFor(…)` alone on a line) and a fixture
+  that is exempt from its own check are the two things to look for when one doesn't.
+- `import * as gametest from "@minecraft/server-gametest"`: before 1.21.120 there is no `spawnSimulatedPlayer`, and a named
+  import of it stops the whole script. A player sees what a sim holds only after the slot has changed (`selectedSlotIndex`).
+- Things a script can't make (a filled bundle, a map, a shulker box with things in it): `loot insert`, breaking a filled
+  shulker box, or a structure file (`structure load`; Prank Chest writes one with `tests/e2e/make_box.mjs`).
+- **A chest of the world with its loot still to come** is such a file with `LootTable` (and `LootTableSeed`) in the chest's data.
+  Until somebody opens or breaks it, a script finds it empty, and neither reading nor writing brings the loot. At the first
+  opening the game puts it in, in a double chest over all 54 slots: for a script that watches the chest these are things that
+  have just been put in (1.26.13.1, 1.26.71.1).
+- A simulated player never closes a window, and with one open opens no other (`interactWithBlock` still says `true`): take a new
+  one for every chest. An experiment without that seemed to show that chests lose their loot.
+- **Recipes without a player**: a crafter block follows the recipes of the crafting table, tags included. `setblock … crafter`,
+  `replaceitem block x y z slot.container <slot> <id> 1` for each field, a redstone block beside it, and within 12 ticks the
+  result lies there as an item (1.21.100.7, 1.26.71.1).
+- **Did our handler cancel it?** A second subscriber in the same script context, registered after the add-on's, is still called
+  and sees `ev.cancel === true` (1.26.13.1, 1.26.71.1). A test build can write down every tap and its verdict that way.
+- `player.isSneaking` can be written; the view after `teleport(..., { rotation })` is there two ticks later. An after-event
+  comes at the end of its tick: wait two before looking. An entity killed with `/kill` stays valid for about a second.
+- The ItemStack of `getEquipment()` mustn't be a temporary: `getEquipment(slot).getComponent(…)` throws later when the stack is
+  gone. Keep it in a variable.
+- **How long do the add-on's ticks take?** A file loaded before `main.js` wraps `System.prototype.runInterval` and adds up
+  `Date.now()` over 200 ticks (`tests/e2e/scripts/clock.js`); one tick alone is too short for that clock. Then build the worst
+  case (200 of your blocks around three players) and hold it to a tenth of a tick.
 
 ## 12. The scripted player: recording forms, chat, rendering pages
 
@@ -521,7 +748,7 @@ Setup:
 - `bedrock-protocol` (PrismarineJS) in its own folder, `npm install --ignore-scripts` (`raknet-native` has no
   prebuilt binary for macOS arm64/Node 24 and needs cmake) and the pure-JS RakNet: `raknetBackend: "jsp-raknet"`.
 - **Patch jsp-raknet's RakNet protocol 10 → 11** (`setup.sh`; the server answers 0x19 "incompatible protocol 11").
-- BDS: publish UDP (`"19140:19132/udp"`; keep 19132 for the LAN playtest server), `online-mode=false`, bots use
+- BDS: publish UDP (`"127.0.0.1:19140:19132/udp"`; keep 19132 for the LAN playtest server), `online-mode=false`, bots use
   `offline: true`. Map BDS → protocol: `MCPE;…;944;1.26.13` in the RakNet pong → `version: "1.26.10"`
   (minecraft-data `protocolVersions.json`). BDS ≥ 1.26.5x defaults to NetherNet for clients — check transport.
 - A raw RakNet ping in node (`tests/e2e/bot/ping.mjs`) tells whether UDP reaches the server at all.
@@ -591,6 +818,34 @@ What a bot sees and does (verified):
   tails `docker logs -f` and matches the id. Ops: setup, settings, player state, give, tp, open a page, place a
   chest, read a block, stats.
 - Bots print the same `PRANK_E2E` check lines and form records → the same report and renderer.
+- **Differences by protocol**: 1.21.100 works for a BDS 1.21.100.7. On 1.26.60 `player_auth_input.input_data` is a *list* of
+  flag names, and every action in `item_stack_request` needs `legacy_type_id`. Sneaking is `sneaking`, `sneak_down` and
+  `sneak_current_raw` in every packet, with `start_sneaking` and `sneak_pressed_raw` in the first.
+- The device a script sees (`player.clientSystemInfo.platformType`) is `PlatformType` of the login's skin data: 0 desktop, 1
+  mobile, 2 console. The same player again after leaving: the same name (we also kept `SelfSignedId` and `ClientRandomId`),
+  and not before the server has logged "Player disconnected".
+- BDS ignores a tap on a chest while that player has another window open: close it first (`container_close`), and close
+  everything at the end of a scene, or the next scene fails for a reason of its own. Go by the packets (`container_open`,
+  `container_close`), not by a fixed wait: on a busy computer the window came after it, was never closed, and nothing opened any more.
+- **Wait in the server's time, not in your own.** On a busy computer its second lasts two, and a scene of ours that slept 600 ms before
+  the next tap failed on two versions although the add-on was right. A hook that answers after so many *ticks* (`rest()` in `run_kinds.mjs`) also says how
+  much slower the server was; limits for "gone after a second" are multiplied by it. The same with answers: give up on a click in a
+  window after five seconds, not after 0.4 (the stack was out, the bot said it wasn't).
+- **Empty the cursor before closing a window.** What a bot leaves there stays there on the server, and every later *take* is refused
+  (three versions). The game itself puts it into the inventory; for one stack out, *place* it straight from the container into the
+  inventory.
+- A script that sets `player.selectedSlotIndex` arrives as `mob_equipment` for the bot's own runtime id, not as `player_hotbar`.
+- **Creative by itself or by command** are two different things: `gamemode=` in server.properties counts only for a world still to be
+  made; an old one has `GameType` in `level.dat` (`enable_beta_apis.py --creative`). `start_game` tells both: `player_gamemode`
+  ("fallback" = none of their own) and `world_gamemode`.
+- **What a bot can't do**: it has no physics. A push arrives as `set_entity_motion` and the server's own idea of where it stands,
+  but it neither falls nor lands. It sees and hears everything in view distance: filter pictures, sounds and particles by where
+  they are. Peaceful worlds heal it between two checks (`difficulty easy` + `gamerule naturalregeneration false`).
+- **Leaving the game**: the server notices it only when it logs "Player disconnected"; wait for that line before you look at
+  what the add-on does about it.
+- **One console for all bots.** `docker exec` for each line costs 0.1 s and stands in the way of everything else: keep one
+  `docker exec -i … bash` open and write lines into it (`consoleCmd` in `lib.mjs`). Then two clients can play different scenes at
+  the same time (`run_kinds.mjs`: a "computer" and a "tablet"), each check with the name of its scene.
 
 ## 14. LAN playtest server for real devices
 
@@ -651,7 +906,7 @@ regressions against owner-approved goldens (none approved yet; `verify.py` exits
 3. `python3 -B tools/client-emu/capture.py --serial emulator-5570 --vision <vision> --locale en_US|ru_RU
    --profile tools/client-emu/api35-<locale>.json --scene-ip <Mac-LAN-IP> --stage-chests --timeout 60
    --out <new dir>` — joins (accepts the "Trust and Join" prompt only for that exact endpoint), waits for the welcome
-   chat line, taps Read, walks all 21 operator pages with every scroll position, places a P-Chest and a vanilla
+   chat line, taps Read, walks all 24 operator pages with every scroll position, places a P-Chest and a vanilla
    chest three blocks apart (scene console: `give`, `tp`), opens the chest check. `manifest.json` `complete: true`.
 4. Save & Quit in the game, `scene.sh stop`. `tools/client-emu/audit.py` on both locales (raw keys, blank icons,
    text near the panel edges, chest crops) → exit 1 on a finding; `selftest.sh` checks the checker itself.
@@ -707,15 +962,21 @@ a P-Chest item that must change ONCE changed every 50 s until it was gone. Items
   A pack with UI files or pictures → remove the old BP and RP first (above): an old RP left on top wins with its files.
   In both cases: don't open the world in between;
 - with two RPs of one uuid the OLD one stays on top, and its text wins for every key both have. So never change what an
-  existing lang key means: new text gets a new key. And better never remove a key that a released BP uses: on a server
-  that lists the old BP with the new RP its pages would show the bare key (a unit test compares with the release tags; we
-  had dropped five). In a client's world that can't happen: the game keeps the RP that an active BP needs. Texts and languages only the new RP has do show, also for a guest of
-  a server that lists both (retail 1.26.71.1);
+  existing lang key means: new text gets a new key. That goes for a correction too: an untrue sentence put right under its old key
+  stays untrue in every world updated the usual way (we nearly shipped five, one of them untrue in seven translations only). Let a
+  unit test hold every line in every language against every release tag, with a list "old key → new key" for the corrected ones and
+  the exact new wording of those that only read better (a bare list of exempt keys would let through whatever they say later). And
+  better never remove a key that a released BP uses: on a server that lists the old BP with the new RP its pages would show the
+  bare key (a unit test compares with the release tags; we had dropped five). In a client's world that can't happen: the game keeps
+  the RP that an active BP needs. Texts and languages only the new RP has do show, also for a guest of a server that lists both
+  (retail 1.26.71.1);
 - raise the versions of the MODULES too: of two packs whose script module has the same uuid and version BDS runs only
   one (1.26.71.1) — then nothing notices the other;
-- test it with the real releases (`two_versions.mjs`: about 11 minutes per build), also the way the README describes, where
+- test it with the real releases (`two_versions.mjs`: about 20 minutes per build, 7 with its cases side by side), also the way the README describes, where
   the world is never opened with both: the item changes exactly once, only
   one copy writes, the window comes to the right player, and a control case with two old releases still shows the defect.
+  A trial build that somebody has is a release to them: tag it (locally) when it is handed out, and play the next one against that
+  tag (`--trial=<tag>`). Its sheet says what to do with a world that has the first one;
 - say "the one with the highest number", not "the new one": *Available* lists first the packs this world has used
   before, then the others in the order of their import (retail 1.26.71.1, three worlds, also after a restart of the
   game). So the new one is the LAST, and an old one with the same name stands above it; a pack you have just removed goes
@@ -752,12 +1013,43 @@ version on open as before, without a word about it.
   (check the IP first: en0/en1 can change).
 - One emulator and one scene port for all repos: hold the machine-wide lock `/tmp/bedrock-locks/emulator-5570`
   (atomic `mkdir`, owner + date inside) for the whole session, remove it after `scene.sh stop`, and leave the game as
-  found (language, settings).
+  found (language, settings), at its title screen and **in the background** (`input keyevent KEYCODE_HOME`): in front, the
+  idle title screen alone keeps seven of the Mac's twelve cores busy (software rendering), in the background a quarter of
+  one. `am start -n com.mojang.minecraftpe/.MainActivity` brings it back as it was.
 - Frames can show the owner's gamertag and chat: raw frames stay in the ignored `artifacts/local/`; commit only
   reviewed images ≤ 1 MB.
 
 **Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
 - Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
+- **A tap meets the block's touch box, not its picture.** A chest's is taller than it looks (about 0.95 blocks, the lid ends at
+  0.875): a tap on the visible strip of the lid counts as the front face, and a carpet lands on the ground before the chest; a
+  tap just above the visible upper edge puts it on the lid (1.26.71.1, sneaking, from two and three blocks). Write "aim at the
+  very upper edge or a little above" into a tester's checklist.
+- **An item with an `interact_button` covers a piece of the world.** Its button (ours says "Read") stands in the lower middle above
+  the hotbar (x 1076 to 1325, y 810 to 908). A block behind it can't be tapped: the tap uses the item, and the P-Book opened where a
+  chest check was meant. Look down until the block stands above the button, and say so in a tester's checklist.
+- On a world's page *Resource packs* the tabs Active and Available stand lower than on *Behavior packs* (y ≈ 418, not 200), under the
+  switch *Shared packs*. That switch is off in a new local world (1.26.71.1). Going by the game's own texts a guest is asked to
+  download the packs all the same (`progressScreen.dialog.message.resourcePack.optional`, `.required` for the packs of an add-on,
+  see `product_type` in §2) and must take them all when it is on (`.serverRequired`); not tried with a second
+  device.
+- In films of the emulator a darker blue shape with hard edges can flash in the sky for single frames. It is the game's own sky
+  under software rendering, not an effect of yours: it is there too while nothing happens (2026-12-24: 4 of 44 films, in one of
+  them from its second frame, before anybody touched the chest).
+- Choosing a language by script: the OCR mixes Latin letters into Cyrillic (`Fоссия`), so fold the look-alikes before comparing, and
+  scroll slowly by half a page (a longer swipe flings the row past the picture).
+- The scripts that walked two trial builds (import, a new world, its packs, the book against the lang file, the chest check, the
+  update of an old world) lie in `$CLIENT_EMU_LOCAL/walk/` with a README: made for one add-on's pages, a pattern for others.
+- Inside a world Settings → Video shows the graphics modes (Simple, Fancy, Vibrant Visuals, Ray Traced) grey while "In-game
+  graphics mode switching" is off: they are chosen from the main menu. A checklist that sends a tester there from inside the
+  world leads to buttons that can't be pressed (1.26.71.1). **On this AVD Vibrant Visuals and Ray Traced are grey in the main
+  menu too** (software rendering): how a pack looks with them can only be seen on a real device.
+- Scroll a settings page along its empty right edge (x 2368 of 2400): a swipe that begins on a slider moves the slider.
+- In the list of worlds a tap on a world's card starts it at once; the pencil beside it opens its settings. Android's Back key
+  (`input keyevent 4`) leaves those settings where a tap on the arrow at the top doesn't always. The list itself begins
+  with other people's worlds in the same network ("LAN world"): look for your own by name, never tap the first.
+- The recipe list of a crafting table is sorted anew after every craft (what can be made comes first): look again before the
+  next tap instead of repeating the old place.
 - Typing into the chat: tap the text field first. `input text` into the chat opened by its button but not focused
   loses letters (`/vcams:exit` arrived as `/vcam:exit`).
 - The touch joystick ignores `input motionevent DOWN/MOVE/UP`; a long `input swipe` from the stick's centre moves the
@@ -776,12 +1068,35 @@ version on open as before, without a word about it.
 - **The client caches the server's RP by uuid + version**: a lang fix under the same version shows the OLD texts.
   `scene.sh` therefore versions the scene packs by content (`packs 0.5.<n>`; `SCENE_PACK_PATCH=<n>|keep`). The same
   trap hits any device re-joining a test server after a text change — bump the version.
+- `SCENE_OLD_RP=<release tag> scene.sh start` lists that release's RP above the new one: a world after the usual update,
+  where the old texts win ("two RPs of one uuid" above). Walk the pages once in it before a release that corrects texts.
 - A scene restarted under a connected client → every re-join fails ("Multiplayer connection failed (NetherNet)")
   until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
   com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
   lost. More quirks: `tools/client-emu/SCENE.md`.
+- **Guard the taps of a script that walks through menus** (2026-12-29, a loaded Mac; two wrong taps in one night, nothing bought, nothing
+  joined). A list that still glides puts another button under the finger: "Settings" became "Choose a Realm Server". A question that
+  has closed by itself leaves the title screen under it, and there the tap for its "Cancel" is *Marketplace*. So: (1) before a tap in a list
+  read the screen twice until both readings agree (`still()`); (2) read every screen for the words of the shop and of the Realms list
+  and stop there, whatever the script was about to do; (3) a word proves a screen only at its place ("Marketplace" is a button of the
+  title screen *and* the heading of the shop); (4) never let a second script start after one that stopped (`&&`).
+- **On a busy computer a tap gets lost, and a swipe can count as a tap** (scrolling a page of the P-Book switched the P-Shuffler off).
+  After every switch, choice or tap that matters read the screen again and look whether it did what it should; read the state of
+  the switches at the end of a walk too.
+- **An iPad's proportions without an iPad:** stop the game, `adb shell wm size 1640x2360`, `wm density 264`, start it again;
+  afterwards `wm size reset`, `wm density reset`. Forms of server-ui keep their rows and buttons (Pocket layout), only bigger; the HUD
+  and the player's inventory move, so coordinates have to be read anew. It shows how things are laid out, not how a real iPad feels.
 - **Fonts in forms**: one glyph outside the pixel font (• → ✔ ✓ ▪ ► Ù Ò Ì ș ț …) switches the whole body or button to a
   thin non-pixel font. Use `∙` (+ U+00A0) for bullets, `»` for arrows; the full list of what stays pixel is in §5.
+- **Filming**: `adb shell wm size 540x1200` (a quarter of the pixels, the game renders much more smoothly), `wm size reset`
+  afterwards. `player.camera.setCamera("minecraft:free")` for the picture; a hidden HUD also takes away the touch controls,
+  so the player can't turn. A swipe from the bottom edge is Android's home gesture. On a carpet teleport to y + 0.1, not
+  into it.
+- **The chest window**: the layout "Pocket" shows as many columns as fit (6 at 2400×1080, six rows in sight: the first 36
+  slots of a double chest; 8 at 1200×540), "Classic" 9. Chat and action bar can't be seen while a window is open; the lines
+  are there right after it closes.
+- *My servers* stands at the very end of the list under Play → Servers: about 45 swipes along the right edge. Look at a
+  screenshot there, the text recognition misreads the names.
 - **Timing from a screen recording**: on this AVD `adb shell screenrecord` delivers frames in pairs about every 0.2 s
   (5 Hz), so a latency read from it carries ±0.2 s ("tap → toast 0.45–0.50 s" was really 0.24–0.65 s, and "slower than
   on BDS" could not be shown); a burst of full-resolution screencaps gives one frame per ~0.45 s. State the precision
@@ -863,6 +1178,13 @@ Device notes:
   archives"; renaming doesn't help, Gmail looks inside the zip) — check for a bounce, send the public asset link instead
   (`https://github.com/<owner>/<repo>/releases/download/v<ver>/<Name>-v<ver>.mcaddon`). The tester's address is personal
   data: project memory only, never the repo or the skill. Every send needs the owner's OK.
+- A build for one tester that isn't published: a Google Drive file, uploaded as `application/x-mcaddon`, open to anyone who has
+  the link (ask the owner first), sent as `https://drive.usercontent.google.com/download?id=<id>`: it downloads at once, without
+  the Drive app. Shared with the tester's account only it failed: a browser without that account gets a sign-in page or a 401.
+  Try the link without cookies (`curl -L`, compare the sha256) before it goes out.
+- A mail sent through the Gmail connector gets every link wrapped, a plain address too: Google's page «Уведомление о
+  переадресации» comes first, also days later, and one more tap leads on. Say so in the first step. Make a draft, read it back,
+  follow its links down to the file (checksum), then send it.
 - Take Russian UI names from Mojang's `ru_RU.lang` (the BDS cache's vanilla lang), never translate them yourself:
   behavior packs = «Наборы параметров» (not «Наборы параметров поведения»), «Доступные/Активные наборы параметров»,
   «Наборы ресурсов», «Настройки мира», «Активировать», «Режим игры по умолчанию» («Выживание», «Творческий»),
@@ -901,7 +1223,7 @@ Device notes:
   Sneak, Use), and never let a secondary check (a button that exists only with data) send the tester back to a risky
   step: the version line decides.
 - Checklist facts: enabling the BP enables the RP it depends on; a world with an add-on warns that achievements will be
-  off (confirm); a same-version build cannot be re-imported («Обнаружен дубликат набора»): ship a higher version (26.70's
+  off (confirm; with creative, cheats or a flat world always, for the add-on alone see `metadata` in §2); a same-version build cannot be re-imported («Обнаружен дубликат набора»): ship a higher version (26.70's
   Settings → «Хранилище» opened no pack list to delete from; 26.71.1's does, §15); ask the tester for the version at the bottom of
   the main screen ("26.70" for 1.26.70.x).
 
@@ -920,6 +1242,8 @@ Device notes:
   happen needs one that something did:** "no normal chest dropped" also holds when nothing dropped at all, "the guest
   changed nothing" when the command never ran, "the line came" when its number is missing. Assert the count, the return
   value and the argument too. The cheapest proof is a copy of the source with the guard broken: the test must fail there.
+  A check that takes two answers ("8 min" or "7 min", as the clock runs) misses what lies between them, here which way it is
+  rounded: choose the input so that only one answer is right.
 - **Research + empirical verify** against a live server (two agents, unique bot names, no restarts).
 - **Another agent (Codex) as executor** for a research/experiment task: a task folder with BRIEF / STATUS /
   FINDINGS / QUESTIONS (`docs/agents/PROTOCOL.md`), its own branch, owner-only steps (purchases, sign-ins) asked in
@@ -929,9 +1253,24 @@ Device notes:
   consistency (manifests, BP→RP dependency, `VERSION`, `package.json`, README links, release-note claims vs code, no
   links to renamed docs, `unzip -l` of the dist = the src packs); the tester checklist (every quoted UI string found
   word for word in the RP lang or the vanilla lang, every step doable as written); the store page vs the code and the
-  store's policies; release hygiene (debug off, no test switches, permission levels, no API above the declared
+  store's policies; release hygiene (no debug command, no test switches, permission levels, no API above the declared
   version). After a fix commit: platform correctness, test validity (would each new test fail on the parent commit?),
   docs accuracy.
+- **Let strangers read the pictures of a finished walk.** Write down every claim you want to make about it ("no heart lost", "nothing
+  cut off", "the settings stayed") with the names of its pictures. Readers who don't know the project (an agent type that isn't
+  given the project's notes) say for each: supported, unclear, contradicted, and what else looks odd; then somebody who knows the
+  code and the decisions settles every objection. Prank Chest 0.6.1: 34 claims, 4 readers, 2 judges, 24 minutes. No claim about the
+  game fell, but they saw what nobody who knew the book had seen in three versions: two icons that look the wrong way round, a
+  table without the most ordinary tool, a sentence that is only half true. And they show which pictures are missing: film a tap
+  (a window alone doesn't say what was tapped), photograph the settings before an update as well as after it.
+- **Let readers who have never heard of the add-on read its store page**, the short line, the changelog and the pictures, also at the size
+  of a thumbnail, before the owner sees them (the same kind of agent; one reads as a player of thirteen, one as a parent, one as somebody
+  who has seen hundreds of such pages): what do you think it does, where did you stop, what would you still have to know? Prank Chest
+  0.6.3: all three stumbled over the same gap (the page named a switch for two chests and was silent about the third, the one that destroys
+  things), and the cover picture, sixteen items before and after, was "two grey boxes with coloured dots" when small; now it has eight.
+  Then hold every new sentence against the code once more: a nicer wording of ours said something untrue. **Write a second, shorter edition and
+  let three new readers choose:** all three took the short one (1,117 words against 1,418), and all three wanted what decides for or
+  against the download (game version, who has to install it, achievements, where it hasn't been tested) before the features.
 - **Review the fix passes too.** A fix pass after an adversarial review is new code with new seams: give it a short
   review of its own, or at least a seam check after the merge, before it is trusted. Two unreviewed fix passes of one
   round combined into a regression neither branch could show; the integrator's seam check and the merged tree's
@@ -961,11 +1300,35 @@ Device notes:
   `.DS_Store`, `chmod u=rwX,go=rX` (BDS on Linux runs as another user), checks version consistency and refuses a
   same-version rebuild of changed sources once any tag names that version — `vX.Y.Z` or a pre-release `vX.Y.Z-beta`
   (`--force` for local experiments only). It also refuses outside a git repository (the guard needs the tags),
-  without both pack icons, and with scaffold placeholders left in the manifests or README.
+  without both pack icons, and with scaffold placeholders left in the manifests or README. The same sources give the same
+  file, byte for byte: every entry is dated by the last commit that touched `src/` and packed in a fixed order. Before that
+  a second `npm run build` quietly put a file with another checksum in the place of the one that had been tested.
 - Semantic versions; bump everywhere at once; release notes `docs/vX.Y.Z-RN.md` (what changed, tests run, what is
-  still unverified).
+  still unverified). After a bump build once in a throwaway clone, also when no file is wanted yet: the guard knows every
+  form of the number, a search for `0.6.1` missed `[0, 6, 1]` in the README's lines for a server. Then tag that clone as
+  released (`git tag v0.6.2-beta`) and run the unit tests in it: those that compare with the releases now meet this version among them.
+  A check of ours, "differs from what every release said", was right until that day and would have failed on it.
+- **A trial build that goes public later**, when `src/` already is the next version (0.6.1, 2026-12-24): put a commit with documents
+  only on top of the source of that build, see that a build from there gives the very file, tag it `vX.Y.Z-beta`, push nothing but the
+  tag, merge the commit into the branch. From then on the texts of the trial are a release for the unit tests as well: what has
+  only been reworded since goes into `reworded.json` in the same step. Read what the tag makes public first, every commit since
+  the last one that was pushed: names, addresses, files deleted long ago. The README at that tag names the beta's own page: "latest
+  release" and the store still have the version before (ours sent people there until a reviewer followed it). On the branch it stays
+  as the release will need it.
 - GitHub release with the `.mcaddon` attached (pre-release for betas, "Latest" for releases); editing public release
   text needs the owner's OK.
+- **Rehearse the release itself, with things going wrong**: a script with the steps `check | push | merge | tag | publish | verify`, run on
+  clones whose `origin` is a bare copy of the repository, with stand-ins for `gh` and `curl` first in `PATH` that keep a little GitHub of
+  their own. The rehearsal in which all goes well found one fault ("main has moved": it had, by the script's own merge). Then somebody
+  was asked to imagine that the day had gone wrong and to say why: after a failure in the middle our script had no way on, while the README
+  on `main` already named a file nobody could download. So: one public act per step; each step looks at what is done and may be called
+  again; `check` also wants the finished server set for exactly these sources; `verify` fetches the file as a player does, without a login,
+  from the release called Latest, and sees that the older releases are as they were. Now 24 days are rehearsed: a push refused, a draft
+  left behind, the answer lost, `main` moved by somebody else, a server set not finished, …
+- **Pictures on a store page have addresses of their own.** While the new version waits for its review the gallery holds the old and the new
+  pictures, some under the same file name; MCPEDL doesn't copy them, it shows them straight from CurseForge's addresses. So keep a list of
+  the old addresses and refuse them, compare what lies behind every address in the page with the file it should be, and delete old
+  pictures only when MCPEDL shows the new page.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
   2026-12-21), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
@@ -977,8 +1340,14 @@ Device notes:
   720×340 banner's image title exactly "MCPEDL" (only the first 20 images reach MCPEDL); label infographics
   "Illustration, not a game screenshot"; an AI-made showcase picture needs a note when it may mislead (the rule doesn't
   name the avatar); no external download links, and links to GitHub only at the bottom of the description. While
-  a new file waits for moderation the page still offers the old one: mark what is new with "from x.y.z on". The moderation risk is
-  the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,
+  a new file waits for moderation the page still offers the old one. New features get one temporary first line that is true before and
+  after the approval ("… come with 0.6.3. If the newest file here is still 0.5.2, 0.6.3 is being reviewed."), and that also says how to use the
+  version that downloads meanwhile, where the new text no longer fits it (0.5.2 has no Take button). The new summary goes up only after the
+  approval: the search shows it while the old file downloads. Every switch and sound has to be named on the page: by the Code and
+  File Safety Policy (§6) features nobody declared can be a reason to refuse a file. (Prank Chest:
+  the first file waited about 3 days, the update 5 minutes. MCPEDL had the new file minutes later and shows its changelog
+  as "Latest changes", so write that for players; its description still was the old one that night.) The moderation risk
+  is the Anti-Griefing rule: present destructive features as opt-in for your own world. Rejected → fix and resubmit,
   never delete and re-upload.
 - GitHub `/releases/latest` skips pre-releases: during a beta link the `vX.Y.Z-beta` tag.
 - **The player README:** a "Read this first" warning for irreversible effects; install per platform (Windows/Android/
@@ -1001,34 +1370,48 @@ Device notes:
 - **A parallel session gets its own worktree:** `git worktree add -b fix/<x> ../<repo>-fix origin/<base>`, then
   APFS-clone (`cp -cR`: seconds, no downloads) `node_modules`, `tests/e2e/bot/node_modules` and `tests/e2e/.data-<v>`
   into it; for the emulator kit point `CLIENT_EMU_LOCAL` / `CLIENT_BDS_CACHE` at the main checkout. Worktrees of one
-  repo share its container names: one checkout runs E2E at a time. `git worktree remove` after merging.
+  repo share its container names: an ordinary `run.sh` and `all.mjs` run in one checkout at a time, runs with a name of their
+  own (`E2E_RUN=<name>`) beside them. `git worktree remove` after merging.
+- **Test what you are about to commit, not what lies in the folder**: `git checkout-index -a --prefix=<empty folder>/` writes out
+  exactly the staged state; `node_modules` as a link beside it, and `npm test` there. A forgotten `git add` shows up at once.
 - **One canonical copy of this playbook:** the skill's `references/pipeline.md`. Each add-on keeps its own facts in
   its CLAUDE.md and links the skill; a generic lesson found in any repo goes into the skill in the same session (and
   into Prank Chest's `docs/ADDON-PIPELINE.md` while that mirror exists). The skill's sync script refreshes templates
   and examples from a repo and refuses to overwrite a playbook copy that is newer than the one it would copy.
 
 ## 20. Gotchas (the long list)
-- **A double chest's half can read as single right after a world load** (BDS 1.26.70.3) until the other half's
-  chunk loads — during play it keeps reporting 54. Never act on 54 → 27 while a lateral neighbour is in an
-  unloaded chunk (`dimension.getBlock` → undefined); wait until it is loaded. **The general rule** for anything that
-  spans or links blocks (double chests, multi-block machines, block-to-block links such as a camera and its monitor):
-  never act on a size or shape change, or a "gone" reading, while a neighbour's chunk is unloaded; reproduce that load
-  order deterministically in E2E.
+- **A double chest's half can read as single right after its chunk was loaded**, for a tick even with everything beside it there
+  (§3). Prank Chest believed one look for five versions: whoever came back from far away found things made worse a second time,
+  one return in twenty. No test had it, since no test went far away with an animal in the chunk. **The general rule** for anything
+  that spans or links blocks (double chests, multi-block machines, block-to-block links such as a camera and its monitor): never act
+  on a size or shape change, or a "gone" reading, while a neighbour's chunk is unloaded (`dimension.getBlock` → undefined), nor on
+  the first look after that: only if it stays like that for a second, unless an event has told you (broken, blown up, pushed). In E2E
+  let players leave, wait until the chunks are gone (`getBlock` undefined), come back, with an armor stand in every chunk and one
+  thing for each of the 20 ticks a slow poll can fall on.
 - Same-version re-import is ignored by the game → always bump (a build that only the rehearsal device has can be deleted
   there instead, §15); a LAN server mounting `src/` live hands every device
   one version too.
 - `/reload` can't load a newly added script file; command parameters can't change on reload → restart.
 - Editing `run.sh` / `start.sh` while they run breaks the run.
+- **No `… | grep -q` in a script with `set -o pipefail`:** grep stops at the match, the writer before it gets a broken pipe, and the
+  whole pipe counts as "not found", although the line is there. It happens only when a lot follows the match: `run.sh` missed the
+  server's answer, played the tests six times and said "never acknowledged" (December 2026). Write `grep -q … <(command)`
+  (tried with the Mac's grep and GNU grep 3.11, bash 3.2 and 5).
+- A server that starts in ten seconds needs over a minute while other servers and an emulator are busy. Wait for five, but end at once
+  when the server has died.
+- A released version for a comparison: `git archive -o file.tar`, then `tar -xf file.tar`. Through a pipe (Node's
+  `execFileSync("tar", …, { input })`) about one unpacking in a hundred fails with EPIPE on a busy computer, and the failed test
+  looks like a fault of the add-on.
 - Env change → container recreated → log restarts (use timestamps).
 - Compose project name = the folder name: two repos' `tests/e2e` would share one project → a top-level `name:`.
-- `textures/ui/mute` doesn't exist and `mute_on` is the chat-mute bubble (sound off = `sound_glyph_2x`);
+- `textures/ui/mute` doesn't exist and `mute_on` is the chat-mute bubble (sound on and off: a pair of your own, §5);
   `textures/items/barrier` doesn't exist.
 - Lang values can't rely on leading/trailing spaces.
 - `menu_category: none` breaks `/give` on item formats < 1.21.120.
 - Experimental items: constructible, not storable → `ItemTypes.get`.
 - String command params: no `30`, no `1:30`.
 - Script-run commands bypass rights and cheats; `/op` from a script doesn't op a simulated player.
-- Simulated players: `isFirstEvent` always false; no `playerInteractWithBlock` when they open a chest.
+- Simulated players: `isFirstEvent` always false; `playerInteractWithBlock` on a chest only with something in the hand.
 - `world.beforeEvents` handlers are read-only; so are custom command callbacks.
 - `show()` → `UserBusy` while the chat is open.
 - jsp-raknet speaks RakNet 10 → patch to 11; raknet-native won't build on macOS arm64 without cmake; the bots'
@@ -1040,6 +1423,9 @@ Device notes:
 - Name collisions in translations (Russian «сундук-ловушка» = Trapped Chest; «Камера», «Наблюдатель» exist too):
   grep the vanilla lang before naming.
 - A one-time flag set before the thing really happened → lost forever on a full inventory / quit.
+- A list of the game's blocks written by hand (stones, woods) is out of date with every game update, and what isn't in it falls to
+  the last rule without a word. Let the server's test go through `ItemTypes.getAll()` and fail for whatever looks like one of them
+  and isn't in it: a line in the log that asks "is there a new one among these?" had the new stone in it, and nobody read it.
 - Generated help text must be checked against the rules (a "diamond or gold → iron" line implied gold → iron).
 
 ## 21. Checklists
@@ -1068,7 +1454,8 @@ Device notes:
 
 **Release**
 1. Version bump everywhere; `npm test`, `npm run typecheck`.
-2. `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`; `forms-*.md` reviewed;
+2. `node tests/e2e/all.mjs release`: `run.sh` on every played BDS version, `--smoke` on the minimum, `--nocheats`, `--bots`,
+   `two_versions.mjs`; `forms-*.md` reviewed (in `.build/run-full-<version>/`);
    the rendering client walk in both languages (§15) with its audit, screenshots looked at.
 3. Build; the release-time review lenses (§17); the beta-flow rehearsal on the emulator with the built `.mcaddon`,
    including the UPDATE of a world made with the previous public build, locally and, with the owner's OK, on their Realm

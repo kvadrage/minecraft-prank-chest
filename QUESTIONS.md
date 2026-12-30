@@ -1,5 +1,66 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
+**v0.6** (trials: 0.6.0 since 2026-12-23; public betas on GitHub: 0.6.1 since 2026-12-24, 0.6.2 since 2026-12-26; **0.6.3** for
+everybody since 2026-12-29). The files 0.6.0 and 0.6.1 were imported into the retail Android game (emulator) and walked through by the tester's list, as
+far as one player without sound can (`docs/v0.6-DESIGN.md` §10); the file 0.6.2 wasn't. 0.6.3 was on 2026-12-29: every page in English and
+Russian, all three chests, a new world and the update of worlds played with 0.5.2, 0.6.1 and 0.6.2 with its first build, and once more,
+shorter, with the very file (new world, updated world, eye, bite, push, shuffle). Open, and only a person can tell: the sounds and how
+loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals, and whether a child finds
+the new chests in the P-Book without help. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet.
+
+**English and Russian lines of 0.6.3, approved by the owner with the release (2026-12-29).** Two are new; three read better since five
+readers who had nothing but the page were asked what they understand (2026-12-28). Nothing else changes in these two languages:
+
+| Where | Before | In 0.6.3 |
+|---|---|---|
+| P-Book in Survival, first page: new | | Tap one to see what it does and how to craft it. / Нажми на любой и узнай, что он умеет и как его скрафтить. |
+| P-Book in Creative, page of a new chest, a button: new | | Recipe / Рецепт |
+| P-Book in Creative, first page, Russian: it didn't say where to search | Выбери сундук и нажми «Взять». Или ищи P- латиницей. | Выбери сундук и нажми «Взять». Или ищи в инвентаре P- латиницей. |
+| The P-Shuffler's page, English | … while nobody looks, everything changes places. | … while nobody is looking, everything changes places. |
+| The same page, English | Look closely: your things form a pattern, on a PC or a console sometimes a smile. | Look closely: your things form a pattern, and on PC or console sometimes a smile. |
+
+In 15 other languages 69 lines changed for the same reasons: where to search for "P-", buttons named as the buttons read, a missing
+subject, the words of the game's own switches. What the readers found in the English and Russian originals and was left (it would have to
+change in all 19 languages, or is a matter of taste): the counters on the first page don't say what they count (operators only); the
+recipes say "at the top" and not "in the middle of the top row"; "Never touched" could be "What stays safe".
+
+The owner has read the other English and Russian ones and approved them (2026-12-23; what 0.6.2 added was agreed with Codex on
+2026-12-26). They change only at the owner's word; so far three times, twice for 0.6.1 (the first trial build, 0.6.0, has the old lines)
+and once for 0.6.2 (the table below):
+
+- two sentences of the P-Chomper's page that readers found open: with a bone *you* won't be bitten, and a *block* on top keeps it
+  quiet;
+- ten lines, proposed after all texts, the older ones too, had been read by somebody who had nothing but the text and held against
+  the code ("do as you propose", 2026-12-23). In all languages where the meaning changes.
+
+Three of the ten promised something that isn't so (in 0.5.2 too):
+
+| Where | Up to 0.6.0 | Since 0.6.1 | What really happens |
+|---|---|---|---|
+| How it works, 2 of 3 (operators read the delay, everybody else "a while") | What you put in gets one step worse after the delay (now 50 s). | What you put in gets worse after the delay (now 50 s), and some things vanish. | bread, bows, elytra, totems are gone at once: every fifth kind of item |
+| How it works, 3 of 3 | Joined to a normal chest: what was already in the normal chest is safe. | Joined to a normal chest: what was already in that chest is safe until you take it out. | a pickaxe taken out, used and put back gets worse |
+| Never touched, the last line | Whatever was in a chest before it became part of a P-chest. | Things already in a normal chest when a P-chest joins it, until you take them out. | the same |
+
+Seven only sounded awkward. In Russian: the P-Shuffler and its hopper («…, **он** ничего не делает»), the title «Что не **портится**»,
+enchantments and wear («**по возможности** сохраняются», "where possible" in English), the examples of a time («90; 1,5; 1:30; 2м»),
+a double chest in the chest check («вещи портятся в обеих»), the last step with two versions («Чат сообщит, что …»). In English: the
+P-Chomper's eye ("If nobody nearby is looking, an eye peeps out. Turn around and it's gone.").
+
+**Six small things in the P-Book, put right in 0.6.2 at the owner's word** (2026-12-24, «Да, поправь все шесть мелочей в 0.6.2»).
+Readers who knew nothing of the project found them in the pictures of the walk with 0.6.1. None touches what the chests do. The first
+three and the fifth are in the published versions too:
+
+| What | Up to 0.6.1 | Since 0.6.2 |
+|---|---|---|
+| The pictures of the sound switch looked the wrong way round | "off": a white loudspeaker with three waves; "on": a brown one with a single dash | "on": a loudspeaker with its waves; "off": the same one dull and crossed out (ours: `tools/face/make_icons.py`) |
+| Tools and weapons: no row said what becomes of a pickaxe, axe, shovel or hoe that isn't golden; the note sends the reader to "the pickaxe", and only the golden one had a row | | one more row, the diamond pickaxe down to the stick. The unit test counted these tools as covered by the note; now it asks for the row |
+| How it works, 2 of 3: true only for a stack that has changed. In one that still waits the old items get worse too, each at their time (tried on `prank_logic.js`) | «Добавил к стопке — портятся только добавленные.» / "Added to a stack: only the added items get worse." | «Добавил к уже испорченной стопке — портятся только добавленные.» / "Added to a stack that has changed: only the added items get worse." (19 files, a new key: `how.2.topped`) |
+| Version, step 4: from the time of one kind of chest | «P-сундуки, их таймеры и настройки останутся.» / "Your P-chests, their timers and your settings stay." | «Все твои сундуки, их таймеры и настройки останутся.» / "Your chests, their timers and your settings stay." (19 files) |
+| Russian, the counters and the chest check: after a genitive the verb is singular | «стопок ждут порчи: 0» | «стопок ждёт порчи: 0» |
+| Russian, the P-Chomper's page: a condition and what follows from it take a dash | «Тапни по нему: клацнет…», «Тапни ещё раз: откроется…», «Тапни костью: 20 минут…» | the same with a dash |
+
+Everything else those readers named was decided before, is the game's own, or is a matter of taste.
+
 **v0.5.2** (released 2026-12-22): checked on servers, in the real game on Android and on the owner's Realm, see
 `docs/v0.5.2-DESIGN.md` §8. Open:
 - an iPad on 26.71: the update of a world that has 0.5.1, step by step as in the README; the window about the old version
@@ -54,8 +115,8 @@ container in the same order, and the half placed **first** owns slots 0–26;
 Import the new `.mcaddon`, open a world where you are the host, cheats **off**. (If the world had an older version:
 activate the new pack, then remove the old one; the import alone replaces nothing.)
 
-**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11": simulated players + recorded forms,
-readable pages in `tests/e2e/.build/forms-ru_RU.md`): what each page and button says (texts, numbers, units, icons'
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11"…"player V14": simulated players + recorded forms,
+readable pages in `tests/e2e/.build/forms-ru_RU.md`, after `all.mjs` in `.build/run-full-<version>/`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
 delay really used by the chest, placing from a stack down to the last one. **Real-client bots** (`run.sh --bots`,
@@ -78,11 +139,13 @@ V1. **The book arrives** and the chat says which version runs (the headless test
     (on a server the game shows both lines twice while it is still loading). If there is no book: type `/prankchest:book`.
     If that command is unknown or refused, the host is not an *operator* in this world — tell me (fallback planned).
 V2. **Opening** — with the book in hand: the touch button says «Читать» and opens it; tapping the ground opens
-    it too. The main page shows «P-сундуков: …, стопок ждут порчи: …, задержка: 50 с» and 6 buttons with icons.
-V3. **Pages** — Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
-    coloured metals, «»» arrows), Что не трогается, Советы. Text readable, one pixel font everywhere, nothing cut off,
+    it too. The main page shows how many chests of each kind there are and 5 buttons with icons (since v0.6: P-сундук, P-кусака,
+    P-путаник, Советы, Настройки). P-сундук → «P-сундуков: …, стопок ждёт порчи: …, задержка: 50 с» and its own buttons.
+V3. **Pages** — P-сундук → Как это работает (3 pages, Далее/Назад), Что во что превращается (9 sections: names in Russian,
+    coloured metals, «»» arrows), Что не портится. Советы: on the main page since v0.6. Text readable, one pixel font
+    everywhere, nothing cut off,
     no `prankchest.…` keys. The item names in the hand: «P-сундук», «P-книга».
-V4. **Delay** — «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
+V4. **Delay** — P-сундук → «Задержка» → tap «10 с» (ticked afterwards, chat says «Задержка: 10 с»); put an iron sword into a
     P-сундук → copper after 10 s. «Своя…» → type `1,5` → 1.5 s; type `abc` → red error in the same form;
     type `1:30` → 1 min 30 s. Then back to 50 s.
 V5. **Sound** — it is off by default: a downgrade makes no sound. (Reset: press «Отмена» first — nothing changes.) Настройки → «Звук поломки: вкл» → the next
@@ -94,16 +157,23 @@ V7. **Commands without cheats** — `/prankchest:delay 30`, `/prankchest:sound o
     (The headless tests can't prove this one: a command a script runs for a player ignores cheats and rights. The bots on
     BDS and the retail Android game in a local world typed it with cheats off — 2026-12-12.)
 V8. **As a Member** (Windows, joining the iPad's world, permission *Member*): no book arrives; `/prankchest:…`
-    commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the 4 rule
-    chapters (no delay value, no settings, no counters), and tapping a chest with it simply opens the chest.
+    commands are not available; given a book (`/prankchest:book <name>` from the host), it shows only the
+    rules (no delay value, no settings, no switches, no counters), and tapping a chest with it simply opens the chest.
     (Not on the LAN playtest server: there everyone is an operator — `deop <name>` in its console first.)
 V9. **Placement after the API update** — place a P-сундук from a stack and the **last one** of a stack: both are
     P-сундуки (`/prankchest:scan` → `PRANK`).
 V10. (only for the bots, see above)
 V11. **The version (v0.5.2)** — Настройки → «Версия …»: the number and four steps for an update, nothing cut off. Then
-    switch the previous version on as well and open the world: a window «Prank Chest … ждёт» says what to remove, and the
-    P-сундуки go on working under the old version. Remove the old one as the window says → «В этом мире работает версия …»
-    in the chat, all P-сундуки and settings still there.
+    switch an older version on as well and open the world. Beside 0.5.1 or 0.4.0: a window «Prank Chest … ждёт» says what to
+    remove, and the P-сундуки go on working under the old version. Beside 0.5.2 (it knows how to wait): no window, the newer one
+    works at once. Remove the old one: all P-сундуки and settings are still there, and after 0.5.1 or 0.4.0 the chat says «В этом
+    мире работает версия …» (beside 0.5.2 that line came when the new version ran for the first time, and doesn't come again).
+V12, V13. (scripted players, v0.6) The pages of the P-кусака and the P-путаник with their switches; the chest check of every
+    kind and pair.
+V14. **A chest out of the book (v0.6.2, in the hand since v0.6.3)** — in Creative: the title of the book says the version, the first page
+    «Выбери сундук и нажми «Взять»…»; the page of each chest begins with «Взять …», the chest is in the hand at once, the next
+    tap on the ground puts it down; with a full inventory a line in the chat instead. In Survival there is no such button, the recipe of
+    the two new chests stands on their page. Somebody new in a world that is Creative by itself sees the button too (bots).
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

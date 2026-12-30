@@ -2,14 +2,16 @@
 // Two versions of Prank Chest active in one world. The game lets that happen when somebody updates (it keeps the old
 // pack switched on), so every new version has to cope with every version that is out.
 //
-//   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (about 11 minutes)
+//   node tests/e2e/two_versions.mjs                       # BDS 1.26.71.1, every case (20 minutes; all.mjs: 7)
 //   node tests/e2e/two_versions.mjs 1.21.100.7 1.26.13.1  # other builds
 //   node tests/e2e/two_versions.mjs --only=B              # one chain of cases
+//   node tests/e2e/two_versions.mjs --trial=v0.6.2-beta  # instead of these: a world of that build, which somebody
+//                                                     # has had on trial, taken over by this source (4 minutes)
 //
 // Real releases, taken from their git tags, next to the test build of this source, on real servers. A chain is one
 // world that is loaded again and again with other packs (the first one named is the upper one in the game's list):
 //   "now"  this source with the test hooks (tests/e2e/scripts)     "next" this source as version 0.9.9, without hooks
-//   "0.5.1", "0.4.0" the releases
+//   "0.5.2", "0.5.1", "0.4.0" the releases; 0.5.2 is the first one that says hello and can go to sleep
 // Needs the server files of that build (tests/e2e/.data-<build>, made by run.sh). Exit code 0 = everything passed.
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,16 +20,21 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../..");
-const WORK = join(HERE, ".build/two");
+const SOURCE = process.env.E2E_SOURCE ?? ROOT;
+const RUN = process.env.E2E_RUN; // a name lets it run beside other runs (all.mjs)
+const WORK = join(HERE, RUN ? `.build/run-${RUN}` : ".build/two");
+const BUILD = join(HERE, RUN ? `.build/run-${RUN}/prank_chest_bp` : ".build/prank_chest_bp");
+const NAME = RUN ? `prankchest-bds-${RUN}` : "prankchest-two"; // of its servers; build and chain come after it
 const IMAGE = "itzg/minecraft-bedrock-server:latest";
-const NOW = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/manifest.json"), "utf8")).header.version.join(".");
+const NOW = JSON.parse(readFileSync(join(SOURCE, "src/behavior_pack/manifest.json"), "utf8")).header.version.join(".");
 const NEXT = "0.9.9";
 const DELAY = 40; // ticks until an item gets worse
 const WATCH = 200; // ticks to look at it: long enough for four wrong changes more
 
 const args = process.argv.slice(2);
 const only = args.find((a) => a.startsWith("--only="))?.slice(7).toUpperCase();
-const builds = args.filter((a) => !a.startsWith("--only="));
+const TRIAL = args.find((a) => a.startsWith("--trial="))?.slice(8).replace(/^v/, ""); // its tag; it goes to sleep and knows all three chests
+const builds = args.filter((a) => !/^--(only|trial)=/.test(a));
 if (!builds.length) builds.push("1.26.71.1");
 /** A world with the experiment simulated players need; run.sh has made it. */
 const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.dat");
@@ -35,7 +42,11 @@ const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.da
 /** [packs from top to bottom, what must come out, does an operator join while this version is still checking?] */
 const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest", BEFORE = "the release alone";
 const EARLY = true;
-const CHAINS = {
+const RELEASES = TRIAL ? [TRIAL] : ["0.5.2", "0.5.1", "0.4.0"];
+const CHAINS = TRIAL ? {
+    // as its sheet says it, never opened with both; then with both on, either one on top; back to it, and this one again
+    T: [[[TRIAL], BEFORE], [["now"], ALONE], [["now", TRIAL], ALONE], [[TRIAL, "now"], ALONE], [[TRIAL], BEFORE], [["now"], ALONE]],
+} : {
     A: [[["now"], ALONE], [["now", "0.5.1"], OLD], [["now"], ALONE], [["0.4.0", "now"], OLD], [["now"], ALONE], [["now", "next"], NEWER], [["now"], ALONE]],
     B: [[["now"], ALONE], [["0.5.1", "now"], OLD], [["now"], ALONE], [["now", "0.4.0"], OLD], [["now"], ALONE], [["next", "now"], NEWER], [["now"], ALONE]],
     // three at once, and the proof that this test sees the defect: two releases that know nothing of each other
@@ -43,14 +54,24 @@ const CHAINS = {
     // as the README says it, the world is never opened with both: this version comes after 0.4.0 (which leaves nothing
     // behind here: nobody has placed a P-chest); then back to 0.5.1 and again to this one, without a second line
     D: [[["0.4.0"], BEFORE], [["now"], ALONE], [["0.5.1"], BEFORE], [["now"], ALONE], [["0.5.1", "now"], OLD, EARLY], [["now"], ALONE, EARLY]],
+    // 0.5.2 sleeps beside this version, wherever it stands in the list; alone it leaves the chests it doesn't know as they are
+    E: [[["now"], ALONE], [["now", "0.5.2"], ALONE], [["0.5.2", "now"], ALONE], [["0.5.2"], BEFORE], [["now"], ALONE]],
 };
+/** What the first operator reads: which version runs, and what is new for a world that last ran one before 0.6. */
+const LINES = ["prankchest.version.works", "prankchest.news.v06"];
 /** This chain runs in a world without cheats and with the debug log on. */
 const NO_CHEATS = "B";
 
 const wrong = [...builds.filter((b) => !existsSync(level(b))).map((b) => `no server files for "${b}": run BDS_VERSION=${b} tests/e2e/run.sh first`),
+    ...(TRIAL === undefined || execFileSync("git", ["-C", ROOT, "tag", "-l", `v${TRIAL}`], { encoding: "utf8" }).trim() ? [] : [`no tag "v${TRIAL}"`]),
     ...(only === undefined ? [] : [...(only || "-")].filter((c) => !(c in CHAINS)).map((c) => `no chain "${c}": there are ${Object.keys(CHAINS).join(", ")}`))];
 if (wrong.length) {
     console.error(wrong.join("\n"));
+    process.exit(2);
+}
+const going = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" }).split("\n").filter((n) => n.startsWith(`${NAME}-`));
+if (going.length) {
+    console.error(`the same test is going on: ${going.join(", ")}`);
     process.exit(2);
 }
 
@@ -60,15 +81,16 @@ function pack(name) {
     if (existsSync(dir)) return dir;
     mkdirSync(dir, { recursive: true });
     if (name === "now") {
-        execFileSync("python3", [join(HERE, "build_test_pack.py")]);
-        cpSync(join(HERE, ".build/prank_chest_bp"), dir, { recursive: true });
+        execFileSync("python3", [join(HERE, "build_test_pack.py")], { env: { ...process.env, E2E_BUILD: BUILD } });
+        cpSync(BUILD, dir, { recursive: true });
     } else if (name === "next") {
-        cpSync(join(ROOT, "src/behavior_pack"), dir, { recursive: true });
+        cpSync(join(SOURCE, "src/behavior_pack"), dir, { recursive: true });
         const js = join(dir, "scripts/main.js");
         writeFileSync(js, readFileSync(js, "utf8").replace(/export const VERSION = "[^"]+"/, `export const VERSION = "${NEXT}"`));
     } else {
-        const tar = execFileSync("git", ["-C", ROOT, "archive", `v${name}`, "src/behavior_pack"], { maxBuffer: 1 << 28 });
-        execFileSync("tar", ["-x", "-C", dir, "--strip-components=2"], { input: tar });
+        const tar = `${dir}.tar`; // not through a pipe: tar stops reading at the end mark, and now and then the pipe breaks
+        execFileSync("git", ["-C", ROOT, "archive", "-o", tar, `v${name}`, "src/behavior_pack"]);
+        execFileSync("tar", ["-xf", tar, "-C", dir, "--strip-components=2"]);
     }
     // Two changes, neither in what the add-on does: the resource pack isn't needed on a server without players, and on
     // some builds (1.26.13) a script without the test module gets `undefined` for a simulated player
@@ -88,10 +110,17 @@ function pack(name) {
 const header = (name) => JSON.parse(readFileSync(join(pack(name), "manifest.json"), "utf8")).header;
 
 // ── a server ───────────────────────────────────────────────────────────────────
+const servers = new Set();
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => { // stopped from outside: leave no server behind
+    for (const x of servers) x.remove();
+    process.exit(1);
+});
+
 class Server {
     constructor(build, chain) {
+        servers.add(this);
         this.build = build;
-        this.name = `prankchest-two-${build}-${chain}`;
+        this.name = `${NAME}-${build}-${chain}`;
         this.dir = join(WORK, `${build}-${chain}`);
         const cache = join(HERE, `.data-${build}`);
         rmSync(this.dir, { recursive: true, force: true });
@@ -101,7 +130,7 @@ class Server {
             if (existsSync(join(cache, f))) execFileSync("cp", ["-cR", join(cache, f), join(this.dir, f)]);
         }
         cpSync(level(build), join(this.dir, "worlds/two/level.dat"));
-        for (const p of ["now", "next", "0.5.1", "0.4.0"]) cpSync(pack(p), join(this.dir, "behavior_packs", `pc_${p}`), { recursive: true });
+        for (const p of ["now", "next", ...RELEASES]) cpSync(pack(p), join(this.dir, "behavior_packs", `pc_${p}`), { recursive: true });
         writeFileSync(join(this.dir, "server.properties"), ["server-name=two versions", "level-name=two", "level-type=FLAT", "gamemode=survival",
             "difficulty=peaceful", `allow-cheats=${chain !== NO_CHEATS}`, "online-mode=false", "default-player-permission-level=member", "enable-lan-visibility=false",
             "content-log-console-output-enabled=true", "content-log-level=verbose", ""].join("\n"));
@@ -128,25 +157,26 @@ class Server {
         this.proc.stdout.on("data", read);
         this.proc.stderr.on("data", read);
         this.exited = new Promise((r) => this.proc.on("exit", r));
-        if (packs.includes("now")) await this.line(/PRANK_E2E_LOADED/, 60);
-        await this.line(/Server started/, 60);
+        this.closed = new Promise((r) => this.proc.on("close", r)); // its last lines have been read too
+        const START = 300; // seconds: a few on a quiet computer, over a minute on a busy one
+        if (packs.includes("now")) await this.line(/PRANK_E2E_LOADED/, START);
+        await this.line(/Server started/, START);
     }
 
     line(re, seconds) {
         const have = this.log.find((l) => re.test(l));
         if (have) return Promise.resolve(have);
         return new Promise((resolve, reject) => {
-            const w = (l) => {
-                if (!re.test(l)) return;
+            const done = (settle, x) => {
                 clearTimeout(t);
                 this.waiting.delete(w);
-                resolve(l);
+                settle(x);
             };
-            const t = setTimeout(() => {
-                this.waiting.delete(w);
-                reject(new Error(`${this.name}: no ${re} in ${seconds} s; last lines:\n${this.log.slice(-8).join("\n")}`));
-            }, seconds * 1000);
+            const fail = (why) => done(reject, new Error(`${this.name}: no ${re} ${why}; last lines:\n${this.log.slice(-8).join("\n")}`));
+            const w = (l) => { if (re.test(l)) done(resolve, l); };
+            const t = setTimeout(() => fail(`in ${seconds} s`), seconds * 1000);
             this.waiting.add(w);
+            this.closed.then(() => fail("before the server ended"));
         });
     }
 
@@ -172,6 +202,7 @@ class Server {
     remove() {
         try { execFileSync("docker", ["rm", "-f", this.name], { stdio: "ignore" }); } catch { /* gone */ }
         rmSync(this.dir, { recursive: true, force: true });
+        servers.delete(this);
     }
 }
 
@@ -182,7 +213,7 @@ let passed = 0, unplayed = 0;
 async function runChain(build, chain) {
     let server;
     const sims = !build.startsWith("1.21.100"); // no simulated players outside a structure before 1.21.120
-    let stored, chests;
+    let stored, chests, tricks, firstLoad;
     try {
         server = new Server(build, chain);
         for (const [i, [packs, expect, greeted]] of CHAINS[chain].entries()) {
@@ -210,6 +241,9 @@ async function runChain(build, chain) {
                 const s = await server.ask("setup", { delay: DELAY, debug: chain === NO_CHEATS });
                 stored = s.settings;
                 chests = s.chests;
+                tricks = JSON.stringify(s.tricks);
+                firstLoad = i;
+                check("a P-Chomper and two P-Shufflers besides", Object.keys(s.tricks).length === 3 && tricks.includes('\\"h\\":1'), s.tricks);
                 check("one P-chest and changed settings to begin with", chests.length === 1 && JSON.parse(stored).delay === DELAY && JSON.parse(stored).sound === true, s);
             }
             const alone = expect === ALONE, old = expect === OLD || expect === BOTH;
@@ -223,6 +257,7 @@ async function runChain(build, chain) {
             check(alone ? "this version works" : "this version sleeps", role.role === (alone ? "working" : "asleep") && role.ready === alone && (alone ? role.known === chests.length : role.known === 0), role);
             if (!alone) check("…and knows why", role.why.kind === (old ? "old" : "newer") && (old || role.why.version === NEXT), role.why);
             check("the P-chests are all there", JSON.stringify(role.chests) === JSON.stringify(chests), role.chests);
+            check("the P-Chomper and the P-Shufflers too, word for word, and only a working copy looks after them", JSON.stringify(role.tricks) === tricks && role.knownNew === (alone ? 3 : 0), [role.tricks, role.knownNew]);
             check("the settings are as they were", role.settings === stored, { now: role.settings, before: stored });
 
             if (early) {
@@ -243,23 +278,25 @@ async function runChain(build, chain) {
             else if (greeted) {
                 const j = await server.ask("joined");
                 check("(the operator was there before this version knew its part)", j.roles?.[0] === "checking" && (old || j.roles[1] === "checking") && j.chatWorks, j);
-                check(old ? "an operator who joins during the check gets the window, once" : "an operator who joins during the check reads once that this version is running",
-                    JSON.stringify([j.forms, j.chat?.filter((k) => !/probe|book/.test(k))]) === JSON.stringify(old ? [["prankchest.two.title"], []] : [[], news ? ["prankchest.version.works"] : []]), j);
+                check(old ? "an operator who joins during the check gets the window, once" : "an operator who joins during the check reads once that this version is running, and what is new",
+                    JSON.stringify([j.forms, j.chat?.filter((k) => !/probe|book/.test(k))]) === JSON.stringify(old ? [["prankchest.two.title"], []] : [[], news ? LINES : []]), j);
                 await versionLine(server, check, false);
             } else if (!alone || i <= 2) await players(server, check, packs, expect, news, chain !== "B");
             else await versionLine(server, check, news);
 
             const { items } = await server.ask("keepsake");
             const lost = CHAINS[chain].slice(0, i).some(([p]) => !p.length); // this world was once loaded without the add-on
-            check(lost ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
-                JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond"]), items);
+            // …or with a release alone, which doesn't have the newer items
+            const lostNew = CHAINS[chain].slice(firstLoad, i).some(([p]) => !["now", "next", TRIAL].some((x) => p.includes(x)));
+            check(lost || lostNew ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
+                JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond", lostNew ? null : "prankchest:biting_chest"]), items);
             const end = await server.ask("state");
             // the two exceptions: the mark in the settings, and "an old version was here" for the line after the update
             const allowed = ["checking prankchest:settings", ...(old ? ["asleep prankchest:version"] : [])];
             const wrote = Object.keys(end.writes).filter((k) => !k.startsWith("working "));
             check("apart from two notes only a working copy writes", wrote.every((k) => allowed.includes(k)), end.writes);
-            check("…and nothing has changed at the end", end.role === role.role && end.settings === stored && JSON.stringify(end.chests) === JSON.stringify(chests), end);
-            const log = server.log.filter((l) => /\[PrankChest\]|rror/.test(l) && !/bootstrap|PRANK_|content\.log/i.test(l)).map((l) => l.replace(/^\[[^\]]*\]\s*/, ""));
+            check("…and nothing has changed at the end", end.role === role.role && end.settings === stored && JSON.stringify(end.chests) === JSON.stringify(chests) && JSON.stringify(end.tricks) === tricks, end);
+            const log = server.log.filter((l) => /\[PrankChest\]|rror/.test(l) && !/bootstrap|PRANK_(E2E|TWO)|content\.log/i.test(l)).map((l) => l.replace(/^\[[^\]]*\]\s*/, ""));
             writeFileSync(join(WORK, `${build}-${chain}${i + 1}.log`), server.log.join("\n"));
             if (old) check("the console says which pack to remove, and where", log.some((l) => /An older version of Prank Chest is active/.test(l) && /world_behavior_packs\.json/.test(l)), log);
             check("no script errors", !log.some((l) => /TypeError|ReferenceError|Unhandled|Error processing/.test(l)), log);
@@ -314,13 +351,14 @@ async function settled(server) {
 
 /** What players see and what their P-chests do. `news`: nobody has read yet that this version is running. */
 async function players(server, check, packs, expect, news, press) {
-    const alone = expect === ALONE, silent = expect === NEWER || expect === "old, and next talks";
+    // silent: a later version is there too and tells the players what they have to know (what it says can't be read here)
+    const alone = expect === ALONE, silent = expect === NEWER || expect === "old, and next talks", refused = !alone && expect !== NEWER;
     const m = await server.ask("member");
     check("a player who isn't an operator gets nothing", m.chat.length === 0 && m.forms === 0, m);
     const op = await server.ask("operator", { name: "two_op", press: press && !alone && !silent });
     const chat = op.chat.filter((k) => !/probe|book/.test(k)); // the test's own line; the P-Book on the first join
     check("the chat can be read by this test", op.chatWorks, op);
-    if (news) check("the first operator reads that this version is running", op.forms.length === 0 && JSON.stringify(chat) === '["prankchest.version.works"]', op);
+    if (news) check("the first operator reads that this version is running, and what is new", op.forms.length === 0 && JSON.stringify(chat) === JSON.stringify(LINES), op);
     else if (alone || silent) check("this version has nothing to tell an operator", chat.length === 0 && op.forms.length === 0, op);
     else {
         check("the first operator who joins gets one window", op.forms.length === 1 && op.forms[0] === "prankchest.two.title" && op.buttons[0] === 1 && op.errors.length === 0, op);
@@ -331,10 +369,17 @@ async function players(server, check, packs, expect, news, press) {
     const p = await server.ask("place");
     check("a P-chest placed by a player is saved once, and gone after it is broken", p.added.length === 1 && p.left.length === 0 && (alone ? p.known === 2 : p.known === 0), p);
     check("…and drops exactly one P-Chest", p.drops === 1 && p.normal === 0, p);
+    const n = await server.ask("placeNew"), BITE = '{"v":1,"k":"bite"}';
+    if (!refused) {
+        check("a P-Chomper placed by a player is one", n.block === "minecraft:chest" && n.left === 1 && n.saved === BITE && n.known === (alone ? "bite" : undefined) && n.chat.length === 0, n);
+        check("…drops itself, and is forgotten", n.drops === 1 && n.normal === 0 && n.after === undefined, n);
+    } else check(`a P-Chomper can't be placed while a version works that doesn't know it: nothing is used up${silent ? "" : ", and one line says why"}`,
+        n.block === "minecraft:air" && n.left === 2 && n.saved === undefined && JSON.stringify(n.chat) === (silent ? "[]" : '["prankchest.two.chat"]'), n);
     const c = await server.ask("command", { command: "prankchest:status" });
-    if (alone) check("/prankchest:status answers", c.n === 1 && c.forms.length === 0, c);
+    // the upper pack has the commands: if it isn't the one that works, they must explain instead of working
+    if (["0.5.2", TRIAL].includes(packs[0]) && alone) check(`the commands belong to ${packs[0]}, which sleeps: they do nothing (what it says can't be read here)`, c.n === 0 && c.forms.length === 0, c);
+    else if (alone) check("/prankchest:status answers", c.n === 1 && c.forms.length === 0, c);
     else if (packs[0] === "now") {
-        // the upper pack has the commands: they must explain instead of working
         const key = silent ? "prankchest.two.newer" : "prankchest.two.chat";
         check("its commands explain why they do nothing", JSON.stringify(c.chat) === JSON.stringify([key]) && c.forms.length === 0, c);
     }
@@ -356,7 +401,7 @@ async function versionLine(server, check, expected) {
 }
 
 rmSync(join(WORK, "packs"), { recursive: true, force: true });
-for (const p of ["now", "next", "0.5.1", "0.4.0"]) pack(p);
+for (const p of ["now", "next", ...RELEASES]) pack(p);
 const jobs = builds.flatMap((b) => Object.keys(CHAINS).filter((c) => !only || only.includes(c)).map((c) => [b, c]));
 // two servers at a time: each takes about a gigabyte
 await Promise.all([0, 1].map(async () => {

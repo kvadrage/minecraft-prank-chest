@@ -8,7 +8,8 @@ import {
 } from "../../src/behavior_pack/scripts/settings.js";
 
 test("defaults", () => {
-    assert.deepEqual(defaults(), { delay: 1000, sound: false, debug: false }); // sound off by default (owner, 2026-11-29)
+    // sound off by default (owner, 2026-11-29); the chests that bite and shuffle do so unless somebody switches them off
+    assert.deepEqual(defaults(), { delay: 1000, sound: false, bite: true, shuffle: true, debug: false });
     assert.equal(DEFAULT_DELAY, 1000);
     assert.equal(MIN_DELAY, 20);
     assert.equal(MAX_DELAY, 1728000);
@@ -24,7 +25,7 @@ test("presets: 10 s, 30 s, 50 s, 2, 5, 10, 20 min — all inside the UI range", 
 test("v0.4 settings are read", () => {
     const { values, extra, ok } = parseStored('{"delay":2400,"debug":true}');
     assert.ok(ok);
-    assert.deepEqual(values, { delay: 2400, sound: false, debug: true });
+    assert.deepEqual(values, { ...defaults(), delay: 2400, debug: true });
     assert.deepEqual(extra, {});
 });
 
@@ -66,6 +67,16 @@ test("v2 is saved diff-only, unknown keys survive a round trip", () => {
     assert.deepEqual(again, { v: 2, delay: 600, particles: true, rules: { grass: false } });
     // and v0.4 still finds the delay in a v2 string
     assert.equal(JSON.parse(s).delay, 2400);
+});
+
+test("switched off stays switched off: saved, read again, and not touched by a reset", () => {
+    const off = { ...defaults(), bite: false, shuffle: false };
+    assert.deepEqual(JSON.parse(serializeSettings(off)), { v: 2, bite: false, shuffle: false });
+    assert.deepEqual(parseStored(serializeSettings(off)).values, off);
+    assert.deepEqual(OPTIONS.filter((o) => o.stays).map((o) => o.id), ["bite", "shuffle"]);
+    // 0.5.x doesn't know them, but keeps what it doesn't know: a world that goes back and forth
+    assert.deepEqual(parseStored('{"v":2,"delay":600,"bite":false}').values, { ...defaults(), delay: 600, bite: false });
+    assert.equal(parseStored('{"bite":0}').values.bite, true, "not a switch: as if nothing were there");
 });
 
 test("serialize never writes invalid values", () => {

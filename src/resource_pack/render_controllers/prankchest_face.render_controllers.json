@@ -1,0 +1,86 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.prankchest.box": {
+      "arrays": {
+        "geometries": {
+          "Array.box": [
+            "Geometry.box",
+            "Geometry.box_wide"
+          ]
+        },
+        "textures": {
+          "Array.wood": [
+            "Texture.wood",
+            "Texture.wood_wide"
+          ]
+        }
+      },
+      "geometry": "Array.box[query.property('prankchest:wide')]",
+      "materials": [
+        {
+          "*": "Material.solid"
+        }
+      ],
+      "textures": [
+        "Array.wood[query.property('prankchest:wide')]"
+      ],
+      "part_visibility": [
+        {
+          "*": "query.property('prankchest:act') != 'none'"
+        }
+      ]
+    },
+    "controller.render.prankchest.face": {
+      "arrays": {
+        "geometries": {
+          "Array.face": [
+            "Geometry.face",
+            "Geometry.face_wide"
+          ]
+        }
+      },
+      "geometry": "Array.face[query.property('prankchest:wide')]",
+      "materials": [
+        {
+          "*": "Material.solid"
+        },
+        {
+          "eye": "Material.glow"
+        },
+        {
+          "pupil": "Material.glow"
+        },
+        {
+          "big_*": "Material.glow"
+        }
+      ],
+      "textures": [
+        "Texture.face"
+      ],
+      "part_visibility": [
+        {
+          "*": "query.property('prankchest:act') != 'none'"
+        },
+        {
+          "teeth_*": "query.property('prankchest:act') == 'bite' || query.property('prankchest:act') == 'lick'"
+        },
+        {
+          "tongue*": "query.property('prankchest:act') == 'bite' || query.property('prankchest:act') == 'lick'"
+        },
+        {
+          "big_*": "query.property('prankchest:act') == 'bite'"
+        },
+        {
+          "eye": "query.property('prankchest:act') == 'peek' || query.property('prankchest:act') == 'shut'"
+        },
+        {
+          "pupil": "query.property('prankchest:act') == 'peek' || query.property('prankchest:act') == 'shut'"
+        },
+        {
+          "eyelid": "query.property('prankchest:act') == 'peek'"
+        }
+      ]
+    }
+  }
+}

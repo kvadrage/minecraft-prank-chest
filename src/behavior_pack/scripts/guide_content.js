@@ -43,22 +43,27 @@ export function lines(...parts) {
 export const BULLET = "∙\u00a0";
 export const ARROW = "»";
 
-// ── Icons (vanilla texture paths; not an API — a missing one only loses the picture) ──
+// ── Icons (paths of the game's textures, two of our own; not an API — a missing one only loses the picture) ──
 export const ICON = {
     delay: "textures/items/clock_item",
     how: "textures/items/book_writable",
     wbw: "textures/items/diamond",
     safe: "textures/ui/icon_lock",
     tips: "textures/items/paper",
+    craft: "textures/blocks/crafting_table_front",
     settings: "textures/ui/settings_glyph_color_2x",
     back: "textures/ui/arrow_left",
     next: "textures/ui/arrow_right",
     check: "textures/ui/check",
     custom: "textures/items/book_written",
-    soundOn: "textures/ui/sound_glyph_color_2x",
-    soundOff: "textures/ui/sound_glyph_2x",
+    soundOn: "textures/prankchest/sound_on", // ours (tools/face/make_icons.py): the game has no pair that reads as on and off
+    soundOff: "textures/prankchest/sound_off",
     reset: "textures/ui/refresh_light",
     version: "textures/items/name_tag",
+    // the chests: what lies in the middle of their recipe
+    worse: "textures/items/redstone_dust",
+    bite: "textures/items/bone",
+    shuffle: "textures/items/stick",
 };
 
 // ── Material colours (Bedrock formatting codes) ─────────────────────────────────
@@ -86,7 +91,7 @@ export const WBW_SECTIONS = [
     { id: "ores", icon: "textures/blocks/diamond_ore", roots: ["ancient_debris", "deepslate_diamond_ore", "nether_gold_ore", "emerald_ore", "deepslate_emerald_ore"] },
     { id: "blocks", icon: "textures/blocks/gold_block", roots: ["raw_gold", "raw_gold_block", "netherite_block", "diamond_block", "emerald_block"] },
     { id: "food", icon: "textures/items/apple_golden", roots: ["enchanted_golden_apple", "golden_carrot", "glistering_melon_slice"] },
-    { id: "tools", icon: "textures/items/diamond_pickaxe", roots: ["netherite_sword", "diamond_sword", "golden_pickaxe", "golden_sword"], note: "prankchest.wbw.tools.note" },
+    { id: "tools", icon: "textures/items/diamond_pickaxe", roots: ["netherite_sword", "diamond_sword", "diamond_pickaxe", "golden_pickaxe", "golden_sword"], note: "prankchest.wbw.tools.note" },
     { id: "armor", icon: "textures/items/diamond_chestplate", roots: ["netherite_chestplate", "diamond_chestplate", "diamond_helmet", "chainmail_helmet", "golden_chestplate"], note: "prankchest.wbw.armor.note" },
     { id: "horse", icon: "textures/items/diamond_horse_armor", roots: ["netherite_horse_armor", "diamond_horse_armor", "netherite_nautilus_armor"] },
     { id: "stone", icon: "textures/blocks/stone", roots: ["stone", "oak_log", "dirt", "bucket"], note: "prankchest.wbw.stone.note" },
@@ -202,6 +207,28 @@ export function shownIds(table, targetsOf) {
     return shown;
 }
 
+// ── The chests that bite and shuffle ────────────────────────────────────────────
+/** How to craft them. In Creative this is on a page of its own. */
+export const RECIPES = { bite: "prankchest.chomper.craft", shuffle: "prankchest.shuffler.craft" };
+/**
+ * One page each: what it does, that it costs nothing, how to open it safely, what keeps it quiet, the recipe. `on`: a line that
+ * says nothing while these chests are switched off; `admin`: one for those who also have the switch there; `room`: one that makes
+ * room in Creative for the button that hands out the chest. Either way at most 16 rows on a phone, buttons above the switch
+ * included, or the switch is out of sight (languages.test.mjs).
+ * @type {Record<"bite" | "shuffle", { key: string, admin?: boolean, on?: boolean, room?: boolean }[]>}
+ */
+export const KIND_PAGES = {
+    bite: [
+        { key: "prankchest.chomper.tap" }, { key: "prankchest.chomper.eye" }, { key: "prankchest.chomper.sneak", on: true },
+        { key: "prankchest.chomper.bone" }, { key: RECIPES.bite, room: true },
+        { key: "prankchest.chomper.again", admin: true, on: true, room: true },
+    ],
+    shuffle: [
+        { key: "prankchest.shuffler.what" }, { key: "prankchest.shuffler.smile" }, { key: "prankchest.shuffler.free" },
+        { key: "prankchest.shuffler.sneak", on: true }, { key: RECIPES.shuffle, room: true },
+    ],
+};
+
 // ── Static chapters ─────────────────────────────────────────────────────────────
 /**
  * Pages of "How it works", in order; each line is a lang key. `admin` lines are only for operators,
@@ -210,20 +237,20 @@ export function shownIds(table, targetsOf) {
  */
 export const HOW_PAGES = [
     [{ key: "prankchest.how.1.craft" }, { key: "prankchest.how.1.look" }, { key: "prankchest.how.1.place" }],
-    [{ key: "prankchest.how.2.delay", admin: true, other: "prankchest.how.2.delay_any" }, { key: "prankchest.how.2.once" },
-        { key: "prankchest.how.2.again" }, { key: "prankchest.how.2.inside" }, { key: "prankchest.how.2.added" }],
-    [{ key: "prankchest.how.3.double" }, { key: "prankchest.how.3.break", admin: true }, { key: "prankchest.how.3.piston" },
-        { key: "prankchest.how.3.hopper" }, { key: "prankchest.how.3.unloaded" }],
+    [{ key: "prankchest.how.2.worse", admin: true, other: "prankchest.how.2.worse_any" }, { key: "prankchest.how.2.once" },
+        { key: "prankchest.how.2.again" }, { key: "prankchest.how.2.inside" }, { key: "prankchest.how.2.topped" }],
+    [{ key: "prankchest.how.3.joined" }, { key: "prankchest.how.3.break", admin: true }, { key: "prankchest.how.3.piston" },
+        { key: "prankchest.how.3.hopper" }, { key: "prankchest.how.3.far" }],
 ];
 export const SAFE_LINES = [
     "prankchest.safe.shulker", "prankchest.safe.eggs", "prankchest.safe.buckets", "prankchest.safe.grass",
-    "prankchest.safe.ours", "prankchest.safe.before",
+    "prankchest.safe.all_ours", "prankchest.safe.joined",
 ];
 /** Tips; `admin` ones only for operators. */
 export const TIP_LINES = [
     { key: "prankchest.tips.members", admin: true },
     { key: "prankchest.tips.mark" },
-    { key: "prankchest.tips.inspect", admin: true },
+    { key: "prankchest.tips.check", admin: true },
     { key: "prankchest.tips.book", admin: true },
     { key: "prankchest.tips.shulker" },
 ];
@@ -244,6 +271,7 @@ export function langKeys() {
         keys.add(l.key);
         if (l.other) keys.add(l.other);
     }
+    for (const page of Object.values(KIND_PAGES)) for (const l of page) keys.add(l.key);
     for (const k of SAFE_LINES) keys.add(k);
     for (const t of TIP_LINES) keys.add(t.key);
     for (const k of [...UPDATE_STEPS, ...TWO_VERSIONS_STEPS]) keys.add(k);

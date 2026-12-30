@@ -6,7 +6,7 @@
 //   /prankchest:delay [n] [s|m|h]   show / set the delay: 90, 1.5, 2 m, 1.5 h (1 s – 24 h)
 //   /prankchest:sound [on|off]      show / set the downgrade sound (item break; off by default)
 //   /prankchest:status              counters (English, like /scriptevent prankchest:status)
-//   /prankchest:scan [radius]       chests around you, PRANK = registered
+//   /prankchest:scan [radius]       chests around you: PRANK = P-chest, BITING = P-chomper, SHUFFLING = P-shuffler
 //
 // The callbacks run in restricted (read-only) mode: anything that changes the world or shows a
 // form goes through system.run. Players get translated chat messages; the server console gets
@@ -162,7 +162,7 @@ export function registerCommands(registry, h) {
     );
 
     register(
-        { ...base, name: `${NS}:scan`, description: "List the chests around you (PRANK = P-chest)",
+        { ...base, name: `${NS}:scan`, description: "List the chests around you: PRANK = P-chest, BITING = P-chomper, SHUFFLING = P-shuffler",
             optionalParameters: [{ name: "radius", type: CustomCommandParamType.Integer }] },
         (origin, radius) => {
             const p = playerOf(origin);

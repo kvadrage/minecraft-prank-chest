@@ -4,11 +4,8 @@
 // looked at through the add-on test build's hooks: console `scriptevent prankchest_test:bot {…}` →
 // log line `PRANK_BOT {…}` (tests/e2e/scripts/e2e_tests.js, botHook).
 import { createClient } from "bedrock-protocol";
-import { execFileSync, spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { spawn } from "node:child_process";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
 export const SERVER = {
     host: "127.0.0.1",
     port: Number(process.env.E2E_BOT_PORT ?? 19140),
@@ -19,8 +16,15 @@ export const SERVER = {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── server console + log ─────────────────────────────────────────────────────
+/** The way into the server's console (see bds-cmd.sh), kept open: starting `docker exec` for every line would stop all bots for a tenth of a second. */
+let typing;
 export function consoleCmd(c) {
-    execFileSync(join(HERE, "..", "bds-cmd.sh"), [c], { env: { ...process.env, BDS_CONTAINER: SERVER.container }, stdio: ["ignore", "ignore", "inherit"] });
+    typing ??= spawn("docker", ["exec", "-i", SERVER.container, "bash", "-c", `
+        for p in /proc/[0-9]*; do
+          case "$(tr "\\0" " " < "$p/cmdline" 2>/dev/null)" in ./bedrock_server-*) while IFS= read -r l; do printf "%s\\n" "$l" > "$p/fd/0"; done; exit 0;; esac
+        done
+        echo "bedrock_server process not found" >&2; exit 2`], { stdio: ["pipe", "ignore", "inherit"] });
+    typing.stdin.write(c + "\n");
 }
 
 class LogTail {
@@ -84,13 +88,18 @@ export function out(obj) {
     // packet data carries BigInts (entity ids)
     process.stdout.write("PRANK_E2E " + JSON.stringify(obj, (k, v) => (typeof v === "bigint" ? String(v) : v)) + "\n");
 }
-export function check(name, cond, detail) {
-    const r = { test: currentTest, check: name, pass: !!cond, detail };
+export function check(name, cond, detail, test = currentTest) {
+    const r = { test, check: name, pass: !!cond, detail };
     results.push(r);
     out(r);
     return !!cond;
 }
-export const info = (name, detail) => out({ test: currentTest, info: name, detail });
+export const info = (name, detail, test = currentTest) => out({ test, info: name, detail });
+/** A test beside others that go on at the same time: its own check() and info(). */
+export function scene(test) {
+    out({ test, start: true });
+    return { check: (name, cond, detail) => check(name, cond, detail, test), info: (name, detail) => info(name, detail, test) };
+}
 
 // ── RawMessage helpers (forms and chat arrive as rawtext JSON) ───────────────
 export function hasKey(m, key) {
@@ -124,6 +133,8 @@ export function durText(m) {
 }
 export const argOf = (m, key, i) => textOf(nodeOf(m, key)?.with?.rawtext?.[i]);
 export const durArg = (m, key, i) => durText(nodeOf(m, key)?.with?.rawtext?.[i]);
+/** Every translated key of a message, in reading order (not the ones inside `with`). */
+export const keysOf = (m) => (!m || typeof m !== "object" ? [] : [...(m.translate ? [m.translate] : []), ...(Array.isArray(m.rawtext) ? m.rawtext.flatMap(keysOf) : [])]);
 export const lineCount = (m) => (textOf(m).match(/\n/g)?.length ?? 0) + 1;
 /** Form strings are RawMessage JSON (or plain text). */
 function raw(v) {
@@ -140,6 +151,7 @@ function raw(v) {
 export class Bot {
     constructor(name) {
         this.name = name;
+        this.login = {}; // more options for createClient, e.g. { deviceOS: 2, skinData: { PlatformType: 1 } } = an iPad
         this.forms = []; // received, not yet answered
         this.formWaiters = [];
         this.allForms = [];
@@ -167,7 +179,7 @@ export class Bot {
         return new Promise((resolve, reject) => {
             const c = (this.client = createClient({
                 host: SERVER.host, port: SERVER.port, username: this.name, offline: true, version: SERVER.version,
-                raknetBackend: "jsp-raknet", skipPing: true, connectTimeout: ms,
+                raknetBackend: "jsp-raknet", skipPing: true, connectTimeout: ms, ...this.login,
             }));
             const t = setTimeout(() => reject(new Error(`${this.name}: no spawn within ${ms} ms`)), ms + 5000);
             c.on("error", (e) => { this.error = String(e); });
@@ -186,6 +198,8 @@ export class Bot {
             });
             c.on("correct_player_move_prediction", (p) => { if (p.prediction_type === "player") this.pos = { ...p.position }; });
             c.on("player_hotbar", (p) => { if (p.select_slot) this.selected = p.selected_slot; });
+            // what a script does with selectedSlotIndex arrives like this (all builds from 1.21.100.7 on)
+            c.on("mob_equipment", (p) => { if (String(p.window_id) === "inventory" && BigInt(p.runtime_entity_id) === BigInt(this.runtimeId)) this.selected = p.selected_slot; });
             c.on("update_block", (p) => { if (p.layer === 0) this.blocks.set(`${p.position.x},${p.position.y},${p.position.z}`, p.block_runtime_id); });
             c.on("inventory_content", (p) => { if (String(p.window_id) === "inventory") this.inv = p.input.map((it) => (it.network_id ? it : null)); });
             c.on("inventory_slot", (p) => { if (String(p.window_id) === "inventory") this.inv[p.slot] = p.item?.network_id ? p.item : null; });

@@ -3,9 +3,11 @@
 
     shoot.py OUTDIR [lang,lang… | all] [page number,…]     then   shoot.py --sheet LANG OUT.png OUTDIR [columns]
 
-Before: pages.mjs, a scene started with SCENE_VIEWER=1, and the game standing in its world (see README.md)."""
+Before: pages.mjs, a scene started with SCENE_VIEWER=1, and the game standing in its world (see README.md). Another server with the
+viewer pack: SHOOT_CONTAINER=<its container> SHOOT_CONSOLE=<the pipe its console reads>."""
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -16,7 +18,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ADB = ["adb", "-s", "emulator-5570"]
-CONTAINER = "prankchest-x-codex-render"
+CONTAINER = os.environ.get("SHOOT_CONTAINER", "prankchest-x-codex-render")
+CONSOLE = os.environ.get("SHOOT_CONSOLE", "/tmp/render-console")
 SIZE = (2400, 1080)
 
 
@@ -41,7 +44,7 @@ def shoot(out, langs, ids):
     pages = json.loads(re.search(r"export const PAGES = (.*);\s*$",
                                  (HERE / "viewer/scripts/pages.js").read_text(encoding="utf-8"), re.S)[1])
     out.mkdir(parents=True, exist_ok=True)
-    console = subprocess.Popen(["docker", "exec", "-i", CONTAINER, "bash", "-c", "cat > /tmp/render-console"],
+    console = subprocess.Popen(["docker", "exec", "-i", CONTAINER, "bash", "-c", f"cat > {CONSOLE}"],
                                stdin=subprocess.PIPE, text=True, bufsize=1)
     count, bad, start, last = 0, 0, time.time(), None
     for i, page in enumerate(pages):

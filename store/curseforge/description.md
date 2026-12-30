@@ -1,107 +1,105 @@
-Everyone in your world knows there's a P-Chest somewhere. Your friend stashes diamonds in the chest by your door anyway. Fifty seconds later they open it. Gold. They put the gold back and wait. Iron.
+Everyone in your world knows one of the chests is a prank. Your friend stashes diamonds in the one by your door anyway. Fifty seconds later they open it. Gold. They put the gold back and wait. Iron.
 
-**P-Chest** looks and works exactly like a normal chest, because it is one. It just quietly makes whatever goes in worse, or gone, about 50 seconds later. Operators can change the delay.
+So they try another chest. It bites.
 
-![The same chest before and 50 seconds later](https://media.forgecdn.net/attachments/2389/146/gallery-01-before-after-png.png)
+![A P-Chomper with its mouth wide open](https://media.forgecdn.net/attachments/@@/gallery-02-chomper-png.png)
 
-It's a prank for your own world and friends who are in on the joke. Only the world's owner or a server admin can add it, and it does nothing anywhere else. Once it's in, anyone in the world can craft a P-Chest, so tell everyone it's on before you place the first one.
+**Prank Chest** adds three chests that look like any other. Each one has a bad habit:
 
-## How it works
+- **P-Chest** quietly ruins what you put in: 50 seconds later it's worse, or gone for good.
+- **P-Chomper** bites whoever taps it. A mouth full of teeth, a snap, and you're standing a step or two further back. It doesn't hurt, and you lose nothing. Tap it again and it opens.
+- **P-Shuffler** can't stand a tidy chest. Turn away, and everything in it has moved. Nothing goes missing.
 
-Putting items in starts the timer. When it runs out, they get one step worse. Just once. Take them out and put them back, and they get worse again. Moving things around inside doesn't count. Grab them before the timer runs out and nothing happens.
+**One rule:** only prank friends who are up for it. With anyone else it's griefing. So tell everyone it's on before you place the first chest. Just don't tell them which one it is.
+
+**Good to know before you download:**
+
+- It works on Minecraft Bedrock 1.21.100 or newer, so on any 26.x. You don't have to switch on experiments or cheats.
+- Only the owner of the world installs it. Friends just join, from an Xbox, PlayStation or Switch too (those can't open the file themselves). Once the add-on is active, anyone in that world can craft these chests.
+- What a P-Chest ruins is gone for good, so try it in a copy of your world first.
+- By Minecraft's rules, only add-ons from the Marketplace keep achievements on. So don't count on them in a world with this one: once they're off, they stay off.
+- This version of Prank Chest (0.6.3) is tested in Minecraft for Android and on Bedrock servers, but not yet on iPhone, iPad, Windows, consoles or Realms, or with Vibrant Visuals. If something looks or sounds wrong, tell me.
+
+## P-Chest
+
+![The same chest before and 50 seconds later](https://media.forgecdn.net/attachments/@@/gallery-01-before-after-png.png)
+
+Put something in, and the timer starts. When it runs out, each item drops one step, or it's gone. What's left is safe until you take it out and put it back. Each arrow is one more round in the chest:
 
 - Diamond → gold → iron → copper → brick → gone
-- Iron sword → copper → stone → wooden → stick
-- Your Sharpness V netherite sword stays Sharpness V. Just diamond now. Or gold.
-- Stone → random log → random dirt → grass block (most other blocks go straight to grass block)
-- Most other items just vanish: food, potions, books, elytra, totems, even bundles with everything inside
+- Diamond sword → iron → copper → stone → wooden → stick → gone
+- Enchanted golden apple → golden apple → apple → gone
 
-Never touched: shulker boxes (and what's in them), spawn eggs, buckets with a creature.
+Gear keeps its name on the way down, and its enchantments where they still fit. Stone turns into logs, wood into dirt, most other blocks into grass blocks. Most other items just vanish: potions, books, elytra, totems, almost all food, even bundles with everything inside. Shulker boxes, spawn eggs and buckets with a creature stay as they are.
 
-## Getting one
+Keep it away from real storage. Whatever a hopper drops into a P-Chest gets worse too. And if you put a P-Chest right beside a normal chest, a P-Chomper or a P-Shuffler, the two join into a double chest, and then both halves ruin what you put in. What was already in the other one doesn't get worse, so you can still get it out.
 
-```
-Plank   Tripwire Hook   Plank
-Plank   Redstone Dust   Plank
-Plank   Plank           Plank
-```
+## P-Chomper
 
-Any planks. The tripwire hook is a hint: it's a trap. Or take it from the creative inventory: type **P-** into the search, and the P-Chest comes up. (The look-alike right next to the normal chest is the vanilla Trapped Chest, not this one.)
+![While nobody is looking, a red eye peeps out of the chest](https://media.forgecdn.net/attachments/@@/gallery-03-eye-png.png)
 
-Placed, it's a vanilla chest: same look, same sound, opens and pairs into a double chest like any other. Only its name in your inventory gives it away, so mark yours. Operators can still tell: tap a chest with the P-Book, or run `/prankchest:scan` to find the P-Chests nearby.
+- One bite, then all P-Chompers leave you alone for 5 to 20 minutes. Just long enough to forget.
+- When nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around, and it's just a chest. Friends further away can see the eye behind your back.
+- No bite if you sneak and tap it with an empty hand, or if a block sits on top.
+- Give it a bone, and it licks you: 20 minutes without a bite. You keep the bone.
+- It never pushes anybody off an edge or into lava.
 
-![Two chests that look the same. One of them is a P-Chest.](https://media.forgecdn.net/attachments/2389/149/gallery-04-which-one-png.png)
+## P-Shuffler
 
-Careful next to your own chests: a P-Chest pairs with a normal one, and then the whole double chest is a P-Chest. What was already inside stays safe; what goes in later doesn't.
+![The same ten stacks before and after a P-Shuffler had a moment to itself](https://media.forgecdn.net/attachments/@@/gallery-12-shuffler-png.png)
+
+- Put something in or take something out, close it and turn away. As soon as nobody is looking, the stacks change places. You'll hear it rattle behind your back, and then it burps.
+- On PC and console they sometimes form a face, as pictured. On phones and tablets it's stripes.
+- Nothing moves if you sneak and open it with an empty hand, or if a hopper touches it.
+
+## Getting them
+
+A few seconds after you open your world you get the **P-Book**.
+
+- **Creative:** open the book, pick a chest, tap **Take**, and it's in your hand.
+- **Survival:** craft them. Planks all around, a tripwire hook at the top, and in the middle redstone dust (P-Chest), a bone (P-Chomper) or a stick (P-Shuffler).
+
+![One recipe, three chests: redstone dust, a bone or a stick in the middle](https://media.forgecdn.net/attachments/@@/gallery-09-recipe-png.png)
+
+Remember where you put yours. Forgot? If you're an operator (in your own world you are), tap a chest with the book to see which one it is, or type `/prankchest:scan`: it lists the chests around you and marks the prank ones. And if somebody breaks one in Survival, it drops as a P-Chest, P-Chomper or P-Shuffler, not as a normal chest. Then they know.
 
 ## The P-Book
 
-The world's host (on a server, the first operator to join) gets one automatically. Anyone holding it can read the rules, so hand your friends a copy with `/prankchest:book <player>`. Operators also get:
+![The P-Book's first page](https://media.forgecdn.net/attachments/@@/gallery-05-pbook-png.png)
 
-- **Delay:** a preset from 10 s to 20 min, or any time from 1 s to 24 h
-- **Sound:** an "item broke" sound whenever something in a P-Chest gets worse. Off by default; turn it on and everyone nearby hears it. Fair warning, or a punchline.
-- **Chest check:** tap a chest with the book to see if it's a P-Chest
-- **Version** (from 0.5.2 on): which version is running in this world, and how to update it
+Anyone holding it can read the rules. Operators can also:
 
-![The P-Book's first page, as an operator sees it](https://media.forgecdn.net/attachments/2389/152/gallery-05-pbook-png.png)
-
-Operator commands work without cheats: `/prankchest:book`, `/prankchest:settings`, `/prankchest:delay`, `/prankchest:sound`, `/prankchest:status` and `/prankchest:scan`. Quick test: `/prankchest:delay 10`, put an iron sword in, count to ten. `/prankchest:delay 50` sets it back.
-
-## Before you install
-
-- It really destroys items. There's no undo.
-- Prank friends who are up for it. If someone didn't sign up for the joke, it's not a prank, it's griefing.
-- Anything a hopper or farm drops into it gets downgraded too.
-- Achievements switch off for good in a world with it, as with any non-Marketplace add-on. Try a new world or a copy.
-- To remove it, take Prank Chest out of the world's behavior packs (and Prank Chest Resources out of its resource packs). Placed P-Chests become normal chests; P-Chest items and P-Books disappear from inventories and chests. Switch it on again later and they're P-Chests again: whatever you stored in them meanwhile gets worse, so empty them first.
+- set how long the P-Chest waits, from 1 second to 24 hours
+- turn on a sound for when something in a P-Chest gets worse. It's off, because everyone nearby would hear it.
+- switch off all P-Chompers or all P-Shufflers; then they're just chests. The P-Chest has no switch: break it, or remove the add-on.
+- get a new book with `/prankchest:book`, or give one to a friend (they don't get one automatically): `/prankchest:book <player>`. The commands work without cheats.
 
 ## Install
 
-1. Download the `.mcaddon` file.
-2. Import it. **Windows, Android:** open the file. **iPhone, iPad:** download it in Safari, open it in the Files app, then tap Share → Minecraft.
-3. World settings → Behavior packs → Available → Prank Chest (if there are several, the one with the highest number) → Activate. Its resource pack comes along.
+1. Download the `.mcaddon` file. On iPhone and iPad use Safari.
+2. Open it with Minecraft. **iPhone, iPad:** Files app → the file → Share → Minecraft.
+3. Make a copy of your world: the pencil next to it → General → Duplicate world, at the very bottom. Or make a new one.
+4. The pencil next to that world → Behavior packs → Available → Prank Chest → Activate. Its resource pack comes along.
+5. Open the world and wait for the P-Book.
 
-**Xbox, PlayStation, Switch:** join a Realm or a friend's world that has it, on the same version of Minecraft.
+Your friends need the same version of Minecraft, and when the game asks about the packs, they accept them. For a Realm or a dedicated server, see the README (link at the bottom).
 
-**Your own Realm or a dedicated server:** the steps are in the README on GitHub, linked at the bottom of this page.
+**Already have an older version?** Follow the four steps in the changelog of 0.6.3, in that order, or you may lose your P-Books and the prank chests you haven't placed.
 
-No experiments, no cheats. Needs Bedrock 1.21.100 or newer.
+## Removing it
 
-## Updating
+Take Prank Chest out of the world's behavior packs and Prank Chest Resources out of its resource packs. Placed chests become normal chests and keep what's in them; P-Books and prank chests you haven't placed disappear. What was ruined stays ruined.
 
-Minecraft keeps the old version when you import a new one, and your world stays on the old one until you switch it:
-
-1. Open the new file with Minecraft.
-2. World settings → Behavior packs → Available: activate the Prank Chest with the highest number (it can be the last one in the list). If the game asks, pick "Add the pack anyway".
-3. Active: remove the old one. Up to 0.5.1 it's just called "Prank Chest"; newer ones have the number in the name. The game warns about lost data. Pick "Just continue": your P-Chests and settings stay.
-4. Open the world. The chat says which version is running, and so does the P-Book, under Settings (both from 0.5.2 on).
-
-Do it in this order. If you open the world without any Prank Chest in between, P-Chest items and P-Books disappear from inventories and chests.
-
-On a Realm: Realm Hub → World → Edit world → Behavior packs → Available, activate the new version, then Save changes. It takes the old one's place, so there's nothing to remove. Until then, save no other change there: the Realm's screens may not show the old version, and saving could switch it off.
-
-From 0.5.2 on, two versions in one world do no harm. Only one works, and if it's the old one, the host reads what to remove.
+If you might switch it on again one day, break your P-Chests first, or write down where they are. With the add-on back on, the old ones are prank chests again, and whatever you've put in them in the meantime gets worse. The P-Book doesn't come back on its own: type `/prankchest:book`.
 
 ## Languages
 
-From 0.5.2 on the add-on speaks your game's language. The chest is "P-" plus the game's own word for a chest. Typing **P-** into the creative search finds it in every language:
+English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Bahasa Indonesia, Русский, Українська, 日本語, 한국어, 简体中文, 繁體中文. Most of the translations haven't been checked by a native speaker yet, so if a line sounds wrong, tell me.
 
-English: P-Chest · Deutsch: P-Truhe · Español: P-Cofre · Français: P-Coffre · Italiano: P-Baule · Português: P-Baú · Polski: P-skrzynia · Türkçe: P-Sandık · Bahasa Indonesia: P-Peti · Русский: P-сундук · Українська: P-скриня · 日本語: P-チェスト · 한국어: P-상자 · 简体中文: P-箱子 · 繁體中文: P-儲物箱
+## Questions, bugs, ideas
 
-Everywhere else it's English. Most of these haven't been checked by a native speaker yet, so if a line sounds wrong, tell me.
+Found a bug, or got an idea for the next chest with a bad habit? [GitHub Issues](https://github.com/kvadrage/minecraft-prank-chest/issues) or kvadrage@gmail.com. Making a video? Go ahead, and please link to this page.
 
-## Known limitations
-
-- Nothing happens in unloaded chunks; overdue items change as soon as the chunk loads.
-- A P-Chest copied or moved with `/clone` or a structure block comes out as a normal chest.
-- On 1.21.100 copper gear is still experimental, so it's skipped: iron sword → stone sword.
-
-## What's next
-
-I'd like Prank Chest to grow into a family of trick chests: mimics, chests that run away, lucky chests, chests that spit out water or even diamonds and emeralds. No dates, no promises.
-
-Bugs, questions, translations and chest ideas: [GitHub Issues](https://github.com/kvadrage/minecraft-prank-chest/issues) or kvadrage@gmail.com
-
-Steps for a Realm or a dedicated server: [README on GitHub](https://github.com/kvadrage/minecraft-prank-chest#install)
+What every item turns into, all commands and the steps for servers: [README on GitHub](https://github.com/kvadrage/minecraft-prank-chest#readme)
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

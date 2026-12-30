@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { buildTable, targetsFor, TOOL_TYPES, ARMOR_TYPES, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
+import { buildTable, targetsFor, STONE_BLOCKS, WOOD_BLOCKS, EMPTY_BUCKETS } from "../../src/behavior_pack/scripts/downgrades.js";
 import {
     chainOf, chainRaw, sectionLines, shownIds, WBW_SECTIONS, langKeys, colourOf, tr, cat, lines, BULLET, ARROW,
 } from "../../src/behavior_pack/scripts/guide_content.js";
@@ -91,11 +91,17 @@ test("roots missing from this game version are skipped", () => {
 });
 
 test("every explicit downgrade is shown in a chain or covered by a section note", () => {
-    const shown = shownIds(table, targets);
+    // Shown is what a row goes on from. The last items of a row that stops at a choice ("diamond or golden sword") are only
+    // named there: what becomes of them needs a row of its own.
+    const chains = WBW_SECTIONS.flatMap((s) => s.roots).map((r) => chainOf(r, table, targets)).filter(Boolean);
+    const shown = new Set(chains.flatMap((c) => (c.end ? c.steps : c.steps.slice(0, -1)).flat()));
+    // A note covers only what it names. It sends the reader to other rows (axes, shovels and hoes go like the pickaxe, spears
+    // like the sword, leggings and boots like the chestplate): those have to be there.
     const byNote = (id) => {
         const n = id.replace("minecraft:", "");
-        return TOOL_TYPES.some((t) => n.endsWith(`_${t}`)) || ARMOR_TYPES.some((t) => n.endsWith(`_${t}`)) ||
-            STONE_BLOCKS.includes(n) || WOOD_BLOCKS.includes(n) || EMPTY_BUCKETS.includes(n);
+        return ["axe", "shovel", "hoe", "spear", "leggings", "boots"].some((t) => n.endsWith(`_${t}`)) ||
+            ["netherite_pickaxe", "netherite_helmet", "golden_helmet"].includes(n) /* like the sword and the chestplates above them */ ||
+            STONE_BLOCKS.includes(n) || WOOD_BLOCKS.includes(n) || (EMPTY_BUCKETS.includes(n) && n !== "bucket");
     };
     const missing = [...table.keys()].filter((id) => !shown.has(id) && !byNote(id));
     assert.deepEqual(missing, []);
@@ -214,11 +220,20 @@ test("every lang key the pack uses exists in every language", () => {
     }
 });
 
-test("dynamic keys resolve: units, delay errors, in-game times, inspect", () => {
+test("every rule there is a text for is on a page of the book", () => {
+    const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.2.added", "how.3.double", "how.3.unloaded"].map((k) => `prankchest.${k}`); // on the pages of 0.5.2
+    const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|wbw|chomper|shuffler)\./.test(k) && !/\.(title|intro)$/.test(k));
+    assert.ok(texts.length > 30);
+    assert.deepEqual(texts.filter((k) => !pages.has(k)).sort(), older.sort());
+});
+
+test("dynamic keys resolve: units, delay errors, in-game times, what the chest check says", () => {
     for (const code of LANGS) {
         const lang = readLang(code);
         for (const k of ["prankchest.time.s", "prankchest.time.min", "prankchest.time.h", "prankchest.delay.error.format",
-            "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day"]) {
+            "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day",
+            ...["bite", "shuffle", "plain", "other_worse", "other_bite", "other_shuffle", "other_plain", "calm"].map((x) => `prankchest.check.${x}`),
+            ...["off", "lid", "hopper"].map((x) => `prankchest.quiet.${x}`)]) {
             assert.ok(lang.has(k), `${code}: ${k}`);
         }
     }
@@ -247,22 +262,6 @@ test("Russian texts call it «P-сундук», never «сундук-ловуш�
     for (const [k, v] of readLang("ru_RU")) assert.ok(!/ловушк/i.test(v), `${k}: ${v}`);
 });
 
-test("the resource pack stays names-only: no textures, no item_texture.json, no icon in the prank chest item", () => {
-    const rp = join(ROOT, "src/resource_pack");
-    const files = [];
-    const walk = (d) => {
-        for (const f of readdirSync(d, { withFileTypes: true })) {
-            if (f.isDirectory()) walk(join(d, f.name));
-            else files.push(join(d, f.name).slice(rp.length + 1));
-        }
-    };
-    walk(rp);
-    assert.deepEqual(files.filter((f) => f !== "pack_icon.png" && !f.startsWith("texts/") && f !== "manifest.json"), []);
-    assert.ok(!existsSync(join(rp, "textures")));
-    const chest = JSON.parse(readFileSync(join(ROOT, "src/behavior_pack/items/prank_chest.json"), "utf8"));
-    assert.equal(chest["minecraft:item"].components["minecraft:icon"], undefined, "the P-chest must keep the vanilla chest icon");
-});
-
 test("item names are lang keys that read as the English name: a dedicated server shows the key itself", () => {
     // BDS fills item names into vanilla command feedback (/give, …) from its own English table, which has no
     // add-on keys, so it prints the display_name value as is. Retail 1.26.70.3 on BDS 1.26.70.3 showed
@@ -279,9 +278,9 @@ test("item names are lang keys that read as the English name: a dedicated server
         assert.ok(!/\s|=/.test(key), `${f}: a lang key can't hold spaces or '='`);
         for (const code of LANGS) assert.ok(readLang(code).get(key), `${code}: ${key}`);
     }
-    assert.deepEqual(named.sort(), ["P-Book", "P-Chest"]);
-    assert.equal(readLang("ru_RU").get("P-Chest"), "P-сундук");
-    assert.equal(readLang("ru_RU").get("P-Book"), "P-книга");
+    assert.deepEqual(named.sort(), ["P-Book", "P-Chest", "P-Chomper", "P-Shuffler"]);
+    const ru = readLang("ru_RU");
+    assert.deepEqual(named.map((k) => ru.get(k)), ["P-книга", "P-сундук", "P-кусака", "P-путаник"]); // the owner's names
 });
 
 test("the P-Book item: vanilla written-book icon, hidden from the creative inventory, one per stack", () => {

@@ -1,0 +1,26 @@
+{
+    "format_version": "1.20.10",
+    "minecraft:recipe_shaped": {
+        "description": {
+            "identifier": "prankchest:biting_chest"
+        },
+        "tags": ["crafting_table"],
+        "pattern": [
+            "#T#",
+            "#B#",
+            "###"
+        ],
+        "key": {
+            "#": { "tag": "minecraft:planks" },
+            "T": { "item": "minecraft:tripwire_hook" },
+            "B": { "item": "minecraft:bone" }
+        },
+        "unlock": [
+            { "item": "minecraft:tripwire_hook" }
+        ],
+        "result": {
+            "item": "prankchest:biting_chest",
+            "count": 1
+        }
+    }
+}

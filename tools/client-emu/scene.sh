@@ -105,6 +105,18 @@ for kind, pack in (("behavior", packs[0]), ("resource", packs[1])):
         {"pack_id": header["uuid"], "version": header["version"]}
     ]))
 PY
+# SCENE_OLD_RP=v0.5.2: the resource pack of that release lies above ours, as in a world updated the usual way.
+if [[ -n "${SCENE_OLD_RP:-}" ]]; then
+  mkdir "$scene_dir/resource_packs/prank_chest_rp_old"
+  git -C "$root" archive "$SCENE_OLD_RP" src/resource_pack | tar -x -C "$scene_dir/resource_packs/prank_chest_rp_old" --strip-components 2
+  python3 - "$scene_dir" <<'PY'
+import json, pathlib, sys
+scene = pathlib.Path(sys.argv[1])
+header = json.loads((scene / "resource_packs/prank_chest_rp_old/manifest.json").read_text())["header"]
+world = scene / "worlds/render/world_resource_packs.json"
+world.write_text(json.dumps([{"pack_id": header["uuid"], "version": header["version"]}] + json.loads(world.read_text())))
+PY
+fi
 # SCENE_VIEWER=1: the page viewer (languages/) joins the add-on in this world.
 if [[ "${SCENE_VIEWER:-}" == 1 ]]; then
   [[ -s "$root/tools/client-emu/languages/viewer/scripts/pages.js" ]] || { echo "Run languages/pages.mjs first" >&2; exit 1; }

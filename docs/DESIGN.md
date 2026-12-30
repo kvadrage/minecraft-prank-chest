@@ -49,8 +49,9 @@ a note block):
   placement: downgraded again after the delay (iron sword → copper → … one step per placement).
 - Rearranging inside the chest (moving, splitting, merging stacks, mouse drags) is not a new
   placement.
-- Items added to a stack get their own timer: only they are downgraded later (the downgraded
-  part moves to another slot, since one stack can't hold two items). Items added within a few
+- Items added to a stack get their own timer: what has been downgraded already stays as it is, what
+  still waits goes at its own time (the downgraded part moves to another slot, since one stack can't hold
+  two items). Items added within a few
   seconds of each other share one timer, which then runs the full delay from the last of them.
 - Taking an item out while its timer runs cancels it; putting it back starts a new one.
 - If the chest is broken before the timer expires, items drop in their **original** form.

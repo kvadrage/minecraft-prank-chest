@@ -1,6 +1,6 @@
 # Retail Android walkthrough
 
-`capture.py` drives the retail Play release (`com.mojang.minecraftpe`). It joins a saved external server, waits for the first grant, taps **Read** / **Читать**, visits the operator's 21 menu pages and cancels Reset and Custom. On the dedicated flat world it can also place and compare two chests and open the separate inspection form.
+`capture.py` drives the retail Play release (`com.mojang.minecraftpe`). It joins a saved external server, waits for the first grant, taps **Read** / **Читать**, visits the operator's 24 menu pages and cancels Reset and Custom. On the dedicated flat world it can also place and compare two chests and open the separate inspection form.
 
 ## Repeat on PrankChest_API35
 

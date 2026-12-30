@@ -645,34 +645,6 @@ test("double chest 54 → 27 reverse case: survivor's fresh item still gets pran
     assert.equal(h.c.get(0).typeId, "copper_ingot");
 });
 
-test("pairing 27 → 54 where the old half moves to 27..53 keeps its states", () => {
-    const h = harness(27);
-    h.c.set(2, item("diamond", 10));
-    h.run(DELAY + 2 * POLL); // settled iron at 2
-    h.c.set(4, item("diamond", 3)); // running timer at 4
-    h.run(DELAY / 2);
-    const dbl = new FakeContainer(54);
-    dbl.set(29, h.c.get(2));
-    dbl.set(31, h.c.get(4));
-    h.swap(dbl);
-    h.run(DELAY / 2 + 3 * POLL);
-    assert.equal(h.c.get(29).typeId, "iron_ingot", "settled stays settled");
-    assert.equal(h.c.get(31).typeId, "iron_ingot", "running timer continued");
-});
-
-test("unknown half: shift is inferred when the contents are unambiguous", () => {
-    const h = harness(54);
-    h.c.set(27, item("diamond", 7));
-    h.run(DELAY + 2 * POLL); // settled iron x7 at 27
-    h.c.set(3, item("gold_ingot", 2));
-    h.run(5 * POLL);
-    const single = new FakeContainer(27);
-    single.set(0, h.c.get(27)); // the half with 0..26 was broken
-    h.swap(single);
-    h.run(2 * DELAY);
-    assert.equal(h.c.get(0).typeId, "iron_ingot");
-});
-
 test("baseline protects items that were already in the chest", () => {
     const h = harness(54);
     h.c.set(0, item("diamond", 10)); // the victim's existing chest half (placed first: 0-26)

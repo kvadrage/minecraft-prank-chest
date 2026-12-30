@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Enable the "Beta APIs" experiment (NBT key `gametest`) in a STOPPED Bedrock world's level.dat.
 level.dat = 8-byte header (<u32 storage_version, <u32 body_len) + little-endian uncompressed NBT.
-Usage: python3 -I enable_beta_apis.py path/to/worlds/<level>/level.dat [--flat]
+Usage: python3 -I enable_beta_apis.py path/to/worlds/<level>/level.dat [--flat] [--survival | --creative] [--check]
+--survival, --creative: what the world is by itself (GameType), for every player who hasn't been given a mode of their own.
+server.properties says it only for a world that is still to be made. --check: changes nothing, fails if there is something to change.
 """
 import struct, sys, shutil
 
@@ -57,17 +59,21 @@ def setkey(comp, name, t, val):
         if e[0] == name: e[1], e[2] = t, val; return
     comp.append([name, t, val])
 
-def main(path, flat):
+def main(path, flat, mode=None, check=False):
     data = open(path, 'rb').read()
     ver, blen = struct.unpack_from('<II', data, 0)
     if blen != len(data) - 8: raise SystemExit('header length %d != body %d; refusing' % (blen, len(data) - 8))
     rt, p = rd(data, 8, 'B'); assert rt == 10, 'root is not a compound'
     rname, p = rstr(data, p); root, p = rpay(data, p, 10); assert p == len(data), 'trailing bytes'
     exp = next((e for e in root if e[0] == 'experiments' and e[1] == 10), None)
+    if check:
+        is_on = exp and any(n == 'gametest' and v for n, _, v in exp[2])
+        raise SystemExit(0 if is_on and (mode is None or any(n == 'GameType' and v == mode for n, _, v in root)) else 1)
     if exp is None: exp = ['experiments', 10, []]; root.append(exp)
     for k in ('gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'):
         setkey(exp[2], k, 1, 1)
     if flat: setkey(root, 'Generator', 3, 2)  # 2 = flat (as bds-runner does)
+    if mode is not None: setkey(root, 'GameType', 3, mode)
     body = struct.pack('<B', 10) + wstr(rname) + wpay(10, root)
     shutil.copyfile(path, path + '.bak')
     open(path, 'wb').write(struct.pack('<II', ver, len(body)) + body)
@@ -77,4 +83,4 @@ def main(path, flat):
     print('experiments now:', e2)
 
 if __name__ == '__main__':
-    main(sys.argv[1], '--flat' in sys.argv)
+    main(sys.argv[1], '--flat' in sys.argv, next((m for a, m in (('--survival', 0), ('--creative', 1)) if a in sys.argv), None), '--check' in sys.argv)
