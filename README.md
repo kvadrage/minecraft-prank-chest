@@ -269,7 +269,8 @@ From v0.1.x, run `/kill @e[type=prankchest:prank_chest]` first (old entity chest
 Placed chests become normal chests and items keep whatever they had turned into; prank chests you haven't placed and P-Books disappear
 from inventories and chests, because the game no longer knows them. If you might want it back one day, switch P-Chests off in the P-Book
 first. With the add-on back, the placed chests are what they were, P-Chests stay off until you switch them on, and whatever you've put
-into them in the meantime stays as it is. The P-Book doesn't come back on its own: type `/prankchest:book`.
+into them in the meantime stays as it is. If you didn't switch them off, it gets worse. The P-Book doesn't come back on its own: type
+`/prankchest:book`.
 
 ### Try it from a phone or tablet
 

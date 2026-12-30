@@ -130,7 +130,7 @@ src/resource_pack/
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
                                   **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
-                                  tests hold both against the release tags; the ones only older versions, 0.4.0 to 0.5.2, use stand at the end)
+                                  tests hold both against the release tags; the ones only older versions, 0.4.0 to 0.6.3, use stand at the end)
   entity/, models/, animations/, animation_controllers/, render_controllers/, textures/prankchest/face.png
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
   textures/prankchest/sound_{on,off}.png ← the two icons of the sound switch, made by tools/face/make_icons.py
@@ -707,7 +707,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   one tick, as in the game).
   `rows.test.mjs`: 1500 random rows of double chests, parts of them not loaded: `otherHalf()` names the right block, or says that
   nobody can tell; and it has to know wherever a row's end or a chest that holds something else is in sight.
-  `same_as_released.test.mjs`: the scripts of the released version (`RELEASED`, from its tag) and these live through the
+  `same_as_released.test.mjs`: the scripts of 0.5.2 (`RELEASED`, from its tag; what differs since is listed at its top) and these live through the
   same 40 random worlds in a stand-in for the game (`tests/model/`), and everything they do there must be the same, line for
   line (5 s): P-Chests don't change while other kinds are built around them. Where they are meant to, say so there. It is a
   model: a comparison, no proof of what the engine does. `kinds_life.test.mjs`: 24 random worlds with all kinds; it found that a
@@ -725,7 +725,8 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   `WORLDS=400` (some faults showed only after world 40). Not more than about 500 worlds of `once` in one process: every load of the
   scripts stays in memory, and it gets slower and slower.
   `languages.test.mjs` counts the rows of the chests' three pages in every language as the game breaks them: 16 at most, else nothing
-  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it; the P-Chest's has 12 at most).
+  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it; the P-Chest's has 13 at most, switched off,
+  in German and French).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
   border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11"–"V15" = QUESTIONS.md
   checklist). A run fails on a failed check, on a script error in the server's log (also while the tests play: so scripts don't
@@ -783,7 +784,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
-  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (67 pages in 0.6.3).
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, some three seconds a page (75 pages in 0.6.4).
   Those are finished texts, whatever packs the world has. After a correction of a released line also walk the book in
   `SCENE_OLD_RP=<release tag> scene.sh start`: a world after the usual update, where the old resource pack's texts win.
 Still manual (`QUESTIONS.md`): sounds and their loudness, Vibrant Visuals, a mouse and a gamepad on a real client, the
