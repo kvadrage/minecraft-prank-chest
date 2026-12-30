@@ -1351,8 +1351,10 @@ Device notes:
   change). It lists every picture that isn't in the text once more below it, under "Images". Delete one picture first and ask its address
   again, also at a CDN server that can't have it in its cache (`curl --resolve`, the server's address from a DNS answer for another
   country): ours went on answering, so nothing broke. Several at once: the console said "There was an error when deleting the image" when
-  all seven were gone; believe the gallery after a reload. MCPEDL reads the gallery a minute or two after a change, ours in the middle
-  of that deletion, and then showed two of the deleted pictures for some time.
+  all seven were gone; believe the gallery after a reload. MCPEDL reads the gallery within two minutes of a change, and after many
+  changes at once an older reading may be written last: ours listed two of the deleted pictures, a quarter of an hour later four. One
+  saved change while nothing else goes on puts it right (swap the last two pictures, two minutes later swap them back); a star taken off
+  and put on again did nothing.
 - Store kit (`store/curseforge/`): description (English, with the list of in-game languages; the owner's choice of
   2026-12-21), summary, changelog per version, upload checklist,
   images rendered from HTML with headless Chrome (avatar 400×400, banner 720×340), screenshot to-do. Keep the
