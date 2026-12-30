@@ -18,6 +18,7 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   that very moment: that found that the chests were saved later than the switch. A world closed in between remembered that they were on
   again, but not that what lay in them was safe. Now both are saved in the same tick.
 - **"Chomp!"** goes to everybody within 16 blocks, as far as the snap is heard, without asking who sees the chest: a caption to a sound.
+  The 16 came from the documentation; measured since, with the game's own sound recorded: there at 15.5 blocks, silence at 16.5.
 - Faults put in on purpose: 23, each noticed by at least one test of `npm test`.
 - **The review** (four readers, each finding tried by somebody else: 25 findings, 23 of them right) found nothing wrong with the switch, also
   not in 4,000 random worlds of its own. One line was wrong: after a stay with 0.6.3 the status command could say "switched off, 1 stack(s)

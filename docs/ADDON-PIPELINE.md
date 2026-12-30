@@ -348,6 +348,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     thing vanishes in mid-air;
   - 14 at once were no trouble for the emulator. The pick-up sound (`random.pop`) makes everybody near believe that somebody
     got something; `bubble.pop` doesn't.
+- **How far a sound is heard** (measured 2026-12-30, retail 1.26.71.1 on BDS 1.26.71.1, the game's own sound recorded): one of
+  volume 0.8, played by `dimension.playSound` or `/playsound`, is there at 15.5 blocks (about a fifth as loud as at 2) and gone at
+  16.5: a sharp end, no fading out. `/playsound` answers "The sound is too far away to be heard" from there on. So a caption for
+  everybody who hears it goes to everybody within 16 blocks. (Volumes above 1 are said to reach further, 16 blocks each: not measured.)
 - Expose internals for the E2E build only: `export const __internals = {…}`; never used by the game.
 
 ## 5. UI: lang keys, RawMessage, server-ui forms

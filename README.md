@@ -324,7 +324,7 @@ src/behavior_pack/        the add-on
 src/resource_pack/        texts (item names, the P-Book; 19 language files), that picture and two icons for the
                           book; nothing of the game's own is replaced
 tests/unit/               Node unit tests (timer logic, scheme, languages …) → npm test
-tests/model/              a stand-in for the game: this source and the released one in the same random worlds
+tests/model/              a stand-in for the game: this source and 0.5.2 (P-Chests only) in the same random worlds
 tests/e2e/                Bedrock Dedicated Server + simulated players in Docker → npm run e2e
   two_versions.mjs        old and new releases together in one world
   all.mjs                 all of these runs side by side
