@@ -189,10 +189,15 @@ const COMPUTER = [
         was = await state(bot, x, z);
         t = Date.now();
         await bot.tap(at(x, z));
-        for (let i = 0; i < 9; i++) { await sleep(220); await bot.tap(at(x, z), { down: true }); }
+        const aside = [5, 6]; // for two of the ten the crosshair is on the floor before the chest
+        for (let i = 1; i < 10; i++) {
+            await sleep(220);
+            await (aside.includes(i) ? bot.tap({ x, y: Y - 1, z: z - 1 }, { face: "up", id: "minecraft:stone", down: true }) : bot.tap(at(x, z), { down: true }));
+        }
         await rest(300);
         const heard = await hook("heard", { name: bot.name, since: was.tick }), now = await state(bot, x, z);
-        check("the button stays down for two seconds: one bite, and it stays shut", now.stats.bites === was.stats.bites + 1 && !bot.windows(t) && heard.taps.length === 10 && heard.taps.every(([, first, shut], i) => first === (i === 0) && shut), heard.taps);
+        check("the button stays down for two seconds, over the chest, the floor and the chest again: one bite, and it stays shut",
+            now.stats.bites === was.stats.bites + 1 && !bot.windows(t) && heard.taps.length === 10 && heard.taps.every(([, first, shut], i) => first === (i === 0) && shut === !aside.includes(i)), heard.taps);
         await rest(600);
         t = Date.now();
         await bot.tap(at(x, z));
@@ -206,10 +211,9 @@ const COMPUTER = [
         await rest(700);
         was = await state(bot, x, z);
         t = Date.now();
-        for (let i = 0; i < 22 && !bot.windows(t); i++) { await bot.tap(at(x, z), { down: true }); await sleep(200); }
-        await rest(300);
-        const took = bot.since(t, "container_open")[0]?.ms - t;
-        check("quick taps, none of them called a new one: one bite, and after three seconds it opens", (await state(bot, x, z)).stats.bites === was.stats.bites + 1 && bot.windows(t) === 1 && took > 2500 && took < 6000, { bites: (await state(bot, x, z)).stats.bites - was.stats.bites, took });
+        for (let i = 0; i < 60 && !bot.windows(t); i++) { await bot.tap(at(x, z), { down: true }); await sleep(200); }
+        const then = await state(bot, x, z), took = then.tick - was.tick; // the server's ticks: with a busy computer they are longer than ours
+        check("quick taps, none of them called a new one: one bite, and after three seconds it opens", then.stats.bites === was.stats.bites + 1 && bot.windows(t) === 1 && took >= 55 && took < 95, { bites: then.stats.bites - was.stats.bites, took });
         bot.closeWindows();
     }],
     ["bot bite: sneaking, with one thing after the other in the hand", async (bot, { check }) => {

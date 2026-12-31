@@ -2086,6 +2086,25 @@ scene("a double chest has one mouth, whichever half they tap, and a chest on top
     }
 });
 
+scene("a picture that begins while the other half is still on its way from the disk is drawn for one block: it ends at once", async () => {
+    const p = person("Steve"), { PC, cell } = await biters(p), pictures = () => [...G.entities].filter((e) => e.typeId === "prankchest:face");
+    G.putChest(OW, 9, 64, 8);
+    seconds(1);
+    const chunks = [G.chunkOf(cell(8).key)];
+    G.goAway(chunks);
+    seconds(2);
+    G.comeBack(chunks);
+    G.step(); // for this one tick each half reads as a single chest
+    PC.faces.start(cell(8), "peek", 100);
+    assert.deepEqual(pictures().map((e) => e.properties["prankchest:wide"]), [false], "narrow, over a double chest");
+    for (let i = 0; i < 3; i++) G.step();
+    assert.deepEqual(pictures().length, 0, "nobody sees it for longer than a blink");
+    PC.faces.start(cell(8), "peek", 100);
+    assert.deepEqual(pictures().map((e) => e.properties["prankchest:wide"]), [true], "and the next one fits");
+    for (let i = 0; i < 3; i++) G.step();
+    assert.equal(pictures().length, 1, "and stays");
+});
+
 scene("one press is one answer: a button that stays down, also over another block, and a device that never says when a press is a new one", async () => {
     const people = ["Steve", "Alex", "Noor", "Efe", "Kai", "Zuri", "Ari", "Sunny", "Makena"].map((name) => person(name)), [p, slides, puts, sneaks, sweeps, first, quick, slow] = people;
     const { PC, cell } = await biters(...people), ground = (x) => cell(x, 63), tick = (n = 4) => { for (let i = 0; i < n; i++) G.step(); }, ITEM = "prankchest:biting_chest";
@@ -2119,6 +2138,24 @@ scene("one press is one answer: a button that stays down, also over another bloc
         shutsAt(slides, cell(8));
     }
 
+    // from a chest that bites to a normal one beside it, and the other way round: neither opens in the middle of a bite, nor bites over an open window
+    G.putChest(OW, 16, 64, 8);
+    next(slides, 14);
+    assert.ok(press(slides, cell(16)));
+    tick();
+    assert.ok(down(slides, cell(12)), "whoever has opened the normal one isn't bitten by the next");
+    assert.equal(PC.stats.bites, 0);
+    shutsAt(slides, cell(16));
+    next(slides, 14);
+    assert.ok(!press(slides, cell(12)));
+    tick();
+    assert.ok(!down(slides, cell(16)), "and the normal one doesn't open under a bite");
+    seconds(1);
+    assert.equal(PC.stats.bites, 1);
+    assert.ok(press(slides, cell(16)), "a new press opens it");
+    seconds(1);
+    shutsAt(slides, cell(16));
+
     // they place one, and the button is still down over it
     const place = (who, on, x, y, how) => {
         press(who, on, { item: ITEM, ...how });
@@ -2144,6 +2181,24 @@ scene("one press is one answer: a button that stays down, also over another bloc
     seconds(1);
     shutsAt(sneaks, cell(8));
 
+    // whatever chest they put beside one that bites: the button is still down over the double chest, and that is no tap
+    for (const item of ["minecraft:chest", "prankchest:prank_chest", "prankchest:shuffle_chest"]) {
+        next(p);
+        press(p, ground(9), { item });
+        p.inv.setItem(0, undefined);
+        G.putChest(OW, 9, 64, 8);
+        G.world.afterEvents.playerPlaceBlock.fire({ player: p, block: cell(9), dimension: G.dimOf(OW) });
+        assert.deepEqual([...new Set(holds(p, cell(9), 12)), PC.stats.bites], [true, 0], item);
+        seconds(1);
+        shutsAt(p, cell(9));
+        seconds(1);
+        assert.ok(!press(p, cell(9)), "but the next tap is one like any other");
+        seconds(1);
+        G.removeBlock(OW, 9, 64, 8);
+        G.world.afterEvents.playerBreakBlock.fire({ player: p, block: cell(9), dimension: G.dimOf(OW), brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
+        seconds(1);
+    }
+
     // a press that has placed nothing comes from the floor, or through the gap between two halves: a tap like any other
     next(sweeps);
     assert.ok(press(sweeps, ground(8)));
@@ -2157,7 +2212,8 @@ scene("one press is one answer: a button that stays down, also over another bloc
     tick(5);
     assert.ok(!down(quick, cell(8)), "its mouth is full");
     seconds(1);
-    assert.deepEqual([PC.stats.bites, felt(first), felt(quick)], [1, feels, ""]);
+    assert.ok(!G.log.some((l) => /^(title|shake|hurt|push|ownSound) /.test(l) && l.split(" ")[1] === quick.id), "and they feel nothing of it"); // before felt(), which empties the log
+    assert.deepEqual([PC.stats.bites, felt(first)], [1, feels]);
 
     // five taps a second, none of them called the first
     next(slow);
