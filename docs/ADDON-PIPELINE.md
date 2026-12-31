@@ -587,6 +587,7 @@ system.beforeEvents.startup.subscribe((ev) => {
 |---|---|---|
 | Unit tests (node) | pure logic, tables, parsing, lang files, item JSON | anything the engine does |
 | `tsc` typecheck | API names/signatures of the pinned Script API | code behind `any` |
+| `tools/names.mjs` (a second; part of `npm run typecheck`) | names and exports that don't exist in the test scripts a server or a bot runs: there one shows up only minutes into a run | their types |
 | Headless BDS E2E (scripts) | engine behaviour: events, containers, pistons, explosions, chunks, restarts, persistence | client-side UI, real rights/cheats |
 | Simulated players (GameTest) | player actions in the world: place, break, use items, inventories | forms, Operator rights, real command checks |
 | Scripted player (fake forms) | every page/button/flow of the forms, chat messages, the texts as rendered | the real form serialization, looks |

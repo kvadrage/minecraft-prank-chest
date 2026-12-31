@@ -379,7 +379,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         // they place one: the button is still down, and over it by now
         at(c, x + 4, z - 2);
         await sleep(12);
-        c.setItem(new ItemStack(ITEM.bite, 1), 0, true);
+        c.setItem(new ItemStack(KINDS.bite.item, 1), 0, true);
         await sleep(1);
         c.useItemInSlotOnBlock(0, { x: x + 4, y: FLOOR_Y, z }, Direction.Up, { x: 0.5, y: 1, z: 0.5 });
         await sleep(3);

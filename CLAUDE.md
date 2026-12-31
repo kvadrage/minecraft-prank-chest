@@ -163,7 +163,8 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
 tools/face/                     ← make_face.py writes model, texture and animations of the picture into src/resource_pack, make_icons.py the
                                   sound switch's icons (run them after a change, a unit test compares); preview.mjs draws the picture
                                   without the game
-package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
+package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings; it also runs
+tools/names.mjs                 ← names that don't exist in the server's tests and the bots (else they show up minutes into a run); types aren't checked there
 ```
 
 ## Architecture (v0.3–v0.6)
@@ -606,7 +607,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 153/153 on BDS 1.26.13.1, 155/155 on 1.26.66.1, on 1.21.100.7 60/60;
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 160/160 on BDS 1.26.13.1, 162/162 on 1.26.66.1, on 1.21.100.7 67/67 (2026-12-30, the new bite);
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
   shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the
