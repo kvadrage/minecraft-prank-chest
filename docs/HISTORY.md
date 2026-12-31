@@ -48,7 +48,7 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
 - **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).
 - **"The biting chest works badly, and not always"**, the owner wrote on the afternoon of 2026-12-30, when 0.6.4 was all but ready, and that a friend would like the
-  chest to run after people now and then. The release waited for the first; the second is a thing of its own (`docs/v0.7-DESIGN.md`).
+  chest to run after people now and then. The release waited for the first; the second is a thing of its own, for a later version.
   - *In the game itself:* eight taps on one P-Chomper, one bite. That was the rule, not a fault: after a bite 5 to 20 minutes of peace from all of them, kept
     over restarts. All our tests knew the rule, and so did the texts; nobody who plays does.
   - *An audit* (one reader with the real scripts in the model of the game, 300 children for every way to play) found 17 causes and weighed four other rules
