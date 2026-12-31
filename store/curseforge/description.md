@@ -18,7 +18,7 @@ So they try another chest. It bites.
 - Only the owner of the world installs it. Friends just join, from an Xbox, PlayStation or Switch too (those can't open the file themselves). Once the add-on is active, anyone in that world can craft these chests.
 - What a P-Chest ruins is gone for good, so try it in a copy of your world first.
 - By Minecraft's rules, only add-ons from the Marketplace keep achievements on. So don't count on them in a world with this one: once they're off, they stay off.
-- This version of Prank Chest (0.6.3) is tested in Minecraft for Android and on Bedrock servers, but not yet on iPhone, iPad, Windows, consoles or Realms, or with Vibrant Visuals. If something looks or sounds wrong, tell me.
+- This version of Prank Chest (0.6.4) is tested in Minecraft for Android and on Bedrock servers, but not yet on iPhone, iPad, Windows, consoles or Realms, or with Vibrant Visuals. If something looks or sounds wrong, tell me.
 
 ## P-Chest
 

@@ -212,6 +212,10 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
   it and saw `cancel: false`. So "let through" never proves that the block's window opened.
 - A button held down comes again and again (about 10 taps in 2 s), only the first with `isFirstEvent`; also 2, 4, 6 and 8
   ticks after the tap that opened a window. Give one press one verdict, also when it has slid over to the next block by then.
+  The verdict comes from the first block that has one to give: a finger that comes in from the floor, or that hit the seam of a double
+  chest (there the game reports the block behind), hasn't been answered yet. Two exceptions, both "no answer": the press that has
+  just placed the block (`afterEvents.playerPlaceBlock`), and one that began sneaking. And let a press end by itself after a few
+  seconds without an event: some device may never send `isFirstEvent`, and its quick taps would melt into one press without an end.
 - **Whoever taps has closed the window they had**, whatever block they tap, also if neither head nor feet have moved since:
   usual with a phone or a controller. "Has anybody got it open?" has to leave out the one who taps. But not in the first ten
   ticks after the tap that opened it: a second click arrives before the window does.
@@ -289,7 +293,7 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     `beforeEvents.playerInteractWithBlock` instead (never `itemUse`) → handle both, and cancel the block interaction or
     the block's own UI opens / something gets placed;
   - a tap is a new press only if `isFirstEvent` or ≥ 10 ticks since that player's last tap (held taps repeat; simulated
-    players always send `isFirstEvent: false`);
+    players always send `isFirstEvent: false`); more about presses, and why one has to end by itself: "Taps" above;
   - decide per block and per right level whether the item takes over (Prank Chest: an operator tapping a chest gets the
     chest check; anyone else's tap opens the chest and the book reveals nothing), and tell testers to put the item away
     before normal interactions;

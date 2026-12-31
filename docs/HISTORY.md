@@ -63,7 +63,7 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   - *The bite itself was too weak*, most of all in Creative, where most people try it: no jolt there, no push while flying, the mouth wide open for a fifth of a
     second and a small "Chomp!" above the hotbar. Now it is wide open for twice as long and lunges, the word stands in the middle of the screen, and
     the picture jerks in every game mode.
-  - *Filmed in the retail game* (1.26.71.1, on a server): Survival and Creative, three taps in a row each, a chest on top, either half of a double chest. It
+  - *Filmed in the retail game* (1.26.71.1, on a server): Survival and Creative, three taps in a row each, a chest on top, the normal half of a double chest. It
     bites every time, and the next tap opens it.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
