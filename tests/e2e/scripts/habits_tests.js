@@ -10,7 +10,7 @@ import { RULES, blocksEntered } from "./habits.js";
 import { picture, rearrange } from "./pictures.js";
 import { FACE } from "./face.js";
 import { clock } from "./clock.js";
-import { bars } from "./kinds_tests.js";
+import { bars, titles } from "./kinds_tests.js";
 
 const CHEST = "minecraft:chest", STICK = "minecraft:stick", BONE = "minecraft:bone", AXE = "minecraft:iron_axe";
 const YOU = "prankchest:you";
@@ -23,6 +23,14 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => taps.push({ id: ev.
 /** Everybody who was hurt. */
 const hurts = [];
 world.afterEvents.entityHurt.subscribe((ev) => hurts.push({ id: ev.hurtEntity.id, damage: ev.damage, cause: ev.damageSource.cause, tick: system.currentTick }));
+/** Everybody whose picture jerked: the command, and whether the game took it. */
+const shakes = [];
+const runCommand = Player.prototype.runCommand;
+Player.prototype.runCommand = function (command) {
+    const done = runCommand.call(this, command);
+    if (command.startsWith("camerashake")) shakes.push({ id: this.id, command, done: done.successCount });
+    return done;
+};
 
 export function habitTests({ test, check, info, sleep, waitFor, cmd, block, container, key, spawnSim, dropSim, dropSims, useOnFloor, put, chat, hasKey, FLOOR_Y, Y }) {
     const dim = () => world.getDimension("overworld");
@@ -33,9 +41,17 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
     const pictureId = (x, z) => dim().getEntities({ type: FACE }).find((e) => Math.abs(e.location.x - x - 0.5) <= 0.5 && Math.abs(e.location.z - z - 0.5) <= 0.5)?.id;
     const health = (p) => p.getComponent("minecraft:health").currentValue;
     const you = (p) => JSON.parse(p.getDynamicProperty(YOU) ?? "{}");
-    /** As if they had never met one of these chests, or as if their peace were over. */
-    const forgetAll = (p) => p.setDynamicProperty(YOU, undefined);
     const trick = (x, z) => PC.tricks.all.get(key(x, Y, z));
+    /** As if they had never met one of these chests: none of them owes them an opening, or knows them with a bone. */
+    const forgetAll = (p) => {
+        p.setDynamicProperty(YOU, undefined);
+        for (const { mood } of PC.tricks.all.values()) for (const who of [mood?.lets, mood?.licked]) who?.delete(p.id);
+    };
+    /** As if it had just bitten them: the next tap opens it. It only knows who it is once somebody has come near. */
+    const letsIn = async (p, x, z) => {
+        await waitFor(() => trick(x, z)?.mood, 40, 1);
+        trick(x, z).mood.lets.set(p.id, system.currentTick + RULES.lets);
+    };
     const clean = async () => {
         dropSims();
         cmd(`tickingarea add 0 -64 ${Z} 95 -40 ${Z + 31} pc_kinds true`); // fails harmlessly if it is there already
@@ -102,7 +118,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             return it?.getComponent("minecraft:durability")?.damage;
         });
         await sleep(20);
-        const start = { ...sim.location }, before = { ...stats }, h = hurts.length, c = chat.list.length, t = system.currentTick;
+        const start = { ...sim.location }, before = { ...stats }, h = hurts.length, c = chat.list.length, t = system.currentTick, n = [titles, shakes, bars].map((l) => l.length);
         const shut = await tap(sim, x, z);
         const seen = [], low = [];
         for (let i = 0; i < 40; i++) {
@@ -115,30 +131,39 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         check("a picture with teeth stands there for about a second, then it is a chest again", seen.length === 2 && seen[0][0] === "bite" && seen[1][0] === undefined && seen[1][1] - seen[0][1] >= RULES.show - 3 && seen[1][1] - seen[0][1] <= RULES.show + 3, seen);
         const hurt = hurts.slice(h).filter((e) => e.id === sim.id);
         check("one jolt of half a heart, and at no moment a heart is missing", hurt.length === 1 && hurt[0].damage === 1 && hurt[0].cause === "magic" && !low.length, { hurt, low });
+        check("«Chomp!» in the middle of the screen, once, and the picture jerks", titles.length === n[0] + 1 && hasKey(titles.at(-1), "prankchest.bite.chomp") && bars.length === n[2]
+            && json(shakes.slice(n[1])) === json([{ id: sim.id, command: `camerashake add @s ${RULES.jerk.join(" ")} rotational`, done: 1 }]), { titles: titles.slice(n[0]), shakes: shakes.slice(n[1]), bars: bars.slice(n[2]) });
         check("worn armour is as good as before", json(worn()) === "[0,0]", worn());
         const back = start.z - sim.location.z;
         check("pushed back by one to two blocks", back > 0.8 && back < 2.2 && Math.abs(sim.location.x - start.x) < 0.2, { back });
         const said = chat.list.slice(c).filter((m) => m.player === "pc_bitten");
         check("it explains itself once", said.length === 1 && hasKey(said[0].message, "prankchest.hint.bite"), said);
-        const y = you(sim);
-        check("5 to 20 minutes of peace are noted", y.v === 1 && y.calm - t >= RULES.calm[0] && y.calm - t <= RULES.calm[1] + 5 && json(y.told) === '["bite"]', { y, t });
+        check("the world remembers that they have read it, and nothing else", json(you(sim)) === '{"v":1,"told":["bite"]}', you(sim));
         check("the things in it are where they were", container(x, Y, z).getItem(3)?.amount === 5 && container(x, Y, z).emptySlotsCount === 26);
         at(sim, x, z - 2);
         await sleep(5);
         const second = await tap(sim, x, z);
         check("the next tap opens it", second === false && PC.viewers.get(sim.id)?.x === x && stats.bites === before.bites + 1, { second });
+        // every time, and without another word
+        const c2 = chat.list.length, visits = [];
+        for (let i = 0; i < 4; i++) {
+            await close(sim);
+            at(sim, x, z - 2);
+            await sleep(5);
+            const first = await tap(sim, x, z);
+            await sleep(RULES.snap + 2);
+            at(sim, x, z - 2);
+            visits.push([first, await tap(sim, x, z)]);
+        }
+        check("closed and tapped again it bites again, every time, and the tap after that opens it", json(visits) === json(Array(4).fill([true, false])) && stats.bites === before.bites + 5, { visits, bites: stats.bites - before.bites });
         put("bite", x + 6, z);
-        at(sim, x + 6, z - 2);
-        await sleep(12);
-        const other = await tap(sim, x + 6, z);
-        check("another biting chest leaves them alone too", other === false && stats.bites === before.bites + 1, { other });
-        // the peace is over
-        sim.setDynamicProperty(YOU, json({ ...y, calm: system.currentTick - 1 }));
         await close(sim);
         at(sim, x + 6, z - 2);
-        const c2 = chat.list.length, again = await tap(sim, x + 6, z);
-        await sleep(30);
-        check("later it bites again, without another word", again === true && stats.bites === before.bites + 2 && !chat.list.slice(c2).some((m) => m.player === "pc_bitten"), { again, said: chat.list.slice(c2) });
+        await sleep(5);
+        const other = await tap(sim, x + 6, z);
+        await sleep(RULES.show + 5);
+        check("another one bites them as well", other === true && stats.bites === before.bites + 6, { other });
+        check("the hint isn't repeated", !chat.list.slice(c2).some((m) => m.player === "pc_bitten"), chat.list.slice(c2));
         chat.on(false);
         dropSim("pc_bitten");
         await clean();
@@ -182,16 +207,16 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
                 return there ? what : `${what}, and the apple isn't on the lid: ${json(l)}`;
             }, "bite"],
             ["creative", async (p, x) => { p.setGameMode(GameMode.Creative); return outcome(p, x); }, "bite"],
-            ["at peace", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x); }, "open"],
-            ["at peace, with a bone", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x, { item: BONE }); }, "lick"],
-            ["a peace longer than a day comes from another world", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 30000 })); return outcome(p, x); }, "bite"],
+            ["the peace that 0.6.3 has noted for them", async (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return outcome(p, x); }, "bite"],
+            // a chest's lid opens under another chest, so there is nothing to keep it shut
+            ...["chest", "trapped_chest", "ender_chest"].map((id) => /** @type {[string, (p: any, x: number) => Promise<string>, string]} */ ([`${id} on the lid`, async (p, x) => { block(x, Y + 1, z).setType(`minecraft:${id}`); return outcome(p, x); }, "bite"])),
             ["a memory nobody can read", async (p, x) => { p.setDynamicProperty(YOU, "?"); return outcome(p, x); }, "bite"],
             // with a phone or a controller nothing turns the head between two taps: whoever taps again has closed it
-            ["opened, and from the same spot a bone", (p, x) => { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 900 })); return twice(p, x, {}, { item: BONE }); }, "open, lick"],
+            ["opened, and from the same spot a bone", (p, x) => twice(p, x, { sneak: true }, { item: BONE }), "open, lick"],
             ["opened sneaking, and from the same spot standing", (p, x) => twice(p, x, { sneak: true }, {}), "open, bite"],
         ];
         await Promise.all(lanes.map(async ([name, play, should], i) => {
-            const x = 4 + 6 * i, p = stand(`pc_who_${i}`, x, z);
+            const x = 3 + 5 * i, p = stand(`pc_who_${i}`, x, z);
             put("bite", x, z);
             await sleep(5);
             const is = await play(p, x);
@@ -214,13 +239,17 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             PC.settings.shuffle = false;
             expect("switched on again, and only the other kind off; they haven't moved since they opened it", await outcome(p, 4), "bite");
             PC.settings.shuffle = true;
-            // switched on in the P-Book (V12 in e2e_tests.js): then everybody's peace is over
+            // switched off before it snaps: that was no bite, so it owes them nothing
             await sleep(RULES.show + 5);
             at(p, 4, z - 2);
-            expect("at peace after that bite", [await outcome(p, 4), you(p).calm > system.currentTick], ["open", true]);
+            expect("the tap after that bite", await outcome(p, 4), "open");
             await sleep(25);
-            PC.eyes.endPeace();
-            expect("…and no longer", await outcome(p, 4), "bite");
+            expect("the next one", await outcome(p, 4), "bite");
+            PC.settings.bite = false;
+            await sleep(RULES.show + 5);
+            PC.settings.bite = true;
+            at(p, 4, z - 2);
+            expect("switched off before it snapped, and on again", await outcome(p, 4), "bite");
             dropSim("pc_off");
         }
         // spectators: the script hears them tap, nothing opens
@@ -270,7 +299,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         const before = { ...stats };
         const [first] = await Promise.all([tap(a, x, z), sleep(4)]);
         const second = await tap(b, x, z);
-        check("while it bites one, it stays shut for the other, who isn't bitten", first && second && stats.bites === before.bites + 1 && you(b).calm === undefined, { first, second, b: you(b) });
+        check("while it bites one, it stays shut for the other, who isn't bitten", first && second && stats.bites === before.bites + 1 && !trick(x, z).mood.lets.has(b.id), { first, second });
         await sleep(30);
         at(b, x + 1, z - 2);
         await sleep(3);
@@ -320,13 +349,21 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         forgetAll(c);
         await sleep(12);
         const slides = (bx, isFirstEvent) => { const ev = { player: c, block: block(bx, Y, z), itemStack: undefined, isFirstEvent, cancel: false }; PC.bite.tapped(ev); return ev.cancel; };
-        check("a press that has opened it at the other half and slides over is still that press", slides(x + 1, true) === false && slides(x, false) === false && stats.bites === n + 1 && slides(x, true) === true);
-        const long = [];
+        const long = [slides(x + 1, true)];
         for (let i = 0; i < 9; i++) { // the bite is over long before that
             await sleep(4);
             long.push(slides(x + (i > 6 ? 1 : 0), false));
         }
-        check("nor does one that was bitten open the other half, however long it lasts", long.every((h) => h === true) && act(x, z) === undefined && slides(x + 1, true) === false && stats.bites === n + 2, { long, act: act(x, z), bites: stats.bites - n });
+        check("the other half bites as well, and a press that was bitten there opens neither, however long it lasts", long.every((h) => h === true) && act(x, z) === undefined && stats.bites === n + 2, { long, act: act(x, z), bites: stats.bites - n });
+        check("the next press opens it through either half, and when it slides over it is still that press", slides(x, true) === false && slides(x + 1, false) === false && stats.bites === n + 2);
+        await sleep(12);
+        check("…and that was the one time", slides(x + 1, true) === true);
+        await sleep(RULES.show + 12);
+        check("a press that began on the floor is no tap, wherever it ends", (() => {
+            PC.bite.elsewhere({ player: c, block: block(x, FLOOR_Y, z - 1), isFirstEvent: true });
+            forgetAll(c);
+            return slides(x, false) === false && slides(x + 1, false) === false && stats.bites === n + 3;
+        })(), { bites: stats.bites - n });
         for (const s of ["a", "b", "c"]) dropSim(`pc_two_${s}`);
         await clean();
     });
@@ -335,7 +372,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await clean();
         const z = Z + 12, floor = (p, x, item) => { p.setItem(new ItemStack(item, 1), 0, true); p.useItemInSlotOnBlock(0, { x, y: FLOOR_Y, z: z - 1 }, Direction.Up, { x: 0.5, y: 1, z: 0.5 }); };
         const turn = (p, by) => { const r = p.getRotation(); p.teleport(p.location, { rotation: { x: r.x, y: r.y + by } }); };
-        // somebody at peace has opened it; then a friend comes along. [what the first one does, is it open a second after the tap,
+        // somebody it has just bitten has opened it; then a friend comes along. [what the first one does, is it open a second after the tap,
         // is it open after that, is the friend bitten? does their view change?]
         const lanes = [
             ["(nothing: it counts as open)", {}, [true, true, false]],
@@ -351,8 +388,8 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         const is = await Promise.all(lanes.map(async ([, { first, then }], i) => {
             const x = 5 + 12 * i, a = stand(`pc_had_${i}`, x, z), b = spawnSim(`pc_next_${i}`, x + 1, z - 2, 0), open = () => PC.eyes.open(block(x, Y, z)), view = () => json(a.getViewDirection());
             put("bite", x, z);
-            a.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 5000 }));
             await sleep(5);
+            await letsIn(a, x, z);
             const looked = view();
             await tap(a, x, z, { still: true });
             await sleep(3);
@@ -375,12 +412,14 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
     test("the bite: what has changed by the time it snaps", async () => {
         await clean();
         const z = Z + 12, x = 6, wrong = [], pushed = [], real = Player.prototype.applyKnockback;
-        // [what happens between the tap and the snap, is there a "Chomp!"?, a jolt and a push?]
+        // [what happens between the tap and the snap, is there a "Chomp!", a jolt and a jerk?, a push?]
         const lanes = [
             ["nothing", () => {}, 1, 1],
             ["they are as far away as an arm reaches", (p) => at(p, x, z - 3), 1, 1],
             ["they are four blocks away", (p) => at(p, x, z - 4), 1, 0],
+            ["they are ten blocks away", (p) => at(p, x, z - 10), 1, 0],
             ["they stand two blocks higher", (p) => { block(x, Y + 1, z - 2).setType("minecraft:stone"); p.teleport({ x: x + 0.5, y: Y + 2, z: z - 1.5 }); }, 1, 0],
+            ["they are in the Nether", (p) => p.teleport({ x: x + 0.5, y: 120, z: z - 1.5 }, { dimension: world.getDimension("nether") }), 0, 0],
             ["it is switched off", () => { PC.settings.bite = false; }, 0, 0],
             ["a P-Chest stands there", () => put("worse", x, z), 0, 0],
             ["broken, and a normal chest stands there", () => { PC.tricks.remove(key(x, Y, z)); put("normal", x, z); }, 0, 0],
@@ -388,19 +427,19 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         ];
         Player.prototype.applyKnockback = function (...how) { pushed.push(this.name); return real.apply(this, how); };
         try {
-            for (const [i, [name, then, chomp, hurt]] of lanes.entries()) {
+            for (const [i, [name, then, chomp, push]] of lanes.entries()) {
                 cmd(`fill 0 ${Y} ${z - 4} 12 ${Y + 2} ${z} air`);
                 await sleep(25); // the one before is forgotten
                 const p = stand(`pc_snap_${i}`, x, z);
                 put("bite", x, z);
                 await sleep(5);
-                const n = [bars, hurts, pushed].map((l) => l.length), bites = stats.bites, shut = await tap(p, x, z), mouth = act(x, z);
+                const all = [titles, hurts, shakes, pushed], n = all.map((l) => l.length), bites = stats.bites, shut = await tap(p, x, z), mouth = act(x, z);
                 then(p);
                 await sleep(RULES.snap + 4);
-                const now = act(x, z), got = [bars, hurts, pushed].map((l, k) => l.length - n[k]);
+                const now = act(x, z), got = all.map((l, k) => l.length - n[k]);
                 await sleep(RULES.show);
                 const is = { shut, bites: stats.bites - bites, mouth, now, got, health: health(p) };
-                if (json(is) !== json({ shut: true, bites: 1, mouth: "bite", ...(chomp ? { now: "bite" } : {}), got: [chomp, hurt, hurt], health: 20 })) wrong.push({ name, ...is });
+                if (json(is) !== json({ shut: true, bites: 1, mouth: "bite", ...(chomp || name.endsWith("Nether") ? { now: "bite" } : {}), got: [chomp, chomp, chomp, push], health: 20 })) wrong.push({ name, ...is });
                 PC.settings.bite = true;
                 dropSim(`pc_snap_${i}`);
             }
@@ -408,7 +447,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             Player.prototype.applyKnockback = real;
             PC.settings.bite = true;
         }
-        check(`${lanes.length} cases: a word on the screen, a jolt and a push only for whoever is still there`, !wrong.length, wrong);
+        check(`${lanes.length} cases: a word on the screen, a jolt and a jerk only if it snaps while they are there, a push only from near by`, !wrong.length, wrong);
         await clean();
     });
 
@@ -420,30 +459,46 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         put("bite", x + 4, z);
         await sleep(20);
         const start = sim.location, h = hurts.length, c = chat.list.length, before = { ...stats }, t = system.currentTick;
-        const shut = await tap(sim, x, z, { item: BONE });
+        const words = titles.length + bars.length + shakes.length, shut = await tap(sim, x, z, { item: BONE });
         const face = act(x, z), left = sim.getComponent("minecraft:inventory").container.getItem(0);
         await sleep(RULES.lick + 4);
-        const y = you(sim);
-        check("it licks: no jolt, no push, no word, a day of peace", shut === true && face === "lick" && stats.licks === before.licks + 1 && stats.bites === before.bites && hurts.length === h && Math.abs(sim.location.z - start.z) < 0.05
-            && chat.list.length === c && y.calm >= t + RULES.friend && y.calm <= t + RULES.friend + 5 && act(x, z) === undefined, { shut, face, y, t });
+        check("it licks: no jolt, no push, no word, and the world remembers nothing", shut === true && face === "lick" && stats.licks === before.licks + 1 && stats.bites === before.bites && hurts.length === h && Math.abs(sim.location.z - start.z) < 0.05
+            && chat.list.length === c && titles.length + bars.length + shakes.length === words && json(you(sim)) === "{}" && act(x, z) === undefined, { shut, face, you: you(sim), t });
         check("the bone isn't used up", left?.typeId === BONE && left.amount === 1, left?.typeId);
         const second = await tap(sim, x, z, { item: BONE });
         check("with the bone still in the hand it opens", second === false && stats.licks === before.licks + 1, { second });
+        const again = [];
+        for (let i = 0; i < 3; i++) {
+            await close(sim);
+            at(sim, x, z - 2);
+            again.push(await tap(sim, x, z, { item: BONE }));
+        }
+        check("…and goes on opening, as long as they come with the bone", json(again) === "[false,false,false]" && stats.licks === before.licks + 1 && stats.bites === before.bites, { again });
+        await close(sim);
         at(sim, x + 4, z - 2);
-        await sleep(12);
-        const other = await tap(sim, x + 4, z, { item: STICK });
-        check("no other biting chest touches them now", other === false && stats.bites === before.bites, { other });
+        await sleep(3);
+        const other = await tap(sim, x + 4, z, { item: BONE });
+        check("another one doesn't know them yet: it licks first", other === true && stats.licks === before.licks + 2 && stats.bites === before.bites, { other });
+        await sleep(RULES.lick);
         const guest = spawnSim("pc_no_friend", x + 1, z - 2, 0);
         await sleep(12);
         const theirs = await tap(guest, x, z), mouth = act(x, z);
-        check("it is a friend to nobody else: the next one is bitten", theirs === true && mouth === "bite" && stats.bites === before.bites + 1 && stats.licks === before.licks + 1 && you(sim).calm > system.currentTick + RULES.calm[1] - 400, { theirs, mouth, calm: you(sim).calm, now: system.currentTick });
+        check("it is a friend to nobody else: the next one is bitten", theirs === true && mouth === "bite" && stats.bites === before.bites + 1 && stats.licks === before.licks + 2, { theirs, mouth });
         dropSim("pc_no_friend");
-        at(sim, x, z - 2, 90);
-        await sleep(RULES.enough + 5);
+        await sleep(RULES.show);
+        at(sim, x, z - 2);
+        await sleep(3);
+        const bare = await tap(sim, x, z);
+        check("nor to them once the bone is put away", bare === true && act(x, z) === "bite" && stats.bites === before.bites + 2, { bare, act: act(x, z) });
+        // two minutes without them
+        await sleep(RULES.show);
+        const { lets, licked } = trick(x, z).mood;
+        lets.clear();
+        licked.set(sim.id, system.currentTick - RULES.friend);
         at(sim, x, z - 2);
         await sleep(3);
         const later = await tap(sim, x, z, { item: BONE });
-        check("ten seconds later it would like another lick", later === true && stats.licks === before.licks + 2, { later });
+        check("two minutes later it would like another lick", later === true && stats.licks === before.licks + 3, { later });
         chat.on(false);
         dropSim("pc_friend");
         await clean();
@@ -473,20 +528,20 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             await sleep(5);
             const inv = p.getComponent("minecraft:inventory").container;
             inv.setItem(9, new ItemStack("minecraft:diamond", 7));
-            const h = hurts.length, was = health(p), low = [];
+            const h = hurts.length, was = health(p), low = [], k0 = shakes.length;
             const shut = await tap(p, x, z), from = p.location.z;
             for (let k = 0; k < 30; k++) {
                 if (health(p) < was) low.push(health(p));
                 await sleep(1);
             }
-            const jolts = hurts.slice(h).filter((e) => e.id === p.id).length, r = { name, shut, jolts, was, now: health(p), low, pushed: +(from - p.location.z).toFixed(2), things: inv.getItem(9)?.amount };
+            const jolts = hurts.slice(h).filter((e) => e.id === p.id).length, r = { name, shut, jolts, jerks: shakes.slice(k0).filter((s) => s.id === p.id && s.done === 1).length, was, now: health(p), low, pushed: +(from - p.location.z).toFixed(2), things: inv.getItem(9)?.amount };
             dropSim(`pc_weak_${i}`);
             return r;
         }));
         cmd("difficulty normal");
         cmd("gamerule naturalregeneration true");
-        const wrong = is.filter((r, i) => r.shut !== true || (lanes[i][2] !== undefined && r.jolts !== Number(lanes[i][2])) || r.low.length || r.now < r.was || r.pushed < 0.8 || r.things !== 7);
-        check("bitten on Hard: a jolt only for those with more than three hearts and no golden ones, a push for all, no heart is missing", !wrong.length, wrong.length ? wrong : undefined);
+        const wrong = is.filter((r, i) => r.shut !== true || (lanes[i][2] !== undefined && r.jolts !== Number(lanes[i][2])) || r.jerks !== 1 || r.low.length || r.now < r.was || r.pushed < 0.8 || r.things !== 7);
+        check("bitten on Hard: a jolt only for those with more than three hearts and no golden ones, a push and a jerk of the picture for all, no heart is missing", !wrong.length, wrong.length ? wrong : undefined);
         info("the bite on Hard", is.map((r) => `${r.name}: ${r.jolts} jolt, ${r.was} → ${r.now}, ${r.pushed}`));
         await clean();
     });
@@ -1088,12 +1143,12 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         const wrong = [];
         await Promise.all(pairs.map(async ([a, b, which], i) => {
             const x = 4 + 10 * i, p = spawnSim(`pc_half_${i}`, x + which, z - 2, 0);
-            p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + 5000 })); // the biting half lets them
             put(a, x, z);
             put(b, x + 1, z);
             lay(x, z, TOP);
             lay(x, z, LOW, true);
             await sleep(5);
+            for (const [h, kind] of [a, b].entries()) if (kind === "bite") await letsIn(p, x + h, z); // one lid, one mouth
             await tap(p, x + which, z);
             container(x, Y, z).setItem(10, new ItemStack("minecraft:cake", 1)); // something new in each half
             container(x, Y, z).setItem(37, new ItemStack("minecraft:cake", 1));
@@ -1355,7 +1410,6 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         },
         /** They have never met one of these chests. */
         forget(_, p) { forgetAll(p); return { ok: true }; },
-        calm({ ticks }, p) { p.setDynamicProperty(YOU, json({ v: 1, calm: system.currentTick + ticks })); return { ok: true }; },
         /** What the scripts have heard and seen since that tick. */
         heard: ({ since }, p) => ({
             taps: taps.filter((t) => t.tick >= since && t.id === p.id).map((t) => [t.tick - since, t.first, t.shut]), sneaks: taps.filter((t) => t.tick >= since && t.id === p.id).map((t) => t.sneaks), hurts: hurts.filter((h) => h.tick >= since && h.id === p.id),

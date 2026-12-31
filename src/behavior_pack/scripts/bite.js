@@ -48,15 +48,20 @@ function jolt(player) {
     return true;
 }
 
+/** One after the other: should the game refuse one of them, the others still come. */
+const all = (...effects) => { for (const effect of effects) try { effect(); } catch { /* then without it */ } };
+
 /**
  * The picture jerks and they read it in the middle of the screen: also in Creative and with few hearts, where there is no jolt; then
  * the sound of being hurt comes from here, for them alone. (Whoever has switched the shaking of the camera off sees none.)
  */
 function startle(player, hurt) {
     const [much, long] = RULES.jerk;
-    player.onScreenDisplay.setTitle(tr("prankchest.bite.chomp"), { fadeInDuration: 0, stayDuration: 12, fadeOutDuration: 6 });
-    player.runCommand(`camerashake add @s ${much} ${long} rotational`);
-    if (!hurt) player.playSound("game.player.hurt", { volume: 0.6 });
+    all(
+        () => player.onScreenDisplay.setTitle(tr("prankchest.bite.chomp"), { fadeInDuration: 0, stayDuration: 12, fadeOutDuration: 6 }),
+        () => player.runCommand(`camerashake add @s ${much} ${long} rotational`),
+        () => { if (!hurt) player.playSound("game.player.hurt", { volume: 0.6 }); },
+    );
 }
 
 /** Back from the middle of the chest, unless they ride, fly, swim, fall or stand on it. */
@@ -177,9 +182,10 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
                 } catch { /* gone */ }
             }
             if (!player.isValid || player.dimension.id !== t.dimId) return;
-            const at = player.location, m = show.middle, hurt = jolt(player);
+            const at = player.location, m = show.middle, near = Math.hypot(at.x - m.x, at.z - m.z) <= RULES.reach && Math.abs(at.y - t.y) <= 1.6;
+            let hurt = false, free = 0;
+            all(() => { hurt = jolt(player); }, () => { if (near) free = push(player, m); }); // from further back they couldn't tap it again
             startle(player, hurt);
-            const near = Math.hypot(at.x - m.x, at.z - m.z) <= RULES.reach && Math.abs(at.y - t.y) <= 1.6, free = near ? push(player, m) : 0; // further back they couldn't tap it again
             debug(`${t.key} has bitten ${player.name}: ${hurt ? "jolt" : "no jolt"}, pushed ${free}`);
         });
         show.then(RULES.snap + 5, () => show.sound("random.eat", 0.6, 0.7));

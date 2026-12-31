@@ -24,6 +24,13 @@ ScreenDisplay.prototype.setActionBar = function (text) {
     bars.push(text);
     return setActionBar.call(this, text);
 };
+/** Everybody who read something in the middle of the screen: name and text. */
+export const titles = [];
+const setTitle = ScreenDisplay.prototype.setTitle;
+ScreenDisplay.prototype.setTitle = function (text, how) {
+    titles.push(text);
+    return setTitle.call(this, text, how);
+};
 /** The lang keys in a line on the action bar. */
 const keysOf = (m) => (m?.rawtext ?? []).flatMap((p) => (p.translate ? [p.translate] : p.rawtext ? keysOf(p) : []));
 

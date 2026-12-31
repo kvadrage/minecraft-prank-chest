@@ -72,7 +72,10 @@ async function until(what, ms = 15000) {
 }
 /** Pictures that came to the client since then, over the chest here (or over the double chest it belongs to). */
 const pictures = (bot, ms, x, z) => bot.since(ms, "add_entity").filter((l) => l.p.entity_type === FACE && Math.abs(l.p.position.x - x - 0.5) < 0.6 && Math.abs(l.p.position.z - z - 0.5) < 0.6);
-const actionBar = (bot, ms) => bot.since(ms, "set_title").filter((l) => /action_bar/.test(l.p.type)).map((l) => { try { return JSON.parse(l.p.text); } catch { return { text: l.p.text }; } });
+const written = (bot, ms, where) => bot.since(ms, "set_title").filter((l) => where.test(l.p.type)).map((l) => { try { return JSON.parse(l.p.text); } catch { return { text: l.p.text }; } });
+const actionBar = (bot, ms) => written(bot, ms, /action_bar/), title = (bot, ms) => written(bot, ms, /^set_title/);
+/** How often its picture has jerked: how much, how long, 1 = rotational. */
+const shaken = (bot, ms) => bot.since(ms, "camera_shake").map((l) => [+l.p.intensity.toFixed(2), +l.p.duration.toFixed(2), l.p.type, l.p.action].join(" "));
 const soundsAt = (bot, ms, x, z) => bot.sounds.filter((s) => s.kind === "play_sound" && s.at >= ms && Math.abs(s.x - x) < 1 && Math.abs(s.z - z) < 1).map((s) => s.name);
 
 /** @type {[string, (bot: Hands, t: ReturnType<typeof scene>) => Promise<void>][]} */
@@ -96,8 +99,9 @@ const COMPUTER = [
         check("a jolt is to be seen, and no heart is missing", shown === 1 && heard.hurts.length === 1 && (!hearts.length || hearts.at(-1) === before.health) && after.health === before.health, { shown, hurts: heard.hurts, hearts, health: after.health });
         const back = before.at.z - after.at.z;
         check("pushed back by one to two blocks", back > 1 && back < 2.3, { back, at: after.at }); // bots don't fall; where the push ends: habits_tests.js
-        check("«Chomp!» over the hotbar, one line in the chat", actionBar(bot, t).length === 1 && hasKey(actionBar(bot, t)[0], "prankchest.bite.chomp") && bot.chatWith(said, "prankchest.hint.bite").length === 1,
-            { bar: actionBar(bot, t), chat: bot.chat.slice(said).map((c) => c.message) });
+        check("«Chomp!» in the middle of the screen", title(bot, t).length === 1 && hasKey(title(bot, t)[0], "prankchest.bite.chomp") && !actionBar(bot, t).length, { title: title(bot, t), bar: actionBar(bot, t) });
+        check("the picture jerks once, a quarter of a second long", shaken(bot, t).join() === "0.7 0.25 1 add", shaken(bot, t));
+        check("one line in the chat, and none about the command behind it", bot.chatWith(said, "prankchest.hint.bite").length === 1 && bot.chat.length === said + 1, bot.chat.slice(said).map((c) => c.message));
         const sparks = bot.since(t, "spawn_particle_effect").map((l) => l.p.particle_name), sounds = soundsAt(bot, t, x + 0.5, z + 0.5);
         check("sparks and a clack", sparks.length === 3 && sparks.every((s) => s === "minecraft:evocation_fang_particle") && json(sounds) === '["mob.evocation_fangs.attack","random.chestclosed","random.eat","random.eat"]', { sparks, sounds });
 
@@ -126,10 +130,10 @@ const COMPUTER = [
         const t = Date.now(), said = friend.chat.length;
         await bot.tap(at(x, z));
         await rest(1600);
-        const reads = [bot, friend].map((b) => actionBar(b, t).filter((m) => hasKey(m, "prankchest.bite.chomp")).length);
+        const reads = [bot, friend].map((b) => [title(b, t), actionBar(b, t)].map((l) => l.filter((m) => hasKey(m, "prankchest.bite.chomp")).length));
         const hurt = friend.since(t, "entity_event").filter((l) => friend.mine(l.p) && l.p.event_id === "hurt_animation").length;
-        check("both read «Chomp!», once each", json(reads) === "[1,1]", reads);
-        check("…and nothing else happens to the friend: no jolt, no line in the chat", !hurt && friend.chat.length === said, { hurt, chat: friend.chat.slice(said).map((c) => c.message) });
+        check("both read «Chomp!», once each: the bitten one in the middle of the screen, the friend over the hotbar", json(reads) === "[[1,0],[0,1]]", reads);
+        check("…and nothing else happens to the friend: no jolt, no jerk, no line in the chat", !hurt && !shaken(friend, t).length && friend.chat.length === said, { hurt, shaken: shaken(friend, t), chat: friend.chat.slice(said).map((c) => c.message) });
         check("the friend heard it snap", soundsAt(friend, t, x + 0.5, z + 0.5).includes("mob.evocation_fangs.attack"), soundsAt(friend, t, x + 0.5, z + 0.5));
         friend.close();
         await rest(400);
@@ -200,7 +204,7 @@ const COMPUTER = [
         for (const id of opens) should[id] = [1, true];
         for (const id of shut) should[id] = [0, false];
         await hook("kind", { x, z, kind: "bite" });
-        await hook("forget", { name: bot.name }); // the bite before this has earned them peace: without this nobody would be bitten anyway
+        await hook("forget", { name: bot.name }); // the chest before this one owes them nothing
         await stand(bot, x, z);
         const { bites } = (await state(bot, x, z)).stats;
         for (const id of Object.keys(should)) {
@@ -232,13 +236,17 @@ const COMPUTER = [
         const p = pictures(bot, t, x, z)[0]?.p.position;
         check("a double chest: one wide picture in the middle of both blocks", json(faces.filter((f) => Math.abs(f.x - x - 1) < 2).map((f) => [f.x, f.z, f.act, f.wide])) === json([[x + 1, z + 0.5, "bite", true]]) && p && Math.abs(p.x - x - 1) < 0.05 && !bot.windows(t), { faces, p });
 
-        await hook("forget", { name: bot.name });
         await stand(bot, x, z);
         t = Date.now();
         await bot.tap(at(x + 1, z));
         await opened(bot, t);
-        check("its other half is a chest like any other: it opens", bot.windows(t) === 1 && !pictures(bot, t, x, z).length);
+        check("then it opens, through the other half as well", bot.windows(t) === 1 && !pictures(bot, t, x, z).length);
         bot.closeWindows();
+        await rest(600);
+        t = Date.now();
+        await bot.tap(at(x + 1, z));
+        await rest(1500);
+        check("the other half bites, too: one lid, one mouth", !bot.windows(t) && pictures(bot, t, x, z).length === 1 && title(bot, t).length === 1, { windows: bot.windows(t), pictures: pictures(bot, t, x, z).length });
 
         await hook("kind", { x, z, kind: "bite" });
         await hold(bot, "minecraft:bone", 3);
@@ -267,7 +275,8 @@ const COMPUTER = [
             await bot.tap(at(x, z));
             await rest(1500);
             const a = await state(bot, x, z), { hurts } = await hook("heard", { name: bot.name, since: b.tick });
-            check(`${what}: a push, no jolt`, a.stats.bites === b.stats.bites + 1 && !hurts.length && a.health >= b.health && b.at.z - a.at.z > 1, { hurts, health: [b.health, a.health], back: b.at.z - a.at.z });
+            check(`${what}: a push and a jerk, no jolt, and the sound of it for them alone`, a.stats.bites === b.stats.bites + 1 && !hurts.length && a.health >= b.health && b.at.z - a.at.z > 1 && shaken(bot, t).length === 1
+                && bot.since(t, "play_sound").filter((l) => (l.p.name ?? l.p.sound_name) === "game.player.hurt").length === 1, { hurts, health: [b.health, a.health], back: b.at.z - a.at.z, shaken: shaken(bot, t), sounds: bot.since(t, "play_sound").map((l) => l.p.name ?? l.p.sound_name) });
         }
         await hook("hearts", { name: bot.name, hearts: 10 });
         await hook("run", { run: "difficulty peaceful" });
@@ -290,13 +299,13 @@ const COMPUTER = [
     }],
     ["bot shuffle: a smile on a computer", async (bot, { check }) => {
         const [x, z] = [10, 56];
-        await hook("calm", { name: bot.name, ticks: 1 });
+        await hook("forget", { name: bot.name });
         await shuffled(bot, x, z, check, SMILE);
     }],
     ["bot shuffle: sneaking, and Shift comes up before the button does", async (bot, { check }) => {
         const [x, z] = [17, 56];
         for (const [how, down] of [["the button is still down", true], ["they click a second time", false]]) {
-            await hook("calm", { name: bot.name, ticks: 1 });
+            await hook("forget", { name: bot.name });
             await hook("kind", { x, z, kind: "shuffle", items: NINE });
             await stand(bot, x, z);
             bot.sneaking = true;

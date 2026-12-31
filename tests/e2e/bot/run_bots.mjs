@@ -15,7 +15,7 @@ const titled = (f, key) => !!f && hasKey(f.title, key);
 const MAIN = ["P-Chest", "P-Chomper", "P-Shuffler", "prankchest.book.btn.tips"];
 const WORSE = ["prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.back"];
 /** The pages of the two other chests, as an operator reads them (the last line of the first one is for operators only). */
-const BITE_PAGE = ["tap", "eye", "sneak", "bone", "craft", "again"].map((k) => `prankchest.chomper.${k}`);
+const BITE_PAGE = ["bites", "eye", "safe", "lick", "craft"].map((k) => `prankchest.chomper.${k}`);
 const SHUFFLE_PAGE = ["what", "smile", "free", "sneak", "craft"].map((k) => `prankchest.shuffler.${k}`);
 /** Does the page say exactly this, one line each, in this order? */
 const reads = (f, keys) => !!f && keysOf(f.body).join() === keys.join() && lineCount(f.body) === keys.length;
@@ -162,8 +162,8 @@ async function main() {
         f = await form(host);
         check("V3 Back from the P-Chest's page → the main page", titled(f, "prankchest.book.title"));
         for (const [title, key, all] of [["P-Chomper", "bite", BITE_PAGE], ["P-Shuffler", "shuffle", SHUFFLE_PAGE]]) {
-            // switched off, a page says so first and leaves out how to be safe from the chest, and how to see another bite
-            const off = ["prankchest.quiet.off", ...all.filter((k) => !/sneak|again/.test(k))];
+            // switched off, a page says so first and leaves out how to be safe from the chest
+            const off = ["prankchest.quiet.off", ...all.filter((k) => !/sneak|safe/.test(k))];
             host.press(f, title);
             let p = await form(host);
             check(`V3 the ${title}'s page: every rule in its order, the switch, Back`, titled(p, title) && reads(p, all) && buttonsAre(p, ["prankchest.settings.btn.on", "prankchest.book.btn.back"]) && hasKey(p.buttons[0].text, title), p);
@@ -331,7 +331,7 @@ async function main() {
         check("V8 a Member's book: the three chests and the tips, no counters", buttonsAre(f, MAIN) && !hasKey(f.body, "prankchest.book.count"), f?.buttons);
         guest.press(f, "P-Chomper");
         f = await form(guest);
-        check("V8 the P-Chomper's page for a Member: the rules without the switch", titled(f, "P-Chomper") && reads(f, BITE_PAGE.slice(0, -1)) && buttonsAre(f, ["prankchest.book.btn.back"]), f);
+        check("V8 the P-Chomper's page for a Member: the rules without the switch", titled(f, "P-Chomper") && reads(f, BITE_PAGE) && buttonsAre(f, ["prankchest.book.btn.back"]), f);
         guest.press(f, "prankchest.book.btn.back");
         f = await form(guest);
         guest.press(f, "P-Chest");

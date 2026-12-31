@@ -1943,6 +1943,29 @@ scene("everybody feels it: in Creative, with few hearts, from afar and from belo
     }
 });
 
+scene("whatever of a bite the game refuses, the rest of it comes, and the next tap opens the chest", async () => {
+    const p = person("Steve"), { cell } = await biters(p), no = () => { throw new Error("not today"); };
+    /** What this player refuses, how many hearts are left, what still comes. @type {[string, any, number, string][]} */
+    const ways = [
+        ["onScreenDisplay", { setActionBar() {}, setTitle: no }, 20, "shake hurt push"],
+        ["runCommand", no, 20, "title hurt push"],
+        ["playSound", no, 6, "title shake push"],
+        ["applyKnockback", no, 20, "title shake hurt"],
+    ];
+    for (const [name, value, health, rest] of ways) {
+        [p.location, p.health] = [{ x: 8.5, y: 64, z: 10.5 }, health];
+        Object.defineProperty(p, name, { value, configurable: true });
+        assert.ok(!taps(p, cell(8)), name);
+        seconds(1);
+        delete p[name];
+        assert.equal(felt(p), rest, name);
+        assert.ok(taps(p, cell(8)), `${name}: opens`);
+        shutsAt(p, cell(8));
+        seconds(1);
+        felt(p);
+    }
+});
+
 scene("with a bone in the hand it licks, and opens as long as they keep coming with it; without the bone it bites", async () => {
     const p = person("Steve"), { PC, cell } = await biters(p), bone = { item: "bone" }, close = () => { shutsAt(p, cell(8)); seconds(1); }, count = () => [PC.stats.licks, PC.stats.bites];
     assert.ok(!press(p, cell(8), bone));
