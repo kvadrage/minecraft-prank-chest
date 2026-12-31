@@ -39,7 +39,8 @@ The label of the switch ("P-Chest: on", «P-сундук: вкл») and "This ki
 everybody since 2026-12-29). The files 0.6.0 and 0.6.1 were imported into the retail Android game (emulator) and walked through by the tester's list, as
 far as one player without sound can (`docs/v0.6-DESIGN.md` §10); the file 0.6.2 wasn't. 0.6.3 was on 2026-12-29: every page in English and
 Russian, all three chests, a new world and the update of worlds played with 0.5.2, 0.6.1 and 0.6.2 with its first build, and once more,
-shorter, with the very file (new world, updated world, eye, bite, push, shuffle). Open, and only a person can tell: the sounds and how
+shorter, with the very file (new world, updated world, eye, bite, push, shuffle); the file 0.6.4 on 2026-12-30 (new worlds, worlds of 0.5.2 and
+0.6.3, the new bite, the switch of the P-Chest). Open, and only a person can tell: the sounds and how
 loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals, and whether a child finds
 the new chests in the P-Book without help. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet.
 

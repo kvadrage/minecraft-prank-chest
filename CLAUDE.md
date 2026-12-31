@@ -15,7 +15,7 @@ The working notes of every version (what went in, how it was tested, who decided
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
   the chests handed out by the book in Creative, the other half of a double chest found without writing into it.
-- **In src/: v0.6.4** (since 2026-12-30, branch `feat/v0.6.4-p-chest-switch`, neither pushed nor handed out): the P-Chomper bites every time
+- **In src/: v0.6.4** (since 2026-12-30, branch `feat/v0.6.4-p-chest-switch`, neither pushed nor handed out; the file is built and tested, sha256 e52d9eac…): the P-Chomper bites every time
   ("it works badly, and not always", the owner, 2026-12-30), P-Chests can be switched off, everybody within 16 blocks reads "Chomp!", and whatever
   a test on iPad and PS5 turns up. The owner said yes to making it, not yet to
   releasing it, and has to see the new English and Russian lines first (top of `QUESTIONS.md`). What players will read: `docs/v0.6.4-RN.md`.
@@ -80,7 +80,8 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   bots and two_versions on 1.21.100.7 (no simulated players there).
   Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
   1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0; 2026-12-29, the first build of 0.6.3, with worlds of
-  0.5.2, 0.6.1 and 0.6.2; the file itself got a shorter walk, `docs/v0.6-DESIGN.md` §10).
+  0.5.2, 0.6.1 and 0.6.2; the file itself got a shorter walk, `docs/v0.6-DESIGN.md` §10; 2026-12-30, the file 0.6.4: new worlds and worlds of
+  0.5.2 and 0.6.3).
 - Behavior pack + a resource pack: lang files, since 0.6 the picture over the chests that bite and shuffle, and since 0.6.2 the
   two icons of the sound switch. **In the
   resource pack only new files under our own names: nothing at a path that the game uses, no `minecraft:icon`** (unit test
@@ -156,7 +157,7 @@ tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon wi
                                   nothing is uploaded, and it may only read the repository
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
                                   summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
-                                  frames (2026-12-29, one of 2026-12-12: CHECKLIST-ru.md section 0) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
+                                  frames (2026-12-29, three of 2026-12-30, one of 2026-12-12: CHECKLIST-ru.md section 0) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
                                   400×400 = cut out of pack_icon.png; texts checked for facts and the CurseForge Anti-Griefing rule
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
                                   another container holds port 19132 — e.g. another add-on's play server)
@@ -613,7 +614,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 160/160 on BDS 1.26.13.1, 162/162 on 1.26.66.1, on 1.21.100.7 67/67 (2026-12-30, the new bite);
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 161/161 on BDS 1.26.13.1, 163/163 on 1.26.66.1, on 1.21.100.7 68/68 (2026-12-30, the new bite);
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
   shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the

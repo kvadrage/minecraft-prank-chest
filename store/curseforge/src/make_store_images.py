@@ -145,7 +145,7 @@ def pages():
     save(crop169(load(BOOK / 'book_main.png'), top=134, bottom=1040), 'gallery-05-pbook.png')  # without its title: that names the version
     save(crop169(load(BOOK / 'book_bite0.png')), 'gallery-13-take.png')
     save(crop169(load(RAW / 'wbw.ingots.png')), 'gallery-06-what-becomes-what.png')
-    save(crop169(load(BOOK / 'check_waiting.png'), cx=1200, top=14, bottom=640), 'gallery-08-chest-check.png')  # the delay was 2 minutes
+    save(crop169(load(BOOK / 'check_waiting.png'), cx=1200, top=14, bottom=640), 'gallery-08-chest-check.png')  # with the usual delay of 50 seconds
 
 
 def recipes():
