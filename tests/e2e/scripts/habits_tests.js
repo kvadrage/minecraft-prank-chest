@@ -359,11 +359,35 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         await sleep(12);
         check("…and that was the one time", slides(x + 1, true) === true);
         await sleep(RULES.show + 12);
-        check("a press that began on the floor is no tap, wherever it ends", (() => {
-            PC.bite.elsewhere({ player: c, block: block(x, FLOOR_Y, z - 1), isFirstEvent: true });
-            forgetAll(c);
-            return slides(x, false) === false && slides(x + 1, false) === false && stats.bites === n + 3;
-        })(), { bites: stats.bites - n });
+        const floor = (isFirstEvent, player = c) => PC.bite.elsewhere({ player, block: block(x, FLOOR_Y, z - 1), isFirstEvent });
+        forgetAll(c);
+        floor(true);
+        const came = [slides(x, false)];
+        await sleep(3);
+        floor(false); // for a moment, in the middle of the bite
+        came.push(slides(x + 1, false));
+        const mouthful = act(x, z);
+        await sleep(RULES.snap + 3);
+        came.push(slides(x, false)); // too late for the same press: nothing has been heard for longer than that
+        check("a press that comes from the floor is a tap like any other: it bites, and slipping off for a moment changes nothing", came[0] && came[1] && mouthful === "bite" && !came[2] && stats.bites === n + 4, { came, mouthful, bites: stats.bites - n });
+        await sleep(RULES.show + 12);
+        forgetAll(c);
+        floor(true, { id: c.id, isSneaking: true });
+        const safe = [slides(x, false), slides(x + 1, false)];
+        await sleep(3);
+        check("…unless they sneaked when it began", !safe[0] && !safe[1] && stats.bites === n + 4, { safe, bites: stats.bites - n });
+        // they place one: the button is still down, and over it by now
+        at(c, x + 4, z - 2);
+        await sleep(12);
+        c.setItem(new ItemStack(ITEM.bite, 1), 0, true);
+        await sleep(1);
+        c.useItemInSlotOnBlock(0, { x: x + 4, y: FLOOR_Y, z }, Direction.Up, { x: 0.5, y: 1, z: 0.5 });
+        await sleep(3);
+        const new1 = [slides(x + 4, false), slides(x + 4, false)], kind = trick(x + 4, z)?.kind;
+        await sleep(12);
+        const then = slides(x + 4, true);
+        await sleep(3);
+        check("whoever has just placed one isn't bitten for that, but at the next tap", kind === "bite" && !new1[0] && !new1[1] && then === true && stats.bites === n + 5, { kind, new1, then, bites: stats.bites - n });
         for (const s of ["a", "b", "c"]) dropSim(`pc_two_${s}`);
         await clean();
     });

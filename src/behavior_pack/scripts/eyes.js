@@ -16,7 +16,7 @@ const WALKED = 0.3; //    blocks
 /** So long after they have closed it they may read something: before that, many have the next one open, and it would be behind that. */
 const READS_AFTER = 20;
 
-/** Somebody who has opened a chest (main.js), and what is added here: over: they have closed it, since overAt (undefined: they are doing something else already); closed: and could read something; reads: what they are told then. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, overAt?: number, closed?: boolean, mess?: boolean, reads?: Record<string, any> }} Viewer */
+/** Somebody who has opened a chest (main.js), and what is added here: over: they have closed it, since overAt (undefined: they are doing something else already); closed: and could read something; gone: they have left or are far away; reads: what they are told then. @typedef {{ player: any, dimId: string, x: number, y: number, z: number, since: number, sneaks?: boolean, then?: any, over?: boolean, overAt?: number, closed?: boolean, gone?: boolean, mess?: boolean, reads?: Record<string, any> }} Viewer */
 /** @typedef {{ x: number, y: number, z: number }} Place */
 /** @typedef {{ player: any, dimId: string, at: Place, head: Place, view: Place, invisible: boolean }} Person */
 
@@ -151,7 +151,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
         /** Every second tick. */
         tick(now) {
             for (const [id, v] of viewers) {
-                const gone = hasLeft(v, now);
+                const gone = v.gone || hasLeft(v, now);
                 if (!v.over && !gone && hasClosed(v, now)) {
                     v.over = true;
                     v.overAt = now;
@@ -180,7 +180,7 @@ export function createEyes({ viewers, hasLeft, closed }) {
             const { x, y, z } = block.location;
             for (const v of viewers.values()) {
                 const steps = Math.abs(v.x - x) + Math.abs(v.z - z);
-                if (v.closed || v.over || v.dimId !== block.dimension.id || v.y !== y || steps > 1) continue;
+                if (v.closed || v.over || v.gone || v.dimId !== block.dimension.id || v.y !== y || steps > 1) continue;
                 // the one beside it: is that its other half? Asked last, it can take a while in a long row
                 if (!steps || halves(block).some((b) => b.location.x === v.x && b.location.z === v.z)) return true;
             }

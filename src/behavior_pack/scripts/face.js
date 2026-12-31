@@ -124,10 +124,11 @@ export function createFaces({ warn }) {
             for (const key of [...shows.keys()]) stop(key);
         },
 
-        /** Every tick: over, or the chest isn't there any more (broken, pushed away, not loaded …). */
+        /** Every tick: over, or the chest isn't there any more (broken, pushed away, not loaded …), or it has two halves by now: where a chunk has only just come back, each reads as a single one for a tick. */
         tick(now) {
             for (const [key, s] of shows) {
-                if (now >= s.until || s.cells.some((c) => getBlockAt(s.dim.id, c.x, c.y, c.z)?.typeId !== CHEST)) stop(key);
+                const here = s.cells.map((c) => getBlockAt(s.dim.id, c.x, c.y, c.z));
+                if (now >= s.until || here.some((b) => b?.typeId !== CHEST) || (here.length === 1 && otherHalf(here[0]))) stop(key);
             }
         },
     };

@@ -836,11 +836,8 @@ function watchedChests(now) {
                 Math.abs(st.z + 0.5 - l.z) <= near) add(st.key, p);
         }
     }
-    for (const [id, v] of viewers) {
-        if (hasLeft(v, now)) {
-            viewers.delete(id);
-            continue;
-        }
+    for (const v of viewers.values()) {
+        if (v.gone ||= hasLeft(v, now)) continue; // eyes.tick() strikes them off, and tells them what they still have to read
         for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const k = makeKey(v.dimId, v.x + dx, v.y, v.z + dz);
             if (registry.has(k)) add(k, v.player);
@@ -880,7 +877,10 @@ function playTricks(now) {
 function tapChest(ev) {
     const habits = tricks.all.size > 0 && guard.role() === "working";
     try {
-        if (eyes.opensNothing(ev)) return false; // they disturb nobody
+        if (eyes.opensNothing(ev)) { // they disturb nobody
+            bite.elsewhere(ev);
+            return false;
+        }
         if (habits && bite.tapped(ev)) return true;
     } catch (e) {
         console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
@@ -944,6 +944,7 @@ world.afterEvents.playerPlaceBlock.subscribe(
         if (block.typeId !== CHEST) return;
         const key = blockKey(block);
         const playerId = ev.player?.id;
+        if (ev.player) bite.placed(ev.player);
         const list = playerId === undefined ? undefined : prankUse.get(playerId);
         const i = list ? list.findIndex((u) => system.currentTick - u.tick <= 1 && u.cells.includes(key)) : -1;
         // Fallbacks: the chest was placed from the hand, so if the player still holds one of our

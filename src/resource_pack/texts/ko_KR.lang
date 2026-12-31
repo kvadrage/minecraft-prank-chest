@@ -148,7 +148,8 @@ prankchest.check.shuffle=§a이 상자는 P-뒤죽박죽입니다.
 prankchest.check.plain=§7이쪽은 일반 상자입니다.
 prankchest.check.other_worse=다른 쪽은 P-상자입니다. 어느 쪽에 넣어도 더 나쁜 것으로 바뀝니다.
 prankchest.check.other_worse_off=다른 쪽은 P-상자입니다.
-prankchest.check.other_bite=다른 쪽은 P-깨물이입니다. 어느 쪽을 탭해도 깨뭅니다.
+prankchest.check.other_bite=다른 쪽은 P-깨물이입니다.
+prankchest.check.other_bites=다른 쪽은 P-깨물이입니다. 어느 쪽을 탭해도 깨뭅니다.
 prankchest.check.other_shuffle=다른 쪽은 P-뒤죽박죽입니다.
 prankchest.check.other_plain=다른 쪽은 일반 상자입니다.
 

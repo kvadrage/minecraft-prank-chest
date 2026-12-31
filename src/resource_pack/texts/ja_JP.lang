@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aこれは P-ちらかし魔です。
 prankchest.check.plain=§7こちら側は普通のチェストです。
 prankchest.check.other_worse=もう片方は P-チェストです。どちらに入れても劣化します。
 prankchest.check.other_worse_off=もう片方は P-チェストです。
-prankchest.check.other_bite=もう片方は P-かみつき魔です。どちらをタップしてもかみつきます。
+prankchest.check.other_bite=もう片方は P-かみつき魔です。
+prankchest.check.other_bites=もう片方は P-かみつき魔です。どちらをタップしてもかみつきます。
 prankchest.check.other_shuffle=もう片方は P-ちらかし魔です。
 prankchest.check.other_plain=もう片方は普通のチェストです。
 

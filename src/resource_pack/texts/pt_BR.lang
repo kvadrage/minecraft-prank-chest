@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aEste é um P-bagunceiro.
 prankchest.check.plain=§7Esta metade é um baú normal.
 prankchest.check.other_worse=A outra metade é um P-baú: o que você guardar em qualquer uma das duas piora.
 prankchest.check.other_worse_off=A outra metade é um P-baú.
-prankchest.check.other_bite=A outra metade é um P-nhac: ele morde, não importa em qual metade você toque.
+prankchest.check.other_bite=A outra metade é um P-nhac.
+prankchest.check.other_bites=A outra metade é um P-nhac: ele morde, não importa em qual metade você toque.
 prankchest.check.other_shuffle=A outra metade é um P-bagunceiro.
 prankchest.check.other_plain=A outra metade é um baú normal.
 

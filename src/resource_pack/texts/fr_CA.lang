@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aC'est un P-mêle-tout.
 prankchest.check.plain=§7Cette moitié est un coffre ordinaire.
 prankchest.check.other_worse=L'autre moitié est un P-coffre : ce que vous mettez d'un côté ou de l'autre se dégrade.
 prankchest.check.other_worse_off=L'autre moitié est un P-coffre.
-prankchest.check.other_bite=L'autre moitié est un P-mordeur : il mord, quelle que soit la moitié que vous touchez.
+prankchest.check.other_bite=L'autre moitié est un P-mordeur.
+prankchest.check.other_bites=L'autre moitié est un P-mordeur : il mord, quelle que soit la moitié que vous touchez.
 prankchest.check.other_shuffle=L'autre moitié est un P-mêle-tout.
 prankchest.check.other_plain=L'autre moitié est un coffre ordinaire.
 

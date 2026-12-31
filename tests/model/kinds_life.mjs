@@ -68,10 +68,11 @@ const faces = () => [...entities].filter((e) => e.typeId === "prankchest:face");
 
 /** Picture → for how many ticks it hasn't been the right one for the chest under it. */
 const misfits = new Map();
-/** Every tick: a wide picture over a double chest, a narrow one over a single one. A moment is allowed after a change. */
+/** Every tick: a wide picture over a double chest, a narrow one over a single one. A moment is allowed after a change, and a narrow one as long as the other half isn't loaded. */
 function fitting() {
     for (const e of faces()) {
         const { x, y, z } = e.location, k = key(e.dimension.id, [Math.floor(x), y, Math.floor(z)]);
+        if (mateOf(k) && M.unloaded.has(M.chunkOf(mateOf(k)))) { misfits.set(e, 0); continue; }
         const fits = e.properties["prankchest:act"] === "none" || (blocks.get(k)?.type === CHEST && !!e.properties["prankchest:wide"] === !!mateOf(k));
         misfits.set(e, fits ? 0 : (misfits.get(e) ?? 0) + 1);
         if (misfits.get(e) > 3) wrong("a picture that doesn't fit the chest under it", { is: [e.location, e.properties], should: blocks.get(k)?.type === CHEST ? `wide: ${!!mateOf(k)}` : "none" });
@@ -196,12 +197,12 @@ for (const [i, d] of [OW, OW, NE].entries()) players.push(new Player(`p${i}`, d,
 const actions = [
     [function place(p) {
         const d = p.dimension.id;
-        // sometimes right beside a double chest and looking the same way: a row in which each has two neighbours
+        // often right beside another one and looking the same way: a double chest, or a row in which each has two neighbours
         const ends = chests(d).flatMap((c) => {
-            const m = mateOf(key(d, c))?.split("|").slice(1).map(Number), beyond = m && c.map((v, i) => 2 * v - m[i]);
-            return beyond && !blocks.has(key(d, beyond)) ? [[beyond, blocks.get(key(d, c)).facing]] : [];
+            const m = mateOf(key(d, c))?.split("|").slice(1).map(Number), { facing } = blocks.get(key(d, c)), side = facing === "north" || facing === "south" ? [1, 0, 0] : [0, 0, 1];
+            return (m ? [c.map((v, i) => 2 * v - m[i])] : [1, -1].map((s) => c.map((v, i) => v + s * side[i]))).filter((beside) => !blocks.has(key(d, beside))).map((beside) => [beside, facing]);
         });
-        const [c, facing] = ends.length && maybe(0.3) ? pick(ends) : [cell(), pick(["north", "north", "south", "east", "west"])], k = key(d, c);
+        const [c, facing] = ends.length && maybe(0.45) ? pick(ends) : [cell(), pick(["north", "north", "south", "east", "west"])], k = key(d, c);
         if (blocks.has(k)) return;
         const id = pick([ITEM.worse, ITEM.bite, ITEM.bite, ITEM.shuffle, ITEM.shuffle, CHEST]);
         p.mode = maybe(0.2) ? "Creative" : "Survival";
@@ -363,7 +364,8 @@ const actions = [
         if (!list.length || open.has(p.id)) return;
         // with a phone or a controller nothing turns the head between two taps
         const before = lastTapped.get(p.id), sameSpot = !only && maybe(0.3) && list.some((x) => key(d, x) === before);
-        const biting = list.filter((c) => truth.get(key(d, c)) === "bite"), c = sameSpot ? before.split("|").slice(1).map(Number) : pick(biting.length && maybe(0.5) ? biting : list), k = key(d, c), kind = truth.get(k);
+        const isBiting = (k) => truth.get(k) === "bite", biting = list.filter((c) => isBiting(key(d, c))), twos = list.filter((c) => mateOf(key(d, c)) && (isBiting(key(d, c)) || isBiting(mateOf(key(d, c)))));
+        const c = sameSpot ? before.split("|").slice(1).map(Number) : pick(twos.length && maybe(0.3) ? twos : biting.length && maybe(0.4) ? biting : list), k = key(d, c), kind = truth.get(k);
         lastTapped.set(p.id, k);
         if (!sameSpot) {
             p.location = { x: c[0] + 0.5 + pick([-1.5, 1.5]), y: 64, z: c[2] + 0.5 + pick([-1.5, 1.5]) };
@@ -386,6 +388,8 @@ const actions = [
         closes(p);
         let heard = k, when = now; // where and when the scripts have noticed them last
         const press = { player: p, block: at(d, c), blockFace: "Up", itemStack: id && new ItemStack(id, 1), isFirstEvent: true, cancel: false };
+        const floor = (isFirstEvent) => { const over = { ...press, block: at(d, [c[0], 63, c[2]]), isFirstEvent, cancel: false }; world.beforeEvents.playerInteractWithBlock.fire(over); if (over.cancel) wrong("a tap on the floor is called off", { is: k, should: "left alone" }); };
+        if (!p.isSneaking && maybe(0.15)) { floor(true); press.isFirstEvent = false; count("a press that came from the floor"); } // whoever has placed nothing with it is bitten like anybody else
         world.beforeEvents.playerInteractWithBlock.fire(press);
         const bitten = press.cancel;
         if (bitten && p.isSneaking) wrong("bitten while sneaking", { is: k, should: "open" });
@@ -410,12 +414,13 @@ const actions = [
             const what = I.stats.licks > licks ? "licked" : I.stats.bites > bites ? "bitten" : wrong("it stays shut, and nothing happens", { is: k, should: "bitten or licked" });
             for (const x of biters) if (what === "bitten") owes.set(`${p.id} ${x}`, when + 612); else if (what === "licked") licked.set(`${p.id} ${x}`, when + 1);
             count(what);
-            if (what === "bitten" && biters[0] !== k) count("bitten by the other half");
+            if (biters[0] !== k) count(`${what} by the other half`);
             if (what === "bitten" && on.some(Boolean)) count("bitten under another chest");
         };
         if (maybe(bitten && mateOf(k) ? 0.8 : 0.3) && working) { // the button stays down, sometimes until long after the bite
             for (let n = pick([1, 1, 3, 11]); n > 0; n--) {
                 steps(pick([2, 4]));
+                if (bitten && n <= 2 && maybe(0.4)) { floor(false); steps(pick([1, 2, 4])); count("slid off it and back"); }
                 if (!id && maybe(0.3)) p.isSneaking = false; // the other hand is quicker
                 const mate = maybe(0.5) && mateOf(k), again = { ...press, isFirstEvent: false, cancel: false }; // perhaps over the other half by now
                 if (mate) again.block = at(d, mate.split("|").slice(1).map(Number));

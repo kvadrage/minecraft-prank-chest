@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aDas ist ein P-Chaot.
 prankchest.check.plain=§7Diese Hälfte ist eine normale Truhe.
 prankchest.check.other_worse=Die andere Hälfte ist eine P-Truhe: Was du reinlegst, wird in beiden Hälften schlechter.
 prankchest.check.other_worse_off=Die andere Hälfte ist eine P-Truhe.
-prankchest.check.other_bite=Die andere Hälfte ist ein P-Beißer: Er beißt, egal welche Hälfte du antippst.
+prankchest.check.other_bite=Die andere Hälfte ist ein P-Beißer.
+prankchest.check.other_bites=Die andere Hälfte ist ein P-Beißer: Er beißt, egal welche Hälfte du antippst.
 prankchest.check.other_shuffle=Die andere Hälfte ist ein P-Chaot.
 prankchest.check.other_plain=Die andere Hälfte ist eine normale Truhe.
 

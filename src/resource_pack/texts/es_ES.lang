@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aEsto es un P-revoltoso.
 prankchest.check.plain=§7Esta mitad es un cofre normal.
 prankchest.check.other_worse=La otra mitad es un P-cofre: lo que metas en cualquiera de las dos empeora.
 prankchest.check.other_worse_off=La otra mitad es un P-cofre.
-prankchest.check.other_bite=La otra mitad es un P-mordisco: muerde, toques la mitad que toques.
+prankchest.check.other_bite=La otra mitad es un P-mordisco.
+prankchest.check.other_bites=La otra mitad es un P-mordisco: muerde, toques la mitad que toques.
 prankchest.check.other_shuffle=La otra mitad es un P-revoltoso.
 prankchest.check.other_plain=La otra mitad es un cofre normal.
 

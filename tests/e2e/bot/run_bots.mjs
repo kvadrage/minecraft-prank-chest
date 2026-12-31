@@ -14,7 +14,7 @@ const BOOK = "prankchest:book", PCHEST = "prankchest:prank_chest";
 const titled = (f, key) => !!f && hasKey(f.title, key);
 const MAIN = ["P-Chest", "P-Chomper", "P-Shuffler", "prankchest.book.btn.tips"];
 const WORSE = ["prankchest.book.btn.how", "prankchest.book.btn.wbw", "prankchest.book.btn.safe", "prankchest.book.btn.back"];
-/** The pages of the two other chests, as an operator reads them (the last line of the first one is for operators only). */
+/** The pages of the two other chests, as an operator reads them. */
 const BITE_PAGE = ["bites", "eye", "safe", "lick", "craft"].map((k) => `prankchest.chomper.${k}`);
 const SHUFFLE_PAGE = ["what", "smile", "free", "sneak", "craft"].map((k) => `prankchest.shuffler.${k}`);
 /** Does the page say exactly this, one line each, in this order? */

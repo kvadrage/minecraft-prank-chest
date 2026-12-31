@@ -49,7 +49,7 @@ prankchest.how.3.piston=Piston bisa mendorongnya: tetap P-peti, dan hitungan wak
 prankchest.how.3.hopper=Item yang dibawa penampung juga turun tingkat.
 prankchest.how.3.far=Di tempat jauh (bongkah tidak dimuat), tidak terjadi apa-apa; yang tertunda langsung berubah begitu dimuat.
 
-prankchest.chomper.bites=Setiap diketuk, ia menggigit: hap, tersentak, terdorong, tapi tidak sakit. Ketuk lagi, petinya terbuka.
+prankchest.chomper.bites=Ketuk, kamu selalu digigit: hap, tersentak, terdorong, tapi tidak sakit. Ketuk lagi, petinya terbuka.
 prankchest.chomper.eye=Saat tidak ada orang di dekatnya yang melihat, sebuah mata mengintip. Begitu kamu menoleh, hilang.
 prankchest.chomper.safe=Tidak menggigit kalau diketuk sambil menyelinap dengan tangan kosong, atau ada blok di atasnya (peti lain tidak dihitung).
 prankchest.chomper.lick=Ketuk dengan tulang: kamu hanya dijilat, dan tulangnya tetap milikmu.
@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aIni P-tukang acak.
 prankchest.check.plain=§7Separuh yang ini peti biasa.
 prankchest.check.other_worse=Separuh lainnya P-peti: item yang kamu masukkan ke separuh mana pun turun tingkat.
 prankchest.check.other_worse_off=Separuh lainnya P-peti.
-prankchest.check.other_bite=Separuh lainnya P-tukang gigit: ia menggigit, separuh mana pun yang kamu ketuk.
+prankchest.check.other_bite=Separuh lainnya P-tukang gigit.
+prankchest.check.other_bites=Separuh lainnya P-tukang gigit: ia menggigit, separuh mana pun yang kamu ketuk.
 prankchest.check.other_shuffle=Separuh lainnya P-tukang acak.
 prankchest.check.other_plain=Separuh lainnya peti biasa.
 

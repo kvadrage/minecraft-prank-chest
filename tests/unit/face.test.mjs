@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { ICON } from "../../src/behavior_pack/scripts/guide_content.js";
+import { RULES } from "../../src/behavior_pack/scripts/habits.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const BP = join(ROOT, "src/behavior_pack"), RP = join(ROOT, "src/resource_pack");
@@ -104,6 +105,13 @@ test("animations move bones that are there, and the wide chest has the same ones
     for (const r of Object.values(renderers)) for (const part of [...r.part_visibility, ...r.materials]) {
         for (const b of Object.keys(part)) assert.ok([...all].some((n) => new RegExp(`^${b.replaceAll("*", ".*")}$`).test(n)), b);
     }
+});
+
+test("the jaws snap when the scripts say so, and the show ends with the picture's", () => {
+    const { bones, animation_length: long } = animations["animation.prankchest.bite"], lid = Object.entries(bones.lid.rotation).map(([s, v]) => [Math.round(Number(s) * 20), v[0]]);
+    const n = lid.findIndex(([tick, v]) => tick === RULES.snap && v === 0);
+    assert.ok(n > 0 && lid[n - 1][1] < -60, `wide open, and shut on tick ${RULES.snap}: ${JSON.stringify(lid)}`);
+    assert.equal(Math.round(long * 20), RULES.show);
 });
 
 test("nothing gets smaller than the chest under it: the real one never looks through", () => {

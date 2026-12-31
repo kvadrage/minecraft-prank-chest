@@ -76,6 +76,8 @@ const written = (bot, ms, where) => bot.since(ms, "set_title").filter((l) => whe
 const actionBar = (bot, ms) => written(bot, ms, /action_bar/), title = (bot, ms) => written(bot, ms, /^set_title/);
 /** How often its picture has jerked: how much, how long, 1 = rotational. */
 const shaken = (bot, ms) => bot.since(ms, "camera_shake").map((l) => [+l.p.intensity.toFixed(2), +l.p.duration.toFixed(2), l.p.type, l.p.action].join(" "));
+/** The sounds for this client alone: name and volume. */
+const ownSounds = (bot, ms, name) => bot.since(ms, "play_sound").filter((l) => (l.p.name ?? l.p.sound_name) === name).map((l) => +l.p.volume.toFixed(2));
 const soundsAt = (bot, ms, x, z) => bot.sounds.filter((s) => s.kind === "play_sound" && s.at >= ms && Math.abs(s.x - x) < 1 && Math.abs(s.z - z) < 1).map((s) => s.name);
 
 /** @type {[string, (bot: Hands, t: ReturnType<typeof scene>) => Promise<void>][]} */
@@ -100,6 +102,8 @@ const COMPUTER = [
         const back = before.at.z - after.at.z;
         check("pushed back by one to two blocks", back > 1 && back < 2.3, { back, at: after.at }); // bots don't fall; where the push ends: habits_tests.js
         check("«Chomp!» in the middle of the screen", title(bot, t).length === 1 && hasKey(title(bot, t)[0], "prankchest.bite.chomp") && !actionBar(bot, t).length, { title: title(bot, t), bar: actionBar(bot, t) });
+        const stays = bot.since(t, "set_title").filter((l) => /^set_title|^set_durations/.test(l.p.type)).map((l) => [l.p.fade_in_time, l.p.stay_time, l.p.fade_out_time].join(" "));
+        check("…there at once, for a second", stays.includes("0 12 6"), stays);
         check("the picture jerks once, a quarter of a second long", shaken(bot, t).join() === "0.7 0.25 1 add", shaken(bot, t));
         check("one line in the chat, and none about the command behind it", bot.chatWith(said, "prankchest.hint.bite").length === 1 && bot.chat.length === said + 1, bot.chat.slice(said).map((c) => c.message));
         const sparks = bot.since(t, "spawn_particle_effect").map((l) => l.p.particle_name), sounds = soundsAt(bot, t, x + 0.5, z + 0.5);
@@ -195,6 +199,18 @@ const COMPUTER = [
         await opened(bot, t);
         check("a new press opens it", bot.windows(t) === 1);
         bot.closeWindows();
+
+        // a device that never says when a press is a new one
+        await hook("forget", { name: bot.name });
+        await stand(bot, x, z);
+        await rest(700);
+        was = await state(bot, x, z);
+        t = Date.now();
+        for (let i = 0; i < 22 && !bot.windows(t); i++) { await bot.tap(at(x, z), { down: true }); await sleep(200); }
+        await rest(300);
+        const took = bot.since(t, "container_open")[0]?.ms - t;
+        check("quick taps, none of them called a new one: one bite, and after three seconds it opens", (await state(bot, x, z)).stats.bites === was.stats.bites + 1 && bot.windows(t) === 1 && took > 2500 && took < 6000, { bites: (await state(bot, x, z)).stats.bites - was.stats.bites, took });
+        bot.closeWindows();
     }],
     ["bot bite: sneaking, with one thing after the other in the hand", async (bot, { check }) => {
         // whatever the scripts don't take for an opening (habits.js, OPENS_SNEAKING) must not open anything, and the other way round;
@@ -266,18 +282,20 @@ const COMPUTER = [
 
         await hook("run", { run: "difficulty easy" }); // a peaceful world heals
         await hook("run", { run: "gamerule naturalregeneration false" });
-        for (const [what, how] of [["three hearts", { hearts: 3 }], ["golden hearts", { hearts: 10, golden: true }]]) {
+        for (const [what, how] of [["three hearts", { hearts: 3 }], ["golden hearts", { hearts: 10, golden: true }], ["in Creative", { hearts: 10 }]]) {
             await hook("forget", { name: bot.name });
             await stand(bot, x, z);
             await hook("hearts", { name: bot.name, ...how });
+            if (what === "in Creative") { await hook("mode", { name: bot.name, mode: "Creative" }); await rest(300); }
             const b = await state(bot, x, z);
             t = Date.now();
             await bot.tap(at(x, z));
             await rest(1500);
             const a = await state(bot, x, z), { hurts } = await hook("heard", { name: bot.name, since: b.tick });
-            check(`${what}: a push and a jerk, no jolt, and the sound of it for them alone`, a.stats.bites === b.stats.bites + 1 && !hurts.length && a.health >= b.health && b.at.z - a.at.z > 1 && shaken(bot, t).length === 1
-                && bot.since(t, "play_sound").filter((l) => (l.p.name ?? l.p.sound_name) === "game.player.hurt").length === 1, { hurts, health: [b.health, a.health], back: b.at.z - a.at.z, shaken: shaken(bot, t), sounds: bot.since(t, "play_sound").map((l) => l.p.name ?? l.p.sound_name) });
+            check(`${what}: «Chomp!», a push and a jerk, no jolt, and the sound of it for them alone`, a.stats.bites === b.stats.bites + 1 && !hurts.length && a.health >= b.health && b.at.z - a.at.z > 1 && title(bot, t).length === 1 && shaken(bot, t).length === 1
+                && ownSounds(bot, t, "game.player.hurt").join() === "0.6", { hurts, health: [b.health, a.health], back: b.at.z - a.at.z, title: title(bot, t), shaken: shaken(bot, t), sounds: bot.since(t, "play_sound").map((l) => [l.p.name ?? l.p.sound_name, l.p.volume]) });
         }
+        await hook("mode", { name: bot.name, mode: "Survival" });
         await hook("hearts", { name: bot.name, hearts: 10 });
         await hook("run", { run: "difficulty peaceful" });
         await hook("run", { run: "gamerule naturalregeneration true" });
@@ -593,7 +611,7 @@ const TABLET = [
         check("from every side, and the picture goes", Object.values(got).every(([before, windows, after]) => before === "peek" && windows === 1 && !after), got);
     }],
     ["bot: the new chests from the hand of a real client", async (bot, { check }) => {
-        const z = 48, wrong = [];
+        const z = 48, wrong = [], held = [];
         await hook("kind", { x: 73, z, kind: "normal" });
         for (const [kind, x, saved] of [["bite", 62, '{"v":1,"k":"bite"}'], ["shuffle", 68, '{"v":1,"k":"shuffle"}'], ["shuffle", 74, '{"v":1,"k":"shuffle","h":1}']]) {
             await hold(bot, ITEM[kind], 2);
@@ -601,13 +619,20 @@ const TABLET = [
                 const here = left ? x : x + 18, there = left ? z : z + 4;
                 if (/"h"/.test(saved) && !left) await hook("kind", { x: here - 1, z: there, kind: "normal" });
                 await stand(bot, here, there);
-                const used = await useItemOn(bot, { x: here, y: Y - 1, z: there }, 1);
+                const { bites } = (await state(bot, here, there)).stats, t = Date.now(), used = await useItemOn(bot, { x: here, y: Y - 1, z: there }, 1);
+                if (kind === "bite") { // the button is still down, and over the new chest by now
+                    for (let n = 0; n < 3; n++) { await sleep(150); await bot.tap(at(here, there), { down: true }); }
+                    await rest(300);
+                    held.push([(await state(bot, here, there)).stats.bites - bites, bot.windows(t) > 0]);
+                    bot.closeWindows();
+                }
                 await until(async () => (await hook("what", { x: here, z: there })).kind === kind, 2500);
                 const w = await hook("what", { x: here, z: there });
                 if (!used || w.type !== CHEST || w.kind !== kind || w.saved !== saved || (bot.inv[0]?.count ?? 0) !== left) wrong.push({ kind, x: here, z: there, should: saved, left, used, w, inHand: bot.inv[0]?.count });
             }
         }
         check("each of them, also the last one in the hand, also as the second half of a double chest", !wrong.length, wrong);
+        check("whoever places a P-Chomper and keeps the button down isn't bitten for that: it opens", json(held) === "[[0,true],[0,true]]", held);
         await hold(bot);
         for (const [id, name] of [[ITEM.bite, "P-Chomper"], [ITEM.shuffle, "P-Shuffler"]]) {
             const from = serverLog.lines.length, c = bot.chat.length;

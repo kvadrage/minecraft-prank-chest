@@ -233,7 +233,7 @@ test("dynamic keys resolve: units, delay errors, in-game times, what the chest c
         const lang = readLang(code);
         for (const k of ["prankchest.time.s", "prankchest.time.min", "prankchest.time.h", "prankchest.delay.error.format",
             "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day",
-            ...["bite", "shuffle", "plain", "other_worse", "other_bite", "other_shuffle", "other_plain"].map((x) => `prankchest.check.${x}`),
+            ...["bite", "shuffle", "plain", "other_worse", "other_bite", "other_bites", "other_shuffle", "other_plain"].map((x) => `prankchest.check.${x}`),
             ...["off", "lid", "hopper"].map((x) => `prankchest.quiet.${x}`)]) {
             assert.ok(lang.has(k), `${code}: ${k}`);
         }

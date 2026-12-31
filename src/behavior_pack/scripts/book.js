@@ -373,7 +373,7 @@ export function createBook(ctx) {
             if (!info.double) return [tr("prankchest.inspect.prank"), why(info.quietHere)];
             if (!off) return [tr("prankchest.inspect.double_one")]; // it says what gets worse, so not while that is switched off
         }
-        const other = info.there === "worse" && off ? "worse_off" : info.there ?? "plain", ls = [thisHalf(info), why(info.quietHere)];
+        const other = info.there === "worse" && off ? "worse_off" : info.there === "bite" && !info.quietThere ? "bites" : info.there ?? "plain", ls = [thisHalf(info), why(info.quietHere)];
         if (info.double) ls.push(tr(`prankchest.check.other_${other}`), why(info.quietThere));
         return ls;
     }

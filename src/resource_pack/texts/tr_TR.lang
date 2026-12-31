@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aBu bir P-dağınık.
 prankchest.check.plain=§7Bu yarısı normal bir sandık.
 prankchest.check.other_worse=Diğer yarısı P-sandık: Her iki yarıya koyduklarınız da kötüleşir.
 prankchest.check.other_worse_off=Diğer yarısı P-sandık.
-prankchest.check.other_bite=Diğer yarısı P-ısırgan: Hangi yarısına dokunursanız dokunun ısırır.
+prankchest.check.other_bite=Diğer yarısı P-ısırgan.
+prankchest.check.other_bites=Diğer yarısı P-ısırgan: Hangi yarısına dokunursanız dokunun ısırır.
 prankchest.check.other_shuffle=Diğer yarısı P-dağınık.
 prankchest.check.other_plain=Diğer yarısı normal bir sandık.
 

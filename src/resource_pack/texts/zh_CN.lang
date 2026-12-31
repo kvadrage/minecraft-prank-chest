@@ -148,7 +148,8 @@ prankchest.check.shuffle=§a这是 P-捣乱精。
 prankchest.check.plain=§7这一半是普通箱子。
 prankchest.check.other_worse=另一半是 P-箱子，东西放进哪边都会降级。
 prankchest.check.other_worse_off=另一半是 P-箱子。
-prankchest.check.other_bite=另一半是 P-咬人精，点哪一半都会挨咬。
+prankchest.check.other_bite=另一半是 P-咬人精。
+prankchest.check.other_bites=另一半是 P-咬人精，点哪一半都会挨咬。
 prankchest.check.other_shuffle=另一半是 P-捣乱精。
 prankchest.check.other_plain=另一半是普通箱子。
 

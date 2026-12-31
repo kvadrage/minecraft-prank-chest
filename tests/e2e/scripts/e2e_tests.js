@@ -2242,10 +2242,10 @@ test("player V13: the chest check tells the chests apart, and why one keeps stil
     await check1("…but another chest doesn't keep it shut", single.under, [C + "bite"]);
     await check1("a P-Shuffler beside a hopper does nothing", single.hopper, [C + "shuffle", Q + "hopper"]);
     await check1("both in one double chest, the biting half", 62, [C + "bite", C + "other_shuffle"]);
-    await check1("…the shuffling half", 63, [C + "shuffle", C + "other_bite"]);
+    await check1("…the shuffling half", 63, [C + "shuffle", C + "other_bites"]);
     await check1("a P-Chomper joined to a normal chest", 66, [C + "bite", C + "other_plain"]);
-    await check1("…the normal half", 67, [C + "plain", C + "other_bite"]);
-    const waits = await check1("a P-Chest joined to a P-Chomper: what waits in it, too", 70, [I + "prank", C + "other_bite", I + "waiting"]);
+    await check1("…the normal half", 67, [C + "plain", C + "other_bites"]);
+    const waits = await check1("a P-Chest joined to a P-Chomper: what waits in it, too", 70, [I + "prank", C + "other_bites", I + "waiting"]);
     check("V13 …one stack, in less than 5 min", argOf(waits?.body, I + "waiting", 0) === "1" && /^4 min \d+(\.\d)? s$|^5 min$/.test(durArg(waits?.body, I + "waiting", 1)), durArg(waits?.body, I + "waiting", 1));
     await check1("…the P-Chomper's half", 71, [C + "bite", C + "other_worse", I + "waiting"]);
     await check1("a normal chest joined to a P-Shuffler", 74, [C + "plain", C + "other_shuffle"]);

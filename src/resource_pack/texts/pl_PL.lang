@@ -49,7 +49,7 @@ prankchest.how.3.piston=Tłoki mogą ją przesuwać: nadal jest P-skrzynią, a o
 prankchest.how.3.hopper=To, co wrzucą lejki, też staje się gorsze.
 prankchest.how.3.far=Gdy jest daleko (chunk niewczytany), nic się nie dzieje; zaległe zmiany nastąpią zaraz po wczytaniu.
 
-prankchest.chomper.bites=Stuknij, a za każdym razem ugryzie: kłapnie zębami, szarpnie cię i odepchnie, ale to nie boli. Stuknij jeszcze raz, a się otworzy.
+prankchest.chomper.bites=Gdy stukniesz, zawsze ugryzie: kłapnie zębami, szarpnie cię i odepchnie, ale to nie boli. Stuknij jeszcze raz, a się otworzy.
 prankchest.chomper.eye=Gdy nikt w pobliżu nie patrzy, spod wieka zerka oko. Spojrzysz i znika.
 prankchest.chomper.safe=Nie gryzie, gdy skradasz się i stukasz pustą ręką albo gdy stoi na nim blok (inna skrzynia się nie liczy).
 prankchest.chomper.lick=Stuknij kością, a zamiast ugryźć, poliże cię. Kość ci zostaje.
@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aTo jest P-bałaganiarz.
 prankchest.check.plain=§7Ta połowa to zwykła skrzynia.
 prankchest.check.other_worse=Druga połowa to P-skrzynia: co włożysz do jednej czy drugiej, stanie się gorsze.
 prankchest.check.other_worse_off=Druga połowa to P-skrzynia.
-prankchest.check.other_bite=Druga połowa to P-kłapacz: gryzie, bez względu na to, którą połowę stukniesz.
+prankchest.check.other_bite=Druga połowa to P-kłapacz.
+prankchest.check.other_bites=Druga połowa to P-kłapacz: gryzie, którąkolwiek połowę stukniesz.
 prankchest.check.other_shuffle=Druga połowa to P-bałaganiarz.
 prankchest.check.other_plain=Druga połowa to zwykła skrzynia.
 

@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aIsto é um P-trapalhão.
 prankchest.check.plain=§7Esta metade é um baú normal.
 prankchest.check.other_worse=A outra metade é um P-baú: o que guardares em qualquer das duas piora.
 prankchest.check.other_worse_off=A outra metade é um P-baú.
-prankchest.check.other_bite=A outra metade é um P-dentadas: morde, toques na metade que tocares.
+prankchest.check.other_bite=A outra metade é um P-dentadas.
+prankchest.check.other_bites=A outra metade é um P-dentadas: morde, toques onde tocares.
 prankchest.check.other_shuffle=A outra metade é um P-trapalhão.
 prankchest.check.other_plain=A outra metade é um baú normal.
 

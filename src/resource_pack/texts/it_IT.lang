@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aQuesto è un P-pasticcione.
 prankchest.check.plain=§7Questa metà è un baule normale.
 prankchest.check.other_worse=L'altra metà è un P-baule: quello che metti in una metà o nell'altra peggiora.
 prankchest.check.other_worse_off=L'altra metà è un P-baule.
-prankchest.check.other_bite=L'altra metà è un P-mordicchione: morde, qualunque metà tocchi.
+prankchest.check.other_bite=L'altra metà è un P-mordicchione.
+prankchest.check.other_bites=L'altra metà è un P-mordicchione: morde, qualunque metà tocchi.
 prankchest.check.other_shuffle=L'altra metà è un P-pasticcione.
 prankchest.check.other_plain=L'altra metà è un baule normale.
 

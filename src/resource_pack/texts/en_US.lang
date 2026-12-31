@@ -148,7 +148,8 @@ prankchest.check.shuffle=§aThis is a P-shuffler.
 prankchest.check.plain=§7This half is a normal chest.
 prankchest.check.other_worse=The other half is a P-chest: what you put into either half gets worse.
 prankchest.check.other_worse_off=The other half is a P-chest.
-prankchest.check.other_bite=The other half is a P-chomper: it bites, whichever half you tap.
+prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_bites=The other half is a P-chomper: it bites, whichever half you tap.
 prankchest.check.other_shuffle=The other half is a P-shuffler.
 prankchest.check.other_plain=The other half is a normal chest.
 
