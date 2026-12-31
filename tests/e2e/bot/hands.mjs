@@ -8,7 +8,7 @@ const [, MINOR, PATCH] = (process.env.BOT_PROTOCOL ?? "1.26.10").split(".").map(
 const SINCE_60 = MINOR > 26 || (MINOR === 26 && PATCH >= 60);
 const FACES = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]]; // 0 down 1 up 2 -z 3 +z 4 -x 5 +x
 export const FACE = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 };
-const KEEP = /^(add_entity|remove_entity|set_entity_motion|set_entity_data|sync_entity_property|container_open|container_close|inventory_content|item_stack_response|play_sound|entity_event|set_title|update_attributes|set_health|spawn_particle_effect)$/;
+const KEEP = /^(add_entity|remove_entity|set_entity_motion|set_entity_data|sync_entity_property|container_open|container_close|inventory_content|item_stack_response|play_sound|entity_event|set_title|camera_shake|update_attributes|set_health|spawn_particle_effect)$/;
 
 export class Hands extends Bot {
     sneaking = false;

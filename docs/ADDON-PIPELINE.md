@@ -232,7 +232,15 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - `applyDamage(1, {cause: magic})` and the old health set back in the same tick: the picture tilts and flashes, the hearts
   never move. `contact`, `none`, `entityAttack` wear every piece of armour, `magic` and `override` don't. With half a heart
   left it kills; golden hearts lose half of one. No push comes with it; `applyKnockback` 0.9/0.3 moves a standing player 1.5
-  to 1.7 blocks (and may do nothing in some worlds, MCPE-182886).
+  to 1.7 blocks (and may do nothing in some worlds, MCPE-182886). It costs no food (20 in a row, 1.26.71.1). **In Creative
+  `applyDamage` does nothing at all**, and Creative is where most people try an add-on first.
+- **What can be felt in every game mode** (2026-12-30; the packet arrived at real clients on 1.21.100.7, 1.26.13.1 and 1.26.66.1 with cheats
+  off, seen in the retail game 1.26.71.1): `player.runCommand("camerashake add @s 0.7 0.25 rotational")` jerks the picture once (0.3
+  is hardly noticed, 1.5 too much) and leaves no line in the chat; `player.camera.addShake` needs API 2.10.0. `setTitle` with short times for a word in the
+  middle of the screen; a *subtitle* leaves an empty box where the title would be. A line above the hotbar (`setActionBar`) is
+  overlooked in the excitement. Each such call in its own `try`: if the game refuses one, the others should still come.
+- **A chest opens under another chest**, but not under a full block. Walls of chests are the usual thing: a rule "a block on the lid
+  keeps it shut" switches a feature off for nearly every chest in one.
 - `Dimension.getBlockFromRay`: **`maxDistance` is no distance, it is the number of blocks the ray may enter**, one for every side it
   crosses (231 of 231 random rays on 1.26.71.1; the same on 1.21.100.7, 1.26.13.1, 1.26.66.1). Straight ahead that is the distance,
   at an angle up to nearly twice as much. So give it |Δx| + |Δy| + |Δz| of the two cells plus one, not the rounded-up length: with
@@ -348,6 +356,17 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
     thing vanishes in mid-air;
   - 14 at once were no trouble for the emulator. The pick-up sound (`random.pop`) makes everybody near believe that somebody
     got something; `bubble.pop` doesn't.
+- **A thing that goes exactly where the script wants it** (own entity without gravity and collision; measured 2026-12-30 on BDS 1.21.100.7,
+  1.26.13.1, 1.26.66.1 and 1.26.71.1 with the same result): every tick `clearVelocity()` and `applyImpulse(step + 0.7 * (where it should be −
+  where it is))`. It stays on its plan to the hundredth, round corners and up steps, at 0.3 and 0.45 blocks a tick. `teleport` every tick is just as
+  exact, and in the retail game both look equally smooth. **To follow somebody, walk along their own footsteps** (a list of where they stood on the
+  floor): where they have gone the way is free, however the place is built; no path-finding, no getting stuck at doors and corners.
+  - what notices such a body: 0.3 blocks above the floor only tripwire, fire and a sculk sensor it passes through; at 0.02 above it presses every
+    pressure plate, breaks tripwire, lights redstone ore, and an end portal takes it. A boat pulls it in (look for `minecraft:riding`), a minecart doesn't;
+  - after a throw it slides 0.15 to 0.4 blocks on; `clearVelocity()` when `isOnGround` stops it;
+  - `entityHitEntity` and `projectileHitEntity` come for an own entity that refuses all damage: hits can be answered without health;
+  - **a flat picture on it (a box without thickness) vanishes from the side**: a thin thing that must be seen needs real boxes;
+  - the retail camera's picture is 66.5 degrees high on a phone: somebody who looks straight ahead doesn't see what lies on the floor nearer than 2.5 blocks.
 - **How far a sound is heard** (measured 2026-12-30, retail 1.26.71.1 on BDS 1.26.71.1, the game's own sound recorded): one of
   volume 0.8, played by `dimension.playSound` or `/playsound`, is there at 15.5 blocks (about a fifth as loud as at 2) and gone at
   16.5: a sharp end, no fading out. `/playsound` answers "The sound is too far away to be heard" from there on. So a caption for
@@ -568,6 +587,7 @@ system.beforeEvents.startup.subscribe((ev) => {
 |---|---|---|
 | Unit tests (node) | pure logic, tables, parsing, lang files, item JSON | anything the engine does |
 | `tsc` typecheck | API names/signatures of the pinned Script API | code behind `any` |
+| `tools/names.mjs` (a second; part of `npm run typecheck`) | names and exports that don't exist in the test scripts a server or a bot runs: there one shows up only minutes into a run | their types |
 | Headless BDS E2E (scripts) | engine behaviour: events, containers, pistons, explosions, chunks, restarts, persistence | client-side UI, real rights/cheats |
 | Simulated players (GameTest) | player actions in the world: place, break, use items, inventories | forms, Operator rights, real command checks |
 | Scripted player (fake forms) | every page/button/flow of the forms, chat messages, the texts as rendered | the real form serialization, looks |
@@ -1118,6 +1138,9 @@ version on open as before, without a word about it.
   until the game is restarted (`am force-stop com.mojang.minecraftpe`, `am start -n
   com.mojang.minecraftpe/.MainActivity`). Return to the title screen before a force-stop, or a language change is
   lost. More quirks: `tools/client-emu/SCENE.md`.
+- **"Failed to login" on the title screen** (three times on 2026-12-30): the game had been started in the same moment as a server, and the busy computer let
+  its sign-in run out. Start the server first, then the game. The cure: close the message, one tap on *Sign In*; the account is still known, nothing has
+  to be typed. (If it ever asks for a password or a code, that is the owner's part.)
 - **Guard the taps of a script that walks through menus** (2026-12-29, a loaded Mac; two wrong taps in one night, nothing bought, nothing
   joined). A list that still glides puts another button under the finger: "Settings" became "Choose a Realm Server". A question that
   has closed by itself leaves the title screen under it, and there the tap for its "Cancel" is *Marketplace*. So: (1) before a tap in a list
@@ -1459,6 +1482,12 @@ Device notes:
   whole pipe counts as "not found", although the line is there. It happens only when a lot follows the match: `run.sh` missed the
   server's answer, played the tests six times and said "never acknowledged" (December 2026). Write `grep -q … <(command)`
   (tried with the Mac's grep and GNU grep 3.11, bash 3.2 and 5).
+- **`a && b` on a line of its own doesn't stop a script with `set -e` when `a` fails** (a failed build was taken for a good one that way, 2026-12-30): one
+  command to a line.
+- **A hidden timer looks like a fault.** Our biting chest left everybody alone for 5 to 20 minutes after a bite. Every test knew that rule and passed, and the
+  owner wrote "it works badly, and not always": of the goes at one chest 1 % met a bite (2026-12-30). What people see must decide. And measure what they
+  meet, not only whether the rule is kept: let some hundred players of every kind (tries one thing over and over, comes by now and then, sorts,
+  two at once, a wall of twenty …) play the real scripts in the model of the game, and count how often the promised thing happens.
 - A server that starts in ten seconds needs over a minute while other servers and an emulator are busy. Wait for five, but end at once
   when the server has died.
 - A released version for a comparison: `git archive -o file.tar`, then `tar -xf file.tar`. Through a pipe (Node's

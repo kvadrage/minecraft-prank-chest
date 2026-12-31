@@ -9,6 +9,20 @@ follow them:
 | Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | When you switch P-chests back on, what's already in them stays safe. Only what you put in later gets worse. | Когда снова включишь P-сундуки, то, что уже лежит внутри, не испортится. Портится только то, что положишь потом. |
 | Chest check of a normal, biting or shuffling chest joined to a P-Chest, while P-Chests are off: new | The other half is a P-chest. | Другая половина — P-сундук. |
 
+**The P-Chomper bites every time since 0.6.4** ("it works badly, and not always", the owner, 2026-12-30; why: `docs/v0.6-DESIGN.md` §2), so three
+lines of its page and one of the chest check say something else:
+
+| Where | Up to 0.6.3 | In 0.6.4 |
+|---|---|---|
+| The P-Chomper's page, how it bites | Tap it and it bites: a snap, a jolt, a push, but it doesn't hurt. The next tap opens it, and P-chompers leave you alone for a while. / Тапни по нему — клацнет зубами, тряхнёт и оттолкнёт, но не больно. Тапни ещё раз — откроется, и P-кусаки на время отстанут. | Tap it and it bites, every time: a snap, a jolt, a push, but it doesn't hurt. Tap it again and it opens. / Тапни по нему — и он каждый раз кусает: клацнет зубами, тряхнёт и оттолкнёт, но не больно. Тапни ещё раз — откроется. |
+| The same page, what keeps it from biting | No bite if you sneak and tap it with an empty hand, or if a block sits on top. / Не укусит, если тапнуть крадучись и с пустой рукой или если сверху стоит блок. | … or if a block sits on top (another chest doesn't count). / … или если сверху стоит блок (сундук не в счёт). |
+| The same page, the bone | Tap it with a bone: you won't be bitten for 20 minutes, and you keep the bone. / Тапни костью — 20 минут тебя не кусают, и кость останется у тебя. | Tap it with a bone and it licks you instead. You keep the bone. / Тапни костью — лизнёт вместо укуса, и кость останется у тебя. |
+| Chest check, the other half of a double chest | The other half is a P-chomper. / Другая половина — P-кусака. | The other half is a P-chomper: it bites, whichever half you tap. / Другая половина — P-кусака: укусит, по какой половине ни тапни. |
+
+Two lines are gone from the book, because there is no peace after a bite any more: "To see a bite again right away, switch P-chompers off and on below."
+/ «Чтобы сразу увидеть укус ещё раз, выключи и включи P-кусак ниже.», and in the chest check "P-chompers leave you alone for another …" / «P-кусаки не
+тронут тебя ещё …».
+
 Three older Russian lines read better, nothing else about them changes (proposed after a reader who had nothing but the page stumbled over
 them; the English ones stay):
 

@@ -17,10 +17,10 @@ test("the numbers the texts and the design promise", () => {
     // written out on purpose: whoever changes one of them has to look at the P-Book, the README and docs/v0.6-DESIGN.md too
     assert.deepEqual(RULES, {
         near: 7, seen: 40, unseen: 55, unseenFor: 25, out: [70, 160], pause: [160, 500], looks: [2, 4], away: 1200,
-        snap: 8, show: 22, reach: 3.4, damage: 1, safeHealth: 6, push: 0.45, calm: [5 * 1200, 20 * 1200], heard: 16,
-        lick: 34, friend: 20 * 1200, enough: 200,
+        snap: 11, show: 26, lets: 30 * 20, damage: 1, safeHealth: 6, jerk: [0.7, 0.25], reach: 3.4, push: 0.45, heard: 16,
+        lick: 34, licks: 12, friend: 2 * 1200,
         far: 16, unseenToShuffle: 30, chew: 26,
-        held: 10,
+        held: 10, longest: 60,
     });
 });
 
@@ -147,19 +147,16 @@ test("nobody is pushed onto or into anything that hurts, gives way or sets somet
 });
 
 test("what is remembered about a player: read, changed, written", () => {
-    const nothing = { calm: 0, told: [], more: {} };
-    for (const raw of [undefined, "", "?", "7", "null", "[1]", "{}"]) assert.deepEqual(readYou(raw, 100), nothing, String(raw));
-    assert.equal(writeYou(readYou(undefined, 0)), '{"v":1}');
-    const y = readYou('{"v":1,"calm":5000,"told":["bite"]}', 100);
-    assert.deepEqual(y, { calm: 5000, told: ["bite"], more: { v: 1 } });
-    assert.equal(writeYou({ ...y, told: [...y.told, "shuffle"] }), '{"v":1,"calm":5000,"told":["bite","shuffle"]}');
-    assert.equal(readYou('{"v":1,"calm":100}', 100).calm, 0, "over");
-    assert.equal(readYou(`{"calm":${100 + RULES.friend}}`, 100).calm, 100 + RULES.friend, "a whole day");
-    assert.equal(readYou(`{"calm":${101 + RULES.friend}}`, 100).calm, 0, "a world that was put back to an earlier day");
-    assert.deepEqual(readYou('{"calm":"soon","told":[1,"bite"]}', 100), { calm: 0, told: ["bite"], more: {} });
+    const nothing = { told: [], more: {} };
+    for (const raw of [undefined, "", "?", "7", "null", "[1]", "{}"]) assert.deepEqual(readYou(raw), nothing, String(raw));
+    assert.equal(writeYou(readYou(undefined)), '{"v":1}');
+    const y = readYou('{"v":1,"calm":5000,"told":["bite"]}');
+    assert.deepEqual(y, { told: ["bite"], more: { v: 1 } }, "the peace of 0.6.3 and before is no longer asked for");
+    assert.equal(writeYou({ ...y, told: [...y.told, "shuffle"] }), '{"v":1,"told":["bite","shuffle"]}');
+    assert.deepEqual(readYou('{"calm":"soon","told":[1,"bite"]}'), { told: ["bite"], more: {} });
 });
 
 test("what a later version adds stays", () => {
-    const raw = '{"v":3,"calm":900,"told":["run"],"home":[1,2],"luck":{"n":4}}';
-    assert.deepEqual(JSON.parse(writeYou({ ...readYou(raw, 0), calm: 950 })), { v: 3, home: [1, 2], luck: { n: 4 }, calm: 950, told: ["run"] });
+    const raw = '{"v":3,"calm":900,"told":["run"],"home":[1,2],"luck":{"n":4}}', y = readYou(raw);
+    assert.deepEqual(JSON.parse(writeYou({ ...y, told: [...y.told, "bite"] })), { v: 3, home: [1, 2], luck: { n: 4 }, told: ["run", "bite"] });
 });

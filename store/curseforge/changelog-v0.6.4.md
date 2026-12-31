@@ -1,5 +1,8 @@
-**0.6.4: a switch for the P-Chest**
+**0.6.4: the P-Chomper bites every time**
 
+- **A closed P-Chomper bites whoever taps it, every time.** Until now one bite bought you 5 to 20 minutes without another, from all of them, and that looked as if they were broken. The next tap opens it. Close it, and it bites again.
+- **You feel it in Creative too:** a bigger mouth, "Chomp!" in the middle of the screen, and the picture jerks. It still costs nothing.
+- It bites whichever half of a double chest you tap, and another chest on top doesn't stop it any more. A bone works while you hold it: it licks you, then it opens.
 - **P-Chests can be switched off**, like the other two: in the P-Book, on the P-Chest's page or in the settings (operators). Then they're normal chests and nothing in them gets worse. When you switch them back on, what's already in them stays safe; only what you put in later gets worse.
 - **"Chomp!" for everybody nearby.** When a P-Chomper bites, whoever hears the snap reads it too, not only the one who was bitten.
 

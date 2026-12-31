@@ -332,7 +332,7 @@ test("no row of the P-Book begins with a dash", () => {
     // It would look like the next entry of the list. A no-break space before the dash takes its word along to the next row.
     const listed = new Set([...HOW_PAGES.flat(), ...TIP_LINES, ...Object.values(KIND_PAGES).flat()].flatMap((l) => [l.key, l.other]).concat(SAFE_LINES, WBW_SECTIONS.map((s) => s.note)));
     // Which value is a time; the others are numbers. The list is held against the pages' code.
-    const time = { "book.btn.delay": 0, "book.stats": 2, "how.2.worse": 0, "settings.reset.values": 0, "delay.body": 0, "inspect.waiting": 1, "check.calm": 0 };
+    const time = { "book.btn.delay": 0, "book.stats": 2, "how.2.worse": 0, "settings.reset.values": 0, "delay.body": 0, "inspect.waiting": 1 };
     const chat = (text) => text.startsWith("§7["); // "[P-Chest] …"
     const code = readFileSync(join(HERE, "../../src/behavior_pack/scripts/book.js"), "utf8").split("\n").filter((l) => l.includes("durationRaw("));
     const used = code.flatMap((l) => all(l, /(?<="prankchest\.)[\w.]+(?=")/g)).filter((k) => EN.get(`prankchest.${k}`).includes("%s") && !chat(EN.get(`prankchest.${k}`)));

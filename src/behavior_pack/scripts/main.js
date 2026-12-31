@@ -157,7 +157,6 @@ function switchTo(id, on) {
     if (settings[id] === on) return; // somebody else has done it since that page was opened
     settings[id] = on;
     saveSettings();
-    if (id === "bite" && on) eyes.endPeace();
     if (id !== "worse") return;
     // Off: no timer goes on, also not in an older version that doesn't know the switch. On again: what lies in a P-Chest by then stays
     // as it is, in every one of them, whether its chunk is loaded or not (no `d`: its next look protects what it doesn't know yet).
@@ -793,7 +792,7 @@ function noteViewer(player, block) {
         player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: now,
         // the sneak button may come up before the other one does, or they tap twice before the window is there
         sneaks: player.isSneaking || (!!had?.sneaks && now - had.since < RULES.held),
-        mess: had?.mess && !had.closed, // what they saw before they'll be told after this one
+        ...(had && !had.closed ? { mess: had.mess, reads: had.reads } : {}), // what they saw before they'll be told after this one
     };
     viewers.set(player.id, v);
     return v;
@@ -837,11 +836,8 @@ function watchedChests(now) {
                 Math.abs(st.z + 0.5 - l.z) <= near) add(st.key, p);
         }
     }
-    for (const [id, v] of viewers) {
-        if (hasLeft(v, now)) {
-            viewers.delete(id);
-            continue;
-        }
+    for (const v of viewers.values()) {
+        if (v.gone ||= hasLeft(v, now)) continue; // eyes.tick() strikes them off, and tells them what they still have to read
         for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const k = makeKey(v.dimId, v.x + dx, v.y, v.z + dz);
             if (registry.has(k)) add(k, v.player);
@@ -881,7 +877,10 @@ function playTricks(now) {
 function tapChest(ev) {
     const habits = tricks.all.size > 0 && guard.role() === "working";
     try {
-        if (eyes.opensNothing(ev)) return false; // they disturb nobody
+        if (eyes.opensNothing(ev)) { // they disturb nobody
+            bite.elsewhere(ev);
+            return false;
+        }
         if (habits && bite.tapped(ev)) return true;
     } catch (e) {
         console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
@@ -925,6 +924,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     }
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
     eyes.taps(ev.player);
+    if (ev.block.typeId !== CHEST) bite.elsewhere(ev);
     if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
         bookOnBlock(ev);
         if (ev.cancel) return;
@@ -944,6 +944,7 @@ world.afterEvents.playerPlaceBlock.subscribe(
         if (block.typeId !== CHEST) return;
         const key = blockKey(block);
         const playerId = ev.player?.id;
+        if (ev.player) bite.placed(ev.player);
         const list = playerId === undefined ? undefined : prankUse.get(playerId);
         const i = list ? list.findIndex((u) => system.currentTick - u.tick <= 1 && u.cells.includes(key)) : -1;
         // Fallbacks: the chest was placed from the hand, so if the player still holds one of our
@@ -1913,7 +1914,6 @@ function inspectInfo(block, player) {
     const info = {
         prank: !!runner, double, unsure: other === null && (here === "shuffle" || besideOurs(block)), both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
         here, there, quietHere: here && whyQuiet(here, block, settings), quietThere: there && whyQuiet(there, other, settings),
-        calm: player ? eyes.calm(player) : 0,
     };
     if (!runner?.slots) return info;
     const now = system.currentTick;

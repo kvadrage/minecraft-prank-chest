@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { ICON } from "../../src/behavior_pack/scripts/guide_content.js";
+import { RULES } from "../../src/behavior_pack/scripts/habits.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const BP = join(ROOT, "src/behavior_pack"), RP = join(ROOT, "src/resource_pack");
@@ -106,6 +107,13 @@ test("animations move bones that are there, and the wide chest has the same ones
     }
 });
 
+test("the jaws snap when the scripts say so, and the show ends with the picture's", () => {
+    const { bones, animation_length: long } = animations["animation.prankchest.bite"], lid = Object.entries(bones.lid.rotation).map(([s, v]) => [Math.round(Number(s) * 20), v[0]]);
+    const n = lid.findIndex(([tick, v]) => tick === RULES.snap && v === 0);
+    assert.ok(n > 0 && lid[n - 1][1] < -60, `wide open, and shut on tick ${RULES.snap}: ${JSON.stringify(lid)}`);
+    assert.equal(Math.round(long * 20), RULES.show);
+});
+
 test("nothing gets smaller than the chest under it: the real one never looks through", () => {
     for (const [name, a] of Object.entries(animations)) {
         const scale = a.bones.body?.scale;
@@ -128,7 +136,7 @@ test("it is only a picture: nobody can hit, push or save it, and it goes away by
 
 test("the sounds and particles we play are in every game version from 1.21.100 on, and none of them is a loop or a fright", () => {
     const known = [
-        "random.chestopen", "random.chestclosed", "random.eat", "random.burp", "random.wood_click", "random.break", "mob.evocation_fangs.attack", "mob.slime.small", "hit.honey_block", "item.book.page_turn",
+        "random.chestopen", "random.chestclosed", "random.eat", "random.burp", "random.wood_click", "random.break", "mob.evocation_fangs.attack", "mob.slime.small", "hit.honey_block", "item.book.page_turn", "game.player.hurt",
         "minecraft:evocation_fang_particle", "minecraft:heart_particle", "minecraft:dust_plume",
     ];
     const used = [...scripts().matchAll(/(?:\.sound|\.spark|playSound|spawnParticle)\(\s*"([^"]+)"|\[\d+, "([a-z_]+\.[a-z_.]+)"/g)].map((m) => m[1] ?? m[2]);

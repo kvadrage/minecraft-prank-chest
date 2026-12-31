@@ -61,7 +61,7 @@ def walk():
     main = "main", "book.title", "book.three"
     worse = "worse", "P-Chest", "book.intro"
     yield None, *main
-    for page, name, body in [("bite", "P-Chomper", "chomper.tap"), ("shuffle", "P-Shuffler", "shuffler.what")]:
+    for page, name, body in [("bite", "P-Chomper", "chomper.bites"), ("shuffle", "P-Shuffler", "shuffler.what")]:
         yield name, page, name, body
         yield BACK, *main
     yield "P-Chest", *worse

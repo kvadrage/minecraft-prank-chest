@@ -31,9 +31,9 @@ test(`every kind stays what it is, in ${WORLDS} random worlds`, async (t) => {
     const all = ["worse", "bite", "shuffle"].flatMap((k) => [`placed ${k}`, `broke ${k}`, `blew up ${k}`, `pushed ${k}`]);
     for (const k of [...all, "broke normal", "by held", "by last", "pushed in a row", "blew up three or more", "gone without an event", "replaced by a normal one", "a later version was here", "a second half that shuffles", "restart",
         "a P-Chest where another kind stood", "bitten", "licked", "opened", "opened sneaking", "sneaking, with something in the hand", "tapped twice", "tapped in the first moments", "a visitor", "two at chests side by side",
-        "back from far away", "shuffled", "one that has shuffled", "told why", "an eye", "worse switched off", "worse switched on", "bite switched off", "bite switched on", "shuffle switched off", "shuffle switched on"]) {
+        "bitten by the other half", "a press that came from the floor", "slid off it and back", "back from far away", "shuffled", "one that has shuffled", "told why", "an eye", "worse switched off", "worse switched on", "bite switched off", "bite switched on", "shuffle switched off", "shuffle switched on"]) {
         assert.ok(happened[k] >= WORLDS, `${k}: ${happened[k]} times`);
     }
-    for (const k of ["closed and opened again in one tick", "laid for a phone", "a picture on Desktop", "a picture on Console", "the mouth was busy"]) assert.ok(happened[k] > 0, k); // about once in a world
+    for (const k of ["closed and opened again in one tick", "laid for a phone", "a picture on Desktop", "a picture on Console", "the mouth was busy", "licked by the other half", "bitten under another chest"]) assert.ok(happened[k] > 0, k); // about once in a world
     t.diagnostic(JSON.stringify(happened));
 });

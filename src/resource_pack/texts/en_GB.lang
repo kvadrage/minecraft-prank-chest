@@ -49,12 +49,11 @@ prankchest.how.3.piston=Pistons can push it: it stays a P-chest and its timers k
 prankchest.how.3.hopper=Items brought in by hoppers get worse too.
 prankchest.how.3.far=Far away (chunk not loaded) nothing happens; overdue items change as soon as it loads.
 
-prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push, but it doesn't hurt. The next tap opens it, and P-chompers leave you alone for a while.
+prankchest.chomper.bites=Tap it and it bites, every time: a snap, a jolt, a push, but it doesn't hurt. Tap it again and it opens.
 prankchest.chomper.eye=If nobody nearby is looking, an eye peeps out. Turn around and it's gone.
-prankchest.chomper.sneak=No bite if you sneak and tap it with an empty hand, or if a block sits on top.
-prankchest.chomper.bone=Tap it with a bone: you won't be bitten for 20 minutes, and you keep the bone.
+prankchest.chomper.safe=No bite if you sneak and tap it with an empty hand, or if a block sits on top (another chest doesn't count).
+prankchest.chomper.lick=Tap it with a bone and it licks you instead. You keep the bone.
 prankchest.chomper.craft=Craft: planks all around, a tripwire hook at the top, a bone in the middle.
-prankchest.chomper.again=To see a bite again right away, switch P-chompers off and on below.
 
 prankchest.shuffler.what=Put things in or take some out, close it and turn away: while nobody is looking, everything changes places.
 prankchest.shuffler.smile=Look closely: your things form a pattern, and on PC or console sometimes a smile.
@@ -150,9 +149,9 @@ prankchest.check.plain=§7This half is a normal chest.
 prankchest.check.other_worse=The other half is a P-chest: what you put into either half gets worse.
 prankchest.check.other_worse_off=The other half is a P-chest.
 prankchest.check.other_bite=The other half is a P-chomper.
+prankchest.check.other_bites=The other half is a P-chomper: it bites, whichever half you tap.
 prankchest.check.other_shuffle=The other half is a P-shuffler.
 prankchest.check.other_plain=The other half is a normal chest.
-prankchest.check.calm=P-chompers leave you alone for another %s.
 
 prankchest.quiet.off=This kind of chest is switched off in this world.
 prankchest.quiet.lid=It needs free space above it to bite.
@@ -199,3 +198,8 @@ prankchest.how.3.double=Joined to a normal chest: what was already in that chest
 prankchest.how.3.unloaded=Far away (chunk not loaded) nothing happens; overdue items change as soon as it loads.
 prankchest.safe.before=Things already in a normal chest when a P-chest joins it, until you take them out.
 prankchest.settings.intro=Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest.
+prankchest.chomper.tap=Tap it and it bites: a snap, a jolt, a push, but it doesn't hurt. The next tap opens it, and P-chompers leave you alone for a while.
+prankchest.chomper.sneak=No bite if you sneak and tap it with an empty hand, or if a block sits on top.
+prankchest.chomper.bone=Tap it with a bone: you won't be bitten for 20 minutes, and you keep the bone.
+prankchest.chomper.again=To see a bite again right away, switch P-chompers off and on below.
+prankchest.check.calm=P-chompers leave you alone for another %s.

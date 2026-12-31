@@ -362,17 +362,19 @@ def teeth(out, back):
 
 
 def animations():
-    bite = {"animation_length": 1.1, "loop": "hold_on_last_frame", "bones": {
-        "lid": lid((0, 0), (5, 6), (9, 1), (19, 72), (25, 63), (33, 69), (39, 0), (46, 10), (53, 0), (66, 14), (74, 0), (84, 8), (91, 0)),
-        "body": {"scale": size(_0=1, _9=1, _19=[1.03, 1.05, 1.1], _33=[1.04, 1.05, 1.14], _39=[1.13, 1.05, 1.34], _50=[1.05, 1.03, 1.12],
-                               _58=1.01, _70=1.03, _78=1.0)},
-        "teeth_low": teeth(11, 35), "teeth_up": teeth(11, 35),
+    # the snap is at 0.55 s (habits.js, RULES.snap): until then the mouth stays wide open, long enough to be seen
+    bite = {"animation_length": 1.3, "loop": "hold_on_last_frame", "bones": {
+        "lid": lid((0, 0), (4, 8), (8, 1), (18, 76), (25, 66), (32, 74), (39, 67), (47, 78), (55, 0), (63, 13), (71, 0), (84, 16), (93, 0), (104, 9), (112, 0)),
+        # it grows from its back wall: at the snap its front is half a block nearer
+        "body": {"scale": size(_0=1, _8=1, _18=[1.08, 1.08, 1.12], _32=[1.1, 1.1, 1.18], _47=[1.16, 1.16, 1.32], _55=[1.24, 1.08, 1.6], _66=[1.08, 1.04, 1.2],
+                               _78=1.01, _88=1.03, _98=1.0)},
+        "teeth_low": teeth(10, 50), "teeth_up": teeth(10, 50),
         "tongue": {
-            "scale": size(_0=0, _13=0, _19=1, _35=1, _38=0),
-            "rotation": x(_0=0, _19=-14, _27=4, _36=-8)},
-        "tongue_tip": {"rotation": x(_0=0, _19=10, _27=62, _36=30)},
+            "scale": size(_0=0, _12=0, _18=1, _50=1, _54=0),
+            "rotation": x(_0=0, _18=-14, _28=4, _38=-10, _47=2)},
+        "tongue_tip": {"rotation": x(_0=0, _18=10, _28=62, _38=24, _47=54)},
         "eye": HIDDEN,
-        "big_eye": {"scale": size(_0=0, _13=0, _18=1, _34=1, _37=0)},
+        "big_eye": {"scale": size(_0=0, _12=0, _17=1, _49=1, _53=0)},
     }}
     lick = {"animation_length": 1.5, "loop": "hold_on_last_frame", "bones": {
         "lid": lid((0, 0), (20, 40), (105, 40), (120, 0), (127, 5), (134, 0)),

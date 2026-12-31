@@ -38,10 +38,10 @@ Keep it away from real storage. Whatever a hopper drops into a P-Chest gets wors
 
 ![While nobody is looking, a red eye peeps out of the chest](https://media.forgecdn.net/attachments/2546/678/gallery-03-eye-png.png)
 
-- One bite, then all P-Chompers leave you alone for 5 to 20 minutes. Just long enough to forget.
+- It bites every time you tap it while it's closed. The next tap opens it. In a double chest it doesn't matter which half you tap.
 - When nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around, and it's just a chest. Friends further away can see the eye behind your back.
-- No bite if you sneak and tap it with an empty hand, or if a block sits on top.
-- Give it a bone, and it licks you: 20 minutes without a bite. You keep the bone.
+- No bite if you sneak and tap it with an empty hand, or if a block sits on top (another chest doesn't count).
+- Tap it with a bone, and it licks you instead. You keep the bone.
 - It never pushes anybody off an edge or into lava.
 
 ## P-Shuffler

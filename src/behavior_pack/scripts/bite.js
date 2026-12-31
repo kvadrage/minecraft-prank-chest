@@ -1,8 +1,9 @@
-// The chest that bites. While nobody looks an eye looks out of it. Whoever taps it gets a snap of the jaws, a jolt and a push; the
-// next tap opens it. It costs nothing: no health, no armour, no items (docs/v0.6-DESIGN.md §2).
+// The chest that bites. While nobody looks an eye looks out of it. Whoever taps it gets a snap of the jaws, a jolt and a push, every
+// time; the next tap opens it. It costs nothing: no health, no armour, no items (docs/v0.6-DESIGN.md §2).
 import { system, EntityDamageCause } from "@minecraft/server";
-import { RULES, Shy, TRICKY, between, blocksEntered, room } from "./habits.js";
-import { CHEST, blockKey, getBlockAt, halves } from "./blocks.js";
+import { RULES, Shy, TRICKY, blocksEntered, room } from "./habits.js";
+import { BESIDE, CHEST, blockKey, getBlockAt, halves, otherHalf } from "./blocks.js";
+import { makeKey } from "./keys.js";
 import { whyQuiet } from "./quiet.js";
 import { tr } from "./guide_content.js";
 
@@ -47,6 +48,22 @@ function jolt(player) {
     return true;
 }
 
+/** One after the other: should the game refuse one of them, the others still come, and the log says which was missing. */
+const all = (refused, ...effects) => { for (const effect of effects) try { effect(); } catch (e) { refused(e); } };
+
+/**
+ * The picture jerks and they read it in the middle of the screen: also in Creative and with few hearts, where there is no jolt; then
+ * the sound of being hurt comes from here, for them alone. (Whoever has switched the shaking of the camera off sees none.)
+ */
+function startle(player, hurt, refused) {
+    const [much, long] = RULES.jerk;
+    all(refused,
+        () => player.onScreenDisplay.setTitle(tr("prankchest.bite.chomp"), { fadeInDuration: 0, stayDuration: 12, fadeOutDuration: 6 }),
+        () => player.runCommand(`camerashake add @s ${much} ${long} rotational`),
+        () => { if (!hurt) player.playSound("game.player.hurt", { volume: 0.6 }); },
+    );
+}
+
 /** Back from the middle of the chest, unless they ride, fly, swim, fall or stand on it. */
 function push(player, from) {
     const at = player.location, dx = at.x - from.x, dz = at.z - from.z, away = Math.hypot(dx, dz);
@@ -65,13 +82,30 @@ function push(player, from) {
 export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
     /** Tapped, and about to snap or lick: nothing can begin in a before-event. The key of every block of the chest → all of them. @type {Map<string, string[]>} */
     const about = new Map();
-    /** One press, one answer: a button that stays down is heard again every few ticks. By player. @type {Map<string, { tick: number, shut: boolean }>} */
+    /**
+     * One press, one answer: a button that stays down is heard again every few ticks. By player; `shut` is the answer, undefined as long
+     * as it hasn't been over a chest. @type {Map<string, { since: number, tick: number, shut?: boolean }>}
+     */
     const presses = new Map();
 
-    /** @returns {{ shy: Shy, licked: Map<string, number> }} */
-    const moodOf = (t) => (t.mood ??= { shy: new Shy(system.currentTick), licked: new Map() });
-    /** Its mouth is full. */
-    const isBusy = (key) => about.has(key) || ["bite", "lick"].includes(faces.at(key)?.act ?? "");
+    /**
+     * lets: whoever has just been bitten, and until when their next tap opens it; licked: when it last saw them with a bone.
+     * @returns {{ shy: Shy, lets: Map<string, number>, licked: Map<string, number> }}
+     */
+    const moodOf = (t) => (t.mood ??= { shy: new Shy(system.currentTick), lets: new Map(), licked: new Map() });
+    /** Every biting block of the chest in these places: two if both halves bite. */
+    const bitersAt = (keys) => keys.flatMap((k) => { const t = tricks.all.get(k); return t?.kind === "bite" ? [t] : []; });
+    /** The one that bites when somebody taps this block: itself, or its other half. One lid, one mouth. */
+    function biterAt(block) {
+        const [own] = bitersAt([blockKey(block)]);
+        if (own) return own;
+        const { x, y, z } = block.location;
+        if (!bitersAt(BESIDE.map(([dx, dz]) => makeKey(block.dimension.id, x + dx, y, z + dz))).length) return undefined; // asked first: the way along a row takes a while
+        const other = otherHalf(block);
+        return other && bitersAt([blockKey(other)])[0];
+    }
+    /** Its mouth is full: it has yet to snap, or to lick. */
+    const isBusy = (key) => about.has(key) || system.currentTick <= (faces.at(key)?.full ?? 0);
     const stillThere = (t) => tricks.all.get(t.key) === t;
 
     /**
@@ -79,18 +113,49 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
      * @returns {boolean} true: it stays shut
      */
     function tapped(ev) {
-        const now = system.currentTick, player = ev.player, key = blockKey(ev.block), t = tricks.all.get(key);
-        const last = presses.get(player.id), bites = t?.kind === "bite" || isBusy(key);
-        const shut = !ev.isFirstEvent && last && now - last.tick < RULES.held ? last.shut : bites && staysShut(ev, t, key, now);
-        presses.set(player.id, { tick: now, shut }); // for any chest: a press can slide over from the block beside it
+        const now = system.currentTick, player = ev.player, key = blockKey(ev.block), t = biterAt(ev.block), bites = !!t || isBusy(key);
+        const same = samePress(ev, now);
+        const shut = same?.shut === false ? isBusy(key) && !player.isSneaking : same?.shut || (bites && staysShut(ev, t, key, now)); // not even that press cuts a bite short
+        presses.set(player.id, { since: same?.since ?? now, tick: now, shut }); // for any chest: a press can slide over from the block beside it
         if (shut) {
             ev.cancel = true;
             return true;
         }
         if (!bites) return false;
         for (const k of about.get(key) ?? []) about.delete(k); // somebody who sneaks was as quick as the one it was about to bite
-        if (t?.kind === "bite") moodOf(t).shy.tapped(now);
+        if (t) opens(ev, now);
         return false;
+    }
+
+    /** Is the button still down from before? */
+    function samePress(ev, now) {
+        const last = presses.get(ev.player.id);
+        return !ev.isFirstEvent && last && now - last.tick < RULES.held && now - last.since < RULES.longest ? last : undefined;
+    }
+
+    /**
+     * Somebody taps another block, or sneaks to put something at a chest. That answers nothing yet: should the button stay down until it is
+     * over a chest that bites, it bites. Only whoever sneaks is safe until they let go of it.
+     */
+    function elsewhere(ev) {
+        const now = system.currentTick, same = samePress(ev, now);
+        presses.set(ev.player.id, { since: same?.since ?? now, tick: now, shut: same?.shut ?? (ev.player.isSneaking ? false : undefined) });
+    }
+
+    /** They have placed a chest. The button is still down, and over it by now: for that it doesn't bite them. */
+    function placed(player) {
+        const press = presses.get(player.id);
+        if (press) press.shut ??= false;
+    }
+
+    /** It opens for them: that was the one time. With a bone it goes on, as long as they keep coming. */
+    function opens({ block, itemStack, player }, now) {
+        for (const x of bitersAt(halves(block).map(blockKey))) {
+            const { shy, lets, licked } = moodOf(x);
+            shy.tapped(now);
+            lets.delete(player.id);
+            if (licked.has(player.id) && itemStack?.typeId === BONE) licked.set(player.id, now);
+        }
     }
 
     function staysShut(ev, t, key, now) {
@@ -98,8 +163,8 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         if (player.isSneaking) return false;
         if (isBusy(key)) return true;
         if (whyQuiet("bite", block, settings) || eyes.open(block)) return false;
-        const bone = ev.itemStack?.typeId === BONE && now - (moodOf(t).licked.get(player.id) ?? -Infinity) > RULES.enough;
-        if (!bone && eyes.calm(player)) return false;
+        const { lets, licked } = moodOf(t), bone = ev.itemStack?.typeId === BONE;
+        if ((lets.get(player.id) ?? 0) > now || (bone && now - (licked.get(player.id) ?? -Infinity) < RULES.friend)) return false;
         const keys = halves(block).map(blockKey);
         for (const k of keys) about.set(k, keys);
         system.run(() => {
@@ -111,42 +176,44 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
     }
 
     function bite(t, block, player) {
-        eyes.leaveAlone(player, between(RULES.calm));
         moodOf(t).shy.tapped(system.currentTick);
         stats.bites++;
         const show = faces.start(block, "bite", RULES.show, true);
         if (!show) return;
+        show.full = system.currentTick + RULES.snap;
         // The clack comes 0.46 s into the fangs' sound and 0.2 s into the lid's: both start early and meet at the snap.
-        show.sound("mob.evocation_fangs.attack", 0.8, 1);
-        show.then(RULES.snap - 4, () => show.sound("random.chestclosed", 0.8, 1.4));
+        show.then(RULES.snap - 9, () => show.sound("mob.evocation_fangs.attack", 0.9, 1));
+        show.then(RULES.snap - 4, () => show.sound("random.chestclosed", 0.9, 1.4));
         show.then(RULES.snap, () => {
             if (!stillThere(t) || !settings.bite) return faces.stop(t.key); // switched off, or another chest since
-            for (const [side, up] of [[-0.3, 0.2], [0, 0.35], [0.3, 0.15]]) show.spark("minecraft:evocation_fang_particle", 0.65, side, up);
-            system.runTimeout(() => eyes.tell(player, "bite", tr("prankchest.hint.bite")), RULES.show - RULES.snap + 3); // when the show is over
-            const near = eyes.around(t, RULES.heard).map((p) => p.player).filter((p) => p.id !== player.id); // friends, also if the bitten one has just left
-            for (const p of [player, ...near]) {
+            for (const x of bitersAt(show.keys)) moodOf(x).lets.set(player.id, system.currentTick + RULES.lets); // only now: a bite that was cut short was none
+            const refused = (e) => show.warn(`bite at ${t.key}: ${e}`);
+            all(refused, () => { for (const [side, up] of [[-0.3, 0.2], [0, 0.35], [0.3, 0.15]]) show.spark("minecraft:evocation_fang_particle", 0.65, side, up); });
+            system.runTimeout(() => eyes.tell(player, "bite", tr("prankchest.hint.bite")), RULES.show - RULES.snap + 3); // when the show is over, or later, if they have it open by then
+            for (const p of eyes.around(t, RULES.heard)) { // friends, also if the bitten one has just left
                 try {
-                    p.onScreenDisplay.setActionBar(tr("prankchest.bite.chomp"));
+                    if (p.player.id !== player.id) p.player.onScreenDisplay.setActionBar(tr("prankchest.bite.chomp"));
                 } catch { /* gone */ }
             }
-            if (!player.isValid) return;
-            const at = player.location, m = show.middle;
-            if (player.dimension.id !== t.dimId || Math.hypot(at.x - m.x, at.z - m.z) > RULES.reach || Math.abs(at.y - t.y) > 1.6) return;
-            const hurt = jolt(player), free = push(player, m);
+            if (!player.isValid || player.dimension.id !== t.dimId) return;
+            const at = player.location, m = show.middle, near = Math.hypot(at.x - m.x, at.z - m.z) <= RULES.reach && Math.abs(at.y - t.y) <= 1.6;
+            let hurt = false, free = 0;
+            all(refused, () => { hurt = jolt(player); }, () => { if (near) free = push(player, m); }); // from further back they couldn't tap it again
+            startle(player, hurt, refused);
             debug(`${t.key} has bitten ${player.name}: ${hurt ? "jolt" : "no jolt"}, pushed ${free}`);
         });
         show.then(RULES.snap + 5, () => show.sound("random.eat", 0.6, 0.7));
         show.then(RULES.snap + 9, () => show.sound("random.eat", 0.5, 0.8));
     }
 
-    /** A bone: it is their friend for a day. The bone stays theirs. */
+    /** A bone: with that in the hand they are its friend. The bone stays theirs. */
     function lick(t, block, player) {
-        eyes.leaveAlone(player, RULES.friend);
-        moodOf(t).licked.set(player.id, system.currentTick);
         moodOf(t).shy.tapped(system.currentTick);
         stats.licks++;
         const show = faces.start(block, "lick", RULES.lick, true);
         if (!show) return;
+        show.full = system.currentTick + RULES.licks;
+        for (const x of bitersAt(show.keys)) moodOf(x).licked.set(player.id, system.currentTick);
         for (const [ticks, id, volume] of /** @type {[number, string, number][]} */ ([[4, "mob.slime.small", 0.7], [9, "hit.honey_block", 0.6], [15, "mob.slime.small", 0.6]])) {
             show.then(ticks, () => show.sound(id, volume, 0.9));
         }
@@ -173,6 +240,8 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
 
     return {
         tapped,
+        elsewhere,
+        placed,
         look,
         /** Once a second: what is over needn't be remembered. */
         tidy(now) {

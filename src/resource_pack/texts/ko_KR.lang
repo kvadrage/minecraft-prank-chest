@@ -49,12 +49,11 @@ prankchest.how.3.piston=피스톤으로 밀어도 여전히 P-상자이고, 타�
 prankchest.how.3.hopper=호퍼가 넣은 아이템도 똑같이 바뀝니다.
 prankchest.how.3.far=멀리 있어서 청크를 불러오지 않은 동안에는 아무 일도 없습니다. 시간이 다 된 아이템은 청크를 불러오자마자 바뀝니다.
 
-prankchest.chomper.tap=탭하면 덥석 깨뭅니다. 화면이 흔들리고 뒤로 밀려나지만 아프지는 않습니다. 한 번 더 탭하면 열리고, 한동안은 어떤 P-깨물이에게도 물리지 않습니다.
+prankchest.chomper.bites=탭할 때마다 덥석 깨뭅니다. 화면이 흔들리고 뒤로 밀려나지만 아프지는 않습니다. 한 번 더 탭하면 열립니다.
 prankchest.chomper.eye=근처에서 아무도 보고 있지 않으면 뚜껑 틈으로 눈 하나가 빼꼼 내다봅니다. 돌아보면 어느새 사라지고 없습니다.
-prankchest.chomper.sneak=웅크린 채 빈손으로 탭하거나 위에 블록이 놓여 있으면 물지 않습니다.
-prankchest.chomper.bone=뼈다귀를 들고 탭한 사람은 20분 동안 물리지 않습니다. 뼈다귀는 그대로 남습니다.
+prankchest.chomper.safe=웅크린 채 빈손으로 탭하거나 위에 블록이 놓여 있으면 물지 않습니다(위에 있는 것이 상자라면 뭅니다).
+prankchest.chomper.lick=뼈다귀를 들고 탭하면 깨무는 대신 핥아 줍니다. 뼈다귀는 그대로 남습니다.
 prankchest.chomper.craft=제작법: 한가운데에 뼈다귀, 그 위에 철사 덫 갈고리, 나머지 칸은 모두 판자.
-prankchest.chomper.again=무는 모습을 바로 다시 보려면 아래 버튼으로 P-깨물이를 껐다가 켜세요.
 
 prankchest.shuffler.what=무언가를 넣거나 꺼낸 뒤 상자를 닫고 등을 돌려 보세요. 아무도 보지 않는 사이에 아이템이 모두 자리를 바꿉니다.
 prankchest.shuffler.smile=자세히 보면 아이템이 무늬를 이루고 있습니다. PC나 콘솔에서는 가끔 웃는 얼굴이 되기도 합니다.
@@ -150,9 +149,9 @@ prankchest.check.plain=§7이쪽은 일반 상자입니다.
 prankchest.check.other_worse=다른 쪽은 P-상자입니다. 어느 쪽에 넣어도 더 나쁜 것으로 바뀝니다.
 prankchest.check.other_worse_off=다른 쪽은 P-상자입니다.
 prankchest.check.other_bite=다른 쪽은 P-깨물이입니다.
+prankchest.check.other_bites=다른 쪽은 P-깨물이입니다. 어느 쪽을 탭해도 깨뭅니다.
 prankchest.check.other_shuffle=다른 쪽은 P-뒤죽박죽입니다.
 prankchest.check.other_plain=다른 쪽은 일반 상자입니다.
-prankchest.check.calm=앞으로 %s 동안은 P-깨물이에게 물리지 않습니다.
 
 prankchest.quiet.off=이런 상자는 이 세계에서 꺼져 있습니다.
 prankchest.quiet.lid=위가 비어 있어야 깨물 수 있습니다.
@@ -199,3 +198,8 @@ prankchest.how.3.double=일반 상자 옆에 이어 붙여도, 그 상자에 먼
 prankchest.how.3.unloaded=멀리 있어서 청크를 불러오지 않은 동안에는 아무 일도 없습니다. 시간이 다 된 아이템은 청크를 불러오자마자 바뀝니다.
 prankchest.safe.before=P-상자와 이어 붙이기 전부터 일반 상자에 들어 있던 아이템(꺼내기 전까지)
 prankchest.settings.intro=변경 사항은 이 세계 전체에 바로 적용됩니다. 꺼져 있는 상자는 그냥 평범한 상자입니다.
+prankchest.chomper.tap=탭하면 덥석 깨뭅니다. 화면이 흔들리고 뒤로 밀려나지만 아프지는 않습니다. 한 번 더 탭하면 열리고, 한동안은 어떤 P-깨물이에게도 물리지 않습니다.
+prankchest.chomper.sneak=웅크린 채 빈손으로 탭하거나 위에 블록이 놓여 있으면 물지 않습니다.
+prankchest.chomper.bone=뼈다귀를 들고 탭한 사람은 20분 동안 물리지 않습니다. 뼈다귀는 그대로 남습니다.
+prankchest.chomper.again=무는 모습을 바로 다시 보려면 아래 버튼으로 P-깨물이를 껐다가 켜세요.
+prankchest.check.calm=앞으로 %s 동안은 P-깨물이에게 물리지 않습니다.

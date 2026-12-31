@@ -49,12 +49,11 @@ prankchest.how.3.piston=被活塞推动后仍然是 P-箱子，计时也不会�
 prankchest.how.3.hopper=漏斗送进来的东西也会降级。
 prankchest.how.3.far=离得太远（区块没有加载）时什么都不会发生；已经到时间的东西，区块一加载就会变。
 
-prankchest.chomper.tap=点一下就会被它咬一口：画面一抖，人也被推开，不过不疼。再点一下就能打开，之后一段时间，P-咬人精都不会找你麻烦。
+prankchest.chomper.bites=每次点它都会被咬一口：画面一抖，人也被推开，不过不疼。再点一下就能打开。
 prankchest.chomper.eye=趁附近没人看，一只眼睛会从盖子底下偷偷往外瞧。你一回头，它就不见了。
-prankchest.chomper.sneak=潜行并空手点它，或者上面放着方块时，都不会挨咬。
-prankchest.chomper.bone=拿着骨头点它，20 分钟内你都不会挨咬，骨头还是你的。
+prankchest.chomper.safe=潜行并空手点它，或者上面放着方块时，都不会挨咬（上面是箱子的话照咬不误）。
+prankchest.chomper.lick=拿着骨头点它，它就不咬了，只舔你一口，骨头还是你的。
 prankchest.chomper.craft=合成方法：中间放骨头，正上方放绊线钩，其余格子全放木板。
-prankchest.chomper.again=想马上再看它咬一次，把下面的开关关掉再打开就行。
 
 prankchest.shuffler.what=放点东西进去，或者拿点东西出来，关上箱子，转过身去：趁没人看，里面的东西就全换了位置。
 prankchest.shuffler.smile=仔细看，东西会排成图案，在电脑或游戏机上有时还会排成一张笑脸。
@@ -150,9 +149,9 @@ prankchest.check.plain=§7这一半是普通箱子。
 prankchest.check.other_worse=另一半是 P-箱子，东西放进哪边都会降级。
 prankchest.check.other_worse_off=另一半是 P-箱子。
 prankchest.check.other_bite=另一半是 P-咬人精。
+prankchest.check.other_bites=另一半是 P-咬人精，点哪一半都会挨咬。
 prankchest.check.other_shuffle=另一半是 P-捣乱精。
 prankchest.check.other_plain=另一半是普通箱子。
-prankchest.check.calm=接下来 %s内，P-咬人精都不会咬你。
 
 prankchest.quiet.off=这种箱子在这个世界里被关掉了。
 prankchest.quiet.lid=上面要空着，它才张得开嘴。
@@ -199,3 +198,8 @@ prankchest.how.3.double=和普通箱子拼成大箱子时，普通箱子里原�
 prankchest.how.3.unloaded=离得太远（区块没有加载）时什么都不会发生；已经到时间的东西，区块一加载就会变。
 prankchest.safe.before=P-箱子拼过来之前，普通箱子里就有的东西（拿出来就不算了）
 prankchest.settings.intro=改动会立即在整个世界里生效。关掉的箱子就只是普通箱子。
+prankchest.chomper.tap=点一下就会被它咬一口：画面一抖，人也被推开，不过不疼。再点一下就能打开，之后一段时间，P-咬人精都不会找你麻烦。
+prankchest.chomper.sneak=潜行并空手点它，或者上面放着方块时，都不会挨咬。
+prankchest.chomper.bone=拿着骨头点它，20 分钟内你都不会挨咬，骨头还是你的。
+prankchest.chomper.again=想马上再看它咬一次，把下面的开关关掉再打开就行。
+prankchest.check.calm=接下来 %s内，P-咬人精都不会咬你。

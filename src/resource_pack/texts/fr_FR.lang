@@ -49,12 +49,11 @@ prankchest.how.3.piston=Un piston peut le pousser : ça reste un P-coffre et se
 prankchest.how.3.hopper=Ce qu'apportent les entonnoirs se dégrade aussi.
 prankchest.how.3.far=Trop loin (chunk non chargé), rien ne se passe ; ce qui devait changer change dès que le chunk se charge.
 
-prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça secoue, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre, et les P-mordeurs vous oublient un moment.
+prankchest.chomper.bites=Touchez-le, il mord, à chaque fois : ça claque, ça secoue, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre.
 prankchest.chomper.eye=Si personne autour ne regarde, un œil en dépasse. Retournez-vous : rien.
-prankchest.chomper.sneak=Il ne mord pas si vous le touchez la main vide en vous faufilant, ou s'il y a un bloc dessus.
-prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans vous faire mordre, et vous gardez l'os.
+prankchest.chomper.safe=Il ne mord pas si vous le touchez la main vide en vous faufilant, ou s'il y a un bloc dessus (un autre coffre ne compte pas).
+prankchest.chomper.lick=Touchez-le avec un os : il vous lèche, sans mordre. Vous gardez l'os.
 prankchest.chomper.craft=Recette : planches autour, crochet de déclenchement en haut, os au milieu.
-prankchest.chomper.again=Désactivez-le puis réactivez-le ci-dessous : il remordra aussitôt.
 
 prankchest.shuffler.what=Rangez ou prenez des objets, refermez le coffre et tournez-lui le dos : dès que personne ne regarde, tout change de place.
 prankchest.shuffler.smile=Regardez bien : vos objets forment un motif, et parfois un sourire sur PC ou console.
@@ -150,9 +149,9 @@ prankchest.check.plain=§7Cette moitié est un coffre normal.
 prankchest.check.other_worse=L'autre moitié est un P-coffre : ce que vous mettez dans l'une ou l'autre se dégrade.
 prankchest.check.other_worse_off=L'autre moitié est un P-coffre.
 prankchest.check.other_bite=L'autre moitié est un P-mordeur.
+prankchest.check.other_bites=L'autre moitié est un P-mordeur : il mord, quelle que soit la moitié que vous touchez.
 prankchest.check.other_shuffle=L'autre moitié est un P-chambouleur.
 prankchest.check.other_plain=L'autre moitié est un coffre normal.
-prankchest.check.calm=Les P-mordeurs vous laissent tranquille encore %s.
 
 prankchest.quiet.off=Ce genre de coffre est désactivé dans ce monde.
 prankchest.quiet.lid=Pour mordre, il lui faut de la place au-dessus.
@@ -199,3 +198,8 @@ prankchest.how.3.double=Collé à un coffre normal : ce qui était déjà dans 
 prankchest.how.3.unloaded=Trop loin (chunk non chargé), rien ne se passe ; ce qui devait changer change dès que le chunk se charge.
 prankchest.safe.before=Ce qui était déjà dans un coffre normal quand on y a collé un P-coffre, tant que vous ne le sortez pas.
 prankchest.settings.intro=Les changements s'appliquent aussitôt, partout dans ce monde. Un coffre désactivé n'est plus qu'un simple coffre.
+prankchest.chomper.tap=Touchez-le, il mord : ça claque, ça secoue, ça bouscule, mais sans faire mal. Touchez encore : il s'ouvre, et les P-mordeurs vous oublient un moment.
+prankchest.chomper.sneak=Il ne mord pas si vous le touchez la main vide en vous faufilant, ou s'il y a un bloc dessus.
+prankchest.chomper.bone=Touchez-le avec un os : 20 minutes sans vous faire mordre, et vous gardez l'os.
+prankchest.chomper.again=Désactivez-le puis réactivez-le ci-dessous : il remordra aussitôt.
+prankchest.check.calm=Les P-mordeurs vous laissent tranquille encore %s.

@@ -218,8 +218,8 @@ export class Player {
     getEffect() { return void this.here; }
     getDynamicProperty(k) { return this.props.get(k); }
     setDynamicProperty(k, v) { if (v === undefined) this.props.delete(k); else this.props.set(k, v); }
-    applyDamage(n) { this.here.health -= n; return true; }
-    applyKnockback() { void this.here; }
+    applyDamage(n) { rec("hurt", this.here.id, n); this.health -= n; return true; }
+    applyKnockback(v) { rec("push", this.here.id, v); }
     get inv() { return new Container(this.half, undefined); }
     getComponent(id) {
         void this.here;
@@ -232,8 +232,10 @@ export class Player {
         return undefined;
     }
     sendMessage(m) { rec("chat", this.here.id, m); }
-    get onScreenDisplay() { return this.here && { setActionBar: (m) => rec("actionBar", this.here.id, m) }; }
-    playSound(id) { rec("playerSound", this.here.id, id); }
+    get onScreenDisplay() { return this.here && { setActionBar: (m) => rec("actionBar", this.here.id, m), setTitle: (m, how) => rec("title", this.here.id, m, how) }; }
+    /** The only command the scripts run for a player. */
+    runCommand(line) { if (!/^camerashake add @s [\d.]+ [\d.]+ (rotational|positional)$/.test(line)) throw new Error(`unknown command: ${line}`); rec("shake", this.here.id, line); return { successCount: 1 }; }
+    playSound(id, how) { rec("ownSound", this.here.id, id, how); }
 }
 export const players = [];
 

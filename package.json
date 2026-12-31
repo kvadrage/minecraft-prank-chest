@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/unit/*.test.mjs",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && node tools/names.mjs",
     "e2e": "tests/e2e/run.sh",
     "build": "tools/build-mcaddon.sh"
   },

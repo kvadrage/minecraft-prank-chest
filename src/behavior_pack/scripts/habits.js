@@ -11,31 +11,30 @@ export const RULES = {
     looks: [2, 4], //      how often in one visit; then it keeps still …
     away: 1200, //         … until somebody taps the chest or nobody has been near for this long
 
-    // the bite
-    snap: 8, //            from the tap to the snap of the jaws
-    show: 22, //           from the tap until the chest is a chest again
-    reach: 3.4, //         blocks from the chest's middle to the feet: from further away it snaps at the air
+    // the bite: every time somebody taps it while it is shut
+    snap: 11, //           from the tap to the snap of the jaws
+    show: 26, //           from the tap until the chest is a chest again
+    lets: 600, //          after the bite the next tap opens it, once, if it comes within this time: they may read the hint first
     damage: 1, //          the jolt of half a heart, given back in the same tick …
     safeHealth: 6, //      … and none for anybody with three hearts or less
+    jerk: [0.7, 0.25], //  the picture jerks, for everybody it bites: how much, and for how many seconds
+    reach: 3.4, //         blocks from the chest's middle to the feet: whoever is as near as that is pushed back
     push: 0.45, //         speed for each free block behind the player: about 0.8 blocks
-    calm: [6000, 24000], // no biting chest touches somebody for this long after a bite: 5 to 20 minutes
     heard: 16, //          blocks: so far the snap can be heard, and whoever hears it reads "Chomp!" too
 
     // the bone
-    lick: 34, //           how long it licks
-    friend: 24000, //      no biting chest touches them for this long: a Minecraft day
-    enough: 200, //        with the bone still in the hand it opens for this long after the lick
+    lick: 34, //           how long it licks; …
+    licks: 12, //          … from here on, like after the snap, the next tap has its answer: nobody has to wait until the show is over
+    friend: 2400, //       after that it opens at once for whoever still has the bone in the hand, and licks again once they have left it alone for this long
 
     // the shuffle
     far: 16, //            blocks: whoever is closer than this must not be looking …
     unseenToShuffle: 30, // … and must not have looked for this long
     chew: 26, //           how long it rattles afterwards
 
-    held: 10, //           a button that stays down is heard again within this time: still the same press
+    held: 10, //           a button that stays down is heard again within this time: still the same press …
+    longest: 60, //        … but not for longer than this, should a device never say that a press is a new one
 };
-
-/** No biting chest leaves anybody alone for longer: a time further ahead comes from a world that was put back to an earlier day. */
-const LONGEST_CALM = Math.max(RULES.calm[1], RULES.friend);
 
 /** Nobody is pushed onto or into these: they hurt, make a push longer, give way, set something off or break. */
 export const TRICKY = /lava|fire|magma|cactus|berry_bush|wither_rose|powder_snow|dripstone|dripleaf|:web$|portal|gateway|water|bubble_column|ice$|slime|honey_block|scaffolding|pressure_plate|trip_wire|sculk|farmland|turtle_egg/;
@@ -138,28 +137,24 @@ export function room(way, ground) {
 }
 
 // ── What the world remembers about a player ─────────────────────────────────────
-//   {"v":1,"calm":<tick>,"told":["bite"]}
-//   calm = until then no biting chest touches them; told = the hints they have read. Whatever a later version adds is kept.
+//   {"v":1,"told":["bite"]}
+//   told = the hints they have read. Whatever a later version adds is kept. Up to 0.6.3 there was also "calm", a time until which
+//   no biting chest touched them: nobody asks for it any more, and it goes with the next hint.
 
-/** @typedef {{ calm: number, told: string[], more: Record<string, any> }} You */
+/** @typedef {{ told: string[], more: Record<string, any> }} You */
 
-/** @returns {You} calm 0 = none */
-export function readYou(raw, now) {
+/** @returns {You} */
+export function readYou(raw) {
     let o;
     try {
         o = JSON.parse(raw);
     } catch { /* nothing there yet, or nothing we can read */ }
     if (typeof o !== "object" || o === null || Array.isArray(o)) o = {};
     const { calm, told, ...more } = o;
-    return {
-        calm: Number.isFinite(calm) && calm > now && calm - now <= LONGEST_CALM ? calm : 0,
-        told: Array.isArray(told) ? told.filter((t) => typeof t === "string") : [],
-        more,
-    };
+    return { told: Array.isArray(told) ? told.filter((t) => typeof t === "string") : [], more };
 }
 
 /** @param {You} you */
-export function writeYou(you) {
-    const { calm, told, more } = you;
-    return JSON.stringify({ v: 1, ...more, ...(calm ? { calm } : {}), ...(told.length ? { told } : {}) });
+export function writeYou({ told, more }) {
+    return JSON.stringify({ v: 1, ...more, ...(told.length ? { told } : {}) });
 }

@@ -221,7 +221,8 @@ test("every lang key the pack uses exists in every language", () => {
 });
 
 test("every rule there is a text for is on a page of the book", () => {
-    const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.2.added", "how.3.double", "how.3.unloaded"].map((k) => `prankchest.${k}`); // on the pages of 0.5.2
+    const pages = langKeys(), older = ["tips.inspect", "safe.ours", "safe.before", "how.2.delay", "how.2.delay_any", "how.2.added", "how.3.double", "how.3.unloaded", // on the pages of 0.5.2
+        "chomper.tap", "chomper.sneak", "chomper.bone", "chomper.again"].map((k) => `prankchest.${k}`); // … and of 0.6.3
     const texts = [...readLang("en_US").keys()].filter((k) => /^prankchest\.(how|safe|tips|wbw|chomper|shuffler)\./.test(k) && !/\.(title|intro)$/.test(k));
     assert.ok(texts.length > 30);
     assert.deepEqual(texts.filter((k) => !pages.has(k)).sort(), older.sort());
@@ -232,7 +233,7 @@ test("dynamic keys resolve: units, delay errors, in-game times, what the chest c
         const lang = readLang(code);
         for (const k of ["prankchest.time.s", "prankchest.time.min", "prankchest.time.h", "prankchest.delay.error.format",
             "prankchest.delay.error.range", "prankchest.delay.game_hour", "prankchest.delay.game_day",
-            ...["bite", "shuffle", "plain", "other_worse", "other_bite", "other_shuffle", "other_plain", "calm"].map((x) => `prankchest.check.${x}`),
+            ...["bite", "shuffle", "plain", "other_worse", "other_bite", "other_bites", "other_shuffle", "other_plain"].map((x) => `prankchest.check.${x}`),
             ...["off", "lid", "hopper"].map((x) => `prankchest.quiet.${x}`)]) {
             assert.ok(lang.has(k), `${code}: ${k}`);
         }
