@@ -42,7 +42,8 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   pages too early, half a window or the page before, because the test servers started just then: `shoot.py` now waits until something new
   stands there and stands still.
 - **Clips with the game's own sound** (`tools/client-emu/record.py`): the three clips were silent, and we had believed that an emulator can't do
-  better. Android's own recorder can. They were filmed again with 0.6.4, picture and sound from one take.
+  better. Android's own recorder can. They were filmed again with 0.6.4, picture and sound from one take. (Then the bite changed, see below: the clip of
+  the P-Chomper has to be filmed once more.)
 - **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
   `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
 - **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).
@@ -54,6 +55,11 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
     against each other; the table is in `docs/v0.6-DESIGN.md` §2. What it came down to: no hidden timer; what you see decides.
   - *Three faults it met on the way:* the peace was written down before the snap, so whoever walked away in that half second had it without a bite; the
     press that places the chest wasn't known for one, and could bite; quick taps could count as one press without end on a device that never says a press is new.
+  - *The review of the new rule* (eight readers, 28 findings that held) met the same kind of fault again, in our cure: whatever a press had touched before the
+    chest counted as its answer, "it opens". So a finger that slipped off the chest for a tick and came back opened it without a bite, and so did one that came from the floor
+    or hit the seam of a double chest, where the game reports the block behind. Now a press keeps the answer it got, and gets its first one from the first chest it is over.
+    The random worlds play presses that slide on and off since then (24 worlds: 340 of them), and found one more, older and very rare: an eye that comes out in the very tick
+    in which a chunk returns could be drawn narrow over a double chest.
   - *The bite itself was too weak*, most of all in Creative, where most people try it: no jolt there, no push while flying, the mouth wide open for a fifth of a
     second and a small "Chomp!" above the hotbar. Now it is wide open for twice as long and lunges, the word stands in the middle of the screen, and
     the picture jerks in every game mode.

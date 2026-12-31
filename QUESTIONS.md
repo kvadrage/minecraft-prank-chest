@@ -9,8 +9,8 @@ follow them:
 | Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | When you switch P-chests back on, what's already in them stays safe. Only what you put in later gets worse. | Когда снова включишь P-сундуки, то, что уже лежит внутри, не испортится. Портится только то, что положишь потом. |
 | Chest check of a normal, biting or shuffling chest joined to a P-Chest, while P-Chests are off: new | The other half is a P-chest. | Другая половина — P-сундук. |
 
-**The P-Chomper bites every time since 0.6.4** ("it works badly, and not always", the owner, 2026-12-30; why: `docs/v0.6-DESIGN.md` §2), so its page says
-something else in four of its lines:
+**The P-Chomper bites every time since 0.6.4** ("it works badly, and not always", the owner, 2026-12-30; why: `docs/v0.6-DESIGN.md` §2), so three
+lines of its page and one of the chest check say something else:
 
 | Where | Up to 0.6.3 | In 0.6.4 |
 |---|---|---|

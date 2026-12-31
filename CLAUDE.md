@@ -194,12 +194,15 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   item doesn't count, nor does a chest), somebody else has it open → opens; it owes them an opening (`mood.lets`: since the snap, once, for 30 s)
   → opens; a bone → opens if it knows them with it (`mood.licked`, 2 minutes from the last time), else a lick; **else a bite, every time** (since 0.6.4: no peace,
   no chance, nothing saved; a hidden timer looks like a fault, `docs/v0.6-DESIGN.md` §2). Whichever half of a double chest is tapped (`biterAt`).
-  One press, one verdict (`presses`, kept for every chest and block: a press can slide over to the other half, or begin on the floor when somebody places the
-  chest): a button that stays down is heard again every 2 ticks; 3 s at most, then it is a new one. The P-Book (operator) comes first.
+  **One press, one answer, wherever it slides** (`presses`, by player, kept for every chest and block): a button that stays down is heard again every 2 ticks; 3 s at
+  most, then it is a new one. `shut` is the answer, undefined until the press has been over a chest: a press that comes from the floor, or from behind the seam of a double
+  chest, bites like any other (`elsewhere`). Two have their answer before that, and it opens for them: the press that has just placed a chest (`placed`, from
+  `afterEvents.playerPlaceBlock`) and one that began sneaking. The P-Book (operator) comes first.
 - **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
   golden ones, no food; the push goes at most 2 blocks, only from within 3.4 blocks and only onto ground that `roomBehind()` finds safe. Record, block and
   setting are asked again at the snap. Because Creative knows no jolt, everybody bitten also gets "Chomp!" as a title and one jerk of the picture
   (`startle`: `camerashake` run for the player, in every game mode and version, no line in the chat), and without a jolt the sound of being hurt, for them alone.
+  Each effect on its own (`all`): what the game refuses is logged (`bite at <key>: …`), and the others still come.
   Friends near enough to hear the snap read "Chomp!" on the action bar (`RULES.heard`), whether they see the chest or not; the hint in the chat stays the
   bitten one's and waits until they have closed what they have open.
 - **A shuffler is armed** by a tap that opened it or its real other half (`shuffle.tapped`, in the before-event itself: a tick later
@@ -218,10 +221,12 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   without having moved since (phone, controller) — but not within `RULES.held` = 10 ticks after the tap that opened it: the button
   is still down, or they click twice before the window is there. For as long an opening that began sneaking stays one
   (`viewer.sneaks`): Shift comes up before the button does. `eyes.tick()` (what is closed, hints) and `faces.tick()` run in every
-  world, also when the last of these chests has just gone.
+  world, also when the last of these chests has just gone. Whoever is away (left, 12 blocks, 10 minutes) is only marked by `watchedChests()` (`viewer.gone`);
+  `eyes.tick()` strikes them off, for they may have something left to read.
 - **The picture**: an entity in the chest's cell, a little larger than the chest, `transient`, without a collision box; properties
   `act`, `facing`, `wide`; the default act draws nothing, because the first packet carries the defaults. At most 8 at a time, a bite
-  always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest.
+  always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest. A narrow one also ends when its chest turns
+  out to have two halves (`faces.tick()`; for a tick after a chunk has returned a double chest reads as a single one).
 - `prankchest:you` on the player = `{"v":1,"told":["bite"]}`: hints read; unknown fields are kept. (Up to 0.6.3 also `calm`, the peace after a bite: 0.6.4
   drops it.)
 
@@ -457,7 +462,8 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
 - Chest check (`inspectInfo(block, player)` → `whichChest` in book.js): with P-Chests and normal chests only, the lines of 0.5.
   As soon as a new kind is in it: the tapped half, then the other half (`prankchest.check.*`), below each why it keeps still
   (`whyQuiet` in quiet.js, the function the habits themselves ask), then what waits in the P-Chest. While P-Chests are off: which one it is, that they are switched off, and nothing about getting worse (then a
-  P-Chest beside a normal one is told half by half, too).
+  P-Chest beside a normal one is told half by half, too). A P-Chomper as the other half: `check.other_bites` (it bites, whichever half is tapped; new in 0.6.4), or
+  `check.other_bite` as before while something keeps it quiet.
 - After an update the first operator reads once which version runs (`confirmVersion`, world property `prankchest:version`), and
   coming from below 0.6, or in a new world, also that there are two more chests (`prankchest.news.v06`).
 - Forms (book.js): action forms use only title + body + buttons (no header/label/divider, so button indexes can't
@@ -785,7 +791,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
-  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, some three seconds a page (75 pages in 0.6.4).
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, some three seconds a page (73 pages in 0.6.4).
   Those are finished texts, whatever packs the world has. After a correction of a released line also walk the book in
   `SCENE_OLD_RP=<release tag> scene.sh start`: a world after the usual update, where the old resource pack's texts win.
 Still manual (`QUESTIONS.md`): sounds and their loudness, Vibrant Visuals, a mouse and a gamepad on a real client, the
