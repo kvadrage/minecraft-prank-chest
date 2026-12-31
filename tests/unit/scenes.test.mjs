@@ -1807,7 +1807,7 @@ const press = (player, block, { item = undefined, first = true, sneaks = false, 
 /** What somebody has seen, heard and felt since the last call: the word in the middle, the picture that jerks, half a heart, the push, a sound of their own. */
 const felt = (p) => {
     const all = ["title", "shake", "hurt", "push", "ownSound"].filter((what) => G.log.some((l) => l.startsWith(`${what} ${p.id} `)));
-    G.log.length = 0;
+    G.log.splice(0, G.log.length, ...G.log.filter((l) => l.split(" ")[1] !== p.id)); // what the others have felt may be asked next
     return all.join(" ");
 };
 /** Two single chests that bite at x 8 and 12, a floor under everything, and somebody in front of the first. */
