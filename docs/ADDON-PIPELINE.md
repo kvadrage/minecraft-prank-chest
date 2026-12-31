@@ -1199,6 +1199,8 @@ version on open as before, without a word about it.
     at −17, a quiet creak at −27: raise them cut by cut, and fade 10 ms at every cut. In ffmpeg `-ac 2` makes one channel 3 dB quieter;
     `pan=stereo|c0=c0|c1=c0` doesn't.
   - Take everything twice: the first take has "… joined the game" and "New recipe unlocked!" in it.
+  - The recorder writes a picture only when something has changed. A cut that begins while the picture stands still has no picture until
+    the next change, and the sound runs ahead: let ffmpeg read from about 8 s before the cut and trim (`-ss` early, then `fps=30,trim=…`).
 - **Timing from a screen recording**: on this AVD `adb shell screenrecord` delivers frames in pairs about every 0.2 s
   (5 Hz), so a latency read from it carries ±0.2 s ("tap → toast 0.45–0.50 s" was really 0.24–0.65 s, and "slower than
   on BDS" could not be shown); a burst of full-resolution screencaps gives one frame per ~0.45 s. State the precision
