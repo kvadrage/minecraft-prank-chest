@@ -65,23 +65,23 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
   name tells *you* which is which; whoever places one reads it above the hotbar.
 - Breaking one drops the same kind of chest (not a normal one) plus the contents. Explosions too. Pistons can push it and it
   stays what it is.
-- One block, one habit. In a double chest a P-Chomper bites only on its own half, a P-Shuffler moves only what is in its own
-  27 slots. (The P-Chest is the exception: it works on the whole double chest.)
+- One block, one habit. In a double chest a P-Shuffler moves only what is in its own 27 slots. (The P-Chest works on the whole
+  double chest, and a P-Chomper bites whichever half you tap: one lid, one mouth.)
 - Operators can switch each of the three off for the whole world, in the P-Book. Then they are just chests.
 
 ## P-Chomper
 
 ![While nobody is looking, a red eye peeps out of the chest](store/curseforge/images/gallery-03-eye.png)
 
-- **Tap it and it bites**: the chest stays shut, the mouth opens and snaps, "Chomp!", a jolt, a push of a step or two (never
-  off an edge, into lava or against a wall). No heart is lost and no armor wears. Tap it again and it opens. Everybody within 16
-  blocks hears the snap and reads "Chomp!" too.
-- **It bites everybody once.** After a bite all P-Chompers of the world leave that player alone for 5 to 20 minutes.
+- **Tap it and it bites, every time**: the chest stays shut, a big mouth opens and snaps, "Chomp!" in the middle of the screen, a
+  jolt, a push of a step or two (never off an edge, into lava or against a wall). No heart is lost and no armor wears. Everybody
+  within 16 blocks hears the snap and reads "Chomp!" too.
+- **Tap it again and it opens.** Close it, and the next tap is a bite again.
 - **The eye.** If nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around and it's gone. Your
   friends further away can see it behind your back.
-- **To open it safely**, sneak and tap it with an empty hand. Or give it a **bone**: it licks you, and for 20 minutes no
-  P-Chomper touches you. You keep the bone.
-- **It keeps still** with a block on top of it (a carpet will do), and while somebody has it open.
+- **To open it safely**, sneak and tap it with an empty hand. Or tap it with a **bone**: it licks you instead, and then opens as
+  long as you come with the bone. You keep it.
+- **It keeps still** with a block on top of it (a carpet will do, another chest won't), and while somebody has it open.
 
 ## P-Shuffler
 
@@ -168,8 +168,6 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
   · 20 min, or your own: `90`, `1,5`, `1:30`, `2m`, `1m30s`, `1h`; 1 s to 24 h) and its
   sound (the "item broke" sound, **off by default**, because everyone nearby would hear it), and a switch for each of the three
   chests. Delay and sound also have `/prankchest:` commands. All of it works **without cheats**.
-- To see a P-Chomper bite again at once, switch P-Chompers off and on in the P-Book: that ends the peace of everybody who is in
-  the world right then.
 - **Two versions in one world do no harm** (from v0.5.2 on): only one of them works. If the other one is older than
   0.5.2, the new one waits and tells the first operator who joins which pack to remove.
 

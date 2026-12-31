@@ -15,8 +15,9 @@ The working notes of every version (what went in, how it was tested, who decided
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
   the chests handed out by the book in Creative, the other half of a double chest found without writing into it.
-- **In src/: v0.6.4** (since 2026-12-30, branch `feat/v0.6.4-p-chest-switch`, neither pushed nor handed out): P-Chests can be switched off,
-  everybody within 16 blocks reads "Chomp!", and whatever a test on iPad and PS5 turns up. The owner said yes to making it, not yet to
+- **In src/: v0.6.4** (since 2026-12-30, branch `feat/v0.6.4-p-chest-switch`, neither pushed nor handed out): the P-Chomper bites every time
+  ("it works badly, and not always", the owner, 2026-12-30), P-Chests can be switched off, everybody within 16 blocks reads "Chomp!", and whatever
+  a test on iPad and PS5 turns up. The owner said yes to making it, not yet to
   releasing it, and has to see the new English and Russian lines first (top of `QUESTIONS.md`). What players will read: `docs/v0.6.4-RN.md`.
 - **Rules**
   - A file that somebody has got never changes: from then on any change in src/ is the next number (a game that has a version ignores
@@ -118,7 +119,7 @@ src/behavior_pack/
                                   the texts and the design promise them), the shy eye, room for the push and what nobody is pushed
                                   onto (`TRICKY`), what the world remembers about a player
   scripts/pictures.js           ← pure: the smile, "HA", stripes: where every stack of a P-Shuffler goes
-  scripts/eyes.js               ← who is near, where do they look, who has which chest open, calm and hints per player
+  scripts/eyes.js               ← who is near, where do they look, who has which chest open, hints per player
   scripts/face.js               ← the picture: starts, sounds, sparks, ends (`Show`)
   scripts/{bite,shuffle}.js     ← the two habits
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
@@ -189,15 +190,18 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   opens nothing. (A shovel is in that list for the sake of 1.21.100: on newer games such a tap counts as an opening, though
   nothing opens.)
 - **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking → opens;
-  mouth full → stays shut; switched off, a block on the lid (a carpet will do, a thrown item doesn't count), somebody else has it
-  open → opens; a bone → lick (spares whoever tapped, from every P-Chomper, and nobody else); calm → opens;
-  else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
-  One press, one verdict (`presses`, kept for every chest: a press can slide over to the other half): a button that stays down is
-  heard again every 2 ticks. The P-Book (operator) comes first.
+  mouth full (`show.full`: until the snap, 11 ticks, or 12 of a lick) → stays shut; switched off, a block on the lid (a carpet will do; a thrown
+  item doesn't count, nor does a chest), somebody else has it open → opens; it owes them an opening (`mood.lets`: since the snap, once, for 30 s)
+  → opens; a bone → opens if it knows them with it (`mood.licked`, 2 minutes from the last time), else a lick; **else a bite, every time** (since 0.6.4: no peace,
+  no chance, nothing saved; a hidden timer looks like a fault, `docs/v0.6-DESIGN.md` §2). Whichever half of a double chest is tapped (`biterAt`).
+  One press, one verdict (`presses`, kept for every chest and block: a press can slide over to the other half, or begin on the floor when somebody places the
+  chest): a button that stays down is heard again every 2 ticks; 3 s at most, then it is a new one. The P-Book (operator) comes first.
 - **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
-  golden ones; the push goes at most 2 blocks and only onto ground that `roomBehind()` finds safe. Record, block and setting are asked
-  again at the snap. "Chomp!" on the action bar is a caption to the snap: whoever is near enough to hear it reads it too (`RULES.heard`,
-  since 0.6.4), whether they see the chest or not, also when the bitten one has just left; the hint in the chat stays theirs.
+  golden ones, no food; the push goes at most 2 blocks, only from within 3.4 blocks and only onto ground that `roomBehind()` finds safe. Record, block and
+  setting are asked again at the snap. Because Creative knows no jolt, everybody bitten also gets "Chomp!" as a title and one jerk of the picture
+  (`startle`: `camerashake` run for the player, in every game mode and version, no line in the chat), and without a jolt the sound of being hurt, for them alone.
+  Friends near enough to hear the snap read "Chomp!" on the action bar (`RULES.heard`), whether they see the chest or not; the hint in the chat stays the
+  bitten one's and waits until they have closed what they have open.
 - **A shuffler is armed** by a tap that opened it or its real other half (`shuffle.tapped`, in the before-event itself: a tick later
   the quickest have taken something out already), remembers its own 27 slots (opened again: the first memory stays; a sneaking tap
   disarms; so does a restart) and compares once, when nobody has it open and nobody within 16 blocks has looked at either half
@@ -218,8 +222,8 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
 - **The picture**: an entity in the chest's cell, a little larger than the chest, `transient`, without a collision box; properties
   `act`, `facing`, `wide`; the default act draws nothing, because the first packet carries the defaults. At most 8 at a time, a bite
   always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest.
-- `prankchest:you` on the player = `{"v":1,"calm":<tick>,"told":["bite"]}`: one calm for all biting chests, hints read; unknown
-  fields are kept, a calm further away than a day counts as none.
+- `prankchest:you` on the player = `{"v":1,"told":["bite"]}`: hints read; unknown fields are kept. (Up to 0.6.3 also `calm`, the peace after a bite: 0.6.4
+  drops it.)
 
 ### Placement — engine does it
 `items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
@@ -417,9 +421,7 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   0.6: `bite` and `shuffle`, 0.6.4: `worse` = the P-Chest (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window
   names only delay and sound). They have no commands. The book's buttons for all of them and for the sound go through `switchTo(id, on)`
   in main.js (it does nothing if somebody else has done it since that page was opened); the command, the script event and the reset set
-  the sound directly. Switching biting on again ends the peace of everybody who is in the world
-  just then (`eyes.endPeace()`; what a player has been told stays noted), so whoever wants to see a bite again needn't wait for 5 to 20
-  minutes.
+  the sound directly.
 - **P-Chests switched off** (0.6.4): a normal chest for everybody, but it goes on counting, and everything counts as if it had had its turn
   (`reconcile` option `off`, `settle()`), so that nothing gets worse twice, or unasked, once they are on again. Whoever switches them
   back on makes safe what lies in any P-Chest by then (taken out and put back it is new again, as always): `switchTo` settles every
@@ -454,8 +456,7 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   the chest doesn't open); a non-operator tapping a chest → not cancelled, the chest opens, the book does nothing.
 - Chest check (`inspectInfo(block, player)` → `whichChest` in book.js): with P-Chests and normal chests only, the lines of 0.5.
   As soon as a new kind is in it: the tapped half, then the other half (`prankchest.check.*`), below each why it keeps still
-  (`whyQuiet` in quiet.js, the function the habits themselves ask), how long P-Chompers leave this player alone, then what
-  waits in the P-Chest. While P-Chests are off: which one it is, that they are switched off, and nothing about getting worse (then a
+  (`whyQuiet` in quiet.js, the function the habits themselves ask), then what waits in the P-Chest. While P-Chests are off: which one it is, that they are switched off, and nothing about getting worse (then a
   P-Chest beside a normal one is told half by half, too).
 - After an update the first operator reads once which version runs (`confirmVersion`, world property `prankchest:version`), and
   coming from below 0.6, or in a new world, also that there are two more chests (`prankchest.news.v06`).

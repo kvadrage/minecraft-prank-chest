@@ -5,7 +5,7 @@ what was true when it was written. What players read about a version is in `docs
 (`docs/v0.5-DESIGN.md`, `docs/v0.5.2-DESIGN.md`, `docs/v0.6-DESIGN.md`), the state of today is in `CLAUDE.md`. "Readers", "reviewers" and
 "fresh eyes" are agents with one question each (`docs/ADDON-PIPELINE.md` §17), not players.
 
-## v0.6.4 (begun 2026-12-30): a switch for the P-Chest
+## v0.6.4 (begun 2026-12-30): a switch for the P-Chest, and a P-Chomper that bites every time
 After the release of 0.6.3 the owner got a plan (`dist/next/plan-ru.md`, not in git) with five questions and answered "Делай все сам" ("do it
 all yourself", 2026-12-30): make 0.6.4 with the switch; try the P-хвастун and two spare ideas on people, with drafts in a file of their own;
 publish the clips and two messages once they have sound and 0.6.4 is out; run the quick tests on GitHub; switch on the link for bug
@@ -46,6 +46,19 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
 - **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
   `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
 - **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).
+- **"The biting chest works badly, and not always"**, the owner wrote on the afternoon of 2026-12-30, when 0.6.4 was all but ready, and that a friend would like the
+  chest to run after people now and then. The release waited for the first; the second is a thing of its own (`docs/v0.7-DESIGN.md`).
+  - *In the game itself:* eight taps on one P-Chomper, one bite. That was the rule, not a fault: after a bite 5 to 20 minutes of peace from all of them, kept
+    over restarts. All our tests knew the rule, and so did the texts; nobody who plays does.
+  - *An audit* (one reader with the real scripts in the model of the game, 300 children for every way to play) found 17 causes and weighed four other rules
+    against each other; the table is in `docs/v0.6-DESIGN.md` §2. What it came down to: no hidden timer; what you see decides.
+  - *Three faults it met on the way:* the peace was written down before the snap, so whoever walked away in that half second had it without a bite; the
+    press that places the chest wasn't known for one, and could bite; quick taps could count as one press without end on a device that never says a press is new.
+  - *The bite itself was too weak*, most of all in Creative, where most people try it: no jolt there, no push while flying, the mouth wide open for a fifth of a
+    second and a small "Chomp!" above the hotbar. Now it is wide open for twice as long and lunges, the word stands in the middle of the screen, and
+    the picture jerks in every game mode.
+  - *Filmed in the retail game* (1.26.71.1, on a server): Survival and Creative, three taps in a row each, a chest on top, either half of a double chest. It
+    bites every time, and the next tap opens it.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
