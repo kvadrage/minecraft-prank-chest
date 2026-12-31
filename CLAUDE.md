@@ -59,6 +59,8 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
 ## Git workflow
 - **Always work in a feature branch** (`feat/...`, `fix/...`, `docs/...`)
 - **Never commit directly to `main`**
+- After a push look at the check on GitHub: `gh run list -R kvadrage/minecraft-prank-chest -b <branch>`. Red means no merge. It is no
+  substitute for the tests with a game server (`tests/e2e/all.mjs`), those run on this Mac
 - Merge to `main` only after in-game testing passes
 - Keep commits atomic with clear messages
 - Sign off every commit (`git commit -s`); releases are GitHub releases with the built `.mcaddon` attached
@@ -148,6 +150,9 @@ tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon wi
                                   from any tag of that version — v0.5.1 or a pre-release v0.5.1-beta; also outside a git repository,
                                   without both pack_icon.png files, or with scaffold placeholders left (`--force` = local experiment only).
                                   The same src/ gives the same file, byte for byte (since 2026-12-24): a file somebody has can be told by its sha256
+.github/workflows/check.yml     ← GitHub on every push and pull request (since 2026-12-30): npm ci, the type check, npm test, the file built twice
+                                  with the same bytes (its sha256 is in the log). No game server there (whoever runs one accepts Mojang's EULA),
+                                  nothing is uploaded, and it may only read the repository
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
                                   summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
                                   frames (2026-12-29, one of 2026-12-12: CHECKLIST-ru.md section 0) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
