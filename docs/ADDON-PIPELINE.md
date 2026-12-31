@@ -741,6 +741,13 @@ bds-cmd.sh, render_forms.mjs, scripts/e2e_entry.js, scripts/e2e_tests.js}`.
   script heard nothing or saw another state (standing instead of sneaking) than the test meant; play quick taps with bots.
 - **They can ride, swim and fly**: `boat.getComponent("minecraft:rideable").addRider(sim)`, `swim()` in water two blocks deep,
   `fly()` in Creative; in a boat `isOnGround` is true, in a minecart it isn't. (`glide()` right after a teleport doesn't start.)
+- **They walk, they never run**: 0.216 blocks a tick at most, whatever `moveToLocation` is told as its speed (1.26.71.1), and it takes them a tick
+  and a half to get going. A real player sprints at 0.281 and jumps along at 0.356. For somebody who runs give them the effect: `speed` 0 makes
+  0.26 of it, `speed` 1 makes 0.30. "Nobody gets away" was a finding about our test, not about the thing that ran after them.
+- **How to hit something that moves**: a snowball spawned above an entity of ours that stands or is pushed is always reported
+  (`entityHitEntity`/`projectileHitEntity`), above one that runs it falls behind. Give it the runner's own velocity.
+- **An abyss has to be built upwards**: `fill` below the bottom of the world does nothing, and says so only in the log. In a flat world at y −60 an
+  "edge" was four blocks deep until the whole course stood on a platform.
 - **Count what your script does to them, not where they end up**: wrap `Player.prototype.applyKnockback` and the like. Somebody in
   a boat hardly moves anyway, so "they stayed where they were" passes without the guard you want to test.
 - **Things that fall out of a chest**: one in 650 comes down more than 1.6 blocks from its middle (1.8 at most), and the player
@@ -1091,6 +1098,12 @@ version on open as before, without a word about it.
 
 **Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
 - Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
+- Back from the background the game can show a loading screen with per cent although it is still in the world: wait, it isn't a restart.
+- For takes in the first person: whoever joins as an operator gets the add-on's book into the hand, and then a tap is a tap with the book (`clear` them
+  first); the tip "Tap to open chat" stays in the picture until the chat has been opened once.
+- **How long a warning has to be before somebody can step aside** (a small thing takes aim, then jumps; tried with the finger on the emulator, with scripted players on
+  three versions, and in a model with a player's real acceleration): 7 ticks and 6 in the air were too short for everybody, 12 and 6 leave half a second to
+  notice, network included, and need one step of 1.2 blocks to the side. Try it with "begins to move N ticks after the sign", not with "moves in the same tick".
 - **A tap meets the block's touch box, not its picture.** A chest's is taller than it looks (about 0.95 blocks, the lid ends at
   0.875): a tap on the visible strip of the lid counts as the front face, and a carpet lands on the ground before the chest; a
   tap just above the visible upper edge puts it on the lid (1.26.71.1, sneaking, from two and three blocks). Write "aim at the
