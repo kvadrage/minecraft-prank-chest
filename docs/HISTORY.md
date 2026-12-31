@@ -71,6 +71,8 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
     and placed, sixteen taps on a closed P-Chomper with sixteen bites and each time the next tap opened it, bone, double chest, a chest and a stone on top, P-Chests switched off and
     on again; worlds that had been played with 0.5.2 and with 0.6.3 updated to it, with contents, timers and settings as they were;
   - *photographs* of the four pages the new bite changed, in 19 languages: nothing cut off, the pixel font everywhere.
+  - *the papers of the release day*, read by four more readers (19 remarks that held, 2 that didn't): nothing about the add-on itself. The README was wrong about the
+    bone, the picture of the chest check showed a delay nobody has, the checklist deleted old pictures too early, and the release script would have stopped half way.
   - Nobody has tried an iPad, a console, Windows, a Realm, Vibrant Visuals, the sounds by ear or two people in one world.
 - **The chase** (the friend's wish) isn't part of 0.6.4. It is a draft on a branch of its own, `feat/p-chomper-chase`, with a design paper `docs/v0.7-DESIGN.md`: a small chest
   with teeth hops out of the big one, runs after whoever walks off, nips without harm and goes home. Whether it is built is the owner's decision.
