@@ -43,7 +43,7 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   stands there and stands still.
 - **Clips with the game's own sound** (`tools/client-emu/record.py`): the three clips were silent, and we had believed that an emulator can't do
   better. Android's own recorder can. They were filmed again with 0.6.4, picture and sound from one take. (Then the bite changed, see below: the clip of
-  the P-Chomper has to be filmed once more.)
+  the P-Chomper was filmed once more, four bites in a row.)
 - **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
   `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
 - **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).
@@ -65,6 +65,15 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
     the picture jerks in every game mode.
   - *Filmed in the retail game* (1.26.71.1, on a server): Survival and Creative, three taps in a row each, a chest on top, the normal half of a double chest. It
     bites every time, and the next tap opens it.
+- **The file** (sha256 e52d9eac…, built from 7c306a0 on 2026-12-30; what it was tested with is what gets released):
+  - *the release set*: 39 of 39 runs, 5,080 checks and 400 random worlds, on servers 1.21.100.7, 1.26.13.1, 1.26.66.1 and 1.26.71.1;
+  - *imported into the retail game* (Android, 1.26.71.1, emulator), in English and Russian: a new world in Creative and one in Survival, all three chests taken out of the book
+    and placed, sixteen taps on a closed P-Chomper with sixteen bites and each time the next tap opened it, bone, double chest, a chest and a stone on top, P-Chests switched off and
+    on again; worlds that had been played with 0.5.2 and with 0.6.3 updated to it, with contents, timers and settings as they were;
+  - *photographs* of the four pages the new bite changed, in 19 languages: nothing cut off, the pixel font everywhere.
+  - Nobody has tried an iPad, a console, Windows, a Realm, Vibrant Visuals, the sounds by ear or two people in one world.
+- **The chase** (the friend's wish) isn't part of 0.6.4. It is a draft on a branch of its own, `feat/p-chomper-chase`, with a design paper `docs/v0.7-DESIGN.md`: a small chest
+  with teeth hops out of the big one, runs after whoever walks off, nips without harm and goes home. Whether it is built is the owner's decision.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
