@@ -76,11 +76,11 @@ speaker yet: if a line sounds wrong, please [tell me](https://github.com/kvadrag
 - **Tap it and it bites, every time**: the chest stays shut, a big mouth opens and snaps, "Chomp!" in the middle of the screen, a
   jolt, a push of a step or two (never off an edge, into lava or against a wall). No heart is lost and no armor wears. Everybody
   within 16 blocks hears the snap and reads "Chomp!" too.
-- **Tap it again and it opens.** Close it, and the next tap is a bite again.
+- **Tap it again and it opens.** Close it, or wait longer than half a minute, and the next tap is a bite again.
 - **The eye.** If nobody nearby is looking, the lid opens a crack and a red eye peeps out. Turn around and it's gone. Your
   friends further away can see it behind your back.
-- **To open it safely**, sneak and tap it with an empty hand. Or tap it with a **bone**: it licks you instead, and then opens as
-  long as you come with the bone. You keep it.
+- **To open it safely**, sneak and tap it with an empty hand. Or tap it with a **bone**: it licks you instead, and the next tap
+  with the bone opens it. You keep the bone, and if you come back with it within two minutes, it opens right away.
 - **It keeps still** with a block on top of it (a carpet will do, another chest won't), and while somebody has it open.
 
 ## P-Shuffler
