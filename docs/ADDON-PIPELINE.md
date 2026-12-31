@@ -639,6 +639,9 @@ tester.
   may shuffle, who may read which hint, and stops where the scripts say otherwise. 200 worlds take a quarter of a minute. When
   they disagree it is the model's mistake more often than not; look before you repair either. Then take each correction in the
   scripts back once: a world has to notice.
+- **Three ways in which a scene passes or fails for the wrong reason** (all of them ours, 2026-12-30): a helper that empties the whole log when it is asked about one player,
+  so the next question always gets "nothing" (forget only that player's lines); a count of all pictures in the world, when a second chest that is only there for
+  another check shows one now and then (red one time in four: run a new scene twenty times); a planted fault "noticed" by a scene that was failing anyway (first the clean code, then the faults).
 
 - **On a clean machine as well** (`.github/workflows/check.yml`, free for a public repository): type check, unit tests and the build, twice,
   with the same sum, on every push. It finds the file that was never added, the path that only exists on your Mac and the tool that only
@@ -1098,7 +1101,9 @@ version on open as before, without a word about it.
 
 **Calibration facts (API 35 profile, 2400×1080, default touch layout and GUI scale)**
 - Plain `adb shell input tap` is sometimes ignored: a stationary 145 ms swipe is a reliable touch.
-- Back from the background the game can show a loading screen with per cent although it is still in the world: wait, it isn't a restart.
+- Back from the background the game can show a loading screen with per cent although it is still in the world: wait, it isn't a restart. On a server it
+  is thrown out after some seconds in the background, and comes back into it by itself, about 20 s after it is in front again.
+- Wait with a walk through the forms while the Mac is busy with something of its own (backup, looking through new videos): a swipe then counts as a tap, or one tap as two.
 - For takes in the first person: whoever joins as an operator gets the add-on's book into the hand, and then a tap is a tap with the book (`clear` them
   first); the tip "Tap to open chat" stays in the picture until the chat has been opened once.
 - **How long a warning has to be before somebody can step aside** (a small thing takes aim, then jumps; tried with the finger on the emulator, with scripted players on
