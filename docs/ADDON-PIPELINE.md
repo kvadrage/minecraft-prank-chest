@@ -241,7 +241,9 @@ Verified engine facts worth knowing (BDS 1.26.13.1 / 1.26.66.1 / 1.26.70.3):
 - **What can be felt in every game mode** (2026-12-30; the packet arrived at real clients on 1.21.100.7, 1.26.13.1 and 1.26.66.1 with cheats
   off, seen in the retail game 1.26.71.1): `player.runCommand("camerashake add @s 0.7 0.25 rotational")` jerks the picture once (0.3
   is hardly noticed, 1.5 too much) and leaves no line in the chat; `player.camera.addShake` needs API 2.10.0. `setTitle` with short times for a word in the
-  middle of the screen; a *subtitle* leaves an empty box where the title would be. A line above the hotbar (`setActionBar`) is
+  middle of the screen; a *subtitle* leaves an empty box where the title would be. **The times of a title stay for every later one, whoever sends it**
+  (retail 1.26.71.1: a plain `/title` is on the screen for 6.5 s, after our word with 0/12/6 for 1.3 s): once the word is gone, `player.runCommand("title @s reset")`
+  gives the game's own times back, exactly; `title @s times 10 70 20`, which the manuals name as the usual ones, gives 4 s instead of 6.5. A line above the hotbar (`setActionBar`) is
   overlooked in the excitement. Each such call in its own `try`: if the game refuses one, the others should still come.
 - **A chest opens under another chest**, but not under a full block. Walls of chests are the usual thing: a rule "a block on the lid
   keeps it shut" switches a feature off for nearly every chest in one.

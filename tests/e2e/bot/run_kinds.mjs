@@ -104,6 +104,8 @@ const COMPUTER = [
         check("«Chomp!» in the middle of the screen", title(bot, t).length === 1 && hasKey(title(bot, t)[0], "prankchest.bite.chomp") && !actionBar(bot, t).length, { title: title(bot, t), bar: actionBar(bot, t) });
         const stays = bot.since(t, "set_title").filter((l) => /^set_title|^set_durations/.test(l.p.type)).map((l) => [l.p.fade_in_time, l.p.stay_time, l.p.fade_out_time].join(" "));
         check("…there at once, for a second", stays.includes("0 12 6"), stays);
+        const word = bot.since(t, "set_title").find((l) => /^set_title/.test(l.p.type)), back2 = bot.since(t, "set_title").filter((l) => l.p.type === "reset").map((l) => l.ms - word?.ms);
+        check("…and once it is gone, the game has its own times for titles back", back2.length === 1 && back2[0] > 900, back2);
         check("the picture jerks once, a quarter of a second long", shaken(bot, t).join() === "0.7 0.25 1 add", shaken(bot, t));
         check("one line in the chat, and none about the command behind it", bot.chatWith(said, "prankchest.hint.bite").length === 1 && bot.chat.length === said + 1, bot.chat.slice(said).map((c) => c.message));
         const sparks = bot.since(t, "spawn_particle_effect").map((l) => l.p.particle_name), sounds = soundsAt(bot, t, x + 0.5, z + 0.5);

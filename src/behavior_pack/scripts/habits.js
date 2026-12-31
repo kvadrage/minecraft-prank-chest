@@ -33,7 +33,7 @@ export const RULES = {
     chew: 26, //           how long it rattles afterwards
 
     held: 10, //           a button that stays down is heard again within this time: still the same press …
-    longest: 60, //        … but not for longer than this, should a device never say that a press is a new one
+    longest: 60, //        … but not for longer than this after its answer, should a device never say that a press is a new one
 };
 
 /** Nobody is pushed onto or into these: they hurt, make a push longer, give way, set something off or break. */

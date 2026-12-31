@@ -2004,6 +2004,44 @@ scene("whatever of a bite the game refuses, the rest of it comes, the log says w
     }
 });
 
+scene("the game keeps the times of a title for all that come after it: a second after our word it gets its own back", async () => {
+    const p = person("Steve"), friend = person("Alex"), { cell } = await biters(p, friend), warned = /** @type {any} */ (console.warn).mock;
+    /** So many ticks; → when they got a word, and when the times were given back. @returns {[number[], number[]]} */
+    const watch = (ticks) => {
+        const words = [], back = [];
+        for (let i = 1; i <= ticks; i++) {
+            G.log.length = 0;
+            G.step();
+            for (const l of G.log) if (l.startsWith("title ")) words.push(i); else if (l.startsWith("titleTimes ")) back.push(i);
+            assert.ok(!G.log.some((l) => /^title(Times)? /.test(l) && l.split(" ")[1] === friend.id), "whoever stands by has another line");
+        }
+        return [words, back];
+    };
+    assert.ok(!taps(p, cell(8)));
+    const [[word], back] = watch(60);
+    assert.deepEqual(back, [word + 24], "once, when the word is gone");
+    // bitten by the next one before the first word is gone: that word isn't cut short
+    p.location = { x: 10.5, y: 64, z: 10.5 };
+    taps(p, cell(8)); // opens
+    shutsAt(p, cell(8));
+    seconds(1);
+    assert.ok(!taps(p, cell(8)));
+    for (let i = 0; i < 9; i++) G.step();
+    assert.ok(!taps(p, cell(12)));
+    const [words, times] = watch(60);
+    assert.equal(words.length, 2);
+    assert.deepEqual(times, [words[1] + 24]);
+    // … and whoever leaves in the meantime does no harm
+    seconds(31);
+    warned.resetCalls();
+    assert.ok(!taps(p, cell(8)));
+    for (let i = 0; i < 20; i++) G.step();
+    p.isValid = false;
+    G.players.splice(G.players.indexOf(p), 1);
+    assert.deepEqual(watch(60), [[], []]);
+    assert.deepEqual(warned.calls.map((c) => c.arguments.join(" ")).filter((l) => /title|bite/i.test(l)), []);
+});
+
 scene("with a bone in the hand it licks, and opens as long as they keep coming with it; without the bone it bites", async () => {
     const p = person("Steve"), { PC, cell } = await biters(p), bone = { item: "bone" }, close = () => { shutsAt(p, cell(8)); seconds(1); }, count = () => [PC.stats.licks, PC.stats.bites];
     assert.ok(!press(p, cell(8), bone));
@@ -2106,7 +2144,7 @@ scene("a picture that begins while the other half is still on its way from the d
 });
 
 scene("one press is one answer: a button that stays down, also over another block, and a device that never says when a press is a new one", async () => {
-    const people = ["Steve", "Alex", "Noor", "Efe", "Kai", "Zuri", "Ari", "Sunny", "Makena"].map((name) => person(name)), [p, slides, puts, sneaks, sweeps, first, quick, slow] = people;
+    const people = ["Steve", "Alex", "Noor", "Efe", "Kai", "Zuri", "Ari", "Sunny", "Makena"].map((name) => person(name)), [p, slides, puts, sneaks, sweeps, first, quick, slow, long] = people;
     const { PC, cell } = await biters(...people), ground = (x) => cell(x, 63), tick = (n = 4) => { for (let i = 0; i < n; i++) G.step(); }, ITEM = "prankchest:biting_chest";
     const down = (who, block, how = {}) => press(who, block, { first: false, ...how }), feels = "title shake hurt push";
     /** The button stays down for so many ticks, heard every four. → every answer */
@@ -2214,6 +2252,18 @@ scene("one press is one answer: a button that stays down, also over another bloc
     seconds(1);
     assert.ok(!G.log.some((l) => /^(title|shake|hurt|push|ownSound) /.test(l) && l.split(" ")[1] === quick.id), "and they feel nothing of it"); // before felt(), which empties the log
     assert.deepEqual([PC.stats.bites, felt(first)], [1, feels]);
+
+    // the button has been down for two seconds before it comes to a chest: from its answer on that press lasts as long as any other
+    next(long, 12);
+    assert.ok(press(long, ground(12)));
+    assert.deepEqual([...new Set(holds(long, ground(12), 40))], [true], "the floor");
+    assert.deepEqual([...new Set(holds(long, cell(12), 56)), PC.stats.bites], [false, 1], "it doesn't open by itself right after the snap");
+    // … and before they place one
+    next(puts, 20);
+    assert.ok(press(puts, ground(20), { item: ITEM }));
+    holds(puts, ground(20), 56);
+    place(puts, ground(20), 20, 64, { first: false });
+    assert.deepEqual([...new Set(holds(puts, cell(20), 56)), PC.stats.bites], [true, 0], "it doesn't bite them for placing it, however long the button was down");
 
     // five taps a second, none of them called the first
     next(slow);

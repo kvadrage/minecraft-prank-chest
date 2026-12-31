@@ -23,12 +23,13 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => taps.push({ id: ev.
 /** Everybody who was hurt. */
 const hurts = [];
 world.afterEvents.entityHurt.subscribe((ev) => hurts.push({ id: ev.hurtEntity.id, damage: ev.damage, cause: ev.damageSource.cause, tick: system.currentTick }));
-/** Everybody whose picture jerked: the command, and whether the game took it. */
-const shakes = [];
+/** Everybody whose picture jerked, and everybody whose game got its own times for titles back: the command, and whether the game took it. */
+const shakes = [], timesBack = [];
 const runCommand = Player.prototype.runCommand;
 Player.prototype.runCommand = function (command) {
     const done = runCommand.call(this, command);
     if (command.startsWith("camerashake")) shakes.push({ id: this.id, command, done: done.successCount });
+    if (command === "title @s reset") timesBack.push({ id: this.id, done: done.successCount });
     return done;
 };
 
@@ -118,7 +119,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
             return it?.getComponent("minecraft:durability")?.damage;
         });
         await sleep(20);
-        const start = { ...sim.location }, before = { ...stats }, h = hurts.length, c = chat.list.length, t = system.currentTick, n = [titles, shakes, bars].map((l) => l.length);
+        const start = { ...sim.location }, before = { ...stats }, h = hurts.length, c = chat.list.length, t = system.currentTick, n = [titles, shakes, bars, timesBack].map((l) => l.length);
         const shut = await tap(sim, x, z);
         const seen = [], low = [];
         for (let i = 0; i < 40; i++) {
@@ -133,6 +134,7 @@ export function habitTests({ test, check, info, sleep, waitFor, cmd, block, cont
         check("one jolt of half a heart, and at no moment a heart is missing", hurt.length === 1 && hurt[0].damage === 1 && hurt[0].cause === "magic" && !low.length, { hurt, low });
         check("«Chomp!» in the middle of the screen, once, and the picture jerks", titles.length === n[0] + 1 && hasKey(titles.at(-1), "prankchest.bite.chomp") && bars.length === n[2]
             && json(shakes.slice(n[1])) === json([{ id: sim.id, command: `camerashake add @s ${RULES.jerk.join(" ")} rotational`, done: 1 }]), { titles: titles.slice(n[0]), shakes: shakes.slice(n[1]), bars: bars.slice(n[2]) });
+        check("…and once the word is gone, the game has its own times for titles back", json(timesBack.slice(n[3])) === json([{ id: sim.id, done: 1 }]), timesBack.slice(n[3]));
         check("worn armour is as good as before", json(worn()) === "[0,0]", worn());
         const back = start.z - sim.location.z;
         check("pushed back by one to two blocks", back > 0.8 && back < 2.2 && Math.abs(sim.location.x - start.x) < 0.2, { back });

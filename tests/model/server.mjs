@@ -233,8 +233,13 @@ export class Player {
     }
     sendMessage(m) { rec("chat", this.here.id, m); }
     get onScreenDisplay() { return this.here && { setActionBar: (m) => rec("actionBar", this.here.id, m), setTitle: (m, how) => rec("title", this.here.id, m, how) }; }
-    /** The only command the scripts run for a player. */
-    runCommand(line) { if (!/^camerashake add @s [\d.]+ [\d.]+ (rotational|positional)$/.test(line)) throw new Error(`unknown command: ${line}`); rec("shake", this.here.id, line); return { successCount: 1 }; }
+    /** The only commands the scripts run for a player. */
+    runCommand(line) {
+        if (line === "title @s reset") rec("titleTimes", this.here.id);
+        else if (/^camerashake add @s [\d.]+ [\d.]+ (rotational|positional)$/.test(line)) rec("shake", this.here.id, line);
+        else throw new Error(`unknown command: ${line}`);
+        return { successCount: 1 };
+    }
     playSound(id, how) { rec("ownSound", this.here.id, id, how); }
 }
 export const players = [];

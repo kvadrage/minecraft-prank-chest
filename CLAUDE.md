@@ -200,14 +200,15 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   item doesn't count, nor does a chest), somebody else has it open → opens; it owes them an opening (`mood.lets`: since the snap, once, for 30 s)
   → opens; a bone → opens if it knows them with it (`mood.licked`, 2 minutes from the last time), else a lick; **else a bite, every time** (since 0.6.4: no peace,
   no chance, nothing saved; a hidden timer looks like a fault, `docs/v0.6-DESIGN.md` §2). Whichever half of a double chest is tapped (`biterAt`).
-  **One press, one answer, wherever it slides** (`presses`, by player, kept for every chest and block): a button that stays down is heard again every 2 ticks; 3 s at
-  most, then it is a new one. `shut` is the answer, undefined until the press has been over a chest: a press that comes from the floor, or from behind the seam of a double
+  **One press, one answer, wherever it slides** (`presses`, by player, kept for every chest and block): a button that stays down is heard again every 2 ticks; from its
+  answer on 3 s at most, then it is a new one (`answered`: the time over the floor before it doesn't count). `shut` is the answer, undefined until the press has been over a chest: a press that comes from the floor, or from behind the seam of a double
   chest, bites like any other (`elsewhere`). Two have their answer before that, and it opens for them: the press that has just placed a chest (`placed`, from
   `afterEvents.playerPlaceBlock`) and one that began sneaking. The P-Book (operator) comes first.
 - **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
   golden ones, no food; the push goes at most 2 blocks, only from within 3.4 blocks and only onto ground that `roomBehind()` finds safe. Record, block and
   setting are asked again at the snap. Because Creative knows no jolt, everybody bitten also gets "Chomp!" as a title and one jerk of the picture
   (`startle`: `camerashake` run for the player, in every game mode and version, no line in the chat), and without a jolt the sound of being hurt, for them alone.
+  The game keeps the times of a title for every later one, so 24 ticks after our word `word()` runs `title @s reset`: or other people's titles would be gone after a second.
   Each effect on its own (`all`): what the game refuses is logged (`bite at <key>: …`), and the others still come.
   Friends near enough to hear the snap read "Chomp!" on the action bar (`RULES.heard`), whether they see the chest or not; the hint in the chat stays the
   bitten one's and waits until they have closed what they have open.

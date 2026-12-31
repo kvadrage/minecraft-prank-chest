@@ -51,6 +51,23 @@ function jolt(player) {
 /** One after the other: should the game refuse one of them, the others still come, and the log says which was missing. */
 const all = (refused, ...effects) => { for (const effect of effects) try { effect(); } catch (e) { refused(e); } };
 
+/** On whose screen our word stands, and since when. */
+const reading = new Map();
+/**
+ * "Chomp!" in the middle of the screen, there at once and gone after a second. The game keeps these times for every title that comes after
+ * it, whoever sends it: somebody else's plain /title would be gone after a second as well. So it gets its own times back.
+ */
+function word(player, refused) {
+    const now = system.currentTick, times = { fadeInDuration: 0, stayDuration: 12, fadeOutDuration: 6 };
+    player.onScreenDisplay.setTitle(tr("prankchest.bite.chomp"), times);
+    reading.set(player.id, now);
+    system.runTimeout(() => {
+        if (reading.get(player.id) !== now) return; // bitten once more: that one tidies up
+        reading.delete(player.id);
+        all(refused, () => { if (player.isValid) player.runCommand("title @s reset"); });
+    }, 24);
+}
+
 /**
  * The picture jerks and they read it in the middle of the screen: also in Creative and with few hearts, where there is no jolt; then
  * the sound of being hurt comes from here, for them alone. (Whoever has switched the shaking of the camera off sees none.)
@@ -58,7 +75,7 @@ const all = (refused, ...effects) => { for (const effect of effects) try { effec
 function startle(player, hurt, refused) {
     const [much, long] = RULES.jerk;
     all(refused,
-        () => player.onScreenDisplay.setTitle(tr("prankchest.bite.chomp"), { fadeInDuration: 0, stayDuration: 12, fadeOutDuration: 6 }),
+        () => word(player, refused),
         () => player.runCommand(`camerashake add @s ${much} ${long} rotational`),
         () => { if (!hurt) player.playSound("game.player.hurt", { volume: 0.6 }); },
     );
@@ -84,7 +101,7 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
     const about = new Map();
     /**
      * One press, one answer: a button that stays down is heard again every few ticks. By player; `shut` is the answer, undefined as long
-     * as it hasn't been over a chest. @type {Map<string, { since: number, tick: number, shut?: boolean }>}
+     * as it hasn't been over a chest; `since`: when it got it. @type {Map<string, { since: number, tick: number, shut?: boolean }>}
      */
     const presses = new Map();
 
@@ -116,7 +133,7 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         const now = system.currentTick, player = ev.player, key = blockKey(ev.block), t = biterAt(ev.block), bites = !!t || isBusy(key);
         const same = samePress(ev, now);
         const shut = same?.shut === false ? isBusy(key) && !player.isSneaking : same?.shut || (bites && staysShut(ev, t, key, now)); // not even that press cuts a bite short
-        presses.set(player.id, { since: same?.since ?? now, tick: now, shut }); // for any chest: a press can slide over from the block beside it
+        presses.set(player.id, { since: answered(same, now), tick: now, shut }); // for any chest: a press can slide over from the block beside it
         if (shut) {
             ev.cancel = true;
             return true;
@@ -133,19 +150,22 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         return !ev.isFirstEvent && last && now - last.tick < RULES.held && now - last.since < RULES.longest ? last : undefined;
     }
 
+    /** An answer holds for RULES.longest from when it was given, however long the button had been down before, over the floor. */
+    const answered = (same, now) => (same?.shut === undefined ? now : same.since);
+
     /**
      * Somebody taps another block, or sneaks to put something at a chest. That answers nothing yet: should the button stay down until it is
      * over a chest that bites, it bites. Only whoever sneaks is safe until they let go of it.
      */
     function elsewhere(ev) {
         const now = system.currentTick, same = samePress(ev, now);
-        presses.set(ev.player.id, { since: same?.since ?? now, tick: now, shut: same?.shut ?? (ev.player.isSneaking ? false : undefined) });
+        presses.set(ev.player.id, { since: answered(same, now), tick: now, shut: same?.shut ?? (ev.player.isSneaking ? false : undefined) });
     }
 
     /** They have placed a chest. The button is still down, and over it by now: for that it doesn't bite them. */
     function placed(player) {
         const press = presses.get(player.id);
-        if (press) press.shut ??= false;
+        if (press && press.shut === undefined) Object.assign(press, { shut: false, since: system.currentTick });
     }
 
     /** It opens for them: that was the one time. With a bone it goes on, as long as they keep coming. */
