@@ -162,10 +162,10 @@ export function createBite({ tricks, settings, eyes, faces, stats, debug }) {
         presses.set(ev.player.id, { since: answered(same, now), tick: now, shut: same?.shut ?? (ev.player.isSneaking ? false : undefined) });
     }
 
-    /** They have placed a chest. The button is still down, and over it by now: for that it doesn't bite them. */
+    /** They have placed a chest. The button is still down, and over it by now: for that it doesn't bite them, also if they no longer sneak. */
     function placed(player) {
         const press = presses.get(player.id);
-        if (press && press.shut === undefined) Object.assign(press, { shut: false, since: system.currentTick });
+        if (press && !press.shut) Object.assign(press, { shut: false, since: system.currentTick });
     }
 
     /** It opens for them: that was the one time. With a bone it goes on, as long as they keep coming. */

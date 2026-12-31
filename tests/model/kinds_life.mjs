@@ -237,6 +237,10 @@ const actions = [
         count(`placed ${KIND[id] ?? "normal"}`);
         if (KIND[id] && !marker) count(p.mode === "Creative" || n > 1 ? "by held" : "by last");
         p.inv.setItem(p.selectedSlotIndex, undefined);
+        if (marker && maybe(0.4) && !open.has(p.id) && main.__internals.guard.role() === "working") {
+            steps(pick([1, 2, 4]));
+            if (blocks.get(k)?.type === CHEST) actions.find(([f]) => f.name === "tap")[0](p, [c], true);
+        }
         steps(2); // a use without a placement is forgotten by then; in the game every placement has a use of its own
     }, 9],
     [function breakChest(p) {
@@ -359,7 +363,8 @@ const actions = [
         count("a P-Chest where another kind stood");
         return () => { truth.set(k, "worse"); props.set(`prankchest:chest|${k}`, '{"v":3,"s":[],"x":[],"z":27}'); };
     }, 0.3],
-    [function tap(p, only) {
+    /** placed: they have just placed the one chest in `only`, and the button is still down, over it by now. */
+    [function tap(p, only, placed = false) {
         const d = p.dimension.id, list = only ?? chests(d);
         if (!list.length || open.has(p.id)) return;
         // with a phone or a controller nothing turns the head between two taps
@@ -371,27 +376,30 @@ const actions = [
             p.location = { x: c[0] + 0.5 + pick([-1.5, 1.5]), y: 64, z: c[2] + 0.5 + pick([-1.5, 1.5]) };
             if (maybe(0.9)) lookAt(p, c);
         }
-        p.isSneaking = maybe(0.15);
-        p.playerPermissionLevel = maybe(0.08) ? M.PlayerPermissionLevel.Visitor : M.PlayerPermissionLevel.Member;
+        p.isSneaking = !placed && maybe(0.15);
+        p.playerPermissionLevel = !placed && maybe(0.08) ? M.PlayerPermissionLevel.Visitor : M.PlayerPermissionLevel.Member;
         p.health = pick([20, 20, 7, 6, 1]);
         p.clientSystemInfo.platformType = pick(["Mobile", "Desktop", "Console"]);
         const id = pick([undefined, undefined, "minecraft:stick", "minecraft:bone"]), health = p.health, now = system.currentTick, I = main.__internals;
         const on = [k, mateOf(k)].map((x) => x && blocks.get(key(d, x.split("|").slice(1).map((v, i) => Number(v) + (i === 1 ? 1 : 0))))), lid = on.some((b) => b && b.type !== CHEST); // a chest on top doesn't count
         // whoever taps has nothing open any more
         const working = I.guard.role() === "working", here = (x) => x === k || x === mateOf(k), taken = [...lastOpen].some(([who, x]) => who !== p.id && here(x.chest) && now < x.sure);
-        const first = justOpened(p), again2 = !!first && here(first.chest) && now < first.perhaps, sneaks = p.isSneaking || !!first?.sneaks;
+        const first = justOpened(p), again2 = !!first && here(first.chest) && now < first.perhaps;
         const visitor = p.playerPermissionLevel === M.PlayerPermissionLevel.Visitor;
-        const opens = !visitor && !(p.isSneaking && id); // for a visitor the game opens nothing, nor for whoever sneaks with something in the hand: they disturb nobody
+        // for a visitor the game opens nothing, nor for whoever sneaks with something in the hand: they disturb nobody
+        let opens = !visitor && !(p.isSneaking && id), sneaks = p.isSneaking || !!first?.sneaks;
         const bites = I.stats.bites, licks = I.stats.licks, noted = p.getDynamicProperty("prankchest:you");
         // may be open: whoever has just closed it, or has closed it and neither turned nor tapped anything since
         const held = [...lastOpen].some(([who, x]) => who !== p.id && here(x.chest) && now < x.perhaps);
         closes(p);
         let heard = k, when = now; // where and when the scripts have noticed them last
-        const press = { player: p, block: at(d, c), blockFace: "Up", itemStack: id && new ItemStack(id, 1), isFirstEvent: true, cancel: false };
+        const press = { player: p, block: at(d, c), blockFace: "Up", itemStack: id && new ItemStack(id, 1), isFirstEvent: !placed, cancel: false };
         const floor = (isFirstEvent) => { const over = { ...press, block: at(d, [c[0], 63, c[2]]), isFirstEvent, cancel: false }; world.beforeEvents.playerInteractWithBlock.fire(over); if (over.cancel) wrong("a tap on the floor is called off", { is: k, should: "left alone" }); };
-        if (!p.isSneaking && maybe(0.15)) { floor(true); press.isFirstEvent = false; count("a press that came from the floor"); } // whoever has placed nothing with it is bitten like anybody else
+        if (!placed && !p.isSneaking && maybe(0.15)) { floor(true); press.isFirstEvent = false; count("a press that came from the floor"); } // whoever has placed nothing with it is bitten like anybody else
         world.beforeEvents.playerInteractWithBlock.fire(press);
         const bitten = press.cancel;
+        if (placed) count(`still down over the ${kind ?? "normal"} one they have placed`);
+        if (bitten && placed) wrong("bitten for placing it", { is: k, should: "open" });
         if (bitten && p.isSneaking) wrong("bitten while sneaking", { is: k, should: "open" });
         if (bitten && visitor) wrong("a visitor is bitten", { is: k, should: "left alone" });
         if (bitten && !I.settings.bite) wrong("bitten while it is switched off", { is: k, should: "open" });
@@ -405,7 +413,7 @@ const actions = [
         const biters = [k, mateOf(k)].filter((x) => x && truth.get(x) === "bite"), friend = `${p.id} ${biters[0]}`; // one lid, one mouth: it bites whichever half they tap
         if (bitten && !biters.length) wrong(`a ${kind ?? "normal"} chest stays shut`, { is: k, should: "open" });
         if (bitten && (lid || taken)) wrong("bitten with something on the lid, or while somebody has it open", { is: { lid, taken }, should: "open" });
-        const quiet = held || again2 || !I.settings.bite || !biters.length || p.isSneaking || visitor || lid || taken || !working;
+        const quiet = placed || held || again2 || !I.settings.bite || !biters.length || p.isSneaking || visitor || lid || taken || !working;
         const owed1 = now < (owes.get(friend) ?? 0), knows = id === "minecraft:bone" && now - (licked.get(friend) ?? -Infinity) < 2400;
         if (!quiet && bitten === (owed1 || knows)) { // every time, and the next tap opens it
             wrong(bitten ? "bitten, though it owes them an opening" : "it doesn't bite", { is: { k, mate: mateOf(k), biters, now, owes: owes.get(friend), licked: licked.get(friend), p: { ...p, half: 0, dimension: 0 }, id, sameSpot, why: I.whyQuiet("bite", at(d, c)), taken: I.eyes.open(at(d, c)), viewers: [...I.viewers].map(([id, v]) => [id, { ...v, player: 0 }]), lastOpen: [...lastOpen] }, should: bitten ? "open" : "bite" });
@@ -418,15 +426,26 @@ const actions = [
             if (what === "bitten" && on.some(Boolean)) count("bitten under another chest");
         };
         if (maybe(bitten && mateOf(k) ? 0.8 : 0.3) && working) { // the button stays down, sometimes until long after the bite
-            for (let n = pick([1, 1, 3, 11]); n > 0; n--) {
+            for (let n = pick([1, 1, 3, 11]); n > 0 && system.currentTick - now < 44; n--) { // well before that press ends
                 steps(pick([2, 4]));
                 if (bitten && n <= 2 && maybe(0.4)) { floor(false); steps(pick([1, 2, 4])); count("slid off it and back"); }
-                if (!id && maybe(0.3)) p.isSneaking = false; // the other hand is quicker
+                if (maybe(0.3)) p.isSneaking = false; // the other hand is quicker
                 const mate = maybe(0.5) && mateOf(k), again = { ...press, isFirstEvent: false, cancel: false }; // perhaps over the other half by now
                 if (mate) again.block = at(d, mate.split("|").slice(1).map(Number));
                 [heard, when] = [mate || k, system.currentTick];
                 world.beforeEvents.playerInteractWithBlock.fire(again);
                 same("the same press", again.cancel, bitten);
+                if (!opens && !visitor && !bitten && !p.isSneaking) { // something in the hand, and no longer sneaking: now the game opens it
+                    [opens, sneaks] = [true, !!first?.sneaks && system.currentTick - first.at < 10];
+                    count("no longer sneaking, with something in the hand");
+                }
+                if (bitten && maybe(0.2)) {
+                    const other = pick(chests(d)), over = { ...press, block: at(d, other), isFirstEvent: false, cancel: false };
+                    steps(pick([1, 2, 4]));
+                    world.beforeEvents.playerInteractWithBlock.fire(over);
+                    same("the press that has been bitten, over another chest", over.cancel, true);
+                    count(`bitten, and slid on to a ${truth.get(key(d, other)) ?? "normal"} one`);
+                }
             }
         }
         if (opens && !bitten && working && maybe(0.15)) { // a second tap before the window is there, perhaps standing by then

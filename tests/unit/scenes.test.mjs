@@ -2125,7 +2125,8 @@ scene("a double chest has one mouth, whichever half they tap, and a chest on top
 });
 
 scene("a picture that begins while the other half is still on its way from the disk is drawn for one block: it ends at once", async () => {
-    const p = person("Steve"), { PC, cell } = await biters(p), pictures = () => [...G.entities].filter((e) => e.typeId === "prankchest:face");
+    const p = person("Steve"), { PC, cell } = await biters(p);
+    const pictures = () => [...G.entities].filter((e) => e.typeId === "prankchest:face" && e.location.x < 11); // the other one looks out whenever it likes
     G.putChest(OW, 9, 64, 8);
     seconds(1);
     const chunks = [G.chunkOf(cell(8).key)];
@@ -2144,7 +2145,8 @@ scene("a picture that begins while the other half is still on its way from the d
 });
 
 scene("one press is one answer: a button that stays down, also over another block, and a device that never says when a press is a new one", async () => {
-    const people = ["Steve", "Alex", "Noor", "Efe", "Kai", "Zuri", "Ari", "Sunny", "Makena"].map((name) => person(name)), [p, slides, puts, sneaks, sweeps, first, quick, slow, long] = people;
+    const people = ["Steve", "Alex", "Noor", "Efe", "Kai", "Zuri", "Ari", "Sunny", "Makena", "Omar", "Ivy", "Tom", "Lena", "Max"].map((name) => person(name));
+    const [p, slides, puts, sneaks, sweeps, first, quick, slow, long, builds, sways, prey, eager, hasty] = people, { RULES } = await import(pathToFileURL(join(SCRIPTS, "habits.js")).href);
     const { PC, cell } = await biters(...people), ground = (x) => cell(x, 63), tick = (n = 4) => { for (let i = 0; i < n; i++) G.step(); }, ITEM = "prankchest:biting_chest";
     const down = (who, block, how = {}) => press(who, block, { first: false, ...how }), feels = "title shake hurt push";
     /** The button stays down for so many ticks, heard every four. → every answer */
@@ -2264,6 +2266,12 @@ scene("one press is one answer: a button that stays down, also over another bloc
     holds(puts, ground(20), 56);
     place(puts, ground(20), 20, 64, { first: false });
     assert.deepEqual([...new Set(holds(puts, cell(20), 56)), PC.stats.bites], [true, 0], "it doesn't bite them for placing it, however long the button was down");
+    // … sneaking, and they let go of that first
+    next(puts, 22);
+    assert.ok(press(puts, ground(22), { item: ITEM, sneaks: true }));
+    for (let n = 0; n < 14; n++) { tick(); down(puts, ground(22), { sneaks: true }); }
+    place(puts, ground(22), 22, 64, { first: false, sneaks: true });
+    assert.deepEqual([...new Set(holds(puts, cell(22), 56)), PC.stats.bites], [true, 0], "nor then");
 
     // five taps a second, none of them called the first
     next(slow);
@@ -2272,4 +2280,50 @@ scene("one press is one answer: a button that stays down, also over another bloc
     assert.deepEqual([answers[0], PC.stats.bites], [false, 1]);
     assert.ok(answers.includes(true), "sooner or later it opens");
     assert.ok(answers.indexOf(true) <= 16, `after ${answers.indexOf(true)} taps, about three seconds`);
+    shutsAt(slow, cell(8));
+    // … also for whoever taps the floor in between
+    next(sways);
+    const turns = Array.from({ length: 20 }, () => { down(sways, ground(8)); tick(); const opened = down(sways, cell(8)); tick(); return opened; });
+    assert.deepEqual([turns[0], PC.stats.bites], [false, 1]);
+    assert.ok(turns.includes(true) && turns.indexOf(true) <= 8, `after ${turns.indexOf(true)} taps of the chest, about three seconds`);
+    shutsAt(sways, cell(8));
+
+    // bitten with a chest in the hand, and the same press puts it down somewhere: that is no new answer
+    next(builds);
+    assert.ok(!press(builds, cell(8), { item: ITEM }));
+    holds(builds, cell(8), 16);
+    tick();
+    place(builds, ground(10), 10, 64, { first: false });
+    tick();
+    assert.ok(!down(builds, cell(8)), "the one that has bitten them doesn't open for that press");
+
+    // its mouth is full, and somebody comes who sneaks, with a press that began on the floor: they are safe, and it opens for them
+    next(prey, 12);
+    eager.location = { ...prey.location };
+    assert.ok(!press(prey, cell(12)));
+    tick(2);
+    press(eager, ground(12), { sneaks: true });
+    tick();
+    assert.ok(down(eager, cell(12), { sneaks: true }), "sneaking is safe, at any moment");
+    seconds(1);
+    assert.ok(!G.log.some((l) => /^(title|shake|hurt|push|ownSound) /.test(l)), "no mouth snaps over an open window, for neither of them");
+    shutsAt(eager, cell(12));
+    seconds(1);
+    assert.ok(!press(prey, cell(12)), "a bite cut short was none: it still owes them nothing");
+    seconds(1);
+    assert.equal(felt(prey), feels);
+
+    // a second tap just before the snap, in the very tick of it, and just after it: it bites once, and only the last one opens
+    for (const [later, opens] of [[RULES.snap - 1, false], [RULES.snap, false], [RULES.snap + 1, false], [RULES.snap + 2, true]]) {
+        next(hasty, 4);
+        seconds(31); // whatever it owed them is over
+        assert.ok(!press(hasty, cell(4)));
+        tick(later);
+        assert.equal(press(hasty, cell(4)), opens, `${later} ticks after the first`);
+        seconds(1);
+        assert.deepEqual([PC.stats.bites, felt(hasty)], [1, feels], `${later} ticks: one whole bite`);
+        if (!opens) assert.ok(press(hasty, cell(4)));
+        seconds(1);
+        shutsAt(hasty, cell(4));
+    }
 });
