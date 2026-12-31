@@ -5,7 +5,7 @@ Run: PYTHONPATH=<client-emu local>/pylibs python3 store/curseforge/src/make_stor
      (the names in ALL below; none = all). OUT=<dir> writes somewhere else.
 The raw frames live in the gitignored client-emu task folder: captures/store-raw-2026-12-12 (0.5.1 on 1.26.70.3, what hasn't
 changed since), captures/store-raw-2026-12-29 and store-raw-2026-12-29b (0.6.3 on 1.26.71.1, a film scene: film/photos.py and
-photos2.py there). Nothing is staged that the game doesn't do by itself; for the banner the bite was held still where the mouth is
+photos2.py there), store-raw-2026-12-30 (0.6.4, the pages of the book whose words changed: film/photos3.py). Nothing is staged that the game doesn't do by itself; for the banner the bite was held still where the mouth is
 widest open.
 
 The avatar is the pack icon. Every other picture is a crop of a real in-game frame; text overlays use the hand-made pixel font in
@@ -25,6 +25,7 @@ CAPTURES = Path(os.environ.get('CAPTURES') or ROOT / 'docs/agents/tasks/2026-11-
 RAW = CAPTURES / 'store-raw-2026-12-12'
 NEW = CAPTURES / 'store-raw-2026-12-29'
 LAST = CAPTURES / 'store-raw-2026-12-29b'
+BOOK = CAPTURES / 'store-raw-2026-12-30'
 OUT = Path(os.environ.get('OUT') or Path(__file__).resolve().parents[1] / 'images')
 OUT.mkdir(parents=True, exist_ok=True)
 YELLOW, WHITE = (255, 214, 64, 255), (255, 255, 255, 255)
@@ -141,10 +142,10 @@ def shuffler():
 
 # 3. P-Book pages, the chest check, the recipes (crops of real frames)
 def pages():
-    save(crop169(load(LAST / 'book_main.png')), 'gallery-05-pbook.png')
-    save(crop169(load(LAST / 'book_bite3.png')), 'gallery-13-take.png')
+    save(crop169(load(BOOK / 'book_main.png'), top=134, bottom=1040), 'gallery-05-pbook.png')  # without its title: that names the version
+    save(crop169(load(BOOK / 'book_bite0.png')), 'gallery-13-take.png')
     save(crop169(load(RAW / 'wbw.ingots.png')), 'gallery-06-what-becomes-what.png')
-    save(crop169(load(NEW / 'check_bite.png'), cx=1200, top=14, bottom=640), 'gallery-08-chest-check.png')
+    save(crop169(load(BOOK / 'check_waiting.png'), cx=1200, top=14, bottom=640), 'gallery-08-chest-check.png')  # the delay was 2 minutes
 
 
 def recipes():
