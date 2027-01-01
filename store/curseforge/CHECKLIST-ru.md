@@ -72,7 +72,7 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 ## 3. Картинки
 
-Вкладка **Media** (раньше Images). Первые 20 уходят на MCPEDL. Так галерея выглядит с 2026-12-29 (версия 0.6.3); первыми стоят те,
+Вкладка **Media** (раньше Images). Первые 20 уходят на MCPEDL. Так галерея выглядит с 2027-01-01 (версия 0.6.4); первыми стоят те,
 по которым всё ясно без слов. Title вписывается при загрузке. Адрес картинки —
 `https://media.forgecdn.net/attachments/<номер>/<имя файла без .png>-png.png`; на него ссылаются и описание, и MCPEDL, поэтому у
 картинки, которую загрузили заново, адрес другой, и описание надо править вместе с ней.
@@ -84,10 +84,10 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 | 3 | `gallery-03-eye.png` | 2546/678 | It peeps out when nobody is looking. Turn around, and it's gone. |
 | 4 | `gallery-12-shuffler.png` | 2546/694 | P-Shuffler: same ten stacks, new places. See the face? |
 | 5 | `gallery-11-four-chests.png` | 2546/697 | A P-Chest, a P-Chomper, a P-Shuffler and a normal one. Which is which? |
-| 6 | `gallery-08-chest-check.png` | 2546/700 | Operators: tap a chest with the book to see which one it is |
+| 6 | `gallery-08-chest-check.png` | 2580/81 | Operators: tap a chest with the book to see which one it is |
 | 7 | `gallery-09-recipe.png` | 2546/705 | One recipe, three chests: redstone dust, a bone or a stick in the middle |
-| 8 | `gallery-05-pbook.png` | 2546/708 | The P-Book has a page for each chest |
-| 9 | `gallery-13-take.png` | 2546/709 | In Creative the book hands you the chest: tap Take |
+| 8 | `gallery-05-pbook.png` | 2580/83 | The P-Book has a page for each chest |
+| 9 | `gallery-13-take.png` | 2580/84 | In Creative the book hands you the chest: tap Take |
 | 10 | `gallery-06-what-becomes-what.png` | 2389/153 | The book says what becomes what, and what vanishes |
 | 11 | `mcpedl-banner-720x340.png` | 2546/714 | **MCPEDL** (ровно так, иначе синхронизация не подхватит баннер) |
 
@@ -207,7 +207,8 @@ authors.curseforge.com → **Create Project** → игра **Minecraft Bedrock**
 
 ## 9. Версия 0.6.4: P-кусака кусает каждый раз, у P-сундука появился выключатель
 
-Ещё не сделано: всё это только по слову владельца и после релиза на GitHub. Баннер, Summary и название остаются.
+**Шаги 1–5 сделаны 2027-01-01 по слову владельца**, после релиза `v0.6.4` на GitHub. Файл одобрен через пять минут, номер 10800183; через две минуты он был и
+на MCPEDL. Новее 26.70 консоль версий игры ещё не предлагает. Баннер, Summary и название остались. **Шаг 6 ждёт**, пока новое описание покажет MCPEDL.
 
 **Три картинки меняются**, на них страницы P-книги из 0.6.3: `gallery-13-take.png` (кость на 20 минут, блок сверху) и `gallery-08-chest-check.png` («P-chompers leave
 you alone for another 13 min») показывают старое правило укуса, на `gallery-05-pbook.png` в заголовке книги стоит номер 0.6.3. Новые сняты
@@ -223,8 +224,10 @@ you alone for another 13 min») показывают старое правило
    `*Since 0.6.4 the P-Chomper bites every time, and P-Chests can be switched off too. If the newest file here is still 0.6.3, 0.6.4 is being reviewed.*`
 3. **Files → Upload File**: `PrankChest-v0.6.4.mcaddon`, скачанный из релиза на GitHub (сверить sha256), Display Name `Prank Chest 0.6.4`,
    Release Type **Release**, Supported Versions — от **1.21.100** до самой новой, Changelog — `changelog-v0.6.4.md`.
-4. Когда файл одобрен: убрать из описания строку из шага 2.
-5. Проверить страницу без входа: текст, адреса картинок в описании (`store_check.py final` в папке выпуска сравнивает и то и другое), файл, sha256. Потом
+4. Когда файл одобрен: убрать из описания строку из шага 2. После Save обычная перезагрузка страницы может ещё показать старый текст, это копия из кэша
+   браузера. Что сохранено на самом деле, показывает круглая стрелка вверху справа в самой консоли.
+5. Проверить страницу без входа: текст, адреса картинок в описании (`store_check.py final` в папке выпуска сравнивает и то и другое), файл, sha256. Текст скрипт
+   берёт из сторонней копии (api.cfwidget.com), она обновляется раз в час: пока там старый, сравнивать с самой публичной страницей. Потом
    mcpedl.com: файл там появляется за минуты, описание через несколько часов после последней правки.
 6. Старые 05, 08 и 13 удалить, все три сразу, только тогда, когда новое описание показывает и mcpedl.com (у картинки «The P-Book's first page» там новый номер): до этого оно
    ссылается на старую 05. Если после удаления MCPEDL покажет старую галерею, помогает приём из раздела 8, шаг 7 (Reorder туда и через две минуты обратно).

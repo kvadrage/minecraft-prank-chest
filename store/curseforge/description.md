@@ -65,7 +65,7 @@ Remember where you put yours. Forgot? If you're an operator (in your own world y
 
 ## The P-Book
 
-![The P-Book's first page](https://media.forgecdn.net/attachments/2546/708/gallery-05-pbook-png.png)
+![The P-Book's first page](https://media.forgecdn.net/attachments/2580/83/gallery-05-pbook-png.png)
 
 Anyone holding it can read the rules. Operators can also:
 
