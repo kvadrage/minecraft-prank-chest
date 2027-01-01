@@ -72,7 +72,12 @@ async function until(what, ms = 15000) {
 }
 /** Pictures that came to the client since then, over the chest here (or over the double chest it belongs to). */
 const pictures = (bot, ms, x, z) => bot.since(ms, "add_entity").filter((l) => l.p.entity_type === FACE && Math.abs(l.p.position.x - x - 0.5) < 0.6 && Math.abs(l.p.position.z - z - 0.5) < 0.6);
-const actionBar = (bot, ms) => bot.since(ms, "set_title").filter((l) => /action_bar/.test(l.p.type)).map((l) => { try { return JSON.parse(l.p.text); } catch { return { text: l.p.text }; } });
+const written = (bot, ms, where) => bot.since(ms, "set_title").filter((l) => where.test(l.p.type)).map((l) => { try { return JSON.parse(l.p.text); } catch { return { text: l.p.text }; } });
+const actionBar = (bot, ms) => written(bot, ms, /action_bar/), title = (bot, ms) => written(bot, ms, /^set_title/);
+/** How often its picture has jerked: how much, how long, 1 = rotational. */
+const shaken = (bot, ms) => bot.since(ms, "camera_shake").map((l) => [+l.p.intensity.toFixed(2), +l.p.duration.toFixed(2), l.p.type, l.p.action].join(" "));
+/** The sounds for this client alone: name and volume. */
+const ownSounds = (bot, ms, name) => bot.since(ms, "play_sound").filter((l) => (l.p.name ?? l.p.sound_name) === name).map((l) => +l.p.volume.toFixed(2));
 const soundsAt = (bot, ms, x, z) => bot.sounds.filter((s) => s.kind === "play_sound" && s.at >= ms && Math.abs(s.x - x) < 1 && Math.abs(s.z - z) < 1).map((s) => s.name);
 
 /** @type {[string, (bot: Hands, t: ReturnType<typeof scene>) => Promise<void>][]} */
@@ -96,8 +101,13 @@ const COMPUTER = [
         check("a jolt is to be seen, and no heart is missing", shown === 1 && heard.hurts.length === 1 && (!hearts.length || hearts.at(-1) === before.health) && after.health === before.health, { shown, hurts: heard.hurts, hearts, health: after.health });
         const back = before.at.z - after.at.z;
         check("pushed back by one to two blocks", back > 1 && back < 2.3, { back, at: after.at }); // bots don't fall; where the push ends: habits_tests.js
-        check("«Chomp!» over the hotbar, one line in the chat", actionBar(bot, t).length === 1 && hasKey(actionBar(bot, t)[0], "prankchest.bite.chomp") && bot.chatWith(said, "prankchest.hint.bite").length === 1,
-            { bar: actionBar(bot, t), chat: bot.chat.slice(said).map((c) => c.message) });
+        check("«Chomp!» in the middle of the screen", title(bot, t).length === 1 && hasKey(title(bot, t)[0], "prankchest.bite.chomp") && !actionBar(bot, t).length, { title: title(bot, t), bar: actionBar(bot, t) });
+        const stays = bot.since(t, "set_title").filter((l) => /^set_title|^set_durations/.test(l.p.type)).map((l) => [l.p.fade_in_time, l.p.stay_time, l.p.fade_out_time].join(" "));
+        check("…there at once, for a second", stays.includes("0 12 6"), stays);
+        const word = bot.since(t, "set_title").find((l) => /^set_title/.test(l.p.type)), back2 = bot.since(t, "set_title").filter((l) => l.p.type === "reset").map((l) => l.ms - word?.ms);
+        check("…and once it is gone, the game has its own times for titles back", back2.length === 1 && back2[0] > 900, back2);
+        check("the picture jerks once, a quarter of a second long", shaken(bot, t).join() === "0.7 0.25 1 add", shaken(bot, t));
+        check("one line in the chat, and none about the command behind it", bot.chatWith(said, "prankchest.hint.bite").length === 1 && bot.chat.length === said + 1, bot.chat.slice(said).map((c) => c.message));
         const sparks = bot.since(t, "spawn_particle_effect").map((l) => l.p.particle_name), sounds = soundsAt(bot, t, x + 0.5, z + 0.5);
         check("sparks and a clack", sparks.length === 3 && sparks.every((s) => s === "minecraft:evocation_fang_particle") && json(sounds) === '["mob.evocation_fangs.attack","random.chestclosed","random.eat","random.eat"]', { sparks, sounds });
 
@@ -115,6 +125,24 @@ const COMPUTER = [
         await rest(600);
         check("closed, and with a bone from the same spot, the head still as it was: it licks", (await state(bot, x, z)).stats.licks === licks + 1 && !bot.windows(t3), { windows: bot.windows(t3) });
         await hold(bot);
+    }],
+    ["bot bite: a friend stands by", async (bot, { check }) => {
+        const [x, z] = [8, 44], friend = await join("BotFriend", TABLET_LOGIN);
+        await hook("forget", { name: bot.name });
+        await hook("kind", { x, z, kind: "bite" });
+        await stand(bot, x, z);
+        await hook("tp", { name: friend.name, x: x + 6, z: z + 5, yaw: 0 }); // they look the other way
+        await rest(400);
+        const t = Date.now(), said = friend.chat.length;
+        await bot.tap(at(x, z));
+        await rest(1600);
+        const reads = [bot, friend].map((b) => [title(b, t), actionBar(b, t)].map((l) => l.filter((m) => hasKey(m, "prankchest.bite.chomp")).length));
+        const hurt = friend.since(t, "entity_event").filter((l) => friend.mine(l.p) && l.p.event_id === "hurt_animation").length;
+        check("both read «Chomp!», once each: the bitten one in the middle of the screen, the friend over the hotbar", json(reads) === "[[1,0],[0,1]]", reads);
+        check("…and nothing else happens to the friend: no jolt, no jerk, no line in the chat", !hurt && !shaken(friend, t).length && friend.chat.length === said, { hurt, shaken: shaken(friend, t), chat: friend.chat.slice(said).map((c) => c.message) });
+        check("the friend heard it snap", soundsAt(friend, t, x + 0.5, z + 0.5).includes("mob.evocation_fangs.attack"), soundsAt(friend, t, x + 0.5, z + 0.5));
+        friend.close();
+        await rest(400);
     }],
     ["bot bite: sneaking, a block in the hand, a button that stays down", async (bot, { check }) => {
         const [x, z] = [14, 40], front = () => hook("block", { x, z: z - 1 });
@@ -163,15 +191,31 @@ const COMPUTER = [
         was = await state(bot, x, z);
         t = Date.now();
         await bot.tap(at(x, z));
-        for (let i = 0; i < 9; i++) { await sleep(220); await bot.tap(at(x, z), { down: true }); }
+        const aside = [5, 6]; // for two of the ten the crosshair is on the floor before the chest
+        for (let i = 1; i < 10; i++) {
+            await sleep(220);
+            await (aside.includes(i) ? bot.tap({ x, y: Y - 1, z: z - 1 }, { face: "up", id: "minecraft:stone", down: true }) : bot.tap(at(x, z), { down: true }));
+        }
         await rest(300);
         const heard = await hook("heard", { name: bot.name, since: was.tick }), now = await state(bot, x, z);
-        check("the button stays down for two seconds: one bite, and it stays shut", now.stats.bites === was.stats.bites + 1 && !bot.windows(t) && heard.taps.length === 10 && heard.taps.every(([, first, shut], i) => first === (i === 0) && shut), heard.taps);
+        check("the button stays down for two seconds, over the chest, the floor and the chest again: one bite, and it stays shut",
+            now.stats.bites === was.stats.bites + 1 && !bot.windows(t) && heard.taps.length === 10 && heard.taps.every(([, first, shut], i) => first === (i === 0) && shut === !aside.includes(i)), heard.taps);
         await rest(600);
         t = Date.now();
         await bot.tap(at(x, z));
         await opened(bot, t);
         check("a new press opens it", bot.windows(t) === 1);
+        bot.closeWindows();
+
+        // a device that never says when a press is a new one
+        await hook("forget", { name: bot.name });
+        await stand(bot, x, z);
+        await rest(700);
+        was = await state(bot, x, z);
+        t = Date.now();
+        for (let i = 0; i < 60 && !bot.windows(t); i++) { await bot.tap(at(x, z), { down: true }); await sleep(200); }
+        const then = await state(bot, x, z), took = then.tick - was.tick; // the server's ticks: with a busy computer they are longer than ours
+        check("quick taps, none of them called a new one: one bite, and after three seconds it opens", then.stats.bites === was.stats.bites + 1 && bot.windows(t) === 1 && took >= 55 && took < 95, { bites: then.stats.bites - was.stats.bites, took });
         bot.closeWindows();
     }],
     ["bot bite: sneaking, with one thing after the other in the hand", async (bot, { check }) => {
@@ -182,7 +226,7 @@ const COMPUTER = [
         for (const id of opens) should[id] = [1, true];
         for (const id of shut) should[id] = [0, false];
         await hook("kind", { x, z, kind: "bite" });
-        await hook("forget", { name: bot.name }); // the bite before this has earned them peace: without this nobody would be bitten anyway
+        await hook("forget", { name: bot.name }); // the chest before this one owes them nothing
         await stand(bot, x, z);
         const { bites } = (await state(bot, x, z)).stats;
         for (const id of Object.keys(should)) {
@@ -214,13 +258,17 @@ const COMPUTER = [
         const p = pictures(bot, t, x, z)[0]?.p.position;
         check("a double chest: one wide picture in the middle of both blocks", json(faces.filter((f) => Math.abs(f.x - x - 1) < 2).map((f) => [f.x, f.z, f.act, f.wide])) === json([[x + 1, z + 0.5, "bite", true]]) && p && Math.abs(p.x - x - 1) < 0.05 && !bot.windows(t), { faces, p });
 
-        await hook("forget", { name: bot.name });
         await stand(bot, x, z);
         t = Date.now();
         await bot.tap(at(x + 1, z));
         await opened(bot, t);
-        check("its other half is a chest like any other: it opens", bot.windows(t) === 1 && !pictures(bot, t, x, z).length);
+        check("then it opens, through the other half as well", bot.windows(t) === 1 && !pictures(bot, t, x, z).length);
         bot.closeWindows();
+        await rest(600);
+        t = Date.now();
+        await bot.tap(at(x + 1, z));
+        await rest(1500);
+        check("the other half bites, too: one lid, one mouth", !bot.windows(t) && pictures(bot, t, x, z).length === 1 && title(bot, t).length === 1, { windows: bot.windows(t), pictures: pictures(bot, t, x, z).length });
 
         await hook("kind", { x, z, kind: "bite" });
         await hold(bot, "minecraft:bone", 3);
@@ -240,17 +288,20 @@ const COMPUTER = [
 
         await hook("run", { run: "difficulty easy" }); // a peaceful world heals
         await hook("run", { run: "gamerule naturalregeneration false" });
-        for (const [what, how] of [["three hearts", { hearts: 3 }], ["golden hearts", { hearts: 10, golden: true }]]) {
+        for (const [what, how] of [["three hearts", { hearts: 3 }], ["golden hearts", { hearts: 10, golden: true }], ["in Creative", { hearts: 10 }]]) {
             await hook("forget", { name: bot.name });
             await stand(bot, x, z);
             await hook("hearts", { name: bot.name, ...how });
+            if (what === "in Creative") { await hook("mode", { name: bot.name, mode: "Creative" }); await rest(300); }
             const b = await state(bot, x, z);
             t = Date.now();
             await bot.tap(at(x, z));
             await rest(1500);
             const a = await state(bot, x, z), { hurts } = await hook("heard", { name: bot.name, since: b.tick });
-            check(`${what}: a push, no jolt`, a.stats.bites === b.stats.bites + 1 && !hurts.length && a.health >= b.health && b.at.z - a.at.z > 1, { hurts, health: [b.health, a.health], back: b.at.z - a.at.z });
+            check(`${what}: «Chomp!», a push and a jerk, no jolt, and the sound of it for them alone`, a.stats.bites === b.stats.bites + 1 && !hurts.length && a.health >= b.health && b.at.z - a.at.z > 1 && title(bot, t).length === 1 && shaken(bot, t).length === 1
+                && ownSounds(bot, t, "game.player.hurt").join() === "0.6", { hurts, health: [b.health, a.health], back: b.at.z - a.at.z, title: title(bot, t), shaken: shaken(bot, t), sounds: bot.since(t, "play_sound").map((l) => [l.p.name ?? l.p.sound_name, l.p.volume]) });
         }
+        await hook("mode", { name: bot.name, mode: "Survival" });
         await hook("hearts", { name: bot.name, hearts: 10 });
         await hook("run", { run: "difficulty peaceful" });
         await hook("run", { run: "gamerule naturalregeneration true" });
@@ -272,13 +323,13 @@ const COMPUTER = [
     }],
     ["bot shuffle: a smile on a computer", async (bot, { check }) => {
         const [x, z] = [10, 56];
-        await hook("calm", { name: bot.name, ticks: 1 });
+        await hook("forget", { name: bot.name });
         await shuffled(bot, x, z, check, SMILE);
     }],
     ["bot shuffle: sneaking, and Shift comes up before the button does", async (bot, { check }) => {
         const [x, z] = [17, 56];
         for (const [how, down] of [["the button is still down", true], ["they click a second time", false]]) {
-            await hook("calm", { name: bot.name, ticks: 1 });
+            await hook("forget", { name: bot.name });
             await hook("kind", { x, z, kind: "shuffle", items: NINE });
             await stand(bot, x, z);
             bot.sneaking = true;
@@ -566,7 +617,7 @@ const TABLET = [
         check("from every side, and the picture goes", Object.values(got).every(([before, windows, after]) => before === "peek" && windows === 1 && !after), got);
     }],
     ["bot: the new chests from the hand of a real client", async (bot, { check }) => {
-        const z = 48, wrong = [];
+        const z = 48, wrong = [], held = [];
         await hook("kind", { x: 73, z, kind: "normal" });
         for (const [kind, x, saved] of [["bite", 62, '{"v":1,"k":"bite"}'], ["shuffle", 68, '{"v":1,"k":"shuffle"}'], ["shuffle", 74, '{"v":1,"k":"shuffle","h":1}']]) {
             await hold(bot, ITEM[kind], 2);
@@ -574,13 +625,20 @@ const TABLET = [
                 const here = left ? x : x + 18, there = left ? z : z + 4;
                 if (/"h"/.test(saved) && !left) await hook("kind", { x: here - 1, z: there, kind: "normal" });
                 await stand(bot, here, there);
-                const used = await useItemOn(bot, { x: here, y: Y - 1, z: there }, 1);
+                const { bites } = (await state(bot, here, there)).stats, t = Date.now(), used = await useItemOn(bot, { x: here, y: Y - 1, z: there }, 1);
+                if (kind === "bite") { // the button is still down, and over the new chest by now
+                    for (let n = 0; n < 3; n++) { await sleep(150); await bot.tap(at(here, there), { down: true }); }
+                    await rest(300);
+                    held.push([(await state(bot, here, there)).stats.bites - bites, bot.windows(t) > 0]);
+                    bot.closeWindows();
+                }
                 await until(async () => (await hook("what", { x: here, z: there })).kind === kind, 2500);
                 const w = await hook("what", { x: here, z: there });
                 if (!used || w.type !== CHEST || w.kind !== kind || w.saved !== saved || (bot.inv[0]?.count ?? 0) !== left) wrong.push({ kind, x: here, z: there, should: saved, left, used, w, inHand: bot.inv[0]?.count });
             }
         }
         check("each of them, also the last one in the hand, also as the second half of a double chest", !wrong.length, wrong);
+        check("whoever places a P-Chomper and keeps the button down isn't bitten for that: it opens", json(held) === "[[0,true],[0,true]]", held);
         await hold(bot);
         for (const [id, name] of [[ITEM.bite, "P-Chomper"], [ITEM.shuffle, "P-Shuffler"]]) {
             const from = serverLog.lines.length, c = bot.chat.length;

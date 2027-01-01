@@ -9,14 +9,16 @@ more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler mo
 ## Current version
 The working notes of every version (what went in, how it was tested, who decided what): **`docs/HISTORY.md`**. What players read:
 `docs/v*-RN.md`. Here only what counts today.
-- **Released:** v0.6.3 (2026-12-29, at the owner's word): "Latest" on GitHub, `PrankChest-v0.6.3.mcaddon`, sha256 b5c26b5a…, the tag on
-  the merge into `main`. The same file is on CurseForge (project 1871047, `prank-chest`, file 10728185), and from there on MCPEDL
-  (mcpedl.com/prank-chest). Before it v0.5.2 (2026-12-22).
+- **Released:** v0.6.4 (2027-01-01, at the owner's word): "Latest" on GitHub, `PrankChest-v0.6.4.mcaddon`, sha256 e52d9eac…, the tag on
+  the merge into `main`. The stores follow after their review: CurseForge (project 1871047, `prank-chest`), and from there MCPEDL
+  (mcpedl.com/prank-chest). Before it v0.6.3 (2026-12-29, CurseForge file 10728185) and v0.5.2 (2026-12-22).
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
   the chests handed out by the book in Creative, the other half of a double chest found without writing into it.
-- **In src/: v0.6.3**, the released one, so any change in src/ is the next number. What it has that 0.6.2 has not: `docs/v0.6.3-RN.md`;
-  how it was tested and what only a person can still tell: top of `QUESTIONS.md`.
+- **In src/: v0.6.4**, the released one, so any change in src/ is the next number: the P-Chomper bites every time ("it works badly, and not
+  always", the owner, 2026-12-30), P-Chests can be switched off, everybody within 16 blocks reads "Chomp!". What it has that 0.6.3 has not:
+  `docs/v0.6.4-RN.md`; how it was tested: `docs/HISTORY.md`; what only a person can still tell: top of `QUESTIONS.md`. What the next version
+  should put right (three rare things, with their cures): `docs/HISTORY.md`, "The last look before the tag".
 - **Rules**
   - A file that somebody has got never changes: from then on any change in src/ is the next number (a game that has a version ignores
     another one with the same number; the build guard refuses a changed src/ under a tag of its version).
@@ -78,7 +80,8 @@ also scaffolds new add-ons (`scripts/new_addon.py`) and ships the review workflo
   bots and two_versions on 1.21.100.7 (no simulated players there).
   Retail Android (Google Play, emulator) walked through the whole P-Book in English and Russian: 1.26.70.3 (2026-12-12),
   1.26.71.1 (2026-12-21, v0.5.2, with the update of worlds from 0.5.1 and 0.4.0; 2026-12-29, the first build of 0.6.3, with worlds of
-  0.5.2, 0.6.1 and 0.6.2; the file itself got a shorter walk, `docs/v0.6-DESIGN.md` §10).
+  0.5.2, 0.6.1 and 0.6.2; the file itself got a shorter walk, `docs/v0.6-DESIGN.md` §10; 2026-12-30, the file 0.6.4: new worlds and worlds of
+  0.5.2 and 0.6.3).
 - Behavior pack + a resource pack: lang files, since 0.6 the picture over the chests that bite and shuffle, and since 0.6.2 the
   two icons of the sound switch. **In the
   resource pack only new files under our own names: nothing at a path that the game uses, no `minecraft:icon`** (unit test
@@ -114,12 +117,12 @@ src/behavior_pack/
   scripts/blocks.js             ← what everything asks the world: container, `otherHalf()` (found by the place in the row, never writes,
                                   `null` = can't be told now), `halves()`, neighbours, unloaded chunks
   scripts/tricks.js             ← pure: the records of the chests that bite and shuffle (`prankchest:trick|…`)
-  scripts/quiet.js              ← `whyQuiet()`: off / a block on the lid / a hopper; said when placing and in the chest check
+  scripts/quiet.js              ← `whyQuiet()`: off (all three) / a block on the lid / a hopper; said when placing and in the chest check
   scripts/habits.js             ← pure: every number of the bite, the eye and the shuffle (`RULES`; a unit test has them once more as
                                   the texts and the design promise them), the shy eye, room for the push and what nobody is pushed
                                   onto (`TRICKY`), what the world remembers about a player
   scripts/pictures.js           ← pure: the smile, "HA", stripes: where every stack of a P-Shuffler goes
-  scripts/eyes.js               ← who is near, where do they look, who has which chest open, calm and hints per player
+  scripts/eyes.js               ← who is near, where do they look, who has which chest open, hints per player
   scripts/face.js               ← the picture: starts, sounds, sparks, ends (`Show`)
   scripts/{bite,shuffle}.js     ← the two habits
   scripts/prank_logic.js        ← pure slot/timer state machine (no Minecraft imports)
@@ -131,7 +134,7 @@ src/resource_pack/
                                   the master: same keys in the same order, same %s; no value may start/end with a space. **Never
                                   change what an existing key means — new text gets a new key** (an old RP above ours wins for its keys) —
                                   **and never remove one that a released version uses** (a server can list an old BP with this RP; unit
-                                  tests hold both against the release tags; the ones only older versions, 0.4.0 to 0.5.2, use stand at the end)
+                                  tests hold both against the release tags; the ones only older versions, 0.4.0 to 0.6.3, use stand at the end)
   entity/, models/, animations/, animation_controllers/, render_controllers/, textures/prankchest/face.png
                                 ← the picture; all but the entity file and the controllers are made by tools/face/make_face.py
   textures/prankchest/sound_{on,off}.png ← the two icons of the sound switch, made by tools/face/make_icons.py
@@ -154,7 +157,7 @@ tools/build-mcaddon.sh          ← builds dist/PrankChest-v<version>.mcaddon wi
                                   nothing is uploaded, and it may only read the repository
 store/curseforge/               ← CurseForge/MCPEDL page: description.md (English only, Markdown; the disclaimer is its last line),
                                   summary.txt, changelogs, CHECKLIST-ru.md (form values, image titles), images/ = real retail-game
-                                  frames (2026-12-29, one of 2026-12-12: CHECKLIST-ru.md section 0) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
+                                  frames (2026-12-29, three of 2026-12-30, one of 2026-12-12: CHECKLIST-ru.md section 0) composed by src/make_store_images.py (banner titled "MCPEDL" 720×340), avatar
                                   400×400 = cut out of pack_icon.png; texts checked for facts and the CurseForge Anti-Griefing rule
 tools/playtest/                 ← LAN Bedrock server (Docker) to join from a phone/tablet: tools/playtest/start.sh (refuses while
                                   another container holds port 19132 — e.g. another add-on's play server)
@@ -162,10 +165,12 @@ tools/client-emu/               ← real rendering client: retail Minecraft in a
                                   scene server (scene.sh, TCP+UDP 19155), the walk (capture.py + api35-*.json profiles),
                                   macOS Vision OCR/compare (vision.swift), audit.py / verify.py / selftest.sh (§15)
                                   languages/ = every page in every language, photographed in one session (README there)
+                                  record.py = a film of the game with its own sound (Android's screen recorder, pressed by finger)
 tools/face/                     ← make_face.py writes model, texture and animations of the picture into src/resource_pack, make_icons.py the
                                   sound switch's icons (run them after a change, a unit test compares); preview.mjs draws the picture
                                   without the game
-package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings
+package.json / tsconfig.json    ← dev only: `npm install`, `npm run typecheck` against @minecraft/server 2.1.0 + server-ui 2.0.0 typings; it also runs
+tools/names.mjs                 ← names that don't exist in the server's tests and the bots (else they show up minutes into a run); types aren't checked there
 ```
 
 ## Architecture (v0.3–v0.6)
@@ -192,14 +197,22 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   opens nothing. (A shovel is in that list for the sake of 1.21.100: on newer games such a tap counts as an opening, though
   nothing opens.)
 - **The verdict on a tap** (`bite.tapped`, before-event, nothing in the world may change there), in this order: sneaking → opens;
-  mouth full → stays shut; switched off, a block on the lid (a carpet will do, a thrown item doesn't count), somebody else has it
-  open → opens; a bone → lick (spares whoever tapped, from every P-Chomper, and nobody else); calm → opens;
-  else a bite. Only the biting block bites: a tap on the other half of a double chest opens it.
-  One press, one verdict (`presses`, kept for every chest: a press can slide over to the other half): a button that stays down is
-  heard again every 2 ticks. The P-Book (operator) comes first.
+  mouth full (`show.full`: until the snap, 11 ticks, or 12 of a lick) → stays shut; switched off, a block on the lid (a carpet will do; a thrown
+  item doesn't count, nor does a chest), somebody else has it open → opens; it owes them an opening (`mood.lets`: since the snap, once, for 30 s)
+  → opens; a bone → opens if it knows them with it (`mood.licked`, 2 minutes from the last time), else a lick; **else a bite, every time** (since 0.6.4: no peace,
+  no chance, nothing saved; a hidden timer looks like a fault, `docs/v0.6-DESIGN.md` §2). Whichever half of a double chest is tapped (`biterAt`).
+  **One press, one answer, wherever it slides** (`presses`, by player, kept for every chest and block): a button that stays down is heard again every 2 ticks; from its
+  answer on 3 s at most, then it is a new one (`answered`: the time over the floor before it doesn't count). `shut` is the answer, undefined until the press has been over a chest: a press that comes from the floor, or from behind the seam of a double
+  chest, bites like any other (`elsewhere`). Two have their answer before that, and it opens for them: the press that has just placed a chest (`placed`, from
+  `afterEvents.playerPlaceBlock`) and one that began sneaking. The P-Book (operator) comes first.
 - **The bite costs nothing**: `applyDamage(1, magic)` and the health set back in the same tick; none at ≤ 3 hearts or with
-  golden ones; the push goes at most 2 blocks and only onto ground that `roomBehind()` finds safe. Record, block and setting are asked
-  again at the snap.
+  golden ones, no food; the push goes at most 2 blocks, only from within 3.4 blocks and only onto ground that `roomBehind()` finds safe. Record, block and
+  setting are asked again at the snap. Because Creative knows no jolt, everybody bitten also gets "Chomp!" as a title and one jerk of the picture
+  (`startle`: `camerashake` run for the player, in every game mode and version, no line in the chat), and without a jolt the sound of being hurt, for them alone.
+  The game keeps the times of a title for every later one, so 24 ticks after our word `word()` runs `title @s reset`: or other people's titles would be gone after a second.
+  Each effect on its own (`all`): what the game refuses is logged (`bite at <key>: …`), and the others still come.
+  Friends near enough to hear the snap read "Chomp!" on the action bar (`RULES.heard`), whether they see the chest or not; the hint in the chat stays the
+  bitten one's and waits until they have closed what they have open.
 - **A shuffler is armed** by a tap that opened it or its real other half (`shuffle.tapped`, in the before-event itself: a tick later
   the quickest have taken something out already), remembers its own 27 slots (opened again: the first memory stays; a sneaking tap
   disarms; so does a restart) and compares once, when nobody has it open and nobody within 16 blocks has looked at either half
@@ -216,12 +229,14 @@ items (`refuseNewChest`: cancelled in `playerInteractWithBlock`, a line in the c
   without having moved since (phone, controller) — but not within `RULES.held` = 10 ticks after the tap that opened it: the button
   is still down, or they click twice before the window is there. For as long an opening that began sneaking stays one
   (`viewer.sneaks`): Shift comes up before the button does. `eyes.tick()` (what is closed, hints) and `faces.tick()` run in every
-  world, also when the last of these chests has just gone.
+  world, also when the last of these chests has just gone. Whoever is away (left, 12 blocks, 10 minutes) is only marked by `watchedChests()` (`viewer.gone`);
+  `eyes.tick()` strikes them off, for they may have something left to read.
 - **The picture**: an entity in the chest's cell, a little larger than the chest, `transient`, without a collision box; properties
   `act`, `facing`, `wide`; the default act draws nothing, because the first packet carries the defaults. At most 8 at a time, a bite
-  always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest.
-- `prankchest:you` on the player = `{"v":1,"calm":<tick>,"told":["bite"]}`: one calm for all biting chests, hints read; unknown
-  fields are kept, a calm further away than a day counts as none.
+  always gets one. `faces.stop(key)` whenever the chest is opened, broken, moved or forgotten: never a picture over an open chest. A narrow one also ends when its chest turns
+  out to have two halves (`faces.tick()`; for a tick after a chunk has returned a double chest reads as a single one).
+- `prankchest:you` on the player = `{"v":1,"told":["bite"]}`: hints read; unknown fields are kept. (Up to 0.6.3 also `calm`, the peace after a bite: 0.6.4
+  drops it.)
 
 ### Placement — engine does it
 `items/prank_chest.json` has `"minecraft:block_placer": {"block": "minecraft:chest"}` and no `minecraft:icon`
@@ -329,7 +344,8 @@ doubt rather once too little than twice.
     new chest's other half; `registerChest()` itself), ours keeps slots 0–26 and what is new there gets its timers. If not, a command
     did it, or the game: it now and then takes a double chest over a chunk border apart and pairs it again later (mojira MCPE-176891).
     Then nobody can say which half is ours: `half` = undefined, and it **begins anew** (no slots, no transit, no `d`): whatever lies
-    there now stays as it is, whatever comes later gets worse.
+    there now stays as it is, whatever comes later gets worse. One gap, since 0.5.1 at least: if the new half is a P-Chest whose record
+    still says 54 (the double one it was before), no size has changed for it, and a younger record of that kind wins (`docs/HISTORY.md`, 0.6.4).
   - It becomes a single one: a second half moves by −27, the first one stays; if nobody can say, it begins anew.
   - The price: after such a rare event things that were put in less than the delay ago are spared. Guessing from what lies where
     (up to 0.6.2, and 0.6.3 until the day before its release) made things worse twice as soon as both halves held the same;
@@ -416,12 +432,19 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   pitch 1.0) at the chest per downgrade pass, decided by the user 2026-11-29: everyone nearby hears it, so it would
   give the chest away; v0.4 always played `random.click`; `debug` hidden). main.js keeps one live `settings` object; stored in
   `prankchest:settings` as v2 `{"v":2,…diff from defaults…, …unknown keys kept…}`; v1 `{delay,debug}` read. Applies at once.
-  0.6: `bite` and `shuffle` (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window names only delay and
-  sound). They have no commands. Switching biting on again ends the peace of everybody who is in the world just then
-  (`ctx.switched` → `eyes.endPeace()`; what a player has been told stays noted), so whoever wants to see a bite again needn't
-  wait for 5 to 20 minutes.
+  0.6: `bite` and `shuffle`, 0.6.4: `worse` = the P-Chest (bool, on; `stays: true` = "Reset to defaults" leaves them alone, its window
+  names only delay and sound). They have no commands. The book's buttons for all of them and for the sound go through `switchTo(id, on)`
+  in main.js (it does nothing if somebody else has done it since that page was opened); the command, the script event and the reset set
+  the sound directly.
+- **P-Chests switched off** (0.6.4): a normal chest for everybody, but it goes on counting, and everything counts as if it had had its turn
+  (`reconcile` option `off`, `settle()`), so that nothing gets worse twice, or unasked, once they are on again. Whoever switches them
+  back on makes safe what lies in any P-Chest by then (taken out and put back it is new again, as always): `switchTo` settles every
+  record and takes its `d` away, so the next look protects what it doesn't know either, also in a chunk that isn't loaded; all of it is
+  saved in the same tick as the switch, or a world closed right then would remember only one of the two. The registry, the drops and the
+  double chests don't care. An older version keeps the key it doesn't know and works as if they were on, with the same things safe (`two_versions.mjs`, chain S).
 - Pages (0.6): main = the three chests, Tips, Settings (operators) and how many chests of each kind there are (operators);
-  `openWorse` = the P-Chest's chapter (delay, how it works, what becomes what, never touched), the main page of 0.5;
+  `openWorse` = the P-Chest's chapter (its switch, delay, how it works, what becomes what, never touched), the main page of 0.5; while
+  P-Chests are off it says so first, and to operators what is safe afterwards (`settings.again`, also on the settings page), and leaves out the numbers;
   `openKind` = one page for each new chest (`KIND_PAGES` in guide_content.js); an operator also has the switch there. The names on
   buttons, titles and switches are the items' own lang keys (`KINDS[kind].name`). The title of the main page ends with the version.
 - **Taking a chest out of the book** (0.6.2): in Creative, for everybody but visitors (`canTake`, asked again at the press; not
@@ -447,8 +470,9 @@ current `d` — so updating never pranks what was already in a chest (incl. a pr
   the chest doesn't open); a non-operator tapping a chest → not cancelled, the chest opens, the book does nothing.
 - Chest check (`inspectInfo(block, player)` → `whichChest` in book.js): with P-Chests and normal chests only, the lines of 0.5.
   As soon as a new kind is in it: the tapped half, then the other half (`prankchest.check.*`), below each why it keeps still
-  (`whyQuiet` in quiet.js, the function the habits themselves ask), how long P-Chompers leave this player alone, then what
-  waits in the P-Chest.
+  (`whyQuiet` in quiet.js, the function the habits themselves ask), then what waits in the P-Chest. While P-Chests are off: which one it is, that they are switched off, and nothing about getting worse (then a
+  P-Chest beside a normal one is told half by half, too). A P-Chomper as the other half: `check.other_bites` (it bites, whichever half is tapped; new in 0.6.4), or
+  `check.other_bite` as before while something keeps it quiet.
 - After an update the first operator reads once which version runs (`confirmVersion`, world property `prankchest:version`), and
   coming from below 0.6, or in a new world, also that there are two more chests (`prankchest.news.v06`).
 - Forms (book.js): action forms use only title + body + buttons (no header/label/divider, so button indexes can't
@@ -591,7 +615,7 @@ counts a player's items without removing them.
 - **Real-client bots** (`tests/e2e/run.sh --bots`, `tests/e2e/bot/`): bedrock-protocol clients (jsp-raknet patched to
   RakNet 11, `setup.sh`) join the cheats-off test BDS, get op-ed from the console (a REAL Operator), type commands
   (engine rights + cheats checks for real), get and answer the real server-ui forms, use items (book in the air,
-  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 148/148 on BDS 1.26.13.1, 150/150 on 1.26.66.1, on 1.21.100.7 57/57;
+  tap chests, place P-chests — through the marker), hear the item-break sound as broadcast, read the vanilla `/give` receipt (V10). With `run_kinds.mjs` 161/161 on BDS 1.26.13.1, 163/163 on 1.26.66.1, on 1.21.100.7 68/68 (2026-12-30, the new bite);
   `run.sh --bots` refuses BDS builds without a known bot protocol (1.26.70.x: bedrock-protocol 3.61.0 speaks up to 1.26.60)
   (V1–V9 of QUESTIONS.md). **`run_kinds.mjs`** (0.6, after `run_bots.mjs`; on 1.21.100.7 only this one): the chests that bite and
   shuffle, a "computer" and a "tablet" play at the same time; `hands.mjs` = a client with a body (look, tap a face, hold the
@@ -699,7 +723,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   one tick, as in the game).
   `rows.test.mjs`: 1500 random rows of double chests, parts of them not loaded: `otherHalf()` names the right block, or says that
   nobody can tell; and it has to know wherever a row's end or a chest that holds something else is in sight.
-  `same_as_released.test.mjs`: the scripts of the released version (`RELEASED`, from its tag) and these live through the
+  `same_as_released.test.mjs`: the scripts of 0.5.2 (`RELEASED`, from its tag; what differs since is listed at its top) and these live through the
   same 40 random worlds in a stand-in for the game (`tests/model/`), and everything they do there must be the same, line for
   line (5 s): P-Chests don't change while other kinds are built around them. Where they are meant to, say so there. It is a
   model: a comparison, no proof of what the engine does. `kinds_life.test.mjs`: 24 random worlds with all kinds; it found that a
@@ -712,13 +736,15 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   `once.test.mjs`: 60 random worlds, six chests in a row over the border of a chunk, and everything that can part and pair them:
   players, commands, the game itself, chunks that go and come back, restarts. The test keeps its own books on every single thing and
   knows one rule: worse once for each time somebody put it in, never otherwise (sparing is allowed only after what nobody can
-  tell apart). 0.5.2 and 0.6.2 break it in 191 of 200 worlds. Whoever touches `processChest`, `joined`, `touchNeighbours`,
-  `registerChest` or `otherHalfGone`: run all three with `WORLDS=400` (some faults showed only after world 40). Not more than about
-  500 worlds of `once` in one process: every load of the scripts stays in memory, and it gets slower and slower.
-  `languages.test.mjs` counts the rows of the two new pages in every language as the game breaks them: 16 at most, else nothing
-  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it).
+  tell apart), also while an operator switches P-Chests off and on. 0.5.2 and 0.6.2 break it in 185 of 200 worlds. Whoever touches
+  `processChest`, `joined`, `touchNeighbours`, `registerChest`, `otherHalfGone`, `switchTo` or `settle`: run all three with
+  `WORLDS=400` (some faults showed only after world 40). Not more than about 500 worlds of `once` in one process: every load of the
+  scripts stays in memory, and it gets slower and slower.
+  `languages.test.mjs` counts the rows of the chests' three pages in every language as the game breaks them: 16 at most, else nothing
+  of the switch below them shows on a phone (at 16 a thin strip, at 14 its label, at 13 all of it; the P-Chest's has 13 at most, switched off,
+  in German and French).
 - `tests/e2e/run.sh` (Docker) — full suite with simulated players incl. a server restart, double chests across a chunk
-  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11"–"V14" = QUESTIONS.md
+  border, the v0.5 settings/commands/P-Book checks, and the **scripted player** ("player V1"…"V9", "V11"–"V15" = QUESTIONS.md
   checklist). A run fails on a failed check, on a script error in the server's log (also while the tests play: so scripts don't
   swallow exceptions with `debug`), and when a bot program ends before its time. book.js's form classes are swapped (`useFormClasses`) for recording fakes that also feed a real server-ui
   builder, chat is captured by wrapping `Player.prototype.sendMessage`; `tests/e2e/render_forms.mjs` turns the recorded
@@ -732,17 +758,18 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   before main.js and times its ticks. Pushes are counted by wrapping `Player.prototype.applyKnockback`: whoever rides or flies
   hardly moves anyway, so "they stayed where they were" proves nothing. `structures/pc/box.mcstructure` (made by `make_box.mjs`) = a chest of things no command
   can make: filled bundles, written books, maps, locked items.
-- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDE | --trial=<tag>]` — this source, the real 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
+- `node tests/e2e/two_versions.mjs [BDS …] [--only=ABCDEFS | --trial=<tag>]` — this source, the real 0.6.3, 0.5.2, 0.5.1 and 0.4.0 (from their tags) and a
   stand-in for a later version together in one world, both orders, with and without cheats; the control case that the
   test sees the defect (two old versions); D = never both on, as the README describes the update (0.4.0, then this one;
   back to 0.5.1 and again to this one), and an operator who joins while the check still runs; E = with 0.5.2, which sleeps beside
-  this one, and alone in the world in between (the new chests' records stay as they are). The first load after 0.5.1
+  this one, and alone in the world in between (the new chests' records stay as they are); F = the same with 0.6.3; S = P-Chests switched
+  off, across a restart, a game with 0.6.3 and one without any Prank Chest, and on again. The first load after 0.5.1
   is a check of "player V1" in run.sh. Before every release, on every supported build. `--trial=<tag of the build on trial>` (now `v0.6.2-beta`): only a world of
   that trial build, taken over by this source (4 min): before the next trial build goes to somebody who has had one.
-- **After every change: `node tests/e2e/all.mjs`** (14 runs, about 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
+- **After every change: `node tests/e2e/all.mjs`** (16 runs, a good 15 min) — the full suite on 1.26.71.1 and 1.26.13.1, cheats
   off on three builds, bots on three, smoke, `two_versions.mjs` on 1.26.71.1. **Before a release: `node tests/e2e/all.mjs
-  release`** (31 runs, 40 min to an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1, `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and
-  1.21.100.7, and 400 random worlds. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
+  release`** (39 runs, an hour and more, depending on what else the computer does) — also the full suite on 1.26.66.1,
+  `two_versions.mjs` on 1.26.66.1, 1.26.13.1 and 1.21.100.7, and 400 random worlds. Other words pick runs by their names. Side by side, `SERVERS=<n>` at a time (4), each on a server of its
   own (`E2E_RUN=<name>`: container `prankchest-bds-<name>`, port, build, a copy of `.data-<build>`); what stays is
   `.build/run-<name>.txt` and `.build/run-<name>/` (log, `server.log`, pages, test pack). One `all.mjs` at a time on this Mac
   (`/tmp/bedrock-locks/prankchest-all`), and no ordinary `run.sh` of the same build beside it.
@@ -773,7 +800,7 @@ RakNet is rejected by current clients. Clients: Play → Servers → Add Server 
   signed-in AVD and the BDS of exactly the client's version; one session at a time — emulator-5570, port 19155).
   Commands: `tools/client-emu/CAPTURE.md`; checks: `audit.py`, `selftest.sh`; no approved goldens yet.
   After any change of texts: `tools/client-emu/languages/` shows the pages as finished text in all languages, one after
-  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, a good two seconds a page (67 pages in 0.6.3).
+  the other (a test-only pack, `SCENE_VIEWER=1 scene.sh start`), and photographs them, some three seconds a page (73 pages in 0.6.4).
   Those are finished texts, whatever packs the world has. After a correction of a released line also walk the book in
   `SCENE_OLD_RP=<release tag> scene.sh start`: a world after the usual update, where the old resource pack's texts win.
 Still manual (`QUESTIONS.md`): sounds and their loudness, Vibrant Visuals, a mouse and a gamepad on a real client, the

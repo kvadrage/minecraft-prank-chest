@@ -22,6 +22,8 @@ class Show {
         this.dim = blocks[0].dimension;
         this.warn = warn;
         this.on = true;
+        /** Until this tick its mouth is full (bite.js). */
+        this.full = 0;
         this.facing = facing;
         /** The way the latch looks. */
         this.front = FRONT[facing] ?? FRONT.north;
@@ -99,7 +101,8 @@ export function createFaces({ warn }) {
          */
         start(block, act, ticks, must = false) {
             const other = otherHalf(block), blocks = other ? [block, other] : [block];
-            const before = shows.get(blockKey(block)), entity = before?.keys.length === blocks.length ? before.entity : undefined;
+            const before = shows.get(blockKey(block)); // the same act once more needs a new picture: on the old one nothing would begin again
+            const entity = before?.keys.length === blocks.length && before.act !== act ? before.entity : undefined;
             if (!before && new Set(shows.values()).size >= MOST) {
                 if (!must) return undefined;
                 const eye = [...shows.values()].find((s) => s.act === "peek" || s.act === "shut") ?? [...shows.values()].find((s) => s.act === "chew");
@@ -121,10 +124,11 @@ export function createFaces({ warn }) {
             for (const key of [...shows.keys()]) stop(key);
         },
 
-        /** Every tick: over, or the chest isn't there any more (broken, pushed away, not loaded …). */
+        /** Every tick: over, or the chest isn't there any more (broken, pushed away, not loaded …), or it has two halves by now: where a chunk has only just come back, each reads as a single one for a tick. */
         tick(now) {
             for (const [key, s] of shows) {
-                if (now >= s.until || s.cells.some((c) => getBlockAt(s.dim.id, c.x, c.y, c.z)?.typeId !== CHEST)) stop(key);
+                const here = s.cells.map((c) => getBlockAt(s.dim.id, c.x, c.y, c.z));
+                if (now >= s.until || here.some((b) => b?.typeId !== CHEST) || (here.length === 1 && otherHalf(here[0]))) stop(key);
             }
         },
     };

@@ -1,4 +1,4 @@
-// Prank Chest — main.js  v0.6.3
+// Prank Chest — main.js  v0.6.4
 //
 // Three chests (kinds.js), each a REAL vanilla `minecraft:chest` with a bad habit of its own: the P-Chest makes what is put
 // in it worse, the P-Chomper bites, the P-Shuffler rearranges. This file has what they share (placing, breaking,
@@ -21,7 +21,7 @@
 // Script API: @minecraft/server 2.1.0 (stable). Bedrock 1.21.100+.
 
 import { world, system, ItemStack, ItemTypes, GameMode, BlockTypes, PlayerPermissionLevel, CommandPermissionLevel, ScriptEventSource } from "@minecraft/server";
-import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
+import { SETTLED, emptyState, cloneState, baseline, serialize, deserialize, reconcile, sameState, settle, pendingCount, kindKey, compact, cursorDeltas } from "./prank_logic.js";
 import { buildTable, schemeSignature, targetsFor } from "./downgrades.js";
 import { defaults as settingDefaults, parseStored, serializeSettings, delayFromAmount, COMMAND_UNITS, durationRaw, durationText, validValue, optionById } from "./settings.js";
 import { tr, lines } from "./guide_content.js";
@@ -39,7 +39,7 @@ import { createBite } from "./bite.js";
 import { createShuffle } from "./shuffle.js";
 import { createGuard, compareVersions, isProbe, EVENT_HELLO } from "./versions.js";
 
-export const VERSION = "0.6.3";
+export const VERSION = "0.6.4";
 
 // ── Configuration ──────────────────────────────────────────────────────────────
 const CONFIG = {
@@ -120,7 +120,7 @@ function buildDowngrades() {
 const isDowngradable = (typeId) => targets(typeId) !== undefined;
 
 // ── Settings (settings.js; changed in the P-Book, by /prankchest:… or /scriptevent) ──
-/** Live values: { delay (ticks), sound, bite, shuffle, debug } — read every time, so a change works at once. */
+/** Live values: { delay (ticks), sound, worse, bite, shuffle, debug } — read every time, so a change works at once. */
 const settings = settingDefaults();
 /** Keys of the stored JSON this version doesn't know (a newer version wrote them): kept. */
 let settingsExtra = {};
@@ -150,6 +150,21 @@ function saveSettings() {
     } catch (e) {
         console.warn(`${LOG} Could not save settings: ${e}`);
     }
+}
+
+/** Somebody switches the sound or one kind of chest on or off. @param {"sound" | import("./kinds.js").Kind} id */
+function switchTo(id, on) {
+    if (settings[id] === on) return; // somebody else has done it since that page was opened
+    settings[id] = on;
+    saveSettings();
+    if (id !== "worse") return;
+    // Off: no timer goes on, also not in an older version that doesn't know the switch. On again: what lies in a P-Chest by then stays
+    // as it is, in every one of them, whether its chunk is loaded or not (no `d`: its next look protects what it doesn't know yet).
+    for (const st of registry.values()) {
+        settle(st);
+        [st.d, st.lastSig, st.dirty] = [undefined, undefined, true];
+    }
+    flushDirty(); // together with the switch: the world may be closed in this very moment
 }
 
 function debug(msg) {
@@ -777,7 +792,7 @@ function noteViewer(player, block) {
         player, dimId: block.dimension.id, x: l.x, y: l.y, z: l.z, since: now,
         // the sneak button may come up before the other one does, or they tap twice before the window is there
         sneaks: player.isSneaking || (!!had?.sneaks && now - had.since < RULES.held),
-        mess: had?.mess && !had.closed, // what they saw before they'll be told after this one
+        ...(had && !had.closed ? { mess: had.mess, reads: had.reads } : {}), // what they saw before they'll be told after this one
     };
     viewers.set(player.id, v);
     return v;
@@ -821,11 +836,8 @@ function watchedChests(now) {
                 Math.abs(st.z + 0.5 - l.z) <= near) add(st.key, p);
         }
     }
-    for (const [id, v] of viewers) {
-        if (hasLeft(v, now)) {
-            viewers.delete(id);
-            continue;
-        }
+    for (const v of viewers.values()) {
+        if (v.gone ||= hasLeft(v, now)) continue; // eyes.tick() strikes them off, and tells them what they still have to read
         for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const k = makeKey(v.dimId, v.x + dx, v.y, v.z + dz);
             if (registry.has(k)) add(k, v.player);
@@ -865,7 +877,10 @@ function playTricks(now) {
 function tapChest(ev) {
     const habits = tricks.all.size > 0 && guard.role() === "working";
     try {
-        if (eyes.opensNothing(ev)) return false; // they disturb nobody
+        if (eyes.opensNothing(ev)) { // they disturb nobody
+            bite.elsewhere(ev);
+            return false;
+        }
         if (habits && bite.tapped(ev)) return true;
     } catch (e) {
         console.warn(`${LOG} Tap on ${blockKey(ev.block)}: ${e}`);
@@ -909,6 +924,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     }
     if (settings.debug) debug(`interact ${ev.block.typeId} ${fmtLoc(ev.block.location)} by ${ev.player?.id} item ${ev.itemStack?.typeId}`);
     eyes.taps(ev.player);
+    if (ev.block.typeId !== CHEST) bite.elsewhere(ev);
     if (ev.itemStack?.typeId === BOOK_ITEM && ready) {
         bookOnBlock(ev);
         if (ev.cancel) return;
@@ -928,6 +944,7 @@ world.afterEvents.playerPlaceBlock.subscribe(
         if (block.typeId !== CHEST) return;
         const key = blockKey(block);
         const playerId = ev.player?.id;
+        if (ev.player) bite.placed(ev.player);
         const list = playerId === undefined ? undefined : prankUse.get(playerId);
         const i = list ? list.findIndex((u) => system.currentTick - u.tick <= 1 && u.cells.includes(key)) : -1;
         // Fallbacks: the chest was placed from the hand, so if the player still holds one of our
@@ -1371,6 +1388,7 @@ function downgradePart(st, container, slot, item, count, avoid = new Set()) {
 function logicOptions(st, container, sizeShift, cursor, partialOk) {
     return {
         delay: settings.delay,
+        off: !settings.worse,
         sizeShift,
         scheme: SCHEME,
         cursor,
@@ -1637,9 +1655,10 @@ function countText() {
 }
 
 function statusText() {
-    // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state
+    // stacks counted like the P-Book (summary): both halves of a double P-chest hold the same state. While P-Chests are off nothing
+    // waits, whatever the record of a chest says that nobody has been at since the world was played with 0.6.3
     const { waiting, bite, shuffle } = summary();
-    return `v${VERSION}: ${countText()}, ${waiting} stack(s) waiting, delay ${settings.delay} ticks ` +
+    return `v${VERSION}: ${countText()}, ${settings.worse ? `${waiting} stack(s) waiting` : "prank chests switched off"}, delay ${settings.delay} ticks ` +
         `(${durationText(settings.delay)}), sound ${settings.sound ? "on" : "off"}, ` +
         `downgrades ${stats.downgrades}, drops swapped ${stats.dropsConverted}; ` +
         (bite ? `biting ${settings.bite ? "on" : "off"}: bites ${stats.bites}, licks ${stats.licks}, eyes shown ${stats.peeks}; ` : "") +
@@ -1719,11 +1738,8 @@ function nameOf(id) {
 }
 
 const book = createBook({
-    settings, saveSettings, isAdmin, summary, nameOf,
+    settings, saveSettings, switchTo, isAdmin, summary, nameOf,
     working: () => guard.role() === "working",
-    switched: (id, on) => {
-        if (id === "bite" && on) eyes.endPeace();
-    },
     version: VERSION,
     asleep: () => guard.role() === "asleep",
     table: () => DOWNGRADES,
@@ -1898,7 +1914,6 @@ function inspectInfo(block, player) {
     const info = {
         prank: !!runner, double, unsure: other === null && (here === "shuffle" || besideOurs(block)), both: !!self && !!partner, loaded: !!runner?.slots, waiting: 0, settled: 0, nextIn: undefined,
         here, there, quietHere: here && whyQuiet(here, block, settings), quietThere: there && whyQuiet(there, other, settings),
-        calm: player ? eyes.calm(player) : 0,
     };
     if (!runner?.slots) return info;
     const now = system.currentTick;
@@ -1986,7 +2001,7 @@ system.runInterval(tick, 1);
 
 // Exposed for the end-to-end test build (tests/e2e). Not used by the game itself.
 export const __internals = {
-    registry, tricks, kindAt, place, settings, stats, pendingDrops, init, saveSettings, loadSettings, migrateLegacyRegistry, registerChest,
+    registry, tricks, kindAt, place, settings, stats, pendingDrops, init, saveSettings, switchTo, loadSettings, migrateLegacyRegistry, registerChest,
     isReady: () => ready,
     guard, eyes, faces, bite, shuffle, awake,
     whyQuiet: (kind, block) => whyQuiet(kind, block, settings),

@@ -112,6 +112,7 @@ const CORRECTED = {
     "prankchest.how.3.double": "prankchest.how.3.joined", "prankchest.safe.before": "prankchest.safe.joined", // "is safe": until it is taken out
     "prankchest.how.3.unloaded": "prankchest.how.3.far", // "far from you", in seven languages: it is the chunk that counts
     "prankchest.how.2.added": "prankchest.how.2.topped", // "added to a stack": while the stack itself still waits, all of it gets worse
+    "prankchest.settings.intro": "prankchest.settings.about", // it named two kinds: since 0.6.4 the P-Chest has a switch too
 };
 
 test("a text that means something else has a key of its own", (t) => {
@@ -312,11 +313,26 @@ test("the pages of the new chests leave their switch in sight on a phone", () =>
     });
 });
 
+test("so does the P-Chest's own page, and the settings begin in sight", () => {
+    // book.js openWorse and openSettings, as an operator reads them; four digits and a long delay, for a world that has seen a lot
+    each((code, lang) => {
+        const text = (key, ...values) => lang.get(`prankchest.${key}`).replace(/§./g, "").replace(/%s/g, () => values.shift());
+        const delay = ["min", "s"].map((u) => lang.get(`prankchest.time.${u}`).replace("%s", "59")).join(" ");
+        for (const on of [true, false]) for (const creative of [true, false]) {
+            const texts = [...(on ? [] : ["quiet.off", "settings.again"]), "book.intro", ...(on ? ["book.stats"] : []), ...(creative ? [] : ["how.1.craft"])];
+            const long = texts.map((key) => [key, rows(text(key, "1234", "123", delay)).length]), sum = long.reduce((n, [, r]) => n + r, (on ? 1 : 0) + (creative ? 3.2 : 0)); // an empty row above the numbers
+            assert.ok(sum <= 16, `${code}, switched ${on ? "on" : "off"}${creative ? ", in Creative" : ""}: ${sum} rows (${long.map((l) => l.join(" ")).join(", ")})`);
+        }
+        const settings = ["settings.about", "settings.again"].map((key) => rows(text(key)).length);
+        assert.ok(settings[0] + settings[1] <= 10, `${code}: ${settings} rows above the settings`);
+    });
+});
+
 test("no row of the P-Book begins with a dash", () => {
     // It would look like the next entry of the list. A no-break space before the dash takes its word along to the next row.
     const listed = new Set([...HOW_PAGES.flat(), ...TIP_LINES, ...Object.values(KIND_PAGES).flat()].flatMap((l) => [l.key, l.other]).concat(SAFE_LINES, WBW_SECTIONS.map((s) => s.note)));
     // Which value is a time; the others are numbers. The list is held against the pages' code.
-    const time = { "book.btn.delay": 0, "book.stats": 2, "how.2.worse": 0, "settings.reset.values": 0, "delay.body": 0, "inspect.waiting": 1, "check.calm": 0 };
+    const time = { "book.btn.delay": 0, "book.stats": 2, "how.2.worse": 0, "settings.reset.values": 0, "delay.body": 0, "inspect.waiting": 1 };
     const chat = (text) => text.startsWith("§7["); // "[P-Chest] …"
     const code = readFileSync(join(HERE, "../../src/behavior_pack/scripts/book.js"), "utf8").split("\n").filter((l) => l.includes("durationRaw("));
     const used = code.flatMap((l) => all(l, /(?<="prankchest\.)[\w.]+(?=")/g)).filter((k) => EN.get(`prankchest.${k}`).includes("%s") && !chat(EN.get(`prankchest.${k}`)));

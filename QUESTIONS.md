@@ -1,10 +1,46 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
+**v0.6.4** (for everybody since 2027-01-01). **New English and Russian lines, approved by the owner with the release**; sixteen more languages
+follow them:
+
+| Where | English | Russian |
+|---|---|---|
+| Settings, above the buttons. The second sentence was: "A P-chomper or P-shuffler that is switched off is just a chest." / «Выключенный P-кусака или P-путаник становится просто сундуком.» | Changes apply right away, everywhere in this world. A chest that is switched off is just a normal chest. | Изменения действуют сразу и во всём этом мире. Выключенный сундук — просто обычный сундук. |
+| Settings and the P-Chest's page (operators), only while P-Chests are switched off: new | When you switch P-chests back on, what's already in them stays safe. Only what you put in later gets worse. | Когда снова включишь P-сундуки, то, что уже лежит внутри, не испортится. Портится только то, что положишь потом. |
+| Chest check of a normal, biting or shuffling chest joined to a P-Chest, while P-Chests are off: new | The other half is a P-chest. | Другая половина — P-сундук. |
+
+**The P-Chomper bites every time since 0.6.4** ("it works badly, and not always", the owner, 2026-12-30; why: `docs/v0.6-DESIGN.md` §2), so three
+lines of its page and one of the chest check say something else:
+
+| Where | Up to 0.6.3 | In 0.6.4 |
+|---|---|---|
+| The P-Chomper's page, how it bites | Tap it and it bites: a snap, a jolt, a push, but it doesn't hurt. The next tap opens it, and P-chompers leave you alone for a while. / Тапни по нему — клацнет зубами, тряхнёт и оттолкнёт, но не больно. Тапни ещё раз — откроется, и P-кусаки на время отстанут. | Tap it and it bites, every time: a snap, a jolt, a push, but it doesn't hurt. Tap it again and it opens. / Тапнешь — укусит, и так каждый раз: клацнет зубами, тряхнёт и оттолкнёт, но не больно. Тапни ещё раз — откроется. |
+| The same page, what keeps it from biting | No bite if you sneak and tap it with an empty hand, or if a block sits on top. / Не укусит, если тапнуть крадучись и с пустой рукой или если сверху стоит блок. | … or if a block sits on top (another chest doesn't count). / … или если сверху стоит блок (сундук не в счёт). |
+| The same page, the bone | Tap it with a bone: you won't be bitten for 20 minutes, and you keep the bone. / Тапни костью — 20 минут тебя не кусают, и кость останется у тебя. | Tap it with a bone and it licks you instead. You keep the bone. / Тапни костью — лизнёт вместо укуса, и кость останется у тебя. |
+| Chest check, the other half of a double chest | The other half is a P-chomper. / Другая половина — P-кусака. | The other half is a P-chomper: it bites, whichever half you tap. / Другая половина — P-кусака: укусит, по какой половине ни тапни. |
+
+Two lines are gone from the book, because there is no peace after a bite any more: "To see a bite again right away, switch P-chompers off and on below."
+/ «Чтобы сразу увидеть укус ещё раз, выключи и включи P-кусак ниже.», and in the chest check "P-chompers leave you alone for another …" / «P-кусаки не
+тронут тебя ещё …».
+
+Three older Russian lines read better, nothing else about them changes (proposed after a reader who had nothing but the page stumbled over
+them; the English ones stay):
+
+| Where | Before | In 0.6.4 |
+|---|---|---|
+| How it works, 2 of 3 | Положил вещи — через задержку (сейчас 50 с) они становятся хуже, а некоторые исчезают. | Положил вещи — через 50 с они становятся хуже, а некоторые исчезают. |
+| The same page | Достал и положил снова (в этот или другой P-сундук) — через задержку снова хуже. | Достал и положил снова (в этот или другой P-сундук) — всё повторится. |
+| How it works, 3 of 3 | Далеко (чанк не загружен) ничего не происходит; просроченное меняется сразу после загрузки. | Далеко (чанк не загружен) ничего не происходит. Вернёшься — и всё, чьё время вышло, сразу испортится. |
+
+The label of the switch ("P-Chest: on", «P-сундук: вкл») and "This kind of chest is switched off in this world." / «Такие сундуки в этом мире
+выключены.» are lines of 0.6.3, now also for the P-Chest.
+
 **v0.6** (trials: 0.6.0 since 2026-12-23; public betas on GitHub: 0.6.1 since 2026-12-24, 0.6.2 since 2026-12-26; **0.6.3** for
 everybody since 2026-12-29). The files 0.6.0 and 0.6.1 were imported into the retail Android game (emulator) and walked through by the tester's list, as
 far as one player without sound can (`docs/v0.6-DESIGN.md` §10); the file 0.6.2 wasn't. 0.6.3 was on 2026-12-29: every page in English and
 Russian, all three chests, a new world and the update of worlds played with 0.5.2, 0.6.1 and 0.6.2 with its first build, and once more,
-shorter, with the very file (new world, updated world, eye, bite, push, shuffle). Open, and only a person can tell: the sounds and how
+shorter, with the very file (new world, updated world, eye, bite, push, shuffle); the file 0.6.4 on 2026-12-30 (new worlds, worlds of 0.5.2 and
+0.6.3, the new bite, the switch of the P-Chest). Open, and only a person can tell: the sounds and how
 loud they are, how the bite feels, an iPad, a PS5 with its gamepad, two people at one chest, Vibrant Visuals, and whether a child finds
 the new chests in the P-Book without help. The list for that is `docs/v0.6-BETA-TEST-ru.md`. No native speaker has read the new texts yet.
 
@@ -115,7 +151,7 @@ container in the same order, and the half placed **first** owns slots 0–26;
 Import the new `.mcaddon`, open a world where you are the host, cheats **off**. (If the world had an older version:
 activate the new pack, then remove the old one; the import alone replaces nothing.)
 
-**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11"…"player V14": simulated players + recorded forms,
+**Already covered by the scripted player** (E2E tests "player V1"…"player V9" and "player V11"…"player V15": simulated players + recorded forms,
 readable pages in `tests/e2e/.build/forms-ru_RU.md`, after `all.mjs` in `.build/run-full-<version>/`): what each page and button says (texts, numbers, units, icons'
 paths), the flows (presets, «Своя…» with `1,5`/`abc`/`25h`/`1:30`, sound toggle, reset with «Отмена»/«Сбросить»,
 chest check for P-chest / normal / double), chat messages, rights of a Member, the book given once on joining, the
@@ -174,6 +210,9 @@ V14. **A chest out of the book (v0.6.2, in the hand since v0.6.3)** — in Creat
     «Выбери сундук и нажми «Взять»…»; the page of each chest begins with «Взять …», the chest is in the hand at once, the next
     tap on the ground puts it down; with a full inventory a line in the chat instead. In Survival there is no such button, the recipe of
     the two new chests stands on their page. Somebody new in a world that is Creative by itself sees the button too (bots).
+V15. **P-Chests switched off (v0.6.4)** — put an iron sword into a P-сундук, then P-книга → P-сундук → «P-сундук: вкл», which turns to «выкл»,
+    and grey lines on top say so. A minute later the sword is still iron; tapped with the book, the chest says that such chests are switched
+    off. Switch them on again: the sword stays iron, a second one gets worse after 50 s.
 
 Still to confirm in game (v0.4.0 is released; whatever these turn up goes into the next version):
 

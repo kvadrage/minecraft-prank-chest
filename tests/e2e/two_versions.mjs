@@ -11,7 +11,7 @@
 // Real releases, taken from their git tags, next to the test build of this source, on real servers. A chain is one
 // world that is loaded again and again with other packs (the first one named is the upper one in the game's list):
 //   "now"  this source with the test hooks (tests/e2e/scripts)     "next" this source as version 0.9.9, without hooks
-//   "0.5.2", "0.5.1", "0.4.0" the releases; 0.5.2 is the first one that says hello and can go to sleep
+//   "0.6.3", "0.5.2", "0.5.1", "0.4.0" the releases; 0.5.2 is the first one that says hello and can go to sleep
 // Needs the server files of that build (tests/e2e/.data-<build>, made by run.sh). Exit code 0 = everything passed.
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -42,7 +42,9 @@ const level = (build) => join(HERE, `.data-${build}`, "worlds/prank-e2e/level.da
 /** [packs from top to bottom, what must come out, does an operator join while this version is still checking?] */
 const OLD = "an old copy works", NEWER = "a newer copy works", ALONE = "works", BOTH = "two old copies", NONE = "no Prank Chest", BEFORE = "the release alone";
 const EARLY = true;
-const RELEASES = TRIAL ? [TRIAL] : ["0.5.2", "0.5.1", "0.4.0"];
+const RELEASES = TRIAL ? [TRIAL] : ["0.6.3", "0.5.2", "0.5.1", "0.4.0"];
+/** Those that go to sleep beside a newer one, and those that know all three chests. */
+const SLEEPERS = ["0.6.3", "0.5.2", TRIAL], KNOW_ALL = ["now", "next", "0.6.3", TRIAL];
 const CHAINS = TRIAL ? {
     // as its sheet says it, never opened with both; then with both on, either one on top; back to it, and this one again
     T: [[[TRIAL], BEFORE], [["now"], ALONE], [["now", TRIAL], ALONE], [[TRIAL, "now"], ALONE], [[TRIAL], BEFORE], [["now"], ALONE]],
@@ -56,6 +58,9 @@ const CHAINS = TRIAL ? {
     D: [[["0.4.0"], BEFORE], [["now"], ALONE], [["0.5.1"], BEFORE], [["now"], ALONE], [["0.5.1", "now"], OLD, EARLY], [["now"], ALONE, EARLY]],
     // 0.5.2 sleeps beside this version, wherever it stands in the list; alone it leaves the chests it doesn't know as they are
     E: [[["now"], ALONE], [["now", "0.5.2"], ALONE], [["0.5.2", "now"], ALONE], [["0.5.2"], BEFORE], [["now"], ALONE]],
+    // …and so does 0.6.3, which knows them all: what most people update from
+    F: [[["now"], ALONE], [["now", "0.6.3"], ALONE], [["0.6.3", "now"], ALONE], [["0.6.3"], BEFORE], [["now"], ALONE]],
+    S: switchedOff,
 };
 /** What the first operator reads: which version runs, and what is new for a world that last ran one before 0.6. */
 const LINES = ["prankchest.version.works", "prankchest.news.v06"];
@@ -211,6 +216,7 @@ const failed = [];
 let passed = 0, unplayed = 0;
 
 async function runChain(build, chain) {
+    if (typeof CHAINS[chain] === "function") return CHAINS[chain](build, chain);
     let server;
     const sims = !build.startsWith("1.21.100"); // no simulated players outside a structure before 1.21.120
     let stored, chests, tricks, firstLoad;
@@ -287,7 +293,7 @@ async function runChain(build, chain) {
             const { items } = await server.ask("keepsake");
             const lost = CHAINS[chain].slice(0, i).some(([p]) => !p.length); // this world was once loaded without the add-on
             // …or with a release alone, which doesn't have the newer items
-            const lostNew = CHAINS[chain].slice(firstLoad, i).some(([p]) => !["now", "next", TRIAL].some((x) => p.includes(x)));
+            const lostNew = CHAINS[chain].slice(firstLoad, i).some(([p]) => !KNOW_ALL.some((x) => p.includes(x)));
             check(lost || lostNew ? "our items are gone from a normal chest (the README warns of this), others aren't" : "our items in a normal chest are still there",
                 JSON.stringify(items) === JSON.stringify([...(lost ? [null, null] : ["prankchest:prank_chest", "prankchest:book"]), "minecraft:diamond", lostNew ? null : "prankchest:biting_chest"]), items);
             const end = await server.ask("state");
@@ -338,6 +344,79 @@ async function runChain(build, chain) {
     }
 }
 
+/**
+ * S: P-Chests are switched off in this version and stay so when the world is loaded again, also after a game with 0.6.3, which knows no
+ * such switch and works as ever, and after a while without any Prank Chest; and what lies there when they are switched on again is safe.
+ * One and the same sword all the time; one more is put in beside it while 0.6.3 runs, and one while no Prank Chest does.
+ */
+async function switchedOff(build, chain) {
+    const t0 = Date.now();
+    let server;
+    const check = (what, ok, detail) => {
+        if (ok) return void passed++;
+        failed.push(`${build} ${chain}: ${what}`);
+        console.log(`FAIL ${build} ${chain}: ${what}  ${JSON.stringify(detail)}`);
+    };
+    const still = (seen) => seen.length === 1 && seen[0].startsWith("diamond_sword@");
+    const type = (command) => server.proc.stdin.write(`${command}\n`); // in the console: there is nobody to ask while another version runs
+    const swordInto = (slot) => type(`replaceitem block 8 -60 28 slot.container ${slot} diamond_sword`);
+    const now = async () => {
+        await server.start(["now"]);
+        await settled(server);
+        return server.ask("state");
+    };
+    try {
+        server = new Server(build, chain);
+        await now();
+        await sleep(1500);
+        await server.ask("setup", { delay: DELAY });
+        const off = await server.ask("switch", { on: false });
+        check("switched off, and that is saved", off.worse === false && JSON.parse(off.settings).worse === false, off);
+        let { seen } = await server.ask("put", { ticks: WATCH });
+        check("a sword put in now stays as it is", still(seen), seen);
+        await server.stop();
+        let s = await now();
+        ({ seen } = await server.ask("watch", { ticks: WATCH }));
+        check("the world is loaded again: they are still switched off, and it still is as it was", s.worse === false && s.known === 2 && still(seen), { worse: s.worse, known: s.known, seen });
+        await server.stop();
+        await server.start(["0.6.3"]);
+        await sleep(4000); // it makes sure that it is alone
+        swordInto(1);
+        type(`scriptevent prankchest:delay ${DELAY + 5}`);
+        await sleep(8000); // longer than anything needs to get worse there
+        check("0.6.3 runs alone", server.log.some((l) => /\[PrankChest\] v0\.6\.3 loaded — 2 /.test(l)), server.log.filter((l) => /PrankChest|rror/.test(l)));
+        await server.stop();
+        await server.start([]);
+        await sleep(3000);
+        swordInto(2);
+        await sleep(5000);
+        check("no Prank Chest runs", !server.log.some((l) => /\[PrankChest\]/.test(l)), server.log.filter((l) => /PrankChest/.test(l)));
+        await server.stop();
+        s = await now();
+        const lay = '["diamond_sword","iron_sword","diamond_sword"]'; // …and what was put in with 0.6.3 has had its turn there
+        let lies;
+        ({ seen, lies } = await server.ask("watch", { ticks: WATCH }));
+        check("after a game with 0.6.3 and one without any Prank Chest they are still switched off", s.worse === false && JSON.parse(s.settings).worse === false, s.settings);
+        check("…0.6.3 has worked as if they were on, has kept the switch it doesn't know, and has left the first sword alone", JSON.parse(s.settings).delay === DELAY + 5 && still(seen) && lies[1] === "iron_sword", { settings: s.settings, seen, lies });
+        check("…and what was put in while no Prank Chest ran stays as it is", JSON.stringify(lies) === lay, lies);
+        const on = await server.ask("switch", { on: true });
+        ({ seen, lies } = await server.ask("watch", { ticks: WATCH }));
+        check("switched on again: everything that lay there stays as it is", on.worse === true && !("worse" in JSON.parse(on.settings)) && still(seen) && JSON.stringify(lies) === lay, { on, seen, lies });
+        ({ seen } = await server.ask("put", { ticks: WATCH }));
+        check("…and one that is put in now gets worse exactly once", seen.length === 2 && seen[1].startsWith("iron_sword@"), seen);
+        const log = server.log.filter((l) => /TypeError|ReferenceError|Unhandled|Error processing/.test(l));
+        check("no script errors", !log.length, log);
+        writeFileSync(join(WORK, `${build}-${chain}.log`), server.log.join("\n"));
+        await server.stop();
+        console.log(`${build} ${chain}: P-Chests switched off, loaded again, with 0.6.3, without any, and on again  (${Math.round((Date.now() - t0) / 1000)} s)`);
+    } catch (e) {
+        failed.push(`${build} ${chain}: ${e.message}`);
+        console.log(`FAIL ${build} ${chain}: ${e.stack}`);
+    } finally {
+        server?.remove();
+    }
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function settled(server) {
@@ -377,7 +456,7 @@ async function players(server, check, packs, expect, news, press) {
         n.block === "minecraft:air" && n.left === 2 && n.saved === undefined && JSON.stringify(n.chat) === (silent ? "[]" : '["prankchest.two.chat"]'), n);
     const c = await server.ask("command", { command: "prankchest:status" });
     // the upper pack has the commands: if it isn't the one that works, they must explain instead of working
-    if (["0.5.2", TRIAL].includes(packs[0]) && alone) check(`the commands belong to ${packs[0]}, which sleeps: they do nothing (what it says can't be read here)`, c.n === 0 && c.forms.length === 0, c);
+    if (SLEEPERS.includes(packs[0]) && alone) check(`the commands belong to ${packs[0]}, which sleeps: they do nothing (what it says can't be read here)`, c.n === 0 && c.forms.length === 0, c);
     else if (alone) check("/prankchest:status answers", c.n === 1 && c.forms.length === 0, c);
     else if (packs[0] === "now") {
         const key = silent ? "prankchest.two.newer" : "prankchest.two.chat";

@@ -111,6 +111,11 @@ export function pendingCount(e) {
     return n;
 }
 
+/** Nothing that we know of in this chest gets worse any more: as if all of it had had its turn. */
+export function settle(st) {
+    for (const e of [...st.slots.values(), ...st.transit]) e.parts = [{ n: total(e), due: SETTLED }];
+}
+
 /** Same slots/transit/size/scheme (ignores `seen`). */
 export function sameState(a, b) {
     return stripSeen(serialize(a)) === stripSeen(serialize(b));
@@ -378,6 +383,7 @@ function claimPieces(pools, id, f, want) {
  *   sizeShift?: number,
  *   scheme?: string,
  *   legacyFingerprint?: (item: ItemLike) => string | undefined,
+ *   off?: boolean,
  * }} o
  *   downgrade()     replaces the whole stack in the container and returns the new item
  *                   (null = the stack vanished, undefined = it could not be replaced);
@@ -398,12 +404,16 @@ function claimPieces(pools, id, f, want) {
  *                   the second one 27–53 (verified on BDS 1.26.13 for every direction);
  *   scheme          signature of the current downgrade table (see SlotState.d);
  *   legacyFingerprint  the fingerprint an older version would have recorded: on the first
- *                   reconcile after a scheme change an entry recorded that way still matches
+ *                   reconcile after a scheme change an entry recorded that way still matches;
+ *   off             P-Chests are switched off: what lies there and whatever comes in is left alone
+ *                   for good, as if it had had its turn (we go on counting, so that nothing gets
+ *                   worse a second time once they are on again)
  * @returns {{ changed: boolean, downgraded: number }}
  */
 export function reconcile(st, items, now, o) {
     const size = items.length;
     const before = serializeWithoutSeen(st);
+    if (o.off) settle(st);
     const delay = o.delay;
     // The downgrade table changed since this state was saved: items we don't track yet were
     // put in under the old rules (e.g. blocks that only became downgradable now) — protect
@@ -417,7 +427,7 @@ export function reconcile(st, items, now, o) {
     /** Items that came from outside the chest: a new placement. */
     const addNew = (e, n) => {
         if (n <= 0) return;
-        if (rescheme) {
+        if (rescheme || o.off) {
             e.parts = normParts([...e.parts, { n, due: SETTLED }]);
             return;
         }

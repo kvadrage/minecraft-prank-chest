@@ -5,6 +5,96 @@ what was true when it was written. What players read about a version is in `docs
 (`docs/v0.5-DESIGN.md`, `docs/v0.5.2-DESIGN.md`, `docs/v0.6-DESIGN.md`), the state of today is in `CLAUDE.md`. "Readers", "reviewers" and
 "fresh eyes" are agents with one question each (`docs/ADDON-PIPELINE.md` §17), not players.
 
+## v0.6.4 (begun 2026-12-30): a switch for the P-Chest, and a P-Chomper that bites every time
+After the release of 0.6.3 the owner got a plan (`dist/next/plan-ru.md`, not in git) with five questions and answered "Делай все сам" ("do it
+all yourself", 2026-12-30): make 0.6.4 with the switch; try the P-хвастун and two spare ideas on people, with drafts in a file of their own;
+publish the clips and two messages once they have sound and 0.6.4 is out; run the quick tests on GitHub; switch on the link for bug
+reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the owner sees the new lines of the game before it.
+- **Why a switch.** Only the P-Chest ruins things, and only the P-Chest couldn't be switched off. Six of seven readers of the store page
+  stumbled over that. The promise in the plan: switched off it is a normal chest; switched on again, what already lies in it isn't spoiled.
+- **How.** The first idea was to skip a switched-off P-Chest altogether. Then nobody could say afterwards what had been put in when, and
+  what lay there would have been taken for new. So it goes on counting, and everything counts as settled (`prank_logic.js`
+  `settle()`, option `off`). The random worlds of `once.test.mjs` switch now, too, also while nobody is near, and sometimes they close at
+  that very moment: that found that the chests were saved later than the switch. A world closed in between remembered that they were on
+  again, but not that what lay in them was safe. Now both are saved in the same tick.
+- **"Chomp!"** goes to everybody within 16 blocks, as far as the snap is heard, without asking who sees the chest: a caption to a sound.
+  The 16 came from the documentation; measured since, with the game's own sound recorded: there at 15.5 blocks, silence at 16.5.
+- Faults put in on purpose: 23, each noticed by at least one test of `npm test`.
+- **The review** (four readers, each finding tried by somebody else: 25 findings, 23 of them right) found nothing wrong with the switch, also
+  not in 4,000 random worlds of its own. One line was wrong: after a stay with 0.6.3 the status command could say "switched off, 1 stack(s)
+  waiting". The rest were tests and papers: the chain of the switch was said to play a world without the add-on and didn't (now it does,
+  and in the stay with 0.6.3 something is put in and the delay changed); the scripted player's test held by a single tick when played alone;
+  nothing in `npm test` noticed when whoever stands at a chest has to wait for its next look after the switch, or when P-Chests are switched in
+  the first seconds after a load. And the stand-in for the game now fails for a player who has left, as the game may.
+- **The words, read cold** (five readers with nothing but the pages, eighteen languages between them, then judges with the code): everybody
+  understood the switch. But the readers of English, Russian and Ukrainian, independently, took "safe until you take it out" to mean that a
+  thing goes bad the moment it is taken out. That line was new, so it could be said anew, in all 19 languages: "When you switch P-chests back
+  on, what's already in them stays safe. Only what you put in later gets worse." The same turn stands in two released lines (`how.3.joined`,
+  `safe.joined`); whoever reads those has just read what happens when a thing is put back, and nobody stumbled there: left. Three Russian
+  lines of 0.5 that no Russian would say ("через задержку", "просроченное меняется") are better now; the owner saw them before the release.
+- **The new sentence, read cold again** by a reader who knew nothing of all this, on both pages it stands on, in 18 languages: what lies in the
+  chests by then is safe, also what was put in while they were off; what is put in later, or taken out and put back, gets worse; nobody would
+  switch them on to save something. Asked what could still be misread, the reader named one thing everywhere: with three switches on the page
+  of the settings, "P-chests" could mean all three kinds. It stays: that is what the P-Chest is called in the whole book, and the other two
+  never make anything worse. The other remarks were a matter of taste, or a word the file uses everywhere (Indonesian "turun tingkat").
+- **On a real screen, 19 languages:** the seven pages with something new, photographed in the retail game (`tools/client-emu/languages/`).
+  Nothing is cut off, no label breaks into two rows, no letter in the thin font where the pixel font has it. The first round had caught nine
+  pages too early, half a window or the page before, because the test servers started just then: `shoot.py` now waits until something new
+  stands there and stands still.
+- **Clips with the game's own sound** (`tools/client-emu/record.py`): the three clips were silent, and we had believed that an emulator can't do
+  better. Android's own recorder can. They were filmed again with 0.6.4, picture and sound from one take. (Then the bite changed, see below: the clip of
+  the P-Chomper was filmed once more, four bites in a row.)
+- **The quick tests on GitHub** (`.github/workflows/check.yml`): on every push and pull request a clean Linux machine runs the type check and
+  `npm test` and builds the file twice. No game server there, nothing is published, and it may only read the repository.
+- **CurseForge, 2026-12-30:** the Issues tab leads to our GitHub (before: none).
+- **"The biting chest works badly, and not always"**, the owner wrote on the afternoon of 2026-12-30, when 0.6.4 was all but ready, and that a friend would like the
+  chest to run after people now and then. The release waited for the first; the second is a thing of its own, for a later version.
+  - *In the game itself:* eight taps on one P-Chomper, one bite. That was the rule, not a fault: after a bite 5 to 20 minutes of peace from all of them, kept
+    over restarts. All our tests knew the rule, and so did the texts; nobody who plays does.
+  - *An audit* (one reader with the real scripts in the model of the game, 300 children for every way to play) found 17 causes and weighed four other rules
+    against each other; the table is in `docs/v0.6-DESIGN.md` §2. What it came down to: no hidden timer; what you see decides.
+  - *Three faults it met on the way:* the peace was written down before the snap, so whoever walked away in that half second had it without a bite; the
+    press that places the chest wasn't known for one, and could bite; quick taps could count as one press without end on a device that never says a press is new.
+  - *The review of the new rule* (eight readers, 28 findings that held) met the same kind of fault again, in our cure: whatever a press had touched before the
+    chest counted as its answer, "it opens". So a finger that slipped off the chest for a tick and came back opened it without a bite, and so did one that came from the floor
+    or hit the seam of a double chest, where the game reports the block behind. Now a press keeps the answer it got, and gets its first one from the first chest it is over.
+    The random worlds play presses that slide on and off since then (24 worlds: 340 of them), and found one more, older and very rare: an eye that comes out in the very tick
+    in which a chunk returns could be drawn narrow over a double chest.
+  - *The bite itself was too weak*, most of all in Creative, where most people try it: no jolt there, no push while flying, the mouth wide open for a fifth of a
+    second and a small "Chomp!" above the hotbar. Now it is wide open for twice as long and lunges, the word stands in the middle of the screen, and
+    the picture jerks in every game mode.
+  - *Filmed in the retail game* (1.26.71.1, on a server): Survival and Creative, three taps in a row each, a chest on top, the normal half of a double chest. It
+    bites every time, and the next tap opens it.
+- **The file** (sha256 e52d9eac…, built from 7c306a0 on 2026-12-30; what it was tested with is what gets released):
+  - *the release set*: 39 of 39 runs, 5,080 checks and 400 random worlds, on servers 1.21.100.7, 1.26.13.1, 1.26.66.1 and 1.26.71.1;
+  - *imported into the retail game* (Android, 1.26.71.1, emulator), in English and Russian: a new world in Creative and one in Survival, all three chests taken out of the book
+    and placed, sixteen taps on a closed P-Chomper with sixteen bites and each time the next tap opened it, bone, double chest, a chest and a stone on top, P-Chests switched off and
+    on again; worlds that had been played with 0.5.2 and with 0.6.3 updated to it, with contents, timers and settings as they were;
+  - *photographs* of the four pages the new bite changed, in 19 languages: nothing cut off, the pixel font everywhere.
+  - *the papers of the release day*, read by four more readers (19 remarks that held, 2 that didn't): nothing about the add-on itself. The README was wrong about the
+    bone, the picture of the chest check showed a delay nobody has, the checklist deleted old pictures too early, and the release script would have stopped half way.
+  - Nobody has tried an iPad, a console, Windows, a Realm, Vibrant Visuals, the sounds by ear or two people in one world.
+- **The chase** (the friend's wish) isn't part of 0.6.4. It is a draft on a branch of its own, `feat/p-chomper-chase`, with a design paper `docs/v0.7-DESIGN.md`: a small chest
+  with teeth hops out of the big one, runs after whoever walks off, nips without harm and goes home. Whether it is built is the owner's decision.
+- **The last look before the tag** (2027-01-01; the owner's word was "check it and release it"). No new version of the game since; the everyday set once more,
+  16 of 16 runs. The two last changes of the bite (7034424, 40f783f) had come after the review of the bite, and nobody but their author had read them: four
+  readers did now, with their own models of the rules, more than 25,000 random worlds and evenings with other seeds, and some sixty faults planted in copies (the tests
+  noticed all but four, which change nothing or a few ticks). Nothing was worth holding the release for. **What they found is for the next version**, all of it rare:
+  - *Two P-Chests paired by something nobody saw can make things worse a second time.* Three in a row, 14+15 a double one, 16 alone. The add-on is taken out of the world with
+    P-Chests left on, somebody breaks 15 and sets a chest there again, which now pairs with 16; or a command replaces it within one tick. The record of 15 still says 54
+    slots, so nobody notices a change of size, and if it is the younger one it wins: what lies in 16 looks new. 0.5.1, 0.5.2 and 0.6.3 do it too. The cure, tried on a copy, in
+    `processChest`: when two records meet without anybody having placed a chest and one of them says another size, forget `half` in both and begin anew. Its sibling, where the
+    new neighbour is a normal chest, stays: no record could tell.
+  - *Whoever sneaks with the button down for three seconds and lets go of Shift in just the tick in which the answer runs out* is bitten (2 to 5 ticks of every 60). In
+    `elsewhere` of `bite.js`, as long as they sneak, `since` should be now.
+  - *After "Chomp!" the titles of a map that had set its own times once* come with the game's usual times: our word has overwritten them, and nobody can read what they
+    were. Without the reset they would all be gone after a second. To be filmed: whether the reset takes another add-on's subtitle off the screen.
+  - *In the tests:* `kinds_life.mjs` asks what an older version has left behind (`between()`) before it looks whether anything was touched; the other way round it raises no
+    false alarm in worlds 496 and 895. And a `try` around the first tick of a bite would keep a line out of the log when the chunk goes in that very tick.
+- **Released on 2027-01-01** after one report to the owner with every new line and a recommendation, and their yes: `dist/release-0.6.4/release.sh` (rehearsed on
+  copies before) pushed the branch, waited for the check on GitHub, merged it into `main`, set the tag, published the file and compared what GitHub hands out
+  with the tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
+
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
 src/ had to change, so the published 0.6.2 stays what it is, a beta, and the release is 0.6.3.
@@ -54,7 +144,8 @@ src/ had to change, so the published 0.6.2 stays what it is, a beta, and the rel
   tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
 - **CurseForge**, the same evening: ten new pictures, the new description, then the file downloaded from GitHub (same sha256), in this order,
   because whoever reviews the file compares it with the page. It was approved within seven minutes (id 10728185). Until then the description began
-  with a line that said so, and the Summary was the old one. How it was done, with the address of every picture:
+  with a line that said so, and the Summary was the old one. MCPEDL showed the new description six and a half hours after the last change
+  of the page; then, on 2026-12-30, the eight old pictures were deleted. How it was done, with the address of every picture:
   `store/curseforge/CHECKLIST-ru.md` §3, §7, §8.
 
 ## v0.6.2-beta (2026-12-26, by Codex)

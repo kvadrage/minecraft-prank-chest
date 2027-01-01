@@ -1,8 +1,9 @@
-// Why a chest that bites or shuffles keeps still where it stands. The habits themselves, the line for whoever places one and the
-// chest check all ask here, so what is said is what is done.
+// Why one of our chests keeps still where it stands. The habits themselves, the line for whoever places one and the chest check all
+// ask here, so what is said is what is done. (A P-Chest only does when it is switched off: main.js, logicOptions.)
 import { getBlockAt, halves } from "./blocks.js";
 
 const HOPPER = "minecraft:hopper";
+const CHESTS = /chest$/; // in the game a chest opens under another one, too: else only the top row of a wall of them could bite
 const ABOVE = [0, 1, 0];
 const AROUND = [ABOVE, [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 
@@ -13,17 +14,17 @@ function next(block, way) {
 }
 
 /**
- * off = switched off in this world; lid = a block right above it (a carpet will do, a thrown item doesn't count), so the mouth
- * can't open; hopper = one touches it, and whoever built that wants the things to stay where they are. Both halves of a double
- * chest count.
+ * off = switched off in this world; lid = a block right above it (a carpet will do; a thrown item doesn't count, nor does
+ * another chest), so the mouth can't open; hopper = one touches it, and whoever built that wants the things to stay where they
+ * are. Both halves of a double chest count.
  * @param {import("./kinds.js").Kind} kind
  * @param {any} block the chest
- * @param {{ bite: boolean, shuffle: boolean }} settings
+ * @param {{ worse: boolean, bite: boolean, shuffle: boolean }} settings
  * @returns {"off" | "lid" | "hopper" | undefined} undefined = nothing holds it back
  */
 export function whyQuiet(kind, block, settings) {
-    if (kind === "worse") return undefined;
     if (!settings[kind]) return "off";
-    if (kind === "bite") return halves(block).some((b) => next(b, ABOVE)?.isAir === false) ? "lid" : undefined;
+    if (kind === "worse") return undefined;
+    if (kind === "bite") return halves(block).some((b) => { const on = next(b, ABOVE); return on?.isAir === false && !CHESTS.test(on.typeId); }) ? "lid" : undefined;
     return halves(block).some((b) => AROUND.some((way) => next(b, way)?.typeId === HOPPER)) ? "hopper" : undefined;
 }

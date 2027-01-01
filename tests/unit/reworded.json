@@ -83,9 +83,16 @@
     "de_DE": "Raus und wieder rein (egal in welche P-Truhe): Nach der Wartezeit wird es wieder schlechter.",
     "fr_CA": "Objets repris puis remis (dans ce P-coffre ou un autre) : ils se dégradent à nouveau après le délai.",
     "fr_FR": "Objets repris puis remis (dans ce P-coffre ou un autre) : ils se dégradent à nouveau après le délai.",
+    "ru_RU": "Достал и положил снова (в этот или другой P-сундук) — всё повторится.",
     "uk_UA": "Дістали й поклали назад (у цю чи іншу P-скриню) – після затримки вони знову стають гіршими.",
     "zh_CN": "拿出来再放回去（放进别的 P-箱子也算），过了延迟时间又会降级。",
     "zh_TW": "拿出來再放回去 (放進別的 P-儲物箱也算)，過了延遲時間又會降級。"
+  },
+  "prankchest.how.2.worse": {
+    "ru_RU": "Положил вещи — через %s они становятся хуже, а некоторые исчезают."
+  },
+  "prankchest.how.3.far": {
+    "ru_RU": "Далеко (чанк не загружен) ничего не происходит. Вернёшься — и всё, чьё время вышло, сразу испортится."
   },
   "prankchest.inspect.double_one": {
     "ru_RU": "§aДвойной сундук, одна половина — P-сундук: вещи портятся в обеих.",

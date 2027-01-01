@@ -1,7 +1,8 @@
 // Whatever happens to the chests and to the chunks they stand in: a thing gets worse once for each time somebody has put it into one
-// of our chests, and never if it lay there before that. Six chests in a row over the border of two chunks, in random worlds: built,
-// broken, removed by a command, filled; everybody goes far away and comes back; pistons and other chests beside them; the game takes a
-// double chest apart and pairs it again (mojira MCPE-176891). 0.6.2 and before fail in nine worlds out of ten. A model, not the game.
+// of our chests, and never if it lay there before that, or while an operator had them switched off. Six chests in a row over the border
+// of two chunks, in random worlds: built, broken, removed by a command, filled; everybody goes far away and comes back; pistons and other
+// chests beside them; P-Chests are switched off and on; the game takes a double chest apart and pairs it again (mojira MCPE-176891).
+// 0.6.2 and before fail in nine worlds out of ten. A model, not the game.
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
@@ -31,7 +32,7 @@ async function world(seed, happened) {
     const did = [], ours = new Set(), things = new Map(); // key of a chest → slot in its own half → { from, most, down }
     const player = new G.Player("Steve", OW, { x: 5000, y: 64, z: 5000 });
     const pranked = (x) => ours.has(key(x)) || ours.has(chestAt(x).mate);
-    let PC, loads = 0;
+    let PC, loads = 0, on = true;
 
     const go = (ticks) => {
         for (let n = 0; n < ticks; n++) {
@@ -60,10 +61,16 @@ async function world(seed, happened) {
     };
     const putInto = (x, slot, from, n) => {
         chestAt(x).half.slots[slot] = new G.ItemStack(`minecraft:${WORSE[from]}`, n);
-        things.get(key(x)).set(slot, { from, most: pranked(x) ? 1 : 0, down: 0 });
+        things.get(key(x)).set(slot, { from, most: pranked(x) && on ? 1 : 0, down: 0 });
     };
     const takeOut = (x, slot) => { chestAt(x).half.slots[slot] = undefined; things.get(key(x)).delete(slot); };
     const goes = (x) => { things.delete(key(x)); ours.delete(key(x)); G.removeBlock(OW, x, 64, Z); };
+    const switchTo = (now) => { // whatever lies in a chest by then, near or far away, stays as it is
+        if (!PC.switchTo) return; // 0.6.3 and before (E2E_SOURCE): they can't be switched off there
+        say(`P-Chests are switched: ${now ? "on" : "off"}`);
+        PC.switchTo("worse", on = now);
+        for (const slots of things.values()) for (const t of slots.values()) t.most = t.down;
+    };
     const breaks = (block) => G.world.afterEvents.playerBreakBlock.fire({ dimension: G.dimOf(OW), block, player, brokenBlockPermutation: { type: { id: "minecraft:chest" } } });
 
     const ACTS = {
@@ -116,7 +123,7 @@ async function world(seed, happened) {
             for (const x of standing()) for (let slot = 0; slot < 27; slot++) if (maybe(0.3)) takeOut(x, slot);
             go(1 + int(40));
         },
-        far() {
+        async far() {
             const chunks = [`${OW}|0|0`, `${OW}|1|0`];
             for (const again of [false, true]) {
                 if (again && maybe(0.7)) return go(2);
@@ -124,6 +131,12 @@ async function world(seed, happened) {
                 say(`comes back from far away: ${together ? "both chunks at once" : `${a} first, the other one ${late} ticks later`}`);
                 G.goAway(chunks);
                 go(41 + int(60));
+                if (maybe(0.15)) { // meanwhile an operator somewhere else has them switched off and, mostly, on again
+                    switchTo(!on);
+                    if (!on && maybe(0.8)) switchTo(true);
+                    happened.meanwhile++;
+                    if (maybe(0.4)) await ACTS.restart(); // and nobody has seen the chests before the world is closed
+                }
                 G.comeBack([a]);
                 if (!together) go(late);
                 G.comeBack([b]);
@@ -157,22 +170,28 @@ async function world(seed, happened) {
             }
             go(1);
         },
+        switch() { switchTo(!on); },
         async restart() {
             say("the world is closed and opened again");
             close();
             await load();
+            if (PC.switchTo) assert.equal(PC.settings.worse, on, "the switch is saved");
         },
         wait() { go(1 + int(80)); },
     };
-    const lots = Object.entries({ build: 6, break: 2, command: 0.7, put: 7, fill: seed % 3 ? 0 : 3, empty: seed % 3 ? 0.5 : 5, far: 3, stand: 2, game: 1.5, beside: 2, restart: 0.5, wait: 6 }).flatMap(([what, n]) => Array(n * 10).fill(what));
+    const lots = Object.entries({ build: 6, break: 2, command: 0.7, put: 7, fill: seed % 3 ? 0 : 3, empty: seed % 3 ? 0.5 : 5, far: 3, stand: 2, game: 1.5, beside: 2, switch: 0.7, restart: 0.5, wait: 6 }).flatMap(([what, n]) => Array(n * 10).fill(what));
 
     G.props.clear();
     G.blocks.clear();
     G.system.currentTick = 1000; // the same world for the same number, whatever was played before
     try {
         await load();
-        for (let n = 0; n < ACTIONS; n++) await ACTS[one(lots)](); // in every third world most chests are full of the same
+        for (let n = 0; n < ACTIONS; n++) { // in every third world most chests are full of the same
+            if (!on && maybe(0.2)) switchTo(true);
+            await ACTS[one(lots)]();
+        }
         go(DELAY * 2 + 45);
+        if (!on) switchTo(true);
         // and it still does what it is for
         const asked = standing().filter(pranked);
         for (const x of asked) takeOut(x, 10);
@@ -190,8 +209,8 @@ async function world(seed, happened) {
 
 test(`everything gets worse once at most, in ${WORLDS} random worlds`, { skip }, async (t) => {
     for (const f of ["log", "warn"]) t.mock.method(console, f, () => {});
-    const happened = { worse: 0, last: 0 };
+    const happened = { worse: 0, last: 0, meanwhile: 0 };
     for (let seed = 1; seed <= WORLDS; seed++) await world(seed, happened);
-    for (const k of ["worse", "last", "builds", "breaks", "a command removes", "puts", "fills", "takes", "comes back from far away", "the game takes a double chest apart", "a piston moves a stone behind", "a chest behind it is broken"]) assert.ok(happened[k] >= WORLDS, `${k}: ${happened[k]} times`);
+    for (const k of ["worse", "last", "meanwhile", "builds", "breaks", "a command removes", "puts", "fills", "takes", "comes back from far away", "the game takes a double chest apart", "a piston moves a stone behind", "a chest behind it is broken", "P-Chests are switched"]) assert.ok(happened[k] >= WORLDS, `${k}: ${happened[k]} times`);
     t.diagnostic(JSON.stringify(happened));
 });
