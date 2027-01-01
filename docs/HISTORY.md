@@ -96,7 +96,8 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   with the tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
 - **CurseForge**, the same morning, in the order of 0.6.3: three new pictures in the places of the old ones, the new description with a first line about the
   review, then the file downloaded from GitHub. Approved within five minutes (id 10800183), two minutes later on MCPEDL too; the file both hand out is the tested one. Then
-  the first line came off, and the public page was compared with `description.md` word for word. What is still to do, and what the console taught: `store/curseforge/CHECKLIST-ru.md` §9.
+  the first line came off, and the public page was compared with `description.md` word for word. MCPEDL showed the new description three and a half hours after its last change; then the three
+  old pictures were deleted, and a minute later they were gone there, too. What the console taught: `store/curseforge/CHECKLIST-ru.md` §9.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
