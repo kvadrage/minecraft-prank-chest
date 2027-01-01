@@ -94,6 +94,9 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
 - **Released on 2027-01-01** after one report to the owner with every new line and a recommendation, and their yes: `dist/release-0.6.4/release.sh` (rehearsed on
   copies before) pushed the branch, waited for the check on GitHub, merged it into `main`, set the tag, published the file and compared what GitHub hands out
   with the tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
+- **CurseForge**, the same morning, in the order of 0.6.3: three new pictures in the places of the old ones, the new description with a first line about the
+  review, then the file downloaded from GitHub. Approved within five minutes (id 10800183), two minutes later on MCPEDL too; the file both hand out is the tested one. Then
+  the first line came off, and the public page was compared with `description.md` word for word. What is still to do, and what the console taught: `store/curseforge/CHECKLIST-ru.md` §9.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.
