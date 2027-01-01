@@ -1,6 +1,6 @@
 # QUESTIONS — what only a person can check, and what has been answered
 
-**v0.6.4** (in src/ since 2026-12-30, not handed out). **New English and Russian lines, not yet seen by the owner**; sixteen more languages
+**v0.6.4** (for everybody since 2027-01-01). **New English and Russian lines, approved by the owner with the release**; sixteen more languages
 follow them:
 
 | Where | English | Russian |

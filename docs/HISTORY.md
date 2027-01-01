@@ -31,7 +31,7 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   thing goes bad the moment it is taken out. That line was new, so it could be said anew, in all 19 languages: "When you switch P-chests back
   on, what's already in them stays safe. Only what you put in later gets worse." The same turn stands in two released lines (`how.3.joined`,
   `safe.joined`); whoever reads those has just read what happens when a thing is put back, and nobody stumbled there: left. Three Russian
-  lines of 0.5 that no Russian would say ("через задержку", "просроченное меняется") are better now; the owner sees them before the release.
+  lines of 0.5 that no Russian would say ("через задержку", "просроченное меняется") are better now; the owner saw them before the release.
 - **The new sentence, read cold again** by a reader who knew nothing of all this, on both pages it stands on, in 18 languages: what lies in the
   chests by then is safe, also what was put in while they were off; what is put in later, or taken out and put back, gets worse; nobody would
   switch them on to save something. Asked what could still be misread, the reader named one thing everywhere: with three switches on the page
@@ -76,6 +76,24 @@ reports on CurseForge. It doesn't cover the release of 0.6.4 itself, and the own
   - Nobody has tried an iPad, a console, Windows, a Realm, Vibrant Visuals, the sounds by ear or two people in one world.
 - **The chase** (the friend's wish) isn't part of 0.6.4. It is a draft on a branch of its own, `feat/p-chomper-chase`, with a design paper `docs/v0.7-DESIGN.md`: a small chest
   with teeth hops out of the big one, runs after whoever walks off, nips without harm and goes home. Whether it is built is the owner's decision.
+- **The last look before the tag** (2027-01-01; the owner's word was "check it and release it"). No new version of the game since; the everyday set once more,
+  16 of 16 runs. The two last changes of the bite (7034424, 40f783f) had come after the review of the bite, and nobody but their author had read them: four
+  readers did now, with their own models of the rules, more than 25,000 random worlds and evenings with other seeds, and some sixty faults planted in copies (the tests
+  noticed all but four, which change nothing or a few ticks). Nothing was worth holding the release for. **What they found is for the next version**, all of it rare:
+  - *Two P-Chests paired by something nobody saw can make things worse a second time.* Three in a row, 14+15 a double one, 16 alone. The add-on is taken out of the world with
+    P-Chests left on, somebody breaks 15 and sets a chest there again, which now pairs with 16; or a command replaces it within one tick. The record of 15 still says 54
+    slots, so nobody notices a change of size, and if it is the younger one it wins: what lies in 16 looks new. 0.5.1, 0.5.2 and 0.6.3 do it too. The cure, tried on a copy, in
+    `processChest`: when two records meet without anybody having placed a chest and one of them says another size, forget `half` in both and begin anew. Its sibling, where the
+    new neighbour is a normal chest, stays: no record could tell.
+  - *Whoever sneaks with the button down for three seconds and lets go of Shift in just the tick in which the answer runs out* is bitten (2 to 5 ticks of every 60). In
+    `elsewhere` of `bite.js`, as long as they sneak, `since` should be now.
+  - *After "Chomp!" the titles of a map that had set its own times once* come with the game's usual times: our word has overwritten them, and nobody can read what they
+    were. Without the reset they would all be gone after a second. To be filmed: whether the reset takes another add-on's subtitle off the screen.
+  - *In the tests:* `kinds_life.mjs` asks what an older version has left behind (`between()`) before it looks whether anything was touched; the other way round it raises no
+    false alarm in worlds 496 and 895. And a `try` around the first tick of a bite would keep a line out of the log when the chunk goes in that very tick.
+- **Released on 2027-01-01** after one report to the owner with every new line and a recommendation, and their yes: `dist/release-0.6.4/release.sh` (rehearsed on
+  copies before) pushed the branch, waited for the check on GitHub, merged it into `main`, set the tag, published the file and compared what GitHub hands out
+  with the tested one. Nobody had run this file on an iPad or a console by then, and the store page says so.
 
 ## v0.6.3 (2026-12-28/29): the one meant for everybody
 The owner's order of 2026-12-28: take over what Codex had made of 0.6.2, check it independently, and bring 0.6 to a finished release.

@@ -9,16 +9,16 @@ more, which cost nothing: the P-Chomper bites whoever taps it, the P-Shuffler mo
 ## Current version
 The working notes of every version (what went in, how it was tested, who decided what): **`docs/HISTORY.md`**. What players read:
 `docs/v*-RN.md`. Here only what counts today.
-- **Released:** v0.6.3 (2026-12-29, at the owner's word): "Latest" on GitHub, `PrankChest-v0.6.3.mcaddon`, sha256 b5c26b5a…, the tag on
-  the merge into `main`. The same file is on CurseForge (project 1871047, `prank-chest`, file 10728185), and from there on MCPEDL
-  (mcpedl.com/prank-chest). Before it v0.5.2 (2026-12-22).
+- **Released:** v0.6.4 (2027-01-01, at the owner's word): "Latest" on GitHub, `PrankChest-v0.6.4.mcaddon`, sha256 e52d9eac…, the tag on
+  the merge into `main`. The stores follow after their review: CurseForge (project 1871047, `prank-chest`), and from there MCPEDL
+  (mcpedl.com/prank-chest). Before it v0.6.3 (2026-12-29, CurseForge file 10728185) and v0.5.2 (2026-12-22).
 - **Public betas**, GitHub pre-releases only: v0.6.1-beta (2026-12-24) and v0.6.2-beta (2026-12-26, sha256 50f82fd9…, tag on
   2dac7a8). The second one was built and published by Codex at the owner's word (`docs/HISTORY.md`): the version in the book's title,
   the chests handed out by the book in Creative, the other half of a double chest found without writing into it.
-- **In src/: v0.6.4** (since 2026-12-30, branch `feat/v0.6.4-p-chest-switch`, neither pushed nor handed out; the file is built and tested, sha256 e52d9eac…): the P-Chomper bites every time
-  ("it works badly, and not always", the owner, 2026-12-30), P-Chests can be switched off, everybody within 16 blocks reads "Chomp!", and whatever
-  a test on iPad and PS5 turns up. The owner said yes to making it, not yet to
-  releasing it, and has to see the new English and Russian lines first (top of `QUESTIONS.md`). What players will read: `docs/v0.6.4-RN.md`.
+- **In src/: v0.6.4**, the released one, so any change in src/ is the next number: the P-Chomper bites every time ("it works badly, and not
+  always", the owner, 2026-12-30), P-Chests can be switched off, everybody within 16 blocks reads "Chomp!". What it has that 0.6.3 has not:
+  `docs/v0.6.4-RN.md`; how it was tested: `docs/HISTORY.md`; what only a person can still tell: top of `QUESTIONS.md`. What the next version
+  should put right (three rare things, with their cures): `docs/HISTORY.md`, "The last look before the tag".
 - **Rules**
   - A file that somebody has got never changes: from then on any change in src/ is the next number (a game that has a version ignores
     another one with the same number; the build guard refuses a changed src/ under a tag of its version).
@@ -344,7 +344,8 @@ doubt rather once too little than twice.
     new chest's other half; `registerChest()` itself), ours keeps slots 0–26 and what is new there gets its timers. If not, a command
     did it, or the game: it now and then takes a double chest over a chunk border apart and pairs it again later (mojira MCPE-176891).
     Then nobody can say which half is ours: `half` = undefined, and it **begins anew** (no slots, no transit, no `d`): whatever lies
-    there now stays as it is, whatever comes later gets worse.
+    there now stays as it is, whatever comes later gets worse. One gap, since 0.5.1 at least: if the new half is a P-Chest whose record
+    still says 54 (the double one it was before), no size has changed for it, and a younger record of that kind wins (`docs/HISTORY.md`, 0.6.4).
   - It becomes a single one: a second half moves by −27, the first one stays; if nobody can say, it begins anew.
   - The price: after such a rare event things that were put in less than the delay ago are spared. Guessing from what lies where
     (up to 0.6.2, and 0.6.3 until the day before its release) made things worse twice as soon as both halves held the same;
